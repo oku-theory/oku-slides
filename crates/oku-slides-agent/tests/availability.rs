@@ -78,8 +78,12 @@ async fn tune_with_an_unusable_agent_starts_no_session() {
     wait_n_after(&rx, 0, 2, is_availability).await;
     let from = relayed_len(&rx);
     tokio::task::block_in_place(|| stack.tune("t-1"));
-    // Témoin : la réponse à une demande faite après `tune` arrive après tout ce que `tune` a relayé.
-    assert_that!(availability(&stack, &rx).await).is_equal_to(json!(fr("agent-no-http", "")));
+    // Witness: the answer to a request made after `tune` comes after all `tune` relayed. Both are
+    // awaited: `tune`'s event is relayed asynchronously, possibly after the request (t-1824).
+    tokio::task::block_in_place(|| stack.handle(cmd(json!({ "cmd": "availability", "tab": "t-1" }))))
+        .unwrap_or_else(|e| panic!("availability: {e}"));
+    let told = wait_n_after(&rx, from, 2, is_availability).await;
+    assert_that!(told[1].1.1["event"]["unusable"].clone()).is_equal_to(json!(fr("agent-no-http", "")));
     let after: Vec<_> = rx.lock().unwrap()[from..].to_vec();
     assert_that!(after.iter().all(is_availability)).is_true();
     assert_that!(after.len()).is_equal_to(2);
