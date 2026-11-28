@@ -13,8 +13,9 @@ use speculoos::prelude::*;
 
 use crate::common::{data_dir, session_with_settings};
 
-/// Délai de rendu, bien en deçà du rendu des slides lourdes.
-pub(crate) const TIMEOUT_MS: u64 = 100;
+/// Render timeout, far below the heavy slides' render (minutes under load) and far above a
+/// cheap render even under load: at 100 ms, pinning a cheap pack timed out under load (t-1822).
+pub(crate) const TIMEOUT_MS: u64 = 2000;
 
 /// `slides` slides `content`, chacune un tableau `base/table` de `rows` lignes (en-tête comprise)
 /// × `columns` colonnes.
@@ -53,7 +54,7 @@ fn issue_1040_deck_too_heavy_with_the_builtins_alone_disables_no_pack() {
     settings.render.probe_budget_ms = TIMEOUT_MS;
     let mut s = session_with_settings(data.as_ref(), settings);
     s.new_deck().unwrap_or_else(|e| panic!("{}", e.one_line()));
-    // 40 slides, chacune un tableau de 100 × 20 cellules : bien plus de 100 ms.
+    // 40 slides, each a 100 × 20 table: far more than the timeout.
     let err = s.apply("Lourd", heavy_table_slides(40, 100, 20), None).err();
     assert_that!(err.as_ref().and_then(bounded)).is_equal_to(Some(true));
     // Aucun pack écarté : `base` donne toujours ses widgets, et aucun avis ne nomme de pack.
