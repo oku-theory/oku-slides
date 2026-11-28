@@ -5,10 +5,11 @@
 )]
 
 use std::fmt::Write as _;
-use std::io::{Cursor, Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::io::{BufRead, BufReader, Cursor, Read, Write};
+use std::net::TcpStream;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Output};
+use std::process::{Child, Command, Output, Stdio};
+use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 use zip::write::SimpleFileOptions;
@@ -95,11 +96,45 @@ impl Drop for Server {
     }
 }
 
-/// Un port TCP libre sur la boucle locale.
-pub fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0")
-        .and_then(|l| l.local_addr())
-        .map_or_else(|e| panic!("port libre : {e}"), |a| a.port())
+/// A running `oku-slides serve` on the port the kernel drew, with what it prints.
+///
+/// Never a port found free then released: another process can take it meanwhile, and on
+/// macOS a `0.0.0.0` bind then shares it with that process's `127.0.0.1` one (t-1821).
+pub struct Served {
+    /// The server process, stopped on drop.
+    pub server: Server,
+    /// The port it listens on.
+    pub port: u16,
+    /// Its stdout lines after the first one; read in the background to the end, so that
+    /// a write of `serve` never meets a closed pipe, which would stop it (t-1821).
+    pub lines: Receiver<String>,
+}
+
+/// Starts `command` (`serve` and its arguments) with `--port 0`; waits for its address line.
+pub fn serve(command: &mut Command) -> Served {
+    let mut child =
+        command.args(["--port", "0"]).stdout(Stdio::piped()).spawn().unwrap_or_else(|e| panic!("spawning serve: {e}"));
+    let stdout = child.stdout.take().unwrap_or_else(|| panic!("serve has no stdout"));
+    let server = Server(child);
+    let (tx, lines) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            // The test may stop listening: keep reading anyway.
+            let _ = tx.send(line);
+        }
+    });
+    let first = lines.recv_timeout(Duration::from_secs(60)).unwrap_or_else(|e| panic!("serve printed no address: {e}"));
+    let port = first
+        .split_once("http://")
+        .and_then(|(_, url)| url.split_whitespace().next())
+        .and_then(|url| url.rsplit_once(':'))
+        // Any locale: the digits right after the last `:` of the URL.
+        .and_then(|(_, port)| port.split(|c: char| !c.is_ascii_digit()).next())
+        .and_then(|port| port.parse().ok())
+        // `cli-serving` names the bound port, never the `0` asked for.
+        .filter(|port| *port != 0)
+        .unwrap_or_else(|| panic!("no port in {first:?}"));
+    Served { server, port, lines }
 }
 
 /// Une requête du client JSON de l'interface (`Host` local, `Content-Type: application/json`,

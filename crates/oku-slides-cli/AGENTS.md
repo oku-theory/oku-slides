@@ -18,6 +18,7 @@
 
 - In CLI import tests, build pptx zips in memory; never launch the app, nor LibreOffice outside the ignored just test-soffice tests. (plan:2026-10-10-import-pptx-lot2, t-896, t-960)
 - Run CLI tests through the oku_slides() helper so the data directory points at a temporary dir. (plan:2026-10-10-import-pptx-lot2)
+- Start serve in tests only through common::serve (--port 0, stdout drained), never on a port found free then released: another process takes it, or a closed stdout stops serve. (t-1821)
 - In reference tests, pass --fonts assets/fonts so Oku and the witness render with the app fonts. (t-692)
 
 ## Settled decisions

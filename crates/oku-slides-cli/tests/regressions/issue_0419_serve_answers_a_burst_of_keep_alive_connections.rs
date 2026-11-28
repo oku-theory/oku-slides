@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use speculoos::prelude::*;
 
-use crate::common::{FIXTURE, Server, free_port, http, oku_slides, workdir};
+use crate::common::{FIXTURE, http, oku_slides, serve, workdir};
 
 /// Connexions ouvertes d'un coup, comme un navigateur qui charge les aperçus.
 const BURST: usize = 8;
@@ -23,16 +23,13 @@ const ROUNDS: usize = 4;
 #[test]
 fn serve_answers_every_request_of_a_burst_of_keep_alive_connections() {
     let dir = workdir("burst");
-    let port = free_port();
-    let _server = Server(
+    let served = serve(
         oku_slides(&dir, "en")
             .env("OKU_SLIDES_PATHS__MODELS", dir.join("models"))
-            .args(["serve", FIXTURE, "--port", &port.to_string()])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .unwrap_or_else(|e| panic!("serve : {e}")),
+            .args(["serve", FIXTURE])
+            .stderr(Stdio::null()),
     );
+    let port = served.port;
     // Le serveur est prêt (cette connexion-là se ferme après sa réponse).
     assert_that!(http(port, "POST", "/api", r#"{"tab":"t-1","req":{"cmd":"snapshot"}}"#).0).is_equal_to(200);
 

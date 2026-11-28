@@ -13,8 +13,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use common::{
-    FIXTURE, Server, Workdir, assert_stdout_lacks, assert_success, builtin_pins, deck_json, free_port, http,
-    oku_slides, request, workdir,
+    FIXTURE, Served, Workdir, assert_stdout_lacks, assert_success, builtin_pins, deck_json, http, oku_slides, request,
+    serve, workdir,
 };
 use oku_slides_core::{
     Deck, Guides, Namespace, PackFiles, PackPin, SourceBundle, SourceLimits, WidgetFile, WidgetRegistry,
@@ -401,17 +401,14 @@ fn serve_answers_the_api_the_dictation_and_static_files() {
     std::fs::create_dir_all(&ui).unwrap();
     std::fs::write(ui.join("index.html"), "<h1>Oku Slides</h1>").unwrap();
     std::fs::write(dir.join("secret.txt"), "privé").unwrap();
-    let port = free_port();
-    let _server = Server(
+    let served = serve(
         oku_slides(&dir, "fr")
             .env("OKU_SLIDES_PATHS__MODELS", dir.join("models"))
-            .args(["serve", FIXTURE, "--port", &port.to_string(), "--ui"])
+            .args(["serve", FIXTURE, "--ui"])
             .arg(&ui)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .unwrap(),
+            .stderr(Stdio::null()),
     );
+    let port = served.port;
 
     let (status, snapshot) = http(port, "POST", "/api", r#"{"tab":"t-1","req":{"cmd":"snapshot"}}"#);
     assert_that!(status).is_equal_to(200);
@@ -483,17 +480,14 @@ fn serve_close_window_on_the_only_window_answers_409_and_keeps_it() {
     let ui = dir.join("ui");
     std::fs::create_dir_all(&ui).unwrap_or_else(|e| panic!("dossier ui : {e}"));
     std::fs::write(ui.join("index.html"), "<h1>Oku Slides</h1>").unwrap_or_else(|e| panic!("index.html : {e}"));
-    let port = free_port();
-    let _server = Server(
+    let served = serve(
         oku_slides(&dir, "fr")
             .env("OKU_SLIDES_PATHS__MODELS", dir.join("models"))
-            .args(["serve", "--port", &port.to_string(), "--ui"])
+            .args(["serve", "--ui"])
             .arg(&ui)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .unwrap_or_else(|e| panic!("serveur : {e}")),
+            .stderr(Stdio::null()),
     );
+    let port = served.port;
 
     let (status, reply) = http(port, "POST", "/api/workspace", r#"{"cmd":"close_window","window":"w-1"}"#);
     assert_that!(status).is_equal_to(409);
@@ -516,17 +510,14 @@ fn serve_body_over_64_mib_answers_413() {
     let dir = workdir("serve-body-cap");
     let ui = dir.join("ui");
     std::fs::create_dir_all(&ui).unwrap_or_else(|e| panic!("dossier ui : {e}"));
-    let port = free_port();
-    let _server = Server(
+    let served = serve(
         oku_slides(&dir, "fr")
             .env("OKU_SLIDES_PATHS__MODELS", dir.join("models"))
-            .args(["serve", "--port", &port.to_string(), "--ui"])
+            .args(["serve", "--ui"])
             .arg(&ui)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .unwrap_or_else(|e| panic!("serveur : {e}")),
+            .stderr(Stdio::null()),
     );
+    let port = served.port;
 
     // Le serveur est prêt.
     assert_that!(http(port, "POST", "/api/workspace", r#"{"cmd":"view"}"#).0).is_equal_to(200);
@@ -562,22 +553,19 @@ fn serve_body_over_64_mib_answers_413() {
 }
 
 /// A server on the fixture, on its own fresh data and decks folders.
-fn capped_server(name: &str) -> (Workdir, u16, Server) {
+fn capped_server(name: &str) -> (Workdir, u16, Served) {
     let dir = workdir(name);
-    let port = free_port();
-    let server = Server(
+    let served = serve(
         oku_slides(&dir, "fr")
             .env("OKU_SLIDES_PATHS__MODELS", dir.join("models"))
             .env("OKU_SLIDES_PATHS__DECKS", dir.join("decks"))
-            .args(["serve", FIXTURE, "--port", &port.to_string()])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .unwrap_or_else(|e| panic!("serveur : {e}")),
+            .args(["serve", FIXTURE])
+            .stderr(Stdio::null()),
     );
+    let port = served.port;
     // Le serveur est prêt.
     assert_that!(http(port, "POST", "/api/workspace", r#"{"cmd":"view"}"#).0).is_equal_to(200);
-    (dir, port, server)
+    (dir, port, served)
 }
 
 /// `json` followed by spaces up to `bytes` bytes.
@@ -633,18 +621,15 @@ fn http_body_limit_does_not_apply_to_other_routes() {
 fn serve_applies_the_connection_limits_of_the_settings() {
     use std::io::Write as _;
     let dir = workdir("serve-limits");
-    let port = free_port();
-    let _server = Server(
+    let served = serve(
         oku_slides(&dir, "fr")
             .env("OKU_SLIDES_PATHS__MODELS", dir.join("models"))
             .env("OKU_SLIDES_SERVE__HEADER_TIMEOUT_MS", "500")
             .env("OKU_SLIDES_SERVE__MAX_CONNECTIONS", "1")
-            .args(["serve", "--port", &port.to_string()])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .unwrap_or_else(|e| panic!("serveur : {e}")),
+            .args(["serve"])
+            .stderr(Stdio::null()),
     );
+    let port = served.port;
     // Le serveur est prêt.
     assert_that!(http(port, "POST", "/api/workspace", r#"{"cmd":"view"}"#).0).is_equal_to(200);
 
@@ -679,16 +664,13 @@ fn serve_applies_the_connection_limits_of_the_settings() {
 fn serve_announced_body_over_64_mib_answers_413_at_once() {
     use std::io::Write as _;
     let dir = workdir("serve-body-announced");
-    let port = free_port();
-    let _server = Server(
+    let served = serve(
         oku_slides(&dir, "fr")
             .env("OKU_SLIDES_PATHS__MODELS", dir.join("models"))
-            .args(["serve", "--port", &port.to_string()])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .unwrap_or_else(|e| panic!("serveur : {e}")),
+            .args(["serve"])
+            .stderr(Stdio::null()),
     );
+    let port = served.port;
     // Le serveur est prêt.
     assert_that!(http(port, "POST", "/api/workspace", r#"{"cmd":"view"}"#).0).is_equal_to(200);
 
@@ -715,17 +697,14 @@ fn serve_close_last_tab_of_the_only_window_answers_409_and_keeps_it() {
     let ui = dir.join("ui");
     std::fs::create_dir_all(&ui).unwrap_or_else(|e| panic!("dossier ui : {e}"));
     std::fs::write(ui.join("index.html"), "<h1>Oku Slides</h1>").unwrap_or_else(|e| panic!("index.html : {e}"));
-    let port = free_port();
-    let _server = Server(
+    let served = serve(
         oku_slides(&dir, "fr")
             .env("OKU_SLIDES_PATHS__MODELS", dir.join("models"))
-            .args(["serve", "--port", &port.to_string(), "--ui"])
+            .args(["serve", "--ui"])
             .arg(&ui)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .unwrap_or_else(|e| panic!("serveur : {e}")),
+            .stderr(Stdio::null()),
     );
+    let port = served.port;
 
     // Deux onglets : le premier se ferme normalement.
     let (status, _) = http(port, "POST", "/api/workspace", r#"{"cmd":"new_tab","window":"w-1"}"#);
@@ -750,31 +729,27 @@ fn serve_close_last_tab_of_the_only_window_answers_409_and_keeps_it() {
 #[test]
 fn serve_stops_cleanly_on_sigterm() {
     let dir = workdir("sigterm");
-    let port = free_port();
-    let mut server = oku_slides(&dir, "en")
-        .env("OKU_SLIDES_PATHS__MODELS", dir.join("models"))
-        .args(["serve", "--port", &port.to_string()])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
+    let mut served = serve(
+        oku_slides(&dir, "en").env("OKU_SLIDES_PATHS__MODELS", dir.join("models")).arg("serve").stderr(Stdio::null()),
+    );
+    let (port, child) = (served.port, &mut served.server.0);
     let (status, _) = http(port, "POST", "/api", r#"{"tab":"t-1","req":{"cmd":"snapshot"}}"#);
     assert_that!(status).is_equal_to(200);
 
-    let killed = Command::new("kill").args(["-TERM", &server.id().to_string()]).status().unwrap();
+    let killed = Command::new("kill").args(["-TERM", &child.id().to_string()]).status().unwrap();
     assert_that!(killed.success()).is_true();
     let deadline = Instant::now() + Duration::from_secs(10);
     let exit = loop {
-        if let Some(exit) = server.try_wait().unwrap() {
+        if let Some(exit) = child.try_wait().unwrap() {
             break exit;
         }
         assert_that!(Instant::now() < deadline).is_true();
         std::thread::sleep(Duration::from_millis(50));
     };
-    let mut printed = String::new();
-    server.stdout.take().unwrap().read_to_string(&mut printed).unwrap();
+    // Bounded: a process that inherited serve's stdout must not hang the test.
+    let printed: Vec<String> = std::iter::from_fn(|| served.lines.recv_timeout(Duration::from_secs(10)).ok()).collect();
     assert_that!(exit.success()).is_true();
-    assert_that!(printed).ends_with("server stopped\n");
+    assert_that!(printed.last().map(String::as_str)).is_equal_to(Some("server stopped"));
 }
 
 /// Un flux d'évènements ouvert ne retient pas l'arrêt : SIGTERM termine le
@@ -784,14 +759,10 @@ fn serve_stops_cleanly_on_sigterm() {
 fn serve_stops_on_sigterm_with_an_open_event_stream() {
     use std::io::Write as _;
     let dir = workdir("sigterm-sse");
-    let port = free_port();
-    let mut server = oku_slides(&dir, "en")
-        .env("OKU_SLIDES_PATHS__MODELS", dir.join("models"))
-        .args(["serve", "--port", &port.to_string()])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap_or_else(|e| panic!("serveur : {e}"));
+    let mut served = serve(
+        oku_slides(&dir, "en").env("OKU_SLIDES_PATHS__MODELS", dir.join("models")).arg("serve").stderr(Stdio::null()),
+    );
+    let (port, child) = (served.port, &mut served.server.0);
     assert_that!(http(port, "POST", "/api", r#"{"tab":"t-1","req":{"cmd":"snapshot"}}"#).0).is_equal_to(200);
 
     let mut events = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap_or_else(|e| panic!("connexion : {e}"));
@@ -802,16 +773,16 @@ fn serve_stops_on_sigterm_with_an_open_event_stream() {
     events.read_exact(&mut head).unwrap_or_else(|e| panic!("flux : {e}"));
     assert_that!(&head).is_equal_to(b"HTTP/1.1 200");
 
-    let killed = Command::new("kill").args(["-TERM", &server.id().to_string()]).status();
+    let killed = Command::new("kill").args(["-TERM", &child.id().to_string()]).status();
     assert_that!(killed.is_ok_and(|k| k.success())).is_true();
     // Bien en deçà de `GRACE` (5 s) : le flux est clos, pas abandonné à l'échéance.
     let deadline = Instant::now() + Duration::from_secs(3);
     let exit = loop {
-        if let Some(exit) = server.try_wait().unwrap_or_else(|e| panic!("attente : {e}")) {
+        if let Some(exit) = child.try_wait().unwrap_or_else(|e| panic!("attente : {e}")) {
             break exit;
         }
         if Instant::now() > deadline {
-            let _ = server.kill();
+            let _ = child.kill();
             panic!("le serveur ne s'arrête pas avec un flux ouvert");
         }
         std::thread::sleep(Duration::from_millis(50));

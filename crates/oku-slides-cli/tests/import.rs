@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::Arc;
 
-use common::{Server, assert_success, files, fixtures, free_port, http, oku_slides, pptx, pptx_with, workdir};
+use common::{assert_success, files, fixtures, http, oku_slides, pptx, pptx_with, serve, workdir};
 use oku_slides_core::{
     Namespace, PackManifest, PackScope, SourceBundle, SourceLimits, WidgetRegistry, kinds, validate,
 };
@@ -546,18 +546,15 @@ fn serve_imports_a_pptx_into_a_new_tab_and_starts_its_fine_tuning() {
     std::fs::create_dir_all(dir.join("data")).unwrap_or_else(|e| panic!("{e}"));
     std::fs::write(dir.join("data/config.toml"), config).unwrap_or_else(|e| panic!("{e}"));
     let input = pptx(&dir, "minimal");
-    let port = free_port();
-    let _server = Server(
+    let served = serve(
         oku_slides(&dir, "fr")
             // Jamais dans le vrai dossier Documents : le deck importé n'a pas de fichier.
             .env("OKU_SLIDES_PATHS__DECKS", dir.join("decks"))
-            .args(["serve", "--port", &port.to_string(), "--ui"])
+            .args(["serve", "--ui"])
             .arg(&ui)
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .unwrap_or_else(|e| panic!("serve : {e}")),
+            .stderr(std::process::Stdio::null()),
     );
+    let port = served.port;
     let body = serde_json::json!({ "cmd": "import_tab", "window": "w-1", "path": input, "mode": "hifi", "tune": true });
     let (status, view) = http(port, "POST", "/api/workspace", &body.to_string());
     assert_that!(status).is_equal_to(200);

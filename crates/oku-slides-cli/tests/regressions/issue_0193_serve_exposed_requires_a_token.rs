@@ -3,12 +3,12 @@
 //! La garde d'origine n'authentifie pas : un client qui forge `Host` pilotait
 //! l'API. Exposé, le serveur exige désormais le jeton affiché au lancement.
 
-use std::io::{BufRead, BufReader};
 use std::process::Stdio;
+use std::time::Duration;
 
 use speculoos::prelude::*;
 
-use crate::common::{FIXTURE, Server, exchange, free_port, oku_slides, request, workdir};
+use crate::common::{FIXTURE, exchange, oku_slides, request, serve, workdir};
 
 const SNAPSHOT: &str = r#"{"tab":"t-1","req":{"cmd":"snapshot"}}"#;
 
@@ -20,21 +20,16 @@ fn header<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {
 #[test]
 fn serve_exposed_to_the_network_requires_the_launch_token() {
     let dir = workdir("token");
-    let port = free_port();
-    let mut child = oku_slides(&dir, "en")
-        .env("OKU_SLIDES_PATHS__MODELS", dir.join("models"))
-        .env("OKU_SLIDES_SERVE__HOST", "0.0.0.0")
-        .args(["serve", FIXTURE, "--port", &port.to_string()])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap_or_else(|e| panic!("serve : {e}"));
-    let stdout = child.stdout.take().unwrap_or_else(|| panic!("sortie de serve"));
-    let _server = Server(child);
+    let served = serve(
+        oku_slides(&dir, "en")
+            .env("OKU_SLIDES_PATHS__MODELS", dir.join("models"))
+            .env("OKU_SLIDES_SERVE__HOST", "0.0.0.0")
+            .args(["serve", FIXTURE])
+            .stderr(Stdio::null()),
+    );
+    let port = served.port;
     // L'URL à ouvrir : la seule ligne qui porte le jeton.
-    let url = BufReader::new(stdout)
-        .lines()
-        .map_while(Result::ok)
+    let url = std::iter::from_fn(|| served.lines.recv_timeout(Duration::from_secs(30)).ok())
         .find_map(|l| l.split_whitespace().find(|w| w.contains("?token=")).map(str::to_owned))
         .unwrap_or_else(|| panic!("serve n'affiche pas l'URL du jeton"));
     assert_that!(url.as_str()).starts_with(format!("http://localhost:{port}/?token="));

@@ -11,7 +11,7 @@ use std::process::Stdio;
 
 use speculoos::prelude::*;
 
-use crate::common::{FIXTURE, Server, free_port, http, oku_slides, request, workdir};
+use crate::common::{FIXTURE, http, oku_slides, request, serve, workdir};
 
 /// Nombre de slides du document ouvert, lu par l'interface locale.
 fn slide_count(port: u16) -> Option<usize> {
@@ -23,16 +23,13 @@ fn slide_count(port: u16) -> Option<usize> {
 #[test]
 fn serve_refuses_requests_from_another_origin() {
     let dir = workdir("origin");
-    let port = free_port();
-    let _server = Server(
+    let served = serve(
         oku_slides(&dir, "en")
             .env("OKU_SLIDES_PATHS__MODELS", dir.join("models"))
-            .args(["serve", FIXTURE, "--port", &port.to_string()])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .unwrap_or_else(|e| panic!("serve : {e}")),
+            .args(["serve", FIXTURE])
+            .stderr(Stdio::null()),
     );
+    let port = served.port;
     let host = format!("127.0.0.1:{port}");
     let json = "application/json";
     // L'interface locale est servie : directement, et à travers le proxy de Vite.

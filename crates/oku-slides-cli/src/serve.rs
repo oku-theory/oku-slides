@@ -454,7 +454,7 @@ pub fn serve(
         ctrlc::set_handler(move || stop.notify_one())?;
     }
     let stt = Stt::new(platform);
-    out.line("cli-serving", &[("host", host.into()), ("port", port.into())])?;
+    out.line("cli-serving", &[("host", host.into()), ("port", bound.port().into())])?;
     if let Some(token) = &token {
         out.line("cli-serving-token", &[("url", token_url(host, bound.port(), token).into())])?;
     }
