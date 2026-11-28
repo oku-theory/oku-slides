@@ -14,8 +14,8 @@ use std::time::{Duration, Instant};
 
 use oku_slides_core::replica::Dropped;
 use oku_slides_core::{Deck, Op, OpErrorKind, TransactionError};
-use oku_slides_data::limits::{COMPACT_AT, MAX_BASE_BYTES, MAX_DECK_OVERLAY, MAX_OVERLAY};
-use oku_slides_data::{BaseRef, CellRead, Data, DataCell, DataId, NewTable, Table, TableOp, new_id};
+use oku_slides_data::limits::{COMPACT_AT, MAX_BASE_BYTES, MAX_DECK_BASE_BYTES, MAX_DECK_OVERLAY, MAX_OVERLAY};
+use oku_slides_data::{BaseId, BaseRef, CellRead, Data, DataCell, DataId, NewTable, Table, TableOp, new_id};
 use oku_slides_platform::bases::{BaseStore, BaseStoreErrorKind};
 use oku_slides_render_worker::DataWorker;
 
@@ -374,6 +374,13 @@ impl Session {
             }
         };
         let committed = match current {
+            Some(table) if self.compaction.key_of(&id, &table) == job.key && !self.deck_bases_fit(&id, &base) => {
+                let name = job.snapshot.name.clone();
+                let text = self.localizer.tr_with("session-data-deck-bases-full", &[("data", name.into())]);
+                self.set_notice(text);
+                self.compaction.fail(&id, job.key, now);
+                false
+            }
             Some(table) if self.compaction.key_of(&id, &table) == job.key => {
                 let epoch = new_id(&|e| e == table.epoch);
                 match self.doc.sources.compact_data(&id, &job.table, epoch, base.clone()) {
@@ -397,6 +404,31 @@ impl Session {
             tracing::warn!(error = %e, "compacted base lease not released");
         }
         committed
+    }
+
+    /// Whether the deck's bases, its tags' included, stay within [`MAX_DECK_BASE_BYTES`] once
+    /// `data` reads `new`: the budget a save fills, so a tagged version is never cut from it.
+    ///
+    /// A base the store cannot size is not counted, as a save leaves it out (logged).
+    fn deck_bases_fit(&self, data: &DataId, new: &BaseRef) -> bool {
+        let deck = self.deck();
+        let mut kept: BTreeSet<BaseId> = deck
+            .data
+            .iter()
+            .filter(|(other, _)| *other != data)
+            .filter_map(|(_, d)| d.table()?.base.as_ref().map(|b| b.id.clone()))
+            .collect();
+        kept.extend(deck.pinned_bases());
+        kept.remove(&new.id);
+        let store = self.bases.store();
+        let used = kept.iter().fold(new.bytes, |used, id| match store.size(id) {
+            Ok(size) => used.saturating_add(size),
+            Err(e) => {
+                tracing::warn!(error = %e, base = %id.as_str(), "base not counted in the deck budget");
+                used
+            }
+        });
+        used <= MAX_DECK_BASE_BYTES
     }
 
     /// The fold an overflowing apply asked, as a job to run with no lock held.

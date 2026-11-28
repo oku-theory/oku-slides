@@ -510,3 +510,23 @@ fn file_with_a_deep_past_and_a_flat_present_opens_saves_and_lists_history_on_an_
     });
     assert_that!(deep).is_equal_to(Some(crate::error::ReplicaErrorKind::Corrupted));
 }
+
+#[test]
+fn version_carries_tag_names() {
+    let (deck, mut b) = edited(&["Un"]);
+    let frontier = b.replica().tag_frontier();
+    let mut tagged = titled(&deck, "Un");
+    let tag = |name: &str| crate::Tag {
+        name: name.to_owned(),
+        date: time::macros::datetime!(2026-11-28 10:00 UTC),
+        frontier: frontier.clone(),
+        bases: std::collections::BTreeSet::new(),
+    };
+    tagged.tags.insert(crate::TagId::try_from("t1".to_owned()).unwrap(), tag("Q1"));
+    tagged.tags.insert(crate::TagId::try_from("t2".to_owned()).unwrap(), tag("Draft"));
+    b.apply(tagged, "Tag", None).unwrap();
+
+    let h = b.history();
+    let tags: Vec<Vec<String>> = h.versions().iter().map(|v| v.tags.clone()).collect();
+    assert_that!(tags).is_equal_to(vec![vec![], vec!["Q1".to_owned(), "Draft".to_owned()], vec![]]);
+}

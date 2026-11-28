@@ -55,7 +55,7 @@ fn with_d9(mut s: Session, rows: usize) -> Session {
 /// Applies `ops` as the host does (no external batch bound), in one undo step.
 fn host_apply(s: &mut Session, ops: Vec<Op>) {
     let deck = s.doc.sources.deck().clone();
-    let prepared = crate::data_ops::prepare(&deck, &s.registry, &s.chart_labels, ops, Origin::Host)
+    let prepared = crate::data_ops::prepare(&deck, &s.registry, &s.chart_labels, ops, Origin::Host, None)
         .unwrap_or_else(|e| panic!("prepare: {e}"));
     let mut next = deck;
     oku_slides_core::apply_all(&mut next, prepared.ops, &s.registry).unwrap_or_else(|e| panic!("apply: {e:?}"));

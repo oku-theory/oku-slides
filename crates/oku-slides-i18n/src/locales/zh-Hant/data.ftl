@@ -44,6 +44,15 @@ data-query-rewrite = 無法為引擎準備查詢；這是 Oku Slides 的缺陷
 data-query-unknown-function = 查詢呼叫了「{ $function }」，資料查詢不支援它
 data-query-run = 查詢失敗：{ $reason }
 data-query-input-failed = 其輸入「{ $input }」失敗
+data-query-version-arg = 表格的版本寫作 VERSION => '標籤名稱' 或 VERSION => PREVIOUS
+data-query-version-cte = 「{ $name }」是查詢的 WITH 表格：只有簡報的資料可以按版本讀取
+data-query-missing-at-tag = 「{ $data }」在標籤「{ $tag }」時尚不存在
+data-query-tag-unknown = 沒有名為「{ $tag }」的標籤
+data-query-tag-ambiguous = 有多個標籤名為「{ $tag }」：請重新命名其中一個
+data-query-tag-unreadable = 簡報的此副本中缺少標籤「{ $tag }」的版本
+data-query-no-previous = PREVIOUS 未指向任何標籤：請為簡報的某個版本加上標籤，然後再編輯
+data-query-nested-version = 「{ $data }」按版本讀取表格：不能再於標籤處讀取它
+data-query-base-missing = 標籤「{ $tag }」時「{ $data }」的列不在此簡報副本中
 data-query-too-large = { $what ->
     [rows] 查詢結果超過列數上限（{ $max }列）；結果絕不截斷
     [columns] 查詢結果超過欄數上限（{ $max }欄）；結果絕不截斷

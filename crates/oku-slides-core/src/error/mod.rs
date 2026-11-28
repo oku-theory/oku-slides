@@ -10,6 +10,7 @@ use snafu::{Backtrace, IntoError, Snafu};
 mod data;
 mod deck_json;
 mod reason;
+mod tag;
 mod token;
 
 pub(crate) use data::DataFault;
@@ -20,6 +21,8 @@ pub(crate) use deck_json::{
 };
 pub(crate) use reason::{ExpectedType, Shape};
 pub use reason::{FrontmatterReason, KnowledgeLimit, KnowledgeReason, PathReason, ValueReason};
+pub(crate) use tag::TagFault;
+pub use tag::TagFaultKind;
 pub(crate) use token::{
     EmptyPathSnafu, ManifestDataBaseSnafu, ManifestDataCellsSnafu, ManifestDataCountSnafu, ManifestJsonSnafu,
     ManifestOrderSnafu, ManifestTokensSnafu, MissingDefaultSnafu, PathConflictSnafu,
@@ -88,6 +91,10 @@ pub enum OpErrorKind {
     DataRefused(DataFaultKind),
     /// A knowledge op was refused (see [`KnowledgeReason`]).
     Knowledge,
+    /// A tag name is empty, too long or holds a control character.
+    TagName,
+    /// A tag op refused by the deck: name taken, tag read by queries… (see [`TagFaultKind`]).
+    TagRefused(TagFaultKind),
 }
 
 /// La borne d'une liste qu'une opération dépasserait.
@@ -182,6 +189,10 @@ pub(crate) enum OpInner {
     DataRefused { fault: DataFault, backtrace: Backtrace },
     #[snafu(display("knowledge file {path}: {reason}"))]
     Knowledge { path: String, reason: KnowledgeReason, backtrace: Backtrace },
+    #[snafu(display("invalid tag name: {name}"))]
+    TagName { name: String, backtrace: Backtrace },
+    #[snafu(display("{fault}"))]
+    TagRefused { fault: TagFault, backtrace: Backtrace },
 }
 
 impl From<oku_slides_data::DataError> for OpError {
@@ -193,6 +204,12 @@ impl From<oku_slides_data::DataError> for OpError {
 impl From<DataFault> for OpError {
     fn from(fault: DataFault) -> Self {
         DataRefusedSnafu { fault }.build().into()
+    }
+}
+
+impl From<TagFault> for OpError {
+    fn from(fault: TagFault) -> Self {
+        TagRefusedSnafu { fault }.build().into()
     }
 }
 
@@ -229,10 +246,22 @@ impl OpError {
         DataFault::Missing { data: data.to_owned() }.into()
     }
 
+    /// The refusal of a tag `tag` the deck does not have (`op-tag-missing`).
+    #[must_use]
+    pub fn tag_missing(tag: &str) -> Self {
+        TagFault::Missing { tag: tag.to_owned() }.into()
+    }
+
     /// The refusal of a manual edit of the query data `data` (`op-data-derived`).
     #[must_use]
     pub fn data_derived(data: &str) -> Self {
         DataFault::Derived { data: data.to_owned() }.into()
+    }
+
+    /// The refusal of the query of data `data`, which reads itself back (`op-data-cycle`).
+    #[must_use]
+    pub fn data_cycle(data: &str) -> Self {
+        DataFault::Cycle { data: data.to_owned() }.into()
     }
 
     /// The refusal of a query reading `name`, which no data of the deck has (`op-data-unknown-input`).
@@ -287,6 +316,8 @@ impl OpError {
             OpInner::Data { ref source, .. } => OpErrorKind::Data(source.kind()),
             OpInner::DataRefused { ref fault, .. } => OpErrorKind::DataRefused(fault.kind()),
             OpInner::Knowledge { .. } => OpErrorKind::Knowledge,
+            OpInner::TagName { .. } => OpErrorKind::TagName,
+            OpInner::TagRefused { ref fault, .. } => OpErrorKind::TagRefused(fault.kind()),
         }
     }
 
@@ -328,6 +359,8 @@ impl OpError {
             OpInner::DataDeckFull { what, .. } => Some(what),
             OpInner::DataRefused { fault, .. } => fault.subject(),
             OpInner::Knowledge { path, .. } => Some(path),
+            OpInner::TagName { name, .. } => Some(name),
+            OpInner::TagRefused { fault, .. } => fault.subject(),
             OpInner::IndexOutOfRange { .. } | OpInner::BaseRequired { .. } | OpInner::Data { .. } => None,
         }
     }
@@ -530,6 +563,7 @@ impl Localize for OpError {
             }
             OpInner::Data { source, .. } => return source.localize(l),
             OpInner::DataRefused { fault, .. } => return fault.localize(l),
+            OpInner::TagRefused { fault, .. } => return fault.localize(l),
             _ => {}
         }
         let id = match self.kind() {
@@ -551,6 +585,7 @@ impl Localize for OpError {
             | OpErrorKind::DataDeckFull
             | OpErrorKind::Data(_)
             | OpErrorKind::DataRefused(_)
+            | OpErrorKind::TagRefused(_)
             | OpErrorKind::Knowledge => "op-invalid-value",
             OpErrorKind::InvalidChart => "op-invalid-chart",
             OpErrorKind::InvalidTable => "op-invalid-table",
@@ -561,6 +596,7 @@ impl Localize for OpError {
             OpErrorKind::SlotRejects => "op-slot-rejects",
             OpErrorKind::WrongCategory => "op-wrong-category",
             OpErrorKind::BaseRequired => "op-base-required",
+            OpErrorKind::TagName => "op-tag-name",
         };
         l.tr_with(id, &[("subject", self.subject().unwrap_or_default().into())])
     }
@@ -679,6 +715,8 @@ pub(crate) enum ReplicaInner {
     TreeTooDeep { max: usize, backtrace: Backtrace },
     #[snafu(display("data {id} would change kind in place"))]
     DataKindSwitch { id: String, backtrace: Backtrace },
+    #[snafu(display("tag {id} has a date RFC 3339 cannot write"))]
+    TagDate { id: String, source: time::error::Format, backtrace: Backtrace },
 }
 
 impl ReplicaError {
@@ -702,6 +740,7 @@ impl ReplicaError {
             | ReplicaInner::SlidesInParams { .. }
             | ReplicaInner::SlotsTooDeep { .. }
             | ReplicaInner::DataKindSwitch { .. }
+            | ReplicaInner::TagDate { .. }
             | ReplicaInner::DeckJson { .. } => ReplicaErrorKind::Write,
         }
     }

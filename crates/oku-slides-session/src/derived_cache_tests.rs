@@ -11,14 +11,14 @@ use crate::Session;
 use crate::test_support::{fresh_dir, session_on};
 
 /// Saves `s` as `name` in `dir`; the file's path.
-fn save(s: &mut Session, dir: &Path, name: &str) -> PathBuf {
+pub(crate) fn save(s: &mut Session, dir: &Path, name: &str) -> PathBuf {
     let path = dir.join(format!("{name}.oku-slides.pdf"));
     s.save(Some(&path)).unwrap_or_else(|e| panic!("save: {}", e.one_line()));
     path
 }
 
 /// The sources zip of the file `pdf`.
-fn sources(pdf: &Path) -> Vec<u8> {
+pub(crate) fn sources(pdf: &Path) -> Vec<u8> {
     let bytes = std::fs::read(pdf).unwrap_or_else(|e| panic!("{e}"));
     oku_slides_pdf::extract_sources(&bytes)
         .unwrap_or_else(|e| panic!("{e}"))
@@ -27,7 +27,7 @@ fn sources(pdf: &Path) -> Vec<u8> {
 }
 
 /// The entries of `zip`, by name.
-fn entries(zip: &[u8]) -> Vec<(String, Vec<u8>)> {
+pub(crate) fn entries(zip: &[u8]) -> Vec<(String, Vec<u8>)> {
     let mut za = zip::ZipArchive::new(Cursor::new(zip)).unwrap_or_else(|e| panic!("{e}"));
     (0..za.len())
         .map(|i| {
@@ -41,12 +41,12 @@ fn entries(zip: &[u8]) -> Vec<(String, Vec<u8>)> {
 }
 
 /// The cache entries of the file `pdf`.
-fn cached(pdf: &Path) -> Vec<String> {
+pub(crate) fn cached(pdf: &Path) -> Vec<String> {
     entries(&sources(pdf)).into_iter().map(|(name, _)| name).filter(|n| n.starts_with("data/")).collect()
 }
 
 /// `pdf` with its sources zip made of `entries`.
-fn rewrite(pdf: &Path, entries: Vec<(String, Vec<u8>)>) {
+pub(crate) fn rewrite(pdf: &Path, entries: Vec<(String, Vec<u8>)>) {
     let mut zip = Vec::new();
     {
         let mut zw = zip::ZipWriter::new(Cursor::new(&mut zip));
@@ -62,7 +62,7 @@ fn rewrite(pdf: &Path, entries: Vec<(String, Vec<u8>)>) {
 }
 
 /// A session on a fresh data folder, which has none of the saved bases, opening `pdf`.
-fn reopened(pdf: &Path) -> (Session, tempfile::TempDir) {
+pub(crate) fn reopened(pdf: &Path) -> (Session, tempfile::TempDir) {
     let data = fresh_dir("oku-slides-derived-cache-");
     let mut s = session_on(data.path());
     s.open(pdf).unwrap_or_else(|e| panic!("open: {}", e.one_line()));

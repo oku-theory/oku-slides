@@ -29,7 +29,7 @@ function typesOf(components: unknown[], data: unknown = {}) {
 const V5 = [
   "Column", "Row", "Card", "Text", "TextField", "RichTextField", "Stepper", "Button", "ChoiceChips", "Slider", "ColorField", "Select", "Switch",
   "ListTable", "SlideThumb", "ThemeChoice", "DiffText", "Prompt", "Timeline", "Receipt", "Disclosure", "Badge", "Markdown", "Notice",
-  "ChartData", "TableData", "DataList", "DataSheet",
+  "ChartData", "TableData", "DataList", "DataSheet", "TagList",
 ];
 
 describe("catalog v5", () => {
@@ -107,7 +107,7 @@ describe("catalog v5", () => {
   });
 
   test("v5 surface with a remove icon button is accepted", () => {
-    expect(CATALOG_ID).toBe("urn:oku-slides:a2ui:catalog:v6");
+    expect(CATALOG_ID).toBe("urn:oku-slides:a2ui:catalog:v7");
     expect(
       typesOf([
         { id: "root", component: "Row", children: ["up", "down", "rm"] },

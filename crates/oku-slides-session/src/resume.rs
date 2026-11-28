@@ -196,7 +196,8 @@ pub(crate) struct DocSnapshot {
     /// shared with the previous snapshot while it is unchanged.
     usage: Arc<UsageLedger>,
     usage_unsaved: bool,
-    /// The data bases the document knows (`document.json`); their files are in the base store.
+    /// The data bases the document reads now or its tags pin (`document.json`): the roots a
+    /// launch collection keeps; their files are in the base store.
     bases: BTreeSet<BaseId>,
 }
 
@@ -267,7 +268,7 @@ impl DocSnapshot {
             blobs,
             usage,
             usage_unsaved: doc.usage_unsaved,
-            bases: sources.bases.clone(),
+            bases: sources.kept_bases(),
         })
     }
 }

@@ -351,7 +351,7 @@ impl Session {
         let mut next = self.doc.sources.deck().clone();
         let registry = self.registry.clone();
         // A preview theme's ops carry no view data: nothing to warn about.
-        let ops = prepared(&next, &registry, &self.chart_labels, ops, Origin::External)?.ops;
+        let ops = prepared(&next, &registry, &self.chart_labels, ops, Origin::External, None)?.ops;
         oku_slides_core::apply_all_moving(&mut next, ops, &registry).context(OpSnafu)?;
         let compiled = self.render_deck(&next)?;
         self.doc.sources.apply_silent(next).context(SourcesSnafu)?;
@@ -427,7 +427,11 @@ impl Session {
         };
         let origin = if copied { Origin::Host } else { Origin::External };
         // Before the pack copy: inline data becomes sealed `PutViewData` ops.
-        let prepared = prepared(self.doc.sources.deck(), &registry, &self.chart_labels, ops, origin)?;
+        // A tag names the version before this batch.
+        let tags = ops.iter().any(|op| matches!(op, Op::TagVersion { .. }));
+        let frontier = tags.then(|| self.doc.sources.replica().tag_frontier());
+        let deck = self.doc.sources.deck();
+        let prepared = prepared(deck, &registry, &self.chart_labels, ops, origin, frontier.as_ref())?;
         let (ops, warnings) = (prepared.ops, prepared.warnings);
         let mut next = self.doc.sources.deck().clone();
         // Mode pack : une op sur la slide d'un layout s'écrit dans son exemple (`layout_examples`).

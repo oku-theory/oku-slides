@@ -1,7 +1,7 @@
 //! Data ops in the session: preparing a batch before it applies, and their undo labels.
 
 use oku_slides_chart::ChartLabels;
-use oku_slides_core::{Deck, Op, OpError, Origin, PrepareCtx, Prepared, WidgetRegistry, prepare_ops};
+use oku_slides_core::{Deck, Op, OpError, Origin, PrepareCtx, Prepared, TagFrontier, WidgetRegistry, prepare_ops};
 use oku_slides_i18n::Localizer;
 use snafu::ResultExt;
 
@@ -9,7 +9,8 @@ use crate::Result;
 use crate::error::PrepareSnafu;
 
 /// `ops` ready to apply to `deck`: an external batch checked, every id it leaves out drawn,
-/// inline view data lifted with its warnings.
+/// inline view data lifted with its warnings, a `tag_version` stamped with `frontier`, the
+/// replica frontier before the batch (`None` where no tag is made: it is then refused).
 ///
 /// # Errors
 ///
@@ -21,8 +22,9 @@ pub(crate) fn prepared(
     labels: &ChartLabels,
     ops: Vec<Op>,
     origin: Origin,
+    frontier: Option<&TagFrontier>,
 ) -> Result<Prepared> {
-    Ok(prepare(deck, registry, labels, ops, origin).context(PrepareSnafu)?)
+    Ok(prepare(deck, registry, labels, ops, origin, frontier).context(PrepareSnafu)?)
 }
 
 /// `prepared` with the core's error, for the import's own error type.
@@ -32,9 +34,11 @@ pub(crate) fn prepare(
     labels: &ChartLabels,
     ops: Vec<Op>,
     origin: Origin,
+    frontier: Option<&TagFrontier>,
 ) -> std::result::Result<Prepared, OpError> {
     let mut ids = oku_slides_data::new_id;
-    let mut ctx = PrepareCtx { deck, registry, labels, ids: &mut ids, origin };
+    let now = time::OffsetDateTime::now_utc();
+    let mut ctx = PrepareCtx { deck, registry, labels, ids: &mut ids, origin, frontier, now };
     prepare_ops(ops, &mut ctx)
 }
 
@@ -45,7 +49,7 @@ pub fn data_undo_label(l: &Localizer, ops: &[Op]) -> Option<String> {
     ops.iter().all(|op| data_key(op) == Some(first)).then(|| l.tr(first))
 }
 
-/// The `session-undo-data-*` key of a data op.
+/// The `session-undo-data-*` key of a data op, `session-undo-tag-*` of a tag op.
 fn data_key(op: &Op) -> Option<&'static str> {
     match op {
         Op::AddData { .. } => Some("session-undo-data-add"),
@@ -55,6 +59,8 @@ fn data_key(op: &Op) -> Option<&'static str> {
         Op::RenameData { .. } => Some("session-undo-data-rename"),
         Op::SetQuery { .. } => Some("session-undo-data-query"),
         Op::SetColumnType { .. } => Some("session-undo-data-type"),
+        Op::TagVersion { .. } => Some("session-undo-tag-add"),
+        Op::RemoveTag { .. } => Some("session-undo-tag-remove"),
         Op::SetParam { .. }
         | Op::SetDeckParam { .. }
         | Op::SetKind { .. }

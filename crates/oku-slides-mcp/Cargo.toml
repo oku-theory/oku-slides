@@ -33,6 +33,7 @@ reqwest.workspace = true
 hex.workspace = true
 sha2.workspace = true
 uuid.workspace = true
+time.workspace = true
 
 [features]
 # Expose `NoVoice` to other crates' tests; never used by production code.

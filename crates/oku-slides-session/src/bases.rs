@@ -103,6 +103,10 @@ impl BaseFiles for StoreFiles<'_> {
         Ok(Box::new(self.0.open(id)?))
     }
 
+    fn size(&self, id: &BaseId) -> Result<u64, BaseFilesError> {
+        Ok(self.0.size(id)?)
+    }
+
     /// Installs the base, then drops the lease `put_stream` took: the document that knows it
     /// is leased by [`SessionBases::sync`] once installed, well within the GC grace period.
     fn put(&self, r: &mut dyn Read, id: &BaseId, max: u64) -> Result<(), BaseFilesError> {

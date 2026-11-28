@@ -166,6 +166,8 @@ fn stored_deck_and_snapshot_have_no_dataset_key() {
         labels: &labels,
         ids: &mut ids,
         origin: crate::Origin::External,
+        frontier: None,
+        now: time::OffsetDateTime::UNIX_EPOCH,
     };
     let prepared = ok(crate::prepare_ops(vec![element], &mut ctx));
     ok(apply_all(&mut deck, prepared.ops, &registry));

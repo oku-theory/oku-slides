@@ -261,7 +261,9 @@ pub(crate) fn prepared(
     warnings: &mut Vec<Warning>,
 ) -> Result<Vec<Op>, ImportError> {
     let mut ids = oku_slides_data::new_id;
-    let mut ctx = PrepareCtx { deck, registry, labels, ids: &mut ids, origin: Origin::Host };
+    // An import makes no tag: no frontier to stamp.
+    let now = time::OffsetDateTime::now_utc();
+    let mut ctx = PrepareCtx { deck, registry, labels, ids: &mut ids, origin: Origin::Host, frontier: None, now };
     let prepared = prepare_ops(ops, &mut ctx).map_err(plan_unprepared)?;
     for issue in &prepared.warnings {
         let key = issue.message.id();

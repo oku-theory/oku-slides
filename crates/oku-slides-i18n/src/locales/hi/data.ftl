@@ -44,6 +44,15 @@ data-query-rewrite = इंजन के लिए क्वेरी तैय�
 data-query-unknown-function = क्वेरी “{ $function }” को कॉल करती है, जिसे डेटा क्वेरी समर्थित नहीं करतीं
 data-query-run = क्वेरी विफल रही: { $reason }
 data-query-input-failed = इसका इनपुट “{ $input }” विफल रहा
+data-query-version-arg = तालिका का संस्करण VERSION => 'टैग का नाम' या VERSION => PREVIOUS लिखा जाता है
+data-query-version-cte = “{ $name }” क्वेरी की एक WITH तालिका है: किसी संस्करण पर केवल डेक का डेटा पढ़ा जा सकता है
+data-query-missing-at-tag = “{ $data }” टैग “{ $tag }” के समय मौजूद नहीं था
+data-query-tag-unknown = “{ $tag }” नाम का कोई टैग नहीं है
+data-query-tag-ambiguous = कई टैग का नाम “{ $tag }” है: उनमें से एक का नाम बदलें
+data-query-tag-unreadable = डेक की इस प्रति में टैग “{ $tag }” का संस्करण नहीं है
+data-query-no-previous = PREVIOUS किसी टैग को नहीं दर्शाता: डेक के किसी संस्करण को टैग करें, फिर उसे संपादित करें
+data-query-nested-version = “{ $data }” किसी संस्करण पर तालिका पढ़ता है: इसे बदले में किसी टैग पर नहीं पढ़ा जा सकता
+data-query-base-missing = टैग “{ $tag }” के समय की “{ $data }” की पंक्तियाँ डेक की इस प्रति में नहीं हैं
 data-query-too-large = { $what ->
     [rows] क्वेरी का परिणाम पंक्तियों की सीमा पार कर गया (सीमा: { $max }); परिणाम कभी काटा नहीं जाता
     [columns] क्वेरी का परिणाम कॉलम की सीमा पार कर गया (सीमा: { $max }); परिणाम कभी काटा नहीं जाता

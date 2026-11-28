@@ -6,13 +6,15 @@
 use std::rc::Rc;
 
 use sqlparser::ast::{
-    BinaryOperator, Expr, GroupByExpr, Ident, Join, JoinConstraint, JoinOperator, LimitClause, NamedWindowExpr,
-    ObjectName, ObjectNamePart, OrderByKind, Query, Select, SelectFlavor, SelectItem, SelectItemQualifiedWildcardKind,
-    SetExpr, SetOperator, SetQuantifier, TableAlias, TableFactor, WildcardAdditionalOptions, WindowSpec,
+    BinaryOperator, Expr, FunctionArg, FunctionArgExpr, FunctionArgOperator, FunctionArguments, GroupByExpr, Ident,
+    Join, JoinConstraint, JoinOperator, LimitClause, NamedWindowExpr, ObjectName, ObjectNamePart, OrderByKind, Query,
+    Select, SelectFlavor, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, SetOperator, SetQuantifier, TableAlias,
+    TableFactor, TableVersion, Value, WildcardAdditionalOptions, WindowSpec,
 };
 
+use super::VersionRef;
 use crate::DataError;
-use crate::error::{QueryConstructSnafu, QueryTooDeepSnafu, QueryUnknownFunctionSnafu, quoted};
+use crate::error::{QueryConstructSnafu, QueryTooDeepSnafu, QueryUnknownFunctionSnafu, QueryVersionArgSnafu, quoted};
 use crate::limits::MAX_QUERY_DEPTH;
 
 /// What the clauses of one select may reference.
@@ -92,6 +94,70 @@ pub(super) fn check(query: &Query, names: Names) -> Result<(), DataError> {
 /// The construct is cut as messages quote it: a refused subtree can be most of a 16 KiB query.
 pub(super) fn refuse(construct: impl Into<String>) -> DataError {
     QueryConstructSnafu { construct: quoted(&construct.into()) }.build().into()
+}
+
+/// The version a table is read at: `AT (VERSION => '<tag>')` or `AT (VERSION => PREVIOUS)`,
+/// `VERSION` and `PREVIOUS` in any case; `None` for any other form.
+pub(super) fn version_ref(version: &TableVersion) -> Option<VersionRef> {
+    let TableVersion::Function(Expr::Function(function)) = version else { return None };
+    let plain = !function.uses_odbc_syntax
+        && matches!(function.parameters, FunctionArguments::None)
+        && function.filter.is_none()
+        && function.null_treatment.is_none()
+        && function.over.is_none()
+        && function.within_group.is_empty();
+    let [ObjectNamePart::Identifier(name)] = function.name.0.as_slice() else { return None };
+    let FunctionArguments::List(list) = &function.args else { return None };
+    if !plain || !unquoted_is(name, "AT") || list.duplicate_treatment.is_some() || !list.clauses.is_empty() {
+        return None;
+    }
+    let [FunctionArg::Named { name, arg: FunctionArgExpr::Expr(arg), operator: FunctionArgOperator::RightArrow }] =
+        list.args.as_slice()
+    else {
+        return None;
+    };
+    if !unquoted_is(name, "VERSION") {
+        return None;
+    }
+    match arg {
+        Expr::Value(value) => match &value.value {
+            Value::SingleQuotedString(tag) => Some(VersionRef::Tag(tag.clone())),
+            _ => None,
+        },
+        Expr::Identifier(ident) if unquoted_is(ident, "PREVIOUS") => Some(VersionRef::Previous),
+        _ => None,
+    }
+}
+
+/// Whether `ident` is the unquoted word `word`, in any case.
+fn unquoted_is(ident: &Ident, word: &str) -> bool {
+    ident.quote_style.is_none() && ident.value.eq_ignore_ascii_case(word)
+}
+
+/// Checks a table version: the forms [`version_ref`] reads pass, other time travel is refused
+/// naming its construct, and anything else in `AT (…)` with `data-query-version-arg`.
+fn check_version(version: &TableVersion) -> Result<(), DataError> {
+    if version_ref(version).is_some() {
+        return Ok(());
+    }
+    let function = match version {
+        TableVersion::ForSystemTimeAsOf(_) => return Err(refuse("FOR SYSTEM_TIME AS OF")),
+        TableVersion::Function(Expr::Function(function)) => function,
+        TableVersion::Function(other) => return Err(refuse(other.to_string())),
+    };
+    let keyword = function.name.to_string().to_ascii_uppercase();
+    if keyword != "AT" {
+        return Err(refuse(format!("{keyword} (…)")));
+    }
+    // `AT (TIMESTAMP => …)`, `AT (OFFSET => …)`: another kind of version, named.
+    if let FunctionArguments::List(list) = &function.args
+        && let [FunctionArg::Named { name, .. }] = list.args.as_slice()
+        && name.quote_style.is_none()
+        && !name.value.eq_ignore_ascii_case("VERSION")
+    {
+        return Err(refuse(format!("AT ({} => …)", name.value.to_ascii_uppercase())));
+    }
+    Err(QueryVersionArgSnafu.build().into())
 }
 
 /// The single identifier a name is made of, or the name refused as written.
@@ -503,7 +569,6 @@ impl<'a> Walk<'a> {
                 }
                 let refused = [
                     (!with_hints.is_empty(), "WITH (…)"),
-                    (version.is_some(), "FOR SYSTEM_TIME"),
                     (*with_ordinality, "WITH ORDINALITY"),
                     (!partitions.is_empty(), "PARTITION"),
                     (json_path.is_some(), "JSON path"),
@@ -513,6 +578,12 @@ impl<'a> Walk<'a> {
                     return Err(refuse(*construct));
                 }
                 positional(alias.as_ref())?;
+                match version {
+                    // The rewriter's output reads frames, never a version.
+                    Some(_) if self.names == Names::Engine => return Err(refuse("AT (…)")),
+                    Some(version) => check_version(version)?,
+                    None => {}
+                }
                 self.plain_alias(alias.as_ref())
             }
             TableFactor::Derived { lateral, subquery, alias } => {

@@ -277,6 +277,28 @@ op-data-read-by-queries = Cette donnée est lue par les requêtes { $queries }{ 
 }{" "}; modifiez-les ou supprimez-les d’abord
 op-data-rename-captured = La requête de « { $reader } » nomme déjà l’une de ses propres tables « { $name } » ; renommez cette table dans sa requête (set_query) ou choisissez un autre nom
 op-data-name-ambiguous = Plusieurs données s’appellent « { $name } » et des requêtes lisent ce nom, sans qu’on sache laquelle ; modifiez d’abord ces requêtes (set_query)
+issue-tag-malformed = étiquette { $tag } illisible, mise de côté
+issue-tag-unreadable = l’étiquette { $tag } désigne une version que cette copie du deck n’a pas
+issue-tag-duplicate = plusieurs étiquettes s’appellent « { $tag } »
+issue-tags-dropped = étiquettes écartées sans lecture : { $count }
+op-tag-name = Un nom d’étiquette compte 1 à 100 caractères, sans caractère de contrôle
+op-tag-duplicate = Une étiquette s’appelle déjà « { $name } » ; choisissez un autre nom
+op-tag-too-many = Le deck a déjà { $max } étiquettes, le maximum ; supprimez-en une d’abord (remove_tag)
+op-tag-not-alone = tag_version doit être la seule op de son lot
+op-tag-in-use = L’étiquette « { $tag } » est lue par les requêtes { $data }{ $more ->
+    [0] {""}
+   *[other] {" "}et { $more } autres
+}; modifiez-les d’abord (set_query)
+op-tag-stamp-external = Une op tag_version ne peut pas donner son tampon ; l’application le pose
+op-tag-unstamped = Cette op tag_version n’a pas été préparée par l’application, elle n’a donc pas de tampon
+op-tag-too-large = L’historique du deck est trop grand pour être étiqueté
+op-tag-missing = Le deck n’a pas d’étiquette « { $tag } »
+op-data-query-unknown-tag = La requête lit à l’étiquette « { $tag } », qu’aucune étiquette du deck ne porte
+op-data-query-ambiguous-tag = La requête lit à l’étiquette « { $tag } », et plusieurs étiquettes portent ce nom
+op-data-query-no-previous = La requête lit à PREVIOUS, mais le deck n’a pas encore d’étiquette
+issue-data-query-unknown-tag = données « { $data } » : leur requête lit à l’étiquette « { $tag } », absente du deck ; non calculées
+issue-data-query-ambiguous-tag = données « { $data } » : leur requête lit à l’étiquette « { $tag } », que portent plusieurs étiquettes ; non calculées
+issue-data-query-no-previous = données « { $data } » : leur requête lit à PREVIOUS, mais le deck n’a pas d’étiquette ; non calculées
 issue-unreadable-slide = slide illisible, mise de côté
 issue-unreadable-field = champ { $field } du deck illisible, réinitialisé
 issue-knowledge-unreadable = entrée de connaissances { $id } illisible, mise de côté

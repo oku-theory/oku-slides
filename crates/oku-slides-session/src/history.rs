@@ -67,6 +67,7 @@ fn version_at(preview: &HistoryPreview, index: usize) -> Version {
         label: None,
         session_start: false,
         merge: false,
+        tags: Vec::new(),
     })
 }
 

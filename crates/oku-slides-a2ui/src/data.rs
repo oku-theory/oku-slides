@@ -114,3 +114,20 @@ pub struct QueryView {
 #[cfg(test)]
 #[path = "data_tests.rs"]
 mod tests;
+
+/// A tag of the deck, as the data panel lists it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TagRow {
+    /// The tag's id, which `remove-tag` names; unique in the list.
+    pub id: String,
+    /// Its name, unique in the deck.
+    pub name: String,
+    /// When it was tagged, RFC 3339 in UTC; absent when it cannot be written so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date: Option<String>,
+    /// Whether this copy holds the history it points to; `false`: a read at it fails here.
+    pub readable: bool,
+    /// Whether `PREVIOUS` reads this tag now.
+    pub previous: bool,
+}

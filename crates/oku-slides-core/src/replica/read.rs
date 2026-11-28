@@ -17,7 +17,7 @@ use serde_json::{Map, Value};
 
 use super::DeckRead;
 use super::entry::Ancestry;
-use super::schema::{Ctx, DATASET, KNOWLEDGE, Kind, LIST, RICH};
+use super::schema::{Ctx, DATASET, KNOWLEDGE, Kind, LIST, RICH, TAGS};
 use super::tree::{Children, ordered_children, slide_order, stray_roots};
 use crate::error::{ReplicaInner, UnsupportedDeckVersionSnafu};
 use crate::knowledge::limits::{MAX_FILE_BYTES, MAX_FILES, MAX_TOTAL_BYTES, READ_FACTOR};
@@ -67,12 +67,14 @@ pub(super) fn loro_to_json_at(v: &LoroValue, depth: u32) -> Value {
 /// d'une autre version que [`DECK_VERSION`], refusé.
 ///
 /// The bundle comes from the root map `knowledge`, repaired by [`normalize`]; a
-/// `knowledge` key under `deck` is never written, so it is dropped as unreadable.
+/// `knowledge` or `tags` key under `deck` is never written, so it is dropped as unreadable.
 pub(super) fn deck(root: &LoroMap, knowledge: &LoroMap) -> Result<DeckRead, ReplicaInner> {
     let mut reader = Reader::default();
     let mut json = reader.read_map_at(root, Ctx::Deck, Depth::default());
-    if json.remove(KNOWLEDGE).is_some() {
-        reader.issues.push(issue(None, None, Message::new("issue-unreadable-field").arg("field", KNOWLEDGE)));
+    for root in [KNOWLEDGE, TAGS] {
+        if json.remove(root).is_some() {
+            reader.issues.push(issue(None, None, Message::new("issue-unreadable-field").arg("field", root)));
+        }
     }
     let (files, repairs) = normalize(read_knowledge(knowledge, &ReadCeiling::REPLICA, &mut reader.issues));
     let data = super::data_read::read(root, &mut reader.issues);

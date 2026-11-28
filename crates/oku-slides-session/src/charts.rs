@@ -55,7 +55,7 @@ impl Session {
 fn lift_inline_data(deck: &mut Deck, labels: &ChartLabels, registry: &WidgetRegistry) -> Vec<Issue> {
     for op in inline_view_ops(deck, registry) {
         // What does not lift keeps its inline data, stripped and reported below.
-        let Ok(prepared) = prepare(deck, registry, labels, vec![op], Origin::Host) else { continue };
+        let Ok(prepared) = prepare(deck, registry, labels, vec![op], Origin::Host, None) else { continue };
         let mut next = deck.clone();
         if apply_all(&mut next, prepared.ops, registry).is_ok() {
             *deck = next;

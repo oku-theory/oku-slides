@@ -274,6 +274,28 @@ op-data-read-by-queries = Diese Daten werden von den Abfragen { $queries } geles
 }; bearbeiten oder entfernen Sie diese zuerst
 op-data-rename-captured = Die Abfrage von „{ $reader }“ nennt bereits eine ihrer eigenen Tabellen „{ $name }“; benennen Sie diese Tabelle in der Abfrage um (set_query) oder wählen Sie einen anderen Namen
 op-data-name-ambiguous = Mehrere Daten heißen „{ $name }“, und Abfragen lesen diesen Namen, ohne dass klar ist, welche; bearbeiten Sie zuerst diese Abfragen (set_query)
+issue-tag-malformed = unlesbares Tag { $tag }, beiseitegelegt
+issue-tag-unreadable = Tag { $tag } bezeichnet eine Version, die diese Kopie des Decks nicht hat
+issue-tag-duplicate = mehrere Tags heißen „{ $tag }“
+issue-tags-dropped = ungelesen verworfene Tags: { $count }
+op-tag-name = Ein Tag-Name hat 1 bis 100 Zeichen, ohne Steuerzeichen
+op-tag-duplicate = Ein Tag heißt bereits „{ $name }“; wählen Sie einen anderen Namen
+op-tag-too-many = Das Deck hat bereits { $max } Tags, das Maximum; entfernen Sie zuerst einen (remove_tag)
+op-tag-not-alone = tag_version muss die einzige Op ihres Stapels sein
+op-tag-in-use = Das Tag „{ $tag }“ wird von den Abfragen { $data } gelesen{ $more ->
+    [0] {""}
+   *[other] {" "}und { $more } weiteren
+}; bearbeiten Sie sie zuerst (set_query)
+op-tag-stamp-external = Eine tag_version-Op kann ihren Stempel nicht angeben; die App setzt ihn
+op-tag-unstamped = Diese tag_version-Op wurde nicht von der App vorbereitet und hat daher keinen Stempel
+op-tag-too-large = Der Verlauf des Decks ist zu groß zum Taggen
+op-tag-missing = Das Deck hat kein Tag „{ $tag }“
+op-data-query-unknown-tag = Die Abfrage liest beim Tag „{ $tag }“, das kein Tag des Decks trägt
+op-data-query-ambiguous-tag = Die Abfrage liest beim Tag „{ $tag }“, und mehrere Tags tragen diesen Namen
+op-data-query-no-previous = Die Abfrage liest bei PREVIOUS, aber das Deck hat noch kein Tag
+issue-data-query-unknown-tag = Daten „{ $data }“: ihre Abfrage liest beim Tag „{ $tag }“, das im Deck fehlt; nicht berechnet
+issue-data-query-ambiguous-tag = Daten „{ $data }“: ihre Abfrage liest beim Tag „{ $tag }“, den mehrere Tags tragen; nicht berechnet
+issue-data-query-no-previous = Daten „{ $data }“: ihre Abfrage liest bei PREVIOUS, aber das Deck hat kein Tag; nicht berechnet
 issue-unreadable-slide = unlesbare Folie, beiseitegelegt
 issue-unreadable-field = unlesbares Deck-Feld { $field }, zurückgesetzt
 issue-knowledge-unreadable = unlesbarer Wissenseintrag { $id }, beiseitegelegt

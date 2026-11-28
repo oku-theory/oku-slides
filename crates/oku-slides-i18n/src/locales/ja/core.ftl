@@ -260,6 +260,28 @@ op-data-read-by-queries = このデータはクエリ { $queries }{ $shown ->
 }が使用しています。先にそれらを編集または削除してください
 op-data-rename-captured = 「{ $reader }」のクエリは、すでに自身のテーブルの一つを「{ $name }」と呼んでいます。クエリ内でそのテーブル名を変えるか（set_query）、別の名前を選んでください
 op-data-name-ambiguous = 「{ $name }」という名前のデータが複数あり、クエリがこの名前を読むため、どれを読むか不明です。先にそれらのクエリを編集してください（set_query）
+issue-tag-malformed = 読み取れないタグ { $tag } を除外しました
+issue-tag-unreadable = タグ { $tag } は、このデッキのコピーにないバージョンを指しています
+issue-tag-duplicate = 「{ $tag }」という名前のタグが複数あります
+issue-tags-dropped = 読まずに破棄したタグ: { $count }
+op-tag-name = タグ名は 1〜100 文字で、制御文字を含めることはできません
+op-tag-duplicate = 「{ $name }」という名前のタグはすでにあります。別の名前を選んでください
+op-tag-too-many = デッキにはすでに上限の{ $max }個のタグがあります。先に1つ削除してください (remove_tag)
+op-tag-not-alone = tag_version はバッチ内の唯一の操作でなければなりません
+op-tag-in-use = タグ「{ $tag }」はクエリ { $data }{ $more ->
+    [0] {""}
+   *[other] {"、"}ほか{ $more }件
+}が読んでいます。先にそれらを編集してください (set_query)
+op-tag-stamp-external = tag_version 操作はスタンプを指定できません。アプリが設定します
+op-tag-unstamped = この tag_version 操作はアプリが準備したものではないため、スタンプがありません
+op-tag-too-large = デッキの履歴が大きすぎてタグを付けられません
+op-tag-missing = デッキにタグ「{ $tag }」はありません
+op-data-query-unknown-tag = クエリがタグ「{ $tag }」の時点を読みますが、その名前のタグはデッキにありません
+op-data-query-ambiguous-tag = クエリがタグ「{ $tag }」の時点を読みますが、その名前のタグが複数あります
+op-data-query-no-previous = クエリが PREVIOUS を読みますが、デッキにはまだタグがありません
+issue-data-query-unknown-tag = データ「{ $data }」: クエリがデッキにないタグ「{ $tag }」の時点を読みます。計算しませんでした
+issue-data-query-ambiguous-tag = データ「{ $data }」: クエリが複数あるタグ「{ $tag }」の時点を読みます。計算しませんでした
+issue-data-query-no-previous = データ「{ $data }」: クエリが PREVIOUS を読みますが、デッキにタグがありません。計算しませんでした
 issue-unreadable-slide = 読み取れないスライドを除外しました
 issue-unreadable-field = 読み取れないデッキ項目 { $field } をリセットしました
 issue-knowledge-unreadable = 読み取れないナレッジ項目 { $id } を除外しました

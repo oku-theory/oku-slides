@@ -163,6 +163,16 @@ fn store_over_quota_skips_compaction_and_reports() {
 }
 
 #[test]
+fn size_is_stored_length_or_missing() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let id = store.adopt(&source(&dir, "a", b"base bytes"), MAX).unwrap();
+
+    assert_that!(store.size(&id).unwrap()).is_equal_to(10);
+    assert_that!(store.size(&id_of(b"none")).unwrap_err().kind()).is_equal_to(BaseStoreErrorKind::Missing);
+}
+
+#[test]
 fn open_of_an_absent_base_is_missing() {
     let dir = TempDir::new().unwrap();
 

@@ -4,8 +4,8 @@ use speculoos::prelude::*;
 
 use crate::ComponentKind;
 
-/// The 28 catalog components, in `ComponentKind` declaration order.
-pub(crate) const CATALOG: [&str; 28] = [
+/// The 29 catalog components, in `ComponentKind` declaration order.
+pub(crate) const CATALOG: [&str; 29] = [
     "Column",
     "Card",
     "Text",
@@ -34,6 +34,7 @@ pub(crate) const CATALOG: [&str; 28] = [
     "TableData",
     "DataList",
     "DataSheet",
+    "TagList",
 ];
 
 /// The component names of the `ComponentKind` schema, in branch order.

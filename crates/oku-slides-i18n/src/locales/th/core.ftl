@@ -260,6 +260,28 @@ op-data-read-by-queries = ข้อมูลนี้ถูกอ่านโด
 }{" "}ให้แก้ไขหรือเอาออกก่อน
 op-data-rename-captured = คิวรีของ “{ $reader }” ตั้งชื่อตารางหนึ่งของตัวเองว่า “{ $name }” อยู่แล้ว: ให้เปลี่ยนชื่อตารางนั้นในคิวรี (set_query) หรือเลือกชื่ออื่น
 op-data-name-ambiguous = มีข้อมูลหลายรายการชื่อ “{ $name }” และมีคิวรีอ่านชื่อนี้ จึงไม่ชัดว่าอ่านรายการใด: ให้แก้ไขคิวรีเหล่านั้นก่อน (set_query)
+issue-tag-malformed = แท็ก { $tag } ที่อ่านไม่ได้ ถูกแยกไว้
+issue-tag-unreadable = แท็ก { $tag } ชี้ไปยังเวอร์ชันที่สำเนาเด็คนี้ไม่มี
+issue-tag-duplicate = มีแท็กหลายรายการชื่อ “{ $tag }”
+issue-tags-dropped = แท็กที่ถูกทิ้งโดยไม่อ่าน: { $count }
+op-tag-name = ชื่อแท็กมี 1 ถึง 100 อักขระ โดยไม่มีอักขระควบคุม
+op-tag-duplicate = มีแท็กชื่อ “{ $name }” อยู่แล้ว โปรดเลือกชื่ออื่น
+op-tag-too-many = เด็คมีแท็ก { $max } รายการแล้ว ซึ่งเป็นจำนวนสูงสุด โปรดลบออกหนึ่งรายการก่อน (remove_tag)
+op-tag-not-alone = tag_version ต้องเป็นการดำเนินการเดียวในชุดของตน
+op-tag-in-use = แท็ก “{ $tag }” ถูกอ่านโดยคิวรี { $data }{ $more ->
+    [0] {""}
+   *[other] {" "}และอีก { $more } รายการ
+} โปรดแก้ไขคิวรีเหล่านั้นก่อน (set_query)
+op-tag-stamp-external = การดำเนินการ tag_version ระบุตราประทับเองไม่ได้ แอปเป็นผู้กำหนด
+op-tag-unstamped = การดำเนินการ tag_version นี้ไม่ได้เตรียมโดยแอป จึงไม่มีตราประทับ
+op-tag-too-large = ประวัติของเด็คใหญ่เกินกว่าจะติดแท็กได้
+op-tag-missing = เด็คไม่มีแท็ก “{ $tag }”
+op-data-query-unknown-tag = คิวรีอ่านที่แท็ก “{ $tag }” ซึ่งไม่มีแท็กใดในเด็คใช้ชื่อนี้
+op-data-query-ambiguous-tag = คิวรีอ่านที่แท็ก “{ $tag }” และมีหลายแท็กใช้ชื่อนี้
+op-data-query-no-previous = คิวรีอ่านที่ PREVIOUS แต่เด็คยังไม่มีแท็ก
+issue-data-query-unknown-tag = ข้อมูล “{ $data }”: คิวรีอ่านที่แท็ก “{ $tag }” ซึ่งไม่มีในเด็ค จึงไม่ได้คำนวณ
+issue-data-query-ambiguous-tag = ข้อมูล “{ $data }”: คิวรีอ่านที่แท็ก “{ $tag }” ซึ่งมีหลายแท็กใช้ชื่อนี้ จึงไม่ได้คำนวณ
+issue-data-query-no-previous = ข้อมูล “{ $data }”: คิวรีอ่านที่ PREVIOUS แต่เด็คไม่มีแท็ก จึงไม่ได้คำนวณ
 issue-unreadable-slide = สไลด์ที่อ่านไม่ได้ ถูกแยกไว้
 issue-unreadable-field = ช่อง { $field } ของงานนำเสนอที่อ่านไม่ได้ ถูกรีเซ็ต
 issue-knowledge-unreadable = รายการความรู้ { $id } ที่อ่านไม่ได้ ถูกแยกไว้

@@ -277,6 +277,28 @@ op-data-read-by-queries = Questi dati sono letti dalle query { $queries }{ $show
 }; modificali o rimuovili prima
 op-data-rename-captured = La query di «{ $reader }» chiama già «{ $name }» una delle sue tabelle; rinomina quella tabella nella sua query (set_query) o scegli un altro nome
 op-data-name-ambiguous = Più dati si chiamano «{ $name }» e alcune query leggono quel nome senza che si sappia quale; modifica prima quelle query (set_query)
+issue-tag-malformed = etichetta { $tag } illeggibile, messa da parte
+issue-tag-unreadable = l’etichetta { $tag } indica una versione che questa copia del deck non ha
+issue-tag-duplicate = più etichette si chiamano «{ $tag }»
+issue-tags-dropped = etichette scartate senza lettura: { $count }
+op-tag-name = Un nome di etichetta ha da 1 a 100 caratteri, senza caratteri di controllo
+op-tag-duplicate = Un’etichetta si chiama già «{ $name }»; scegli un altro nome
+op-tag-too-many = La presentazione ha già { $max } etichette, il massimo; rimuovine prima una (remove_tag)
+op-tag-not-alone = tag_version deve essere l’unica op del suo lotto
+op-tag-in-use = L’etichetta «{ $tag }» è letta dalle query { $data }{ $more ->
+    [0] {""}
+   *[other] {" "}e altre { $more }
+}; modificale prima (set_query)
+op-tag-stamp-external = Un’op tag_version non può fornire il proprio timbro; lo imposta l’app
+op-tag-unstamped = Questa op tag_version non è stata preparata dall’app, quindi non ha timbro
+op-tag-too-large = La cronologia della presentazione è troppo grande per essere etichettata
+op-tag-missing = La presentazione non ha l’etichetta «{ $tag }»
+op-data-query-unknown-tag = La query legge all’etichetta «{ $tag }», che nessuna etichetta della presentazione ha
+op-data-query-ambiguous-tag = La query legge all’etichetta «{ $tag }», e più etichette hanno quel nome
+op-data-query-no-previous = La query legge a PREVIOUS, ma la presentazione non ha ancora etichette
+issue-data-query-unknown-tag = dati «{ $data }»: la loro query legge all’etichetta «{ $tag }», assente dalla presentazione; non calcolati
+issue-data-query-ambiguous-tag = dati «{ $data }»: la loro query legge all’etichetta «{ $tag }», che hanno più etichette; non calcolati
+issue-data-query-no-previous = dati «{ $data }»: la loro query legge a PREVIOUS, ma la presentazione non ha etichette; non calcolati
 issue-unreadable-slide = diapositiva illeggibile, messa da parte
 issue-unreadable-field = campo { $field } del deck illeggibile, reimpostato
 issue-knowledge-unreadable = voce di conoscenza { $id } illeggibile, messa da parte

@@ -289,6 +289,28 @@ op-data-read-by-queries = Te dane odczytują zapytania { $queries }{ $shown ->
 }; najpierw je edytuj lub usuń
 op-data-rename-captured = Zapytanie danych „{ $reader }” już nazywa jedną ze swoich tabel „{ $name }”; zmień nazwę tej tabeli w zapytaniu (set_query) lub wybierz inną nazwę
 op-data-name-ambiguous = Kilka danych nosi nazwę „{ $name }”, a zapytania czytają tę nazwę i nie wiadomo, które; najpierw zmień te zapytania (set_query)
+issue-tag-malformed = nieczytelny tag { $tag }, odłożony
+issue-tag-unreadable = tag { $tag } wskazuje wersję, której ta kopia decku nie ma
+issue-tag-duplicate = kilka tagów nosi nazwę „{ $tag }”
+issue-tags-dropped = tagi odrzucone bez odczytu: { $count }
+op-tag-name = Nazwa tagu ma od 1 do 100 znaków, bez znaków sterujących
+op-tag-duplicate = Tag o nazwie „{ $name }” już istnieje; wybierz inną nazwę
+op-tag-too-many = Prezentacja ma już { $max } tagów, maksimum; najpierw usuń jeden (remove_tag)
+op-tag-not-alone = tag_version musi być jedyną operacją w swojej partii
+op-tag-in-use = Tag „{ $tag }” jest odczytywany przez zapytania { $data }{ $more ->
+    [0] {""}
+   *[other] {" "}i { $more } innych
+}; najpierw je zmień (set_query)
+op-tag-stamp-external = Operacja tag_version nie może podawać swojego stempla; ustawia go aplikacja
+op-tag-unstamped = Ta operacja tag_version nie została przygotowana przez aplikację, więc nie ma stempla
+op-tag-too-large = Historia prezentacji jest zbyt duża, by ją otagować
+op-tag-missing = Prezentacja nie ma tagu „{ $tag }”
+op-data-query-unknown-tag = Zapytanie czyta przy tagu „{ $tag }”, którego nie ma żaden tag prezentacji
+op-data-query-ambiguous-tag = Zapytanie czyta przy tagu „{ $tag }”, a kilka tagów nosi tę nazwę
+op-data-query-no-previous = Zapytanie czyta przy PREVIOUS, ale prezentacja nie ma jeszcze tagów
+issue-data-query-unknown-tag = dane „{ $data }”: ich zapytanie czyta przy tagu „{ $tag }”, którego brak w prezentacji; nie obliczono
+issue-data-query-ambiguous-tag = dane „{ $data }”: ich zapytanie czyta przy tagu „{ $tag }”, który nosi kilka tagów; nie obliczono
+issue-data-query-no-previous = dane „{ $data }”: ich zapytanie czyta przy PREVIOUS, ale prezentacja nie ma tagów; nie obliczono
 issue-unreadable-slide = nieczytelny slajd, odłożony
 issue-unreadable-field = nieczytelne pole { $field } prezentacji, zresetowane
 issue-knowledge-unreadable = nieczytelny wpis wiedzy { $id }, odłożony

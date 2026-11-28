@@ -102,7 +102,7 @@ pub(crate) fn render(
 pub(crate) fn results(platform: &Platform, bundle: &SourceBundle, widgets: &ProbedWidgets) -> Result<DeckResults> {
     let store = platform.bases().wrap_err_with(|| platform.localizer.tr("session-bases-unavailable"))?;
     let (launch, settings) = (&platform.render_launch, &platform.settings.render);
-    let results = DeckResults::compute(bundle.deck(), &bundle.results, launch, settings, &store);
+    let results = DeckResults::compute(bundle, launch, settings, &store);
     widgets.set_known_bases(bundle.bases.iter().cloned().chain(results.bases()).collect());
     Ok(results)
 }

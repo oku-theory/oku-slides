@@ -23,9 +23,9 @@ shared with the chart, core and session crates, and the number rules. Depends on
   `fill_ids` (keeps the ids of a previous table by column name and row position), `into_table`, `row_loads` (what each row stores, for import budgets).
 - `column_type.rs`: `ColumnType` (number, integer, bool, date, text); `fits`, `infer`, lossless conversion.
 - `base_ref.rs`: `BaseId` (`sha256:` content address), `BaseRef`, `BaseColumn` (Parquet base).
-- `sql/`: `parse_query` (DuckDB dialect, whitelist walked with an explicit stack, depth and
-  bracket bounds), `Query::{inputs, bound_names, renamed, to_sql, for_engine}`; rewrites run in one pass;
-  `typed*.rs` (engine): rewrites needing input types, probed through `Schemas` (`%`, `round`, `CAST`, date `±`, join `*`, `PIVOT`).
+- `sql/`: `parse_query` (`OkuDialect` = DuckDB + `AT (VERSION => 'tag' | PREVIOUS)`, pinned by `tests/sql_corpus_phase2.json`;
+  explicit-stack whitelist, depth/bracket bounds), `Query::{inputs, versioned_inputs, bound_names, renamed, to_sql, for_engine}`:
+  one rewrite pass, versioned reads as `EngineQuery.frames` (`__at_<i>`); `typed*.rs` (engine): input-typed rewrites (`Schemas`).
 - `engine/` (feature `engine`, polars lazy+parquet+sql, render worker only): `write_base`
   (overlay folded, zstd, hashed), `read_view`, `check_column_type`, `check_footer` (bounds read
   before decoding), `run_query` (inputs folded, result bounded, typed, written as a base; scrubbed

@@ -37,7 +37,7 @@ impl Session {
     pub(crate) fn draw_ids(&self, data: &DataId, changes: Vec<TableOp>) -> Result<Vec<TableOp>> {
         let ops = changes.into_iter().map(|change| Op::EditData { data: data.clone(), change }).collect();
         let deck = self.doc.sources.deck();
-        let drawn = prepared(deck, &self.registry, &self.chart_labels, ops, Origin::External)?.ops;
+        let drawn = prepared(deck, &self.registry, &self.chart_labels, ops, Origin::External, None)?.ops;
         drawn
             .into_iter()
             .map(|op| match op {

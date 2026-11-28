@@ -1,5 +1,5 @@
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::sync::Arc;
 
@@ -21,6 +21,10 @@ impl BaseFiles for Store {
     fn open(&self, id: &BaseId) -> Result<Box<dyn Read + '_>, super::BaseFilesError> {
         let bytes = self.0.borrow().get(id).cloned().ok_or("missing")?;
         Ok(Box::new(std::io::Cursor::new(bytes)))
+    }
+
+    fn size(&self, id: &BaseId) -> Result<u64, super::BaseFilesError> {
+        Ok(self.0.borrow().get(id).ok_or("missing")?.len() as u64)
     }
 
     fn put(&self, r: &mut dyn Read, id: &BaseId, max: u64) -> Result<(), super::BaseFilesError> {
@@ -163,4 +167,58 @@ fn merge_learns_the_other_copy_bases() {
     let (_, issues) = a.merge(b).unwrap();
     assert_that!(keys(&issues)).is_empty();
     assert_that!(a.bases.contains(&id_of(b"two"))).is_true();
+}
+
+/// `d1` compacted over `old`, tagged `T1`, then compacted over `new`.
+fn tagged(old: &[u8], new: &[u8]) -> SourceBundle {
+    let mut b = based(old);
+    let mut deck = b.deck().clone();
+    let tag = serde_json::json!({ "name": "T1", "date": "2026-11-28T10:00:00Z", "frontier": "0a0b",
+        "bases": [id_of(old).as_str()] });
+    let tag = serde_json::from_value(tag).unwrap();
+    deck.tags.insert(crate::TagId::try_from("t1".to_owned()).unwrap(), tag);
+    b.apply(deck, "tag", None).unwrap();
+    compact(&mut b, new, "e2");
+    b
+}
+
+fn stored_from(zip: &[u8]) -> Vec<BaseId> {
+    let to = Store::default();
+    SourceBundle::from_zip_bases(zip, MAX, crate::test_registry::shared(), Some(&to)).unwrap();
+    to.0.borrow().keys().cloned().collect()
+}
+
+#[test]
+fn save_writes_the_bases_tags_pin() {
+    let store = Store::default();
+    for bytes in [&b"old"[..], b"new"] {
+        store.0.borrow_mut().insert(id_of(bytes), bytes.to_vec());
+    }
+    let b = tagged(b"old", b"new");
+    assert_that!(b.kept_bases()).is_equal_to([id_of(b"old"), id_of(b"new")].into_iter().collect::<BTreeSet<_>>());
+    let zip = b.to_zip_bases(true, Some(&store)).unwrap();
+    let mut expected = vec![id_of(b"old"), id_of(b"new")];
+    expected.sort();
+    assert_that!(stored_from(&zip)).is_equal_to(expected);
+}
+
+#[test]
+fn pinned_base_past_budget_is_left_out() {
+    let store = Store::default();
+    for bytes in [&b"old"[..], b"new"] {
+        store.0.borrow_mut().insert(id_of(bytes), bytes.to_vec());
+    }
+    // Room for the current base only.
+    let (zip, left_out) = tagged(b"old", b"new").write_zip_within(true, Some(&store), 4).unwrap();
+    assert_that!(stored_from(&zip)).is_equal_to(vec![id_of(b"new")]);
+    assert_that!(left_out).is_equal_to(BTreeSet::from([id_of(b"old")]));
+}
+
+#[test]
+fn pinned_base_missing_from_store_is_left_out() {
+    let store = Store::default();
+    store.0.borrow_mut().insert(id_of(b"new"), b"new".to_vec());
+    let (zip, left_out) = tagged(b"old", b"new").to_zip_pinned(true, Some(&store)).unwrap();
+    assert_that!(stored_from(&zip)).is_equal_to(vec![id_of(b"new")]);
+    assert_that!(left_out).is_equal_to(BTreeSet::from([id_of(b"old")]));
 }

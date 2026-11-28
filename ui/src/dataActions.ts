@@ -1,4 +1,4 @@
-// What the data panel asks: the `deck-data` list, the `data-sheet` page in the data pane and a
+// What the data panel asks: the `deck-data` list and tags, the `data-sheet` page in the data pane and a
 // view's data name. The UI opens the pane or selects an element itself; the rest goes to the
 // session (mirror of `DataAction`, oku-slides-session).
 
@@ -18,7 +18,11 @@ export type DataAction =
   | { action: "cells"; data: string; change: TableOp }
   | { action: "add-row"; data: string }
   /** A block pasted at a cell, by row and column id; `names`: the columns it adds. */
-  | { action: "paste"; data: string; row: string; column: string; cells: Cell[][]; names: string[] };
+  | { action: "paste"; data: string; row: string; column: string; cells: Cell[][]; names: string[] }
+  /** Tags the deck's current version. */
+  | { action: "tag-version"; name: string }
+  /** Removes a tag, by id; refused while a query reads it. */
+  | { action: "remove-tag"; tag: string };
 
 /** An action of the data panel, named by `action`. */
 export type DataPanelAction =

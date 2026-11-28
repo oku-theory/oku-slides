@@ -287,6 +287,28 @@ op-data-read-by-queries = تقرأ هذه البيانات الاستعلاما�
 }؛ عدّلها أو أزلها أولًا
 op-data-rename-captured = استعلام «{ $reader }» يسمّي بالفعل أحد جداوله الخاصة «{ $name }»؛ أعد تسمية ذلك الجدول في استعلامه (set_query) أو اختر اسمًا آخر
 op-data-name-ambiguous = عدة بيانات تحمل الاسم «{ $name }» واستعلامات تقرأ هذا الاسم دون أن يُعرف أيّها؛ عدّل هذه الاستعلامات أولًا (set_query)
+issue-tag-malformed = وسم غير مقروء { $tag }، نُحّي جانبًا
+issue-tag-unreadable = يشير الوسم { $tag } إلى نسخة لا تملكها هذه النسخة من العرض
+issue-tag-duplicate = عدة أوسمة تحمل الاسم «{ $tag }»
+issue-tags-dropped = أوسمة أُسقطت دون قراءة: { $count }
+op-tag-name = يتكون اسم الوسم من 1 إلى 100 حرف، دون أحرف تحكم
+op-tag-duplicate = يوجد وسم باسم «{ $name }» بالفعل؛ اختر اسمًا آخر
+op-tag-too-many = في العرض { $max } وسمًا بالفعل، وهو الحد الأقصى؛ احذف واحدًا أولًا (remove_tag)
+op-tag-not-alone = يجب أن تكون tag_version العملية الوحيدة في دفعتها
+op-tag-in-use = يقرأ الوسم «{ $tag }» الاستعلامات { $data }{ $more ->
+    [0] {""}
+   *[other] {" "}و{ $more } غيرها
+}؛ عدّلها أولًا (set_query)
+op-tag-stamp-external = لا يمكن لعملية tag_version أن تحدد ختمها؛ يضعه التطبيق
+op-tag-unstamped = لم يُعدّ التطبيق عملية tag_version هذه، لذا لا ختم لها
+op-tag-too-large = سجل العرض أكبر من أن يُوسم
+op-tag-missing = لا يوجد في العرض وسم «{ $tag }»
+op-data-query-unknown-tag = يقرأ الاستعلام عند الوسم «{ $tag }»، ولا يحمل هذا الاسم أي وسم في العرض
+op-data-query-ambiguous-tag = يقرأ الاستعلام عند الوسم «{ $tag }»، وتحمل عدة أوسمة هذا الاسم
+op-data-query-no-previous = يقرأ الاستعلام عند PREVIOUS، لكن العرض بلا أوسمة بعد
+issue-data-query-unknown-tag = البيانات «{ $data }»: استعلامها يقرأ عند الوسم «{ $tag }» غير الموجود في العرض؛ لم تُحسب
+issue-data-query-ambiguous-tag = البيانات «{ $data }»: استعلامها يقرأ عند الوسم «{ $tag }» الذي تحمله عدة أوسمة؛ لم تُحسب
+issue-data-query-no-previous = البيانات «{ $data }»: استعلامها يقرأ عند PREVIOUS، لكن العرض بلا أوسمة؛ لم تُحسب
 issue-unreadable-slide = شريحة غير مقروءة، نُحّيت جانبًا
 issue-unreadable-field = حقل العرض { $field } غير مقروء، أُعيد تعيينه
 issue-knowledge-unreadable = إدخال معرفة غير مقروء { $id }، نُحّي جانبًا

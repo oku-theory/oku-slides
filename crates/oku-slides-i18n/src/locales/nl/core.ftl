@@ -274,6 +274,28 @@ op-data-read-by-queries = Deze gegevens worden gelezen door de query’s { $quer
 }; bewerk of verwijder die eerst
 op-data-rename-captured = De query van ‘{ $reader }’ noemt al een van zijn eigen tabellen ‘{ $name }’; hernoem die tabel in de query (set_query) of kies een andere naam
 op-data-name-ambiguous = Meerdere gegevens heten ‘{ $name }’ en query’s lezen die naam zonder dat duidelijk is welke; pas eerst die query’s aan (set_query)
+issue-tag-malformed = onleesbaar label { $tag }, apart gezet
+issue-tag-unreadable = label { $tag } wijst een versie aan die deze kopie van het deck niet heeft
+issue-tag-duplicate = meerdere labels heten ‘{ $tag }’
+issue-tags-dropped = ongelezen verwijderde labels: { $count }
+op-tag-name = Een labelnaam heeft 1 tot 100 tekens, zonder stuurtekens
+op-tag-duplicate = Er heet al een label ‘{ $name }’; kies een andere naam
+op-tag-too-many = Het deck heeft al { $max } labels, het maximum; verwijder er eerst een (remove_tag)
+op-tag-not-alone = tag_version moet de enige op van zijn batch zijn
+op-tag-in-use = Het label ‘{ $tag }’ wordt gelezen door de query’s { $data }{ $more ->
+    [0] {""}
+   *[other] {" "}en { $more } andere
+}; bewerk ze eerst (set_query)
+op-tag-stamp-external = Een tag_version-op kan zijn stempel niet opgeven; de app zet die
+op-tag-unstamped = Deze tag_version-op is niet door de app voorbereid en heeft dus geen stempel
+op-tag-too-large = De geschiedenis van het deck is te groot om te labelen
+op-tag-missing = Het deck heeft geen label ‘{ $tag }’
+op-data-query-unknown-tag = De query leest bij het label ‘{ $tag }’, dat geen label van het deck heeft
+op-data-query-ambiguous-tag = De query leest bij het label ‘{ $tag }’, en meerdere labels hebben die naam
+op-data-query-no-previous = De query leest bij PREVIOUS, maar het deck heeft nog geen label
+issue-data-query-unknown-tag = gegevens ‘{ $data }’: hun query leest bij het label ‘{ $tag }’, dat niet in het deck staat; niet berekend
+issue-data-query-ambiguous-tag = gegevens ‘{ $data }’: hun query leest bij het label ‘{ $tag }’, dat meerdere labels dragen; niet berekend
+issue-data-query-no-previous = gegevens ‘{ $data }’: hun query leest bij PREVIOUS, maar het deck heeft geen label; niet berekend
 issue-unreadable-slide = onleesbare dia, apart gezet
 issue-unreadable-field = onleesbaar deckveld { $field }, hersteld
 issue-knowledge-unreadable = onleesbaar kennisitem { $id }, apart gezet

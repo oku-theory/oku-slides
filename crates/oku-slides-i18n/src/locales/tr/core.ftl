@@ -261,6 +261,28 @@ op-data-read-by-queries = Bu veriyi { $queries } sorguları okuyor{ $shown ->
 }; önce bunları düzenleyin ya da kaldırın
 op-data-rename-captured = “{ $reader }” sorgusu kendi tablolarından birine zaten “{ $name }” adını veriyor; o tabloyu sorgusunda yeniden adlandırın (set_query) ya da başka bir ad seçin
 op-data-name-ambiguous = Birden çok veri “{ $name }” adını taşıyor ve sorgular bu adı okuyor, hangisi olduğu belirsiz; önce bu sorguları düzenleyin (set_query)
+issue-tag-malformed = okunamayan etiket { $tag }, bir kenara ayrıldı
+issue-tag-unreadable = { $tag } etiketi, destenin bu kopyasında olmayan bir sürümü gösteriyor
+issue-tag-duplicate = birden çok etiketin adı “{ $tag }”
+issue-tags-dropped = okunmadan atılan etiketler: { $count }
+op-tag-name = Bir etiket adı 1 ile 100 karakter arasındadır ve denetim karakteri içermez
+op-tag-duplicate = “{ $name }” adlı bir etiket zaten var; başka bir ad seçin
+op-tag-too-many = Destede zaten en fazla sayı olan { $max } etiket var; önce birini kaldırın (remove_tag)
+op-tag-not-alone = tag_version, toplu işleminin tek işlemi olmalıdır
+op-tag-in-use = “{ $tag }” etiketini { $data } sorguları okuyor{ $more ->
+    [0] {""}
+   *[other] {" "}ve { $more } tane daha
+}; önce bunları düzenleyin (set_query)
+op-tag-stamp-external = Bir tag_version işlemi kendi damgasını veremez; damgayı uygulama koyar
+op-tag-unstamped = Bu tag_version işlemi uygulama tarafından hazırlanmadı, bu yüzden damgası yok
+op-tag-too-large = Destenin geçmişi etiketlenemeyecek kadar büyük
+op-tag-missing = Destede “{ $tag }” etiketi yok
+op-data-query-unknown-tag = Sorgu, destede hiçbir etiketin taşımadığı “{ $tag }” etiketinde okuyor
+op-data-query-ambiguous-tag = Sorgu “{ $tag }” etiketinde okuyor ve bu adı birden çok etiket taşıyor
+op-data-query-no-previous = Sorgu PREVIOUS ile okuyor, ancak destede henüz etiket yok
+issue-data-query-unknown-tag = “{ $data }” verisi: sorgusu destede olmayan “{ $tag }” etiketinde okuyor; hesaplanmadı
+issue-data-query-ambiguous-tag = “{ $data }” verisi: sorgusu birden çok etiketin taşıdığı “{ $tag }” etiketinde okuyor; hesaplanmadı
+issue-data-query-no-previous = “{ $data }” verisi: sorgusu PREVIOUS ile okuyor, ancak destede etiket yok; hesaplanmadı
 issue-unreadable-slide = okunamayan slayt, bir kenara ayrıldı
 issue-unreadable-field = okunamayan sunum alanı { $field }, sıfırlandı
 issue-knowledge-unreadable = okunamayan bilgi girdisi { $id }, bir kenara ayrıldı

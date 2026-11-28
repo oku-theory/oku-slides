@@ -40,6 +40,8 @@ fn samples(n: usize) -> Vec<(&'static str, Vec<(&'static str, FluentValue<'stati
         ("data-query-float-operand", vec![("function", "%".into()), ("operand", "price".into())]),
         ("data-query-timeout", vec![("seconds", n.into())]),
         ("data-query-input-failed", vec![("input", "Ventes".into())]),
+        ("data-query-version-arg", vec![]),
+        ("data-query-version-cte", vec![("name", "recent".into())]),
     ];
     for what in ["rows", "columns", "text", "overlay"] {
         samples.push(("data-too-large", vec![("what", what.into()), ("max", n.into())]));

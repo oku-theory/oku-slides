@@ -87,6 +87,9 @@ pub(super) fn mark_peer(key: &str) -> Option<u64> {
 /// Root map of the knowledge bundle, by file id; never a key of `deck`.
 pub(super) const KNOWLEDGE: &str = "knowledge";
 
+/// Root map of the tags, by tag id, one atom each; never a key of `deck`.
+pub(super) const TAGS: &str = "tags";
+
 /// Slot de repli d'un élément sans slot lisible.
 pub(super) const ORPHANS: &str = "orphans";
 

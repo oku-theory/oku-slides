@@ -11,7 +11,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Column-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -62,7 +62,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Card-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -104,7 +104,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Card-accent",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -147,7 +147,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Card-danger",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -190,7 +190,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Text-h4",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -228,7 +228,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Text-body",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -266,7 +266,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Text-caption",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -304,7 +304,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Text-note",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -342,7 +342,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Text-bound",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -383,7 +383,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-TextField-bound",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -430,7 +430,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-TextField-with-help",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -478,7 +478,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-RichTextField-bound",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -546,7 +546,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Stepper-bounded",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -595,7 +595,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Row-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -646,7 +646,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Button-suggest",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -691,7 +691,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Button-primary",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -734,7 +734,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Button-danger",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -777,7 +777,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Button-icon",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -820,7 +820,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ChoiceChips-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -880,7 +880,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Slider-stepped",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -930,7 +930,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ColorField-palette",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -982,7 +982,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Select-with-hints",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1045,7 +1045,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Switch-bound",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1092,7 +1092,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Switch-with-help",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1140,7 +1140,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ListTable-flat",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1236,7 +1236,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ListTable-nested",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1391,7 +1391,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-SlideThumb-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1434,7 +1434,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ThemeChoice-active",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1486,7 +1486,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ThemeChoice-no-thumbnail",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1537,7 +1537,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-DiffText-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1591,7 +1591,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Prompt-with-image",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1635,7 +1635,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Timeline-expanded",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1697,7 +1697,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Timeline-collapsed",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1759,7 +1759,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Receipt-with-slide",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1805,7 +1805,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Disclosure-collapsed",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1848,7 +1848,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Disclosure-open",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1892,7 +1892,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Badge-neutral",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1929,7 +1929,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Badge-accent",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -1967,7 +1967,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Badge-danger",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -2005,7 +2005,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Markdown-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -2042,7 +2042,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Notice-with-button",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -2098,7 +2098,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ChartData-bar",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -2209,7 +2209,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ChartData-query",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -2315,7 +2315,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-TableData-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -2401,7 +2401,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-DataList-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -2500,7 +2500,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-DataList-refused",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -2568,7 +2568,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-DataSheet-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -2652,7 +2652,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-DataSheet-query",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -2741,7 +2741,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-DataSheet-query-failed",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v6"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
         }
       },
       {
@@ -2798,6 +2798,132 @@
         "version": "v0.9",
         "updateDataModel": {
           "surfaceId": "playbook-DataSheet-query-failed",
+          "value": {
+            "edit": null
+          }
+        }
+      }
+    ]
+  },
+  {
+    "component": "TagList",
+    "variant": "default",
+    "note": "The deck's tags, oldest first; PREVIOUS reads the second.",
+    "group": "host_only",
+    "agent": false,
+    "surface": "playbook-TagList-default",
+    "messages": [
+      {
+        "version": "v0.9",
+        "createSurface": {
+          "surfaceId": "playbook-TagList-default",
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+        }
+      },
+      {
+        "version": "v0.9",
+        "updateComponents": {
+          "surfaceId": "playbook-TagList-default",
+          "components": [
+            {
+              "id": "root",
+              "component": "TagList",
+              "rows": [
+                {
+                  "id": "t1",
+                  "name": "Q1",
+                  "date": "2026-03-31T17:00:00Z",
+                  "readable": true,
+                  "previous": false
+                },
+                {
+                  "id": "t2",
+                  "name": "Q2",
+                  "date": "2026-06-30T17:00:00Z",
+                  "readable": true,
+                  "previous": true
+                },
+                {
+                  "id": "t3",
+                  "name": "draft",
+                  "date": "2026-07-02T09:30:00Z",
+                  "readable": false,
+                  "previous": false
+                }
+              ],
+              "edit": {
+                "path": "/edit"
+              },
+              "action": {
+                "event": {
+                  "name": "data",
+                  "context": {
+                    "edit": {
+                      "path": "/edit"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "version": "v0.9",
+        "updateDataModel": {
+          "surfaceId": "playbook-TagList-default",
+          "value": {
+            "edit": null
+          }
+        }
+      }
+    ]
+  },
+  {
+    "component": "TagList",
+    "variant": "empty",
+    "note": "No tag yet: the field to tag the current version.",
+    "group": "host_only",
+    "agent": false,
+    "surface": "playbook-TagList-empty",
+    "messages": [
+      {
+        "version": "v0.9",
+        "createSurface": {
+          "surfaceId": "playbook-TagList-empty",
+          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+        }
+      },
+      {
+        "version": "v0.9",
+        "updateComponents": {
+          "surfaceId": "playbook-TagList-empty",
+          "components": [
+            {
+              "id": "root",
+              "component": "TagList",
+              "rows": [],
+              "edit": {
+                "path": "/edit"
+              },
+              "action": {
+                "event": {
+                  "name": "data",
+                  "context": {
+                    "edit": {
+                      "path": "/edit"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "version": "v0.9",
+        "updateDataModel": {
+          "surfaceId": "playbook-TagList-empty",
           "value": {
             "edit": null
           }

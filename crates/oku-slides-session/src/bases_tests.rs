@@ -71,7 +71,7 @@ fn save(s: &mut Session, dir: &Path) -> PathBuf {
 }
 
 /// The names of the `bases/` entries of the sources zip in `pdf`.
-fn zip_bases(pdf: &Path) -> Vec<String> {
+pub(crate) fn zip_bases(pdf: &Path) -> Vec<String> {
     let bytes = std::fs::read(pdf).unwrap_or_else(|e| panic!("{e}"));
     let found = oku_slides_pdf::extract_sources(&bytes)
         .unwrap_or_else(|e| panic!("{e}"))
@@ -89,7 +89,7 @@ fn zip_bases(pdf: &Path) -> Vec<String> {
     names
 }
 
-fn entry(id: &BaseId) -> String {
+pub(crate) fn entry(id: &BaseId) -> String {
     format!("bases/{}.parquet", id.hex())
 }
 

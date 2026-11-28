@@ -44,6 +44,15 @@ data-query-rewrite = ইঞ্জিনের জন্য কোয়েরি
 data-query-unknown-function = কোয়েরিটি “{ $function }” কল করে, যা ডেটা কোয়েরি সমর্থন করে না
 data-query-run = কোয়েরিটি ব্যর্থ হয়েছে: { $reason }
 data-query-input-failed = এর ইনপুট “{ $input }” ব্যর্থ হয়েছে
+data-query-version-arg = টেবিলের সংস্করণ লেখা হয় VERSION => 'ট্যাগের নাম' বা VERSION => PREVIOUS
+data-query-version-cte = “{ $name }” কোয়েরির একটি WITH টেবিল: কোনো সংস্করণে কেবল ডেকের ডেটাই পড়া যায়
+data-query-missing-at-tag = “{ $data }” ট্যাগ “{ $tag }”-এর সময় ছিল না
+data-query-tag-unknown = “{ $tag }” নামে কোনো ট্যাগ নেই
+data-query-tag-ambiguous = একাধিক ট্যাগের নাম “{ $tag }”: এর একটির নাম বদলান
+data-query-tag-unreadable = ডেকের এই কপিতে ট্যাগ “{ $tag }”-এর সংস্করণ নেই
+data-query-no-previous = PREVIOUS কোনো ট্যাগ নির্দেশ করে না: ডেকের একটি সংস্করণ ট্যাগ করুন, তারপর সম্পাদনা করুন
+data-query-nested-version = “{ $data }” একটি সংস্করণে টেবিল পড়ে: একে আবার কোনো ট্যাগে পড়া যায় না
+data-query-base-missing = ট্যাগ “{ $tag }”-এর সময়ের “{ $data }”-এর সারিগুলো ডেকের এই কপিতে নেই
 data-query-too-large = { $what ->
     [rows] কোয়েরির ফলাফল সারির সীমা ছাড়িয়েছে (সীমা: { $max }); ফলাফল কখনো ছাঁটা হয় না
     [columns] কোয়েরির ফলাফল কলামের সীমা ছাড়িয়েছে (সীমা: { $max }); ফলাফল কখনো ছাঁটা হয় না

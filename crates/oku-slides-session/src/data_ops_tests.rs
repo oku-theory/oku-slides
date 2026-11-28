@@ -179,6 +179,8 @@ fn data_in_use_more_selects_its_plural_form(#[case] locale: &str, #[case] more: 
 #[case::remove(vec![op(json!({ "op": "remove_data", "data": "d2" }))], "session-undo-data-remove")]
 #[case::rename(vec![op(json!({ "op": "rename_data", "data": "d2", "name": "mois" }))], "session-undo-data-rename")]
 #[case::retype(vec![op(json!({ "op": "set_column_type", "data": "d2", "column": "c2", "type": "text" }))], "session-undo-data-type")]
+#[case::tag(vec![op(json!({ "op": "tag_version", "name": "Q1" }))], "session-undo-tag-add")]
+#[case::untag(vec![op(json!({ "op": "remove_tag", "tag": "t1" }))], "session-undo-tag-remove")]
 fn data_undo_label_names_task5_ops(#[case] ops: Vec<Op>, #[case] key: &str) {
     let fr = Localizer::new(Some("fr"));
     assert_that!(data_undo_label(&fr, &ops)).is_equal_to(Some(fr.tr(key)));

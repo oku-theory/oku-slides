@@ -44,6 +44,15 @@ data-query-rewrite = 无法为引擎准备查询；这是 Oku Slides 的缺陷
 data-query-unknown-function = 查询调用了“{ $function }”，数据查询不支持它
 data-query-run = 查询失败：{ $reason }
 data-query-input-failed = 其输入“{ $input }”失败
+data-query-version-arg = 表的版本写作 VERSION => '标签名称' 或 VERSION => PREVIOUS
+data-query-version-cte = “{ $name }”是查询的 WITH 表：只有演示文稿的数据可以按版本读取
+data-query-missing-at-tag = “{ $data }”在标签“{ $tag }”时还不存在
+data-query-tag-unknown = 没有名为“{ $tag }”的标签
+data-query-tag-ambiguous = 有多个标签名为“{ $tag }”：请重命名其中一个
+data-query-tag-unreadable = 演示文稿的此副本中缺少标签“{ $tag }”的版本
+data-query-no-previous = PREVIOUS 未指向任何标签：请为演示文稿的某个版本加标签，然后再编辑
+data-query-nested-version = “{ $data }”按版本读取表：不能再在标签处读取它
+data-query-base-missing = 标签“{ $tag }”时“{ $data }”的行不在此演示文稿副本中
 data-query-too-large = { $what ->
     [rows] 查询结果超过行数上限（{ $max }行）；结果从不截断
     [columns] 查询结果超过列数上限（{ $max }列）；结果从不截断

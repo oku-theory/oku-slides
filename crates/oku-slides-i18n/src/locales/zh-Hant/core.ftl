@@ -260,6 +260,28 @@ op-data-read-by-queries = 此資料被查詢 { $queries } 讀取{ $shown ->
 }；請先編輯或移除它們
 op-data-rename-captured = 「{ $reader }」的查詢已將其自身的一個表格命名為「{ $name }」；請在其查詢中重新命名該表格（set_query）或另選名稱
 op-data-name-ambiguous = 有多個資料名為「{ $name }」，且有查詢讀取該名稱，無法確定讀取哪一個；請先修改這些查詢（set_query）
+issue-tag-malformed = 無法讀取的標籤 { $tag }，已移出
+issue-tag-unreadable = 標籤 { $tag } 指向此簡報副本中沒有的版本
+issue-tag-duplicate = 有多個標籤名為「{ $tag }」
+issue-tags-dropped = 未讀取即捨棄的標籤：{ $count }
+op-tag-name = 標籤名稱為 1 到 100個字元，不含控制字元
+op-tag-duplicate = 已有名為「{ $name }」的標籤；請另選名稱
+op-tag-too-many = 簡報已有{ $max }個標籤，已達上限；請先刪除一個 (remove_tag)
+op-tag-not-alone = tag_version 必須是其批次中唯一的操作
+op-tag-in-use = 標籤「{ $tag }」被查詢 { $data }{ $more ->
+    [0] {""}
+   *[other] {""}及另外{ $more }個
+}讀取；請先修改它們 (set_query)
+op-tag-stamp-external = tag_version 操作不能自帶印記；由應用程式設定
+op-tag-unstamped = 此 tag_version 操作未經應用程式準備，因此沒有印記
+op-tag-too-large = 簡報的歷史過大，無法加上標籤
+op-tag-missing = 簡報中沒有標籤「{ $tag }」
+op-data-query-unknown-tag = 查詢讀取標籤「{ $tag }」時的版本，但簡報中沒有此名稱的標籤
+op-data-query-ambiguous-tag = 查詢讀取標籤「{ $tag }」時的版本，但有多個標籤使用此名稱
+op-data-query-no-previous = 查詢讀取 PREVIOUS，但簡報還沒有標籤
+issue-data-query-unknown-tag = 資料「{ $data }」：其查詢讀取簡報中不存在的標籤「{ $tag }」；未計算
+issue-data-query-ambiguous-tag = 資料「{ $data }」：其查詢讀取多個標籤共用的名稱「{ $tag }」；未計算
+issue-data-query-no-previous = 資料「{ $data }」：其查詢讀取 PREVIOUS，但簡報沒有標籤；未計算
 issue-unreadable-slide = 無法讀取的投影片，已移出
 issue-unreadable-field = 無法讀取的簡報欄位 { $field }，已重設
 issue-knowledge-unreadable = 無法讀取的知識項目 { $id }，已移出

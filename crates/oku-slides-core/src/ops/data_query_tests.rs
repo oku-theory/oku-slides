@@ -161,6 +161,27 @@ fn rename_data_rewrites_reader_sql() {
 }
 
 #[test]
+fn rename_rewrites_versioned_only_reader() {
+    let mut deck = deck_with_data();
+    deck.tags.insert(
+        crate::tag::TagId::try_from("t1".to_owned()).unwrap(),
+        crate::tag::Tag {
+            name: "Q1".into(),
+            date: time::macros::datetime!(2026-11-28 10:00 UTC),
+            frontier: crate::tag::TagFrontier::new(vec![1]).unwrap(),
+            bases: std::collections::BTreeSet::new(),
+        },
+    );
+    run(&mut deck, vec![add_query("d3", "past", "SELECT * FROM sales AT (VERSION => 'Q1')")]).unwrap();
+    assert_that!(deck.data_readers(&did("d1"))).is_equal_to(vec![did("d3")]);
+    run(&mut deck, vec![rename("d1", "ventes")]).unwrap();
+    let query = oku_slides_data::sql::parse_query(deck.data[&did("d3")].sql().unwrap()).unwrap();
+    let names: Vec<String> = query.versioned_inputs().into_iter().map(|v| v.name).collect();
+    assert_that!(names).is_equal_to(vec!["ventes".to_owned()]);
+    assert_that!(deck.query_order().broken.is_empty()).is_true();
+}
+
+#[test]
 fn rename_data_closing_a_merged_cycle_is_refused() {
     // As a merge may leave it: a query reading a name no data has yet.
     let mut deck = deck_with_reader();

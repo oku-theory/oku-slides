@@ -44,6 +44,18 @@ use crate::{DataError, DataErrorKind};
 )]
 #[case::query_timeout(DataError::query_timeout(30_000), DataErrorKind::QueryTimeout)]
 #[case::query_input_failed(DataError::query_input_failed("Ventes"), DataErrorKind::QueryInputFailed)]
+#[case::query_version_arg(crate::error::QueryVersionArgSnafu.build().into(), DataErrorKind::QueryVersionArg)]
+#[case::query_version_cte(
+    crate::error::QueryVersionCteSnafu { name: "recent" }.build().into(),
+    DataErrorKind::QueryVersionCte
+)]
+#[case::query_missing_at_tag(DataError::query_missing_at_tag("sales", "Q1"), DataErrorKind::QueryMissingAtTag)]
+#[case::query_tag_unknown(DataError::query_tag_unknown("Q1"), DataErrorKind::QueryTagUnknown)]
+#[case::query_tag_ambiguous(DataError::query_tag_ambiguous("Q1"), DataErrorKind::QueryTagAmbiguous)]
+#[case::query_tag_unreadable(DataError::query_tag_unreadable("Q1"), DataErrorKind::QueryTagUnreadable)]
+#[case::query_no_previous(DataError::query_no_previous(), DataErrorKind::QueryNoPrevious)]
+#[case::query_nested_version(DataError::query_nested_version("top"), DataErrorKind::QueryNestedVersion)]
+#[case::query_base_missing(DataError::query_base_missing("ventes", "T1"), DataErrorKind::QueryBaseMissing)]
 fn data_error_round_trips_through_json(#[case] error: DataError, #[case] kind: DataErrorKind) {
     let fr = Localizer::new(Some("fr"));
     let json = serde_json::to_string(&error).unwrap();

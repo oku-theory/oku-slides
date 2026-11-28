@@ -54,7 +54,7 @@ use themes::theme_issues;
 /// Value of the `format` field in a source zip's manifest.
 pub const SOURCES_FORMAT: &str = "oku-slides-sources";
 /// Version of the source format; follows each change of `REPLICA_FORMAT`.
-pub const SOURCES_VERSION: u32 = 16;
+pub const SOURCES_VERSION: u32 = 17;
 
 /// Plafonds de lecture d'un zip de sources (octets non fiables).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -119,7 +119,8 @@ pub struct SourceBundle {
     pub bases: BTreeSet<BaseId>,
     /// The query results the zip caches (`data/`), checked against its bases but not against the
     /// deck: the session keeps those its own keys name. A save writes these, the session first
-    /// setting them to its current ready results. Not part of equality: a cache.
+    /// setting them to the ready results its queries and their reads at a tag need. Not part
+    /// of equality: a cache.
     pub results: BTreeMap<ResultKeyHex, CachedResult>,
 }
 
@@ -298,6 +299,16 @@ impl SourceBundle {
     /// Ajoute une version de thème (`theme.json`, sans widget) et renvoie son empreinte.
     pub fn add_theme(&mut self, files: PackFiles) -> PackVersion {
         add_versioned(&mut self.themes, files)
+    }
+
+    /// The bases the deck reads now or its tags pin, among those the bundle knows: what its
+    /// tab keeps from the base store's collection.
+    #[must_use]
+    pub fn kept_bases(&self) -> BTreeSet<BaseId> {
+        let mut kept = self.deck.manual_bases();
+        kept.extend(self.deck.pinned_bases());
+        kept.retain(|id| self.bases.contains(id));
+        kept
     }
 
     /// The deck, canonical view equal to the replica's read-back.
@@ -666,6 +677,20 @@ impl SourceBundle {
     /// Those of [`Self::to_zip_with`]; `Base` when a base cannot be read, or the deck has one and
     /// `bases` is `None`.
     pub fn to_zip_bases(&self, usage: bool, bases: Option<&dyn BaseFiles>) -> Result<Vec<u8>, SourcesError> {
+        Ok(self.write_zip(usage, bases)?.0)
+    }
+
+    /// As [`Self::to_zip_bases`], with the bases the tags pin that the zip leaves out (logged):
+    /// unknown to the bundle, unreadable, or past the deck's base budget.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Self::to_zip_bases`].
+    pub fn to_zip_pinned(
+        &self,
+        usage: bool,
+        bases: Option<&dyn BaseFiles>,
+    ) -> Result<(Vec<u8>, BTreeSet<BaseId>), SourcesError> {
         Ok(self.write_zip(usage, bases)?)
     }
 

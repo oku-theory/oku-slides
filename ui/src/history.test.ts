@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { markers, pileMarks, Seeker, step } from "./history";
 
 const v = (peer: string, merge = false, start = false) =>
-  ({ author: peer, timestamp: 0, label: peer, session_start: start, merge }) as never;
+  ({ author: peer, timestamp: 0, label: peer, session_start: start, merge, tags: [] }) as never;
 
 const versions = [v("A", false, true), v("A"), v("B", false, true), v("B"), v("A", true, false), v("C", false, true)];
 
@@ -14,6 +14,15 @@ describe("markers", () => {
       { index: 2, kind: "session" },
       { index: 4, kind: "merge" },
       { index: 5, kind: "session" },
+    ]);
+  });
+
+  test("markers include tag", () => {
+    const tagged = [{ ...v("A", false, true), tags: ["Q1"] }, v("A"), { ...v("A"), tags: ["Q2", "draft"] }] as never[];
+    expect(markers(tagged)).toEqual([
+      { index: 0, kind: "session" },
+      { index: 0, kind: "tag" },
+      { index: 2, kind: "tag" },
     ]);
   });
 });

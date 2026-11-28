@@ -1,5 +1,5 @@
-// The history bar: the version shown, the versions slider (session and merge
-// marks), Restore and Close. The cursor is a hook of its own: the bar and the
+// The history bar: the version shown, the versions slider (session, merge and
+// tag marks), Restore and Close. The cursor is a hook of its own: the bar and the
 // tab's keyboard shortcuts share it.
 
 import type { CSSProperties } from "react";
@@ -135,7 +135,12 @@ export default function HistoryBar({ history, cursor, onRestore, onClose }: {
         <span className="brand">{t("ui-history")}</span>
         <span className="history-title">{t("ui-history-version", { date })}</span>
         <span className="caption">
-          {[version.author ?? t("ui-history-anonymous"), version.label, added > 0 ? t("ui-history-added-since", { count: added }) : null]
+          {[
+            version.author ?? t("ui-history-anonymous"),
+            version.label,
+            ...version.tags,
+            added > 0 ? t("ui-history-added-since", { count: added }) : null,
+          ]
             .filter(Boolean)
             .join(" · ")}
         </span>
@@ -143,7 +148,7 @@ export default function HistoryBar({ history, cursor, onRestore, onClose }: {
       <div className="history-track" dir="ltr">
         <div className="history-marks" aria-hidden>
           {markers(cursor.versions).map((m) => (
-            <span key={m.index} className={`history-mark ${m.kind}`} style={{ "--at": max ? m.index / max : 0 } as CSSProperties} />
+            <span key={`${m.kind}-${m.index}`} className={`history-mark ${m.kind}`} style={{ "--at": max ? m.index / max : 0 } as CSSProperties} />
           ))}
         </div>
         <input

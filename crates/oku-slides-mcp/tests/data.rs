@@ -7,6 +7,7 @@ use std::sync::{Arc, PoisonError};
 
 use common::*;
 use oku_slides_core::kinds;
+use oku_slides_i18n::Localize;
 use oku_slides_mcp::McpCaller;
 use rstest::rstest;
 use serde_json::{Value, json};
@@ -387,4 +388,135 @@ async fn query_preview_run_failure_is_wrapped_untrusted() {
 
     assert_that!(r.is_error).is_equal_to(Some(true));
     assert_that!(untrusted_error_of(&r)).starts_with(run_failed(&h).as_str());
+}
+
+/// The op tagging the deck's current version `name`.
+fn tag(name: &str) -> Value {
+    json!({ "op": "tag_version", "name": name })
+}
+
+/// `tags_list`'s reply, as JSON.
+async fn tags(c: &Arc<McpCaller>) -> Value {
+    let r = call(c, "tags_list", json!({})).await;
+    assert_that!(r.is_error).named(&text_of(&r)).is_not_equal_to(Some(true));
+    json_of(&r)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tags_list_lists_tags_with_previous_flag() {
+    let h = start().await;
+    let c = server(&h).await;
+    assert_that!(tags(&c).await["tags"]).is_equal_to(json!([]));
+    applied(&c, vec![add_data("d1", "ventes", &ventes())]).await;
+    applied(&c, vec![tag("T1")]).await;
+    applied(&c, vec![tag("T2")]).await;
+
+    let v = tags(&c).await;
+    assert_that!(v["untrusted"]).is_equal_to(json!(true));
+    let listed = v["tags"].as_array().cloned().unwrap_or_default();
+    let shown: Vec<(&str, bool, bool)> = listed
+        .iter()
+        .map(|t| (t["name"].as_str().unwrap_or_default(), t["readable"] == true, t["previous"] == true))
+        .collect();
+    // Nothing changed since T2: PREVIOUS is T1, the earlier tag, listed first.
+    assert_that!(shown).is_equal_to(vec![("T1", true, true), ("T2", true, false)]);
+    assert_that!(listed[0]["id"].as_str().is_some_and(|id| !id.is_empty())).is_true();
+    assert_that!(listed[0]["date"].as_str().is_some_and(|d| d.contains('T'))).is_true();
+
+    applied(
+        &c,
+        vec![json!({ "op": "edit_data", "data": "d1", "change":
+        { "op": "set_cell", "row": "r1", "column": "c2", "value": 9 } })],
+    )
+    .await;
+    let after = tags(&c).await;
+    let previous: Vec<&str> = after["tags"]
+        .as_array()
+        .map(|t| t.iter().filter(|t| t["previous"] == true).filter_map(|t| t["name"].as_str()).collect())
+        .unwrap_or_default();
+    assert_that!(previous).is_equal_to(vec!["T2"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn data_read_at_tag_returns_tagged_rows() {
+    let h = start().await;
+    let c = server(&h).await;
+    applied(&c, vec![add_data("d1", "ventes", &ventes())]).await;
+    applied(&c, vec![tag("T1")]).await;
+    applied(
+        &c,
+        vec![json!({ "op": "edit_data", "data": "d1", "change":
+        { "op": "set_cell", "row": "r1", "column": "c2", "value": 9 } })],
+    )
+    .await;
+
+    let now = read(&c, json!({ "data": "d1" })).await;
+    assert_that!(now["rows"][0]["cells"]).is_equal_to(json!(["x", 9.0]));
+    // A name, in any case, and PREVIOUS (T1 is the latest tag and the deck changed since).
+    for tag in ["T1", "t1", "PREVIOUS"] {
+        let then = read(&c, json!({ "data": "d1", "tag": tag })).await;
+        assert_that!(then["rows"][0]["cells"]).named(tag).is_equal_to(json!(["x", 1.0]));
+        assert_that!(then["untrusted"]).is_equal_to(json!(true));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn data_read_at_tag_computes_a_query_data() {
+    let h = start().await;
+    let c = server(&h).await;
+    applied(&c, vec![add_data("d1", "ventes", &ventes()), add_query("q1", "top", "SELECT a FROM ventes WHERE b > 0")])
+        .await;
+    applied(&c, vec![tag("T1")]).await;
+    applied(
+        &c,
+        vec![json!({ "op": "edit_data", "data": "d1", "change":
+        { "op": "set_cell", "row": "r2", "column": "c2", "value": 5 } })],
+    )
+    .await;
+    settled(&h).await;
+
+    assert_that!(read(&c, json!({ "data": "q1" })).await["total"]).is_equal_to(json!(3));
+    let then = read(&c, json!({ "data": "q1", "tag": "T1" })).await;
+    assert_that!(then["total"]).is_equal_to(json!(2));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn data_read_unknown_tag_errors_with_key() {
+    let h = start().await;
+    let c = server(&h).await;
+    applied(&c, vec![add_data("d1", "ventes", &ventes())]).await;
+    let r = call(&c, "data_read", json!({ "data": "d1", "tag": "Absent" })).await;
+    assert_that!(r.is_error).is_equal_to(Some(true));
+    let expected = oku_slides_data::DataError::query_tag_unknown("Absent");
+    assert_that!(untrusted_error_of(&r)).is_equal_to(expected.localize(&h.localizer));
+    assert_that!(untrusted_error_of(&r)).contains("« Absent »");
+
+    // No tag at all: PREVIOUS names none.
+    let r = call(&c, "data_read", json!({ "data": "d1", "tag": "PREVIOUS" })).await;
+    assert_that!(r.is_error).is_equal_to(Some(true));
+    let expected = oku_slides_data::DataError::query_no_previous();
+    assert_that!(untrusted_error_of(&r)).is_equal_to(expected.localize(&h.localizer));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_changed_since_the_last_report_joins_the_data_to_its_past() {
+    let h = start().await;
+    let c = server(&h).await;
+    applied(&c, vec![add_data("d1", "ventes", &ventes())]).await;
+    applied(&c, vec![tag("Rapport")]).await;
+    applied(&c, vec![
+        json!({ "op": "edit_data", "data": "d1", "change": { "op": "set_cell", "row": "r1", "column": "c2", "value": 7 } }),
+        add_query(
+            "q1",
+            "changes",
+            "SELECT s.a, s.b - p.b AS change FROM ventes s JOIN ventes AT (VERSION => PREVIOUS) p ON s.a = p.a WHERE s.b <> p.b",
+        ),
+    ])
+    .await;
+    settled(&h).await;
+
+    let v = read(&c, json!({ "data": "q1" })).await;
+    let cells: Vec<Value> =
+        v["rows"].as_array().map(|r| r.iter().map(|r| r["cells"].clone()).collect()).unwrap_or_default();
+    assert_that!(cells).is_equal_to(vec![json!(["x", 6.0])]);
 }

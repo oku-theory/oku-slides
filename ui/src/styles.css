@@ -963,6 +963,7 @@ body:has(.col-divider.active) { cursor: col-resize; user-select: none; -webkit-u
 .history-mark { position: absolute; top: 2px; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at)); transform: translateX(-50%); }
 .history-mark.session { width: 1px; height: 9px; background: var(--ink-muted); }
 .history-mark.merge { top: 1px; width: 7px; height: 7px; background: var(--accent-fill); transform: translateX(-50%) rotate(45deg); border-radius: 1px; }
+.history-mark.tag { top: 0; width: 3px; height: 11px; background: var(--accent); border-radius: 1px; }
 .history-range { display: block; width: 100%; height: var(--thumb); margin: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
 .history-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--rule); }
 .history-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--rule); }

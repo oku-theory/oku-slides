@@ -73,6 +73,8 @@ pub(super) fn scope(op: &Op) -> Option<&str> {
         | Op::RenameData { .. }
         | Op::SetColumnType { .. }
         | Op::PutViewData { .. }
+        | Op::TagVersion { .. }
+        | Op::RemoveTag { .. }
         | Op::KnowledgeWrite { .. }
         | Op::KnowledgeEdit { .. }
         | Op::KnowledgeMove { .. }

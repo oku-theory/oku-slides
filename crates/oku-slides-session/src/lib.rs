@@ -149,6 +149,8 @@ mod sources_budget;
 mod tab_document;
 mod tab_info;
 mod tables;
+mod tag_read;
+mod tag_rows;
 #[cfg(test)]
 pub(crate) mod test_support;
 #[cfg(test)]
@@ -229,6 +231,7 @@ pub use request::{Request, UiOrder, View};
 pub use request_cap::{MAX_APPLY_BYTES, check_request_size};
 pub use search::SearchHit;
 pub use tab_document::TabDocument;
+pub use tag_rows::{TagListed, TagRead};
 pub use text::{interp, paragraphs_to_text};
 pub use theme::{
     DEFAULT_THEME, NEUTRE_NAMESPACE, NEUTRE_THEME, PAPIER_NAMESPACE, PAPIER_THEME, PRO_NAMESPACE, PRO_THEME, ThemeInfo,

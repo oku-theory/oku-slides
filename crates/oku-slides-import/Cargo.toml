@@ -17,6 +17,7 @@ roxmltree.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 snafu.workspace = true
+time.workspace = true
 ttf-parser.workspace = true
 uuid.workspace = true
 zip.workspace = true

@@ -1,7 +1,8 @@
 //! The data names a query reads, and the query reading a renamed data.
 //!
 //! A table name is an input unless a `WITH` table of an enclosing query, or an earlier one of
-//! the same `WITH`, has that name. Renaming changes inputs and the column qualifiers naming them;
+//! the same `WITH`, has that name; one read `AT (VERSION => …)` is a versioned input instead,
+//! which adds no current read. Renaming changes inputs and the column qualifiers naming them;
 //! columns and `WITH` tables keep their names. The names a query binds itself are listed so a
 //! caller can refuse a new name they would capture.
 
@@ -15,12 +16,27 @@ use sqlparser::ast::{
 use sqlparser::keywords::ALL_KEYWORDS;
 
 use super::ast::for_each_select;
+use super::whitelist::version_ref;
+use super::{VersionRef, VersionedInput};
 
-/// The lowercased data names `query` reads.
-pub(super) fn inputs(query: &Query) -> BTreeSet<String> {
+/// What a query reads: its current inputs, its versioned ones, and the first `WITH` table it
+/// reads at a version, which [`super::parse_query`] refuses.
+pub(super) struct Reads {
+    pub(super) inputs: BTreeSet<String>,
+    pub(super) versioned: BTreeSet<VersionedInput>,
+    pub(super) versioned_cte: Option<String>,
+}
+
+/// The data `query` reads, names lowercased.
+pub(super) fn reads(query: &Query) -> Reads {
     let mut renamer = Renamer::new(None);
     let _ = query.clone().visit(&mut renamer);
-    renamer.inputs
+    Reads { inputs: renamer.inputs, versioned: renamer.versioned, versioned_cte: renamer.versioned_cte }
+}
+
+/// The lowercased data names `query` reads now, versioned reads left out.
+pub(super) fn inputs(query: &Query) -> BTreeSet<String> {
+    reads(query).inputs
 }
 
 /// The lowercased names `query` gives its own relations: its `WITH` tables and its relation
@@ -79,11 +95,23 @@ struct Renamer {
     /// `WITH` names visible to a `WITH` table's query, keyed by its address.
     pending: HashMap<usize, BTreeSet<String>>,
     inputs: BTreeSet<String>,
+    /// The version of the table factor whose name is visited next.
+    next_version: Option<VersionRef>,
+    versioned: BTreeSet<VersionedInput>,
+    versioned_cte: Option<String>,
 }
 
 impl Renamer {
     fn new(rename: Option<(String, Ident)>) -> Self {
-        Renamer { rename, scopes: vec![], pending: HashMap::new(), inputs: BTreeSet::new() }
+        Renamer {
+            rename,
+            scopes: vec![],
+            pending: HashMap::new(),
+            inputs: BTreeSet::new(),
+            next_version: None,
+            versioned: BTreeSet::new(),
+            versioned_cte: None,
+        }
     }
 
     fn visible(&self, name: &str) -> bool {
@@ -155,20 +183,37 @@ impl VisitorMut for Renamer {
         ControlFlow::Continue(())
     }
 
+    fn pre_visit_table_factor(&mut self, factor: &mut TableFactor) -> ControlFlow<()> {
+        // The whitelist passed only versions [`version_ref`] reads.
+        self.next_version = match factor {
+            TableFactor::Table { version: Some(version), .. } => version_ref(version),
+            _ => None,
+        };
+        ControlFlow::Continue(())
+    }
+
     fn pre_visit_relation(&mut self, relation: &mut ObjectName) -> ControlFlow<()> {
+        let version = self.next_version.take();
         let [ObjectNamePart::Identifier(ident)] = relation.0.as_slice() else { return ControlFlow::Continue(()) };
         let lower = ident.value.to_ascii_lowercase();
         if self.visible(&lower) {
+            if version.is_some() && self.versioned_cte.is_none() {
+                self.versioned_cte = Some(lower);
+            }
             return ControlFlow::Continue(());
         }
-        if self.is_old(ident)
+        let name = if self.is_old(ident)
             && let Some((_, new)) = &self.rename
         {
             *relation = ObjectName::from(vec![new.clone()]);
-            self.inputs.insert(new.value.to_ascii_lowercase());
+            new.value.to_ascii_lowercase()
         } else {
-            self.inputs.insert(lower);
-        }
+            lower
+        };
+        match version {
+            Some(at) => self.versioned.insert(VersionedInput { name, at }),
+            None => self.inputs.insert(name),
+        };
         ControlFlow::Continue(())
     }
 }

@@ -1,5 +1,5 @@
 {
- "version": 11,
+ "version": 12,
  "params": {
   "title": "Aide d'Oku Slides",
   "subtitle": "Ergonomie, raccourcis, bibliothèque Typst, format de fichier",
@@ -3236,7 +3236,7 @@
            "bold": true
           },
           {
-           "t": " : le deck JSON v11 est la relecture canonique du replica."
+           "t": " : le deck JSON v12 est la relecture canonique du replica."
           }
          ],
          "list": "bullet"
@@ -3264,7 +3264,7 @@
    "kind": "essentiel/content",
    "params": {
     "kicker": ".oku-slides.pdf",
-    "title": "Le deck JSON (version 11)",
+    "title": "Le deck JSON (version 12)",
     "layout": "default",
     "blocks": [
      {
@@ -3282,7 +3282,7 @@
         {
          "runs": [
           {
-           "t": "  \"version\": 11,"
+           "t": "  \"version\": 12,"
           }
          ]
         },

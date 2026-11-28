@@ -60,3 +60,8 @@ fn resumed_bases(storage: &Storage, tabs: &Path) -> Result<BTreeSet<BaseId>, Str
     }
     Ok(roots)
 }
+
+// Here for `resumed_bases`, private to this module: the tests compute a launch's GC roots.
+#[cfg(test)]
+#[path = "tag_bases_tests.rs"]
+mod tag_bases_tests;

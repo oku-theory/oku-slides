@@ -21,6 +21,7 @@ mod host;
 mod read;
 mod rich;
 mod schema;
+mod tags;
 mod tree;
 mod undo;
 mod write;
@@ -73,7 +74,7 @@ use crate::widget::WidgetRegistry;
 use entry::{check_entry, guarded, replayable_updates};
 use oku_slides_data::{Data, DataId};
 pub(crate) use rich::SEP as PARAGRAPH_SEPARATOR;
-use schema::{Ctx, KNOWLEDGE, SLIDE, SLIDES};
+use schema::{Ctx, KNOWLEDGE, SLIDE, SLIDES, TAGS};
 use undo::Undo;
 
 const ROOT: &str = "deck";
@@ -86,10 +87,10 @@ const FORMAT: &str = "format";
 /// 6 : `layouts` ; plus de nom ni de description de slide.
 /// 7 : `theme` est un espace de noms, `themes` ses épinglages (t-1095).
 /// 8: the root map `knowledge` (t-1721). 9: deck-level data, `deck.data` (t-1690);
-/// 10: query data, `kind` read and a `sql` atom (t-1771). Older formats are refused, their
-/// inline chart data never read.
+/// 10: query data, `kind` read and a `sql` atom (t-1771). 11: the root map `tags` (t-1799).
+/// Older formats are refused, their inline chart data never read.
 /// Changing it requires changing `SOURCES_VERSION`.
-const REPLICA_FORMAT: i64 = 10;
+const REPLICA_FORMAT: i64 = 11;
 
 /// Message prefix of an application's intermediate commit (nodes born
 /// marked, t-776): the state after it is not a version of the deck.
@@ -218,12 +219,15 @@ pub(super) fn check_trees(doc: &LoroDoc) -> Result<(), ReplicaInner> {
     Ok(())
 }
 
-/// Reads both roots, `deck` and `knowledge`.
+/// Reads the three roots, `deck`, `knowledge` and `tags`.
 ///
 /// A root `knowledge` of another container type is never read: it is reported, and
-/// the map of that name, which a hostile peer cannot hide, is still read.
+/// the map of that name, which a hostile peer cannot hide, is still read. Each tag is
+/// checked against `doc`'s history ([`tags::check`]).
 fn read_deck(doc: &LoroDoc) -> Result<DeckRead, ReplicaInner> {
-    let (deck, mut issues) = read::deck(&doc.get_map(ROOT), &doc.get_map(KNOWLEDGE))?;
+    let (mut deck, mut issues) = read::deck(&doc.get_map(ROOT), &doc.get_map(KNOWLEDGE))?;
+    deck.tags = tags::read(&doc.get_map(TAGS), &mut issues);
+    tags::check(doc, &deck.tags, &mut issues);
     if doc
         .get_by_str_path(KNOWLEDGE)
         .is_some_and(|root| !matches!(root, ValueOrContainer::Container(Container::Map(_))))
@@ -382,6 +386,18 @@ impl DeckReplica {
         })
     }
 
+    /// The current version of the replica, encoded for a tag.
+    #[must_use]
+    pub fn tag_frontier(&self) -> crate::TagFrontier {
+        tags::frontier(&self.doc)
+    }
+
+    /// Whether this copy holds the whole history up to `frontier`; a forged frontier is false.
+    #[must_use]
+    pub fn has_frontier(&self, frontier: &crate::TagFrontier) -> bool {
+        tags::has_frontier(&self.doc, frontier)
+    }
+
     /// Identifiant de ce pair (session d'édition).
     #[must_use]
     pub fn peer_id(&self) -> u64 {
@@ -483,9 +499,22 @@ impl DeckReplica {
     ///
     /// Those of [`Self::apply`].
     pub fn apply_silent(&mut self, deck: &Deck, knowledge: KnowledgeSync) -> Result<(), ReplicaError> {
+        self.apply_marked(deck, knowledge, None)
+    }
+
+    /// [`Self::apply_silent`], each commit carrying `message` when given.
+    fn apply_marked(
+        &mut self,
+        deck: &Deck,
+        knowledge: KnowledgeSync,
+        message: Option<&str>,
+    ) -> Result<(), ReplicaError> {
         let doc = &self.doc;
         let commit = || {
             doc.set_next_commit_origin(undo::SILENT);
+            if let Some(message) = message {
+                doc.set_next_commit_message(message);
+            }
             doc.commit();
         };
         let written = self.written.take();
@@ -523,7 +552,8 @@ impl DeckReplica {
         let Steps { split, born, moves } = steps;
         ensure!(deck.version == DECK_VERSION, UnsupportedDeckVersionSnafu { found: deck.version.to_string() });
         // Without its data: serializing them would cost every application their full size.
-        let rest = Deck { data: BTreeMap::new(), truncated: BTreeSet::new(), ..deck.clone() };
+        // The tags live in their own root, written apart.
+        let rest = Deck { data: BTreeMap::new(), truncated: BTreeSet::new(), tags: BTreeMap::new(), ..deck.clone() };
         let json = serde_json::to_value(&rest).context(DeckJsonSnafu)?;
         // `Deck` sérialise toujours en objet ; un autre cas serait un bogue de
         // `Serialize`, jamais un deck vide à réconcilier en silence.
@@ -545,6 +575,7 @@ impl DeckReplica {
         if knowledge_sync == KnowledgeSync::Changed {
             writer.sync_map(&doc.get_map(KNOWLEDGE), &knowledge, Ctx::Knowledge)?;
         }
+        tags::write(&doc.get_map(TAGS), &deck.tags)?;
         data::sync(&root, deck, written, &data::Mark { key: &mark_key, now })
     }
 
@@ -770,3 +801,7 @@ mod host_tests;
 #[cfg(test)]
 #[path = "knowledge_tests.rs"]
 mod knowledge_tests;
+
+#[cfg(test)]
+#[path = "tags_tests.rs"]
+mod tags_tests;

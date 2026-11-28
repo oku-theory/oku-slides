@@ -84,6 +84,24 @@ pub enum DataErrorKind {
     QueryTimeout,
     /// A query data the query reads failed; the message names it.
     QueryInputFailed,
+    /// A table version other than `VERSION => '<tag>'` or `VERSION => PREVIOUS`.
+    QueryVersionArg,
+    /// `AT (VERSION => …)` on a `WITH` table of the query; the message names it.
+    QueryVersionCte,
+    /// A data read at a tag did not exist at that tag; the message names both.
+    QueryMissingAtTag,
+    /// No tag has the name a query or a read gives; the message names it.
+    QueryTagUnknown,
+    /// Several tags share the name a query or a read gives; the message names it.
+    QueryTagAmbiguous,
+    /// This copy lacks the history up to the tag's version; the message names it.
+    QueryTagUnreadable,
+    /// `PREVIOUS` names no tag: none, or only one with nothing changed since.
+    QueryNoPrevious,
+    /// A query data read at a tag itself reads a version there; the message names it.
+    QueryNestedVersion,
+    /// The stored rows a data had at a tag are not in this copy; the message names both.
+    QueryBaseMissing,
 }
 
 /// The bound a growing edit would pass (`$what` of `data-too-large`).
@@ -176,6 +194,24 @@ pub(crate) enum DataInner {
     QueryTimeout { ms: u64, backtrace: Backtrace },
     #[snafu(display("its input {input} failed"))]
     QueryInputFailed { input: String, backtrace: Backtrace },
+    #[snafu(display("a table version takes VERSION => 'tag' or VERSION => PREVIOUS"))]
+    QueryVersionArg { backtrace: Backtrace },
+    #[snafu(display("{name} is a WITH table of the query, which has no versions"))]
+    QueryVersionCte { name: String, backtrace: Backtrace },
+    #[snafu(display("the data {data} did not exist at the tag {tag}"))]
+    QueryMissingAtTag { data: String, tag: String, backtrace: Backtrace },
+    #[snafu(display("no tag is named {tag}"))]
+    QueryTagUnknown { tag: String, backtrace: Backtrace },
+    #[snafu(display("several tags are named {tag}"))]
+    QueryTagAmbiguous { tag: String, backtrace: Backtrace },
+    #[snafu(display("the version of the tag {tag} is not in this copy"))]
+    QueryTagUnreadable { tag: String, backtrace: Backtrace },
+    #[snafu(display("PREVIOUS names no tag"))]
+    QueryNoPrevious { backtrace: Backtrace },
+    #[snafu(display("the query data {data} reads a version itself"))]
+    QueryNestedVersion { data: String, backtrace: Backtrace },
+    #[snafu(display("the base of {data} at the tag {tag} is not in this copy"))]
+    QueryBaseMissing { data: String, tag: String, backtrace: Backtrace },
 }
 
 impl DataError {
@@ -213,6 +249,15 @@ impl DataError {
             DataInner::QueryFloatOperand { .. } => DataErrorKind::QueryFloatOperand,
             DataInner::QueryTimeout { .. } => DataErrorKind::QueryTimeout,
             DataInner::QueryInputFailed { .. } => DataErrorKind::QueryInputFailed,
+            DataInner::QueryVersionArg { .. } => DataErrorKind::QueryVersionArg,
+            DataInner::QueryVersionCte { .. } => DataErrorKind::QueryVersionCte,
+            DataInner::QueryMissingAtTag { .. } => DataErrorKind::QueryMissingAtTag,
+            DataInner::QueryTagUnknown { .. } => DataErrorKind::QueryTagUnknown,
+            DataInner::QueryTagAmbiguous { .. } => DataErrorKind::QueryTagAmbiguous,
+            DataInner::QueryTagUnreadable { .. } => DataErrorKind::QueryTagUnreadable,
+            DataInner::QueryNoPrevious { .. } => DataErrorKind::QueryNoPrevious,
+            DataInner::QueryNestedVersion { .. } => DataErrorKind::QueryNestedVersion,
+            DataInner::QueryBaseMissing { .. } => DataErrorKind::QueryBaseMissing,
         }
     }
 
@@ -274,6 +319,51 @@ impl DataError {
     #[must_use]
     pub fn query_input_failed(input: impl Into<String>) -> DataError {
         QueryInputFailedSnafu { input: input.into() }.build().into()
+    }
+
+    /// The data named `data` read at the tag `tag`, which it did not exist at
+    /// (`data-query-missing-at-tag`).
+    #[must_use]
+    pub fn query_missing_at_tag(data: impl Into<String>, tag: impl Into<String>) -> DataError {
+        QueryMissingAtTagSnafu { data: data.into(), tag: tag.into() }.build().into()
+    }
+
+    /// No tag named `tag` (`data-query-tag-unknown`).
+    #[must_use]
+    pub fn query_tag_unknown(tag: impl Into<String>) -> DataError {
+        QueryTagUnknownSnafu { tag: tag.into() }.build().into()
+    }
+
+    /// Several tags named `tag`, after a merge (`data-query-tag-ambiguous`).
+    #[must_use]
+    pub fn query_tag_ambiguous(tag: impl Into<String>) -> DataError {
+        QueryTagAmbiguousSnafu { tag: tag.into() }.build().into()
+    }
+
+    /// The tag `tag` names a version this copy cannot read (`data-query-tag-unreadable`).
+    #[must_use]
+    pub fn query_tag_unreadable(tag: impl Into<String>) -> DataError {
+        QueryTagUnreadableSnafu { tag: tag.into() }.build().into()
+    }
+
+    /// `PREVIOUS` names no tag (`data-query-no-previous`).
+    #[must_use]
+    pub fn query_no_previous() -> DataError {
+        QueryNoPreviousSnafu.build().into()
+    }
+
+    /// The query data named `data`, read at a tag, reads a version itself
+    /// (`data-query-nested-version`).
+    #[must_use]
+    pub fn query_nested_version(data: impl Into<String>) -> DataError {
+        QueryNestedVersionSnafu { data: data.into() }.build().into()
+    }
+
+    /// The base the data named `data` read at the tag `tag` is not in this copy
+    /// (`data-query-base-missing`).
+    #[must_use]
+    pub fn query_base_missing(data: impl Into<String>, tag: impl Into<String>) -> DataError {
+        QueryBaseMissingSnafu { data: data.into(), tag: tag.into() }.build().into()
     }
 
     /// A column projection empty, repeated or malformed (`data-columns-invalid`).
@@ -347,6 +437,19 @@ impl DataError {
             }
             DataInner::QueryTimeout { ms, .. } => m("data-query-timeout").arg("seconds", ms.div_ceil(1000)),
             DataInner::QueryInputFailed { input, .. } => m("data-query-input-failed").arg("input", quoted(input)),
+            DataInner::QueryVersionArg { .. } => m("data-query-version-arg"),
+            DataInner::QueryVersionCte { name, .. } => m("data-query-version-cte").arg("name", quoted(name)),
+            DataInner::QueryMissingAtTag { data, tag, .. } => {
+                m("data-query-missing-at-tag").arg("data", quoted(data)).arg("tag", quoted(tag))
+            }
+            DataInner::QueryTagUnknown { tag, .. } => m("data-query-tag-unknown").arg("tag", quoted(tag)),
+            DataInner::QueryTagAmbiguous { tag, .. } => m("data-query-tag-ambiguous").arg("tag", quoted(tag)),
+            DataInner::QueryTagUnreadable { tag, .. } => m("data-query-tag-unreadable").arg("tag", quoted(tag)),
+            DataInner::QueryNoPrevious { .. } => m("data-query-no-previous"),
+            DataInner::QueryNestedVersion { data, .. } => m("data-query-nested-version").arg("data", quoted(data)),
+            DataInner::QueryBaseMissing { data, tag, .. } => {
+                m("data-query-base-missing").arg("data", quoted(data)).arg("tag", quoted(tag))
+            }
         }
     }
 }

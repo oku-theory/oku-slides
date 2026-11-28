@@ -262,6 +262,28 @@ op-data-read-by-queries = इस डेटा को क्वेरी { $queri
 }; पहले उन्हें बदलें या हटाएँ
 op-data-rename-captured = “{ $reader }” की क्वेरी अपनी ही एक तालिका का नाम पहले से “{ $name }” रखती है; क्वेरी में उस तालिका का नाम बदलें (set_query) या कोई दूसरा नाम चुनें
 op-data-name-ambiguous = कई डेटा का नाम “{ $name }” है और क्वेरी यह नाम पढ़ती हैं, यह साफ़ नहीं कि कौन-सा; पहले उन क्वेरी को संपादित करें (set_query)
+issue-tag-malformed = अपठनीय टैग { $tag }, अलग रखा गया
+issue-tag-unreadable = टैग { $tag } ऐसे संस्करण को दर्शाता है जो डेक की इस प्रति में नहीं है
+issue-tag-duplicate = कई टैग का नाम “{ $tag }” है
+issue-tags-dropped = बिना पढ़े हटाए गए टैग: { $count }
+op-tag-name = टैग के नाम में 1 से 100 वर्ण होते हैं, बिना नियंत्रण वर्णों के
+op-tag-duplicate = “{ $name }” नाम का टैग पहले से है; कोई दूसरा नाम चुनें
+op-tag-too-many = डेक में पहले से { $max } टैग हैं, जो अधिकतम है; पहले एक हटाएँ (remove_tag)
+op-tag-not-alone = tag_version अपने बैच का एकमात्र ऑप होना चाहिए
+op-tag-in-use = टैग “{ $tag }” को क्वेरी { $data }{ $more ->
+    [0] {""}
+   *[other] {" "}और { $more } अन्य
+} पढ़ती हैं; पहले उन्हें बदलें (set_query)
+op-tag-stamp-external = tag_version ऑप अपना स्टैम्प नहीं दे सकता; ऐप उसे लगाता है
+op-tag-unstamped = यह tag_version ऑप ऐप ने तैयार नहीं किया, इसलिए इसका कोई स्टैम्प नहीं है
+op-tag-too-large = डेक का इतिहास टैग करने के लिए बहुत बड़ा है
+op-tag-missing = डेक में “{ $tag }” टैग नहीं है
+op-data-query-unknown-tag = क्वेरी टैग “{ $tag }” पर पढ़ती है, जो डेक के किसी टैग का नाम नहीं है
+op-data-query-ambiguous-tag = क्वेरी टैग “{ $tag }” पर पढ़ती है, और कई टैग का यही नाम है
+op-data-query-no-previous = क्वेरी PREVIOUS पर पढ़ती है, पर डेक में अभी कोई टैग नहीं है
+issue-data-query-unknown-tag = डेटा “{ $data }”: इसकी क्वेरी टैग “{ $tag }” पर पढ़ती है, जो डेक में नहीं है; गणना नहीं हुई
+issue-data-query-ambiguous-tag = डेटा “{ $data }”: इसकी क्वेरी टैग “{ $tag }” पर पढ़ती है, जिसका नाम कई टैग का है; गणना नहीं हुई
+issue-data-query-no-previous = डेटा “{ $data }”: इसकी क्वेरी PREVIOUS पर पढ़ती है, पर डेक में कोई टैग नहीं है; गणना नहीं हुई
 issue-unreadable-slide = अपठनीय स्लाइड, अलग रखी गई
 issue-unreadable-field = प्रस्तुति का अपठनीय फ़ील्ड { $field }, रीसेट किया गया
 issue-knowledge-unreadable = अपठनीय ज्ञान प्रविष्टि { $id }, अलग रखी गई

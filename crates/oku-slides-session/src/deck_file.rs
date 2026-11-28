@@ -215,19 +215,28 @@ impl Session {
     ///
     /// `pdf` is a fresh render, or the file's own bytes when only the
     /// sources changed. `[usage] store_in_deck` off writes no ledger.
-    /// The cached query results are the current ready ones.
+    /// The cached query results are the current ready ones. A tag base the file leaves out
+    /// shows `session-tag-bases-unsaved`, naming the tags pinning one.
     pub(crate) fn write_pdf(&mut self, path: &Path, pdf: &[u8]) -> Result<String> {
         self.fill_cached_results();
-        let zip = self
+        let (zip, left_out) = self
             .doc
             .sources
-            .to_zip_bases(self.doc_defaults.store_usage, Some(&self.bases.files()))
+            .to_zip_pinned(self.doc_defaults.store_usage, Some(&self.bases.files()))
             .context(SourcesSnafu)?;
         let out = oku_slides_pdf::embed_sources(pdf, &zip).context(PdfSnafu)?;
         let bytes = out.len();
         let hash = oku_slides_core::asset_id(&out);
         self.storage.write_atomic(path, out).context(WriteSnafu { path })?;
         tracing::info!(path = %path.display(), bytes, "{}", self.localizer.tr("log-document-saved"));
+        let tags: Vec<&str> = (self.deck().tags.values())
+            .filter(|tag| !tag.bases.is_disjoint(&left_out))
+            .map(|tag| tag.name.as_str())
+            .collect();
+        if !tags.is_empty() {
+            let text = self.localizer.tr_with("session-tag-bases-unsaved", &[("tags", tags.join(", ").into())]);
+            self.set_notice(text);
+        }
         Ok(hash)
     }
 }

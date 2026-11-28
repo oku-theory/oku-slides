@@ -73,7 +73,10 @@ pub fn bench(
         };
         let mut ids = fresh_ids();
         let labels = ChartLabels::english();
-        let mut ctx = PrepareCtx { deck: &deck, registry: &registry, labels, ids: &mut *ids, origin: Origin::Host };
+        let now = time::OffsetDateTime::now_utc();
+        let ids = &mut *ids;
+        let mut ctx =
+            PrepareCtx { deck: &deck, registry: &registry, labels, ids, origin: Origin::Host, frontier: None, now };
         for op in prepare_ops(vec![op], &mut ctx)?.ops {
             op.apply(&mut deck, &registry)?;
         }

@@ -170,6 +170,16 @@ impl BaseStore {
         open_regular(&self.path(id))
     }
 
+    /// The size of base `id`, in bytes.
+    ///
+    /// # Errors
+    ///
+    /// `Missing` when the store lacks it, `NotRegular`, `Io`.
+    pub fn size(&self, id: &BaseId) -> Result<u64> {
+        let path = self.path(id);
+        Ok(open_regular(&path)?.metadata().context(IoSnafu { action: "stat", path })?.len())
+    }
+
     /// Whether base `id` is in the store.
     ///
     /// # Errors

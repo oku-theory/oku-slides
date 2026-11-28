@@ -6,9 +6,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use oku_slides_a2ui::{
-    Action, Component, ComponentKind, DataChoice, DataRef, DataRow, DataState, DataUser, Dynamic, QueryView,
+    Action, Component, ComponentKind, DataChoice, DataRef, DataRow, DataState, DataUser, Dynamic, QueryView, TagRow,
 };
-use oku_slides_core::{Deck, Op};
+use oku_slides_core::{Deck, Op, OpError, Tag, TagId};
 use oku_slides_data::limits::MAX_TEXT_BYTES;
 use oku_slides_data::sql::parse_query;
 use oku_slides_data::{ColumnType, Data, DataCell, DataId, NewColumn, NewRow, NewTable, TableOp, default_name};
@@ -16,6 +16,8 @@ use oku_slides_i18n::{Localize, Localizer};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use snafu::IntoError;
+use time::format_description::well_known::Rfc3339;
 
 use crate::agent::forms::{data_surface, surface};
 use crate::agent::{Place, Surface};
@@ -24,6 +26,7 @@ use crate::data_panel::{DATA_EVENT, data_missing, row_ids, source};
 use crate::data_paste::Paste;
 use crate::data_read::RowsRead;
 use crate::derived::{query_status, result_data, status_of_query};
+use crate::error::PrepareSnafu;
 use crate::{QueryStatus, Result, Session, SessionErrorKind};
 
 /// The surface of the deck's data list.
@@ -103,13 +106,23 @@ pub enum DataAction {
         #[serde(default)]
         names: Vec<String>,
     },
+    /// Tags the deck's current version `name`.
+    TagVersion {
+        /// The tag's name, unique in the deck.
+        name: String,
+    },
+    /// Removes a tag no query reads.
+    RemoveTag {
+        /// The tag's id.
+        tag: String,
+    },
 }
 
 impl DataAction {
-    /// The data the action names; `None` for `Add` and `AddQuery`.
+    /// The data the action names; `None` for `Add`, `AddQuery` and the tag actions.
     fn data(&self) -> Option<&str> {
         match self {
-            Self::Add | Self::AddQuery { .. } => None,
+            Self::Add | Self::AddQuery { .. } | Self::TagVersion { .. } | Self::RemoveTag { .. } => None,
             Self::SetQuery { data, .. }
             | Self::Rename { data, .. }
             | Self::Remove { data }
@@ -211,6 +224,11 @@ fn data_id(data: &str) -> Result<DataId> {
     DataId::try_from(data.to_owned()).map_err(|_| data_missing(data))
 }
 
+/// The refusal of a tag `tag` the deck does not have.
+fn tag_missing(tag: &str) -> crate::SessionError {
+    PrepareSnafu.into_error(OpError::tag_missing(tag)).into()
+}
+
 /// A page of a data's rows taken from the session, read with no lock held.
 #[derive(Debug)]
 pub(crate) struct SheetRead {
@@ -267,8 +285,33 @@ impl Session {
             row.error = Some(refusal.text.clone());
         }
         let list = ComponentKind::DataList { rows, edit: Dynamic::path("/edit"), action: panel_action() };
-        let components = vec![Component::new("root", list)];
+        let tags =
+            ComponentKind::TagList { rows: self.tag_rows(), edit: Dynamic::path("/edit"), action: panel_action() };
+        let column = ComponentKind::Column { children: vec!["data".to_owned(), "tags".to_owned()] };
+        let components =
+            vec![Component::new("root", column), Component::new("data", list), Component::new("tags", tags)];
         Some(surface(DECK_DATA, Place::Thread, None, components, json!({ "edit": null })))
+    }
+
+    /// The deck's tags as the panel lists them; no replay.
+    fn tag_rows(&self) -> Vec<TagRow> {
+        // The replica refuses a date RFC 3339 cannot write: a failure here is a bug.
+        let date = |tag: &Tag| {
+            tag.date
+                .format(&Rfc3339)
+                .inspect_err(|e| tracing::error!(name = %tag.name, error = %e, "tag date not formatted"))
+                .ok()
+        };
+        self.tags_listed()
+            .into_iter()
+            .map(|t| TagRow {
+                id: t.id.as_str().to_owned(),
+                name: t.tag.name.clone(),
+                date: date(&t.tag),
+                readable: t.readable,
+                previous: t.previous,
+            })
+            .collect()
     }
 
     /// The page of `data` from row `offset`, to read with no lock held; `None` outside an
@@ -390,6 +433,15 @@ impl Session {
             DataAction::Paste { data, row, column, cells, names } => {
                 let ops = self.sheet_paste_ops(&data_id(&data)?, Paste { row, column, cells, names })?;
                 self.apply_folding(&tr(self, "session-undo-data-edit"), ops, None)
+            }
+            DataAction::TagVersion { name } => {
+                let op = Op::TagVersion { name, stamp: None };
+                self.apply_folding(&tr(self, "session-undo-tag-add"), vec![op], None)
+            }
+            DataAction::RemoveTag { tag } => {
+                let id = TagId::try_from(tag.clone()).map_err(|_| tag_missing(&tag))?;
+                self.doc.sources.deck().tags.get(&id).ok_or_else(|| tag_missing(&tag))?;
+                self.apply_folding(&tr(self, "session-undo-tag-remove"), vec![Op::RemoveTag { tag: id }], None)
             }
         }
     }

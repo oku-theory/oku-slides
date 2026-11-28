@@ -70,7 +70,7 @@ fn validate_data_issues_capped_at_200_then_more(#[case] count: usize, #[case] ex
 #[test]
 fn validate_non_data_issues_not_capped() {
     let slides: Vec<_> = (0..250).map(|_| json!({ "id": "s", "kind": "essentiel/content" })).collect();
-    let deck: Deck = serde_json::from_value(json!({ "version": 11, "slides": slides })).unwrap();
+    let deck: Deck = serde_json::from_value(json!({ "version": 12, "slides": slides })).unwrap();
     let issues = validate(&deck, &registry(), None);
     let duplicates = ids(&issues).iter().filter(|id| **id == "issue-duplicate-slide-id").count();
     assert_that!(duplicates).is_equal_to(249);

@@ -260,6 +260,28 @@ op-data-read-by-queries = Dữ liệu này được các truy vấn { $queries }
 }; hãy sửa hoặc xóa chúng trước
 op-data-rename-captured = Truy vấn của “{ $reader }” đã đặt tên “{ $name }” cho một bảng của chính nó; hãy đổi tên bảng đó trong truy vấn (set_query) hoặc chọn tên khác
 op-data-name-ambiguous = Nhiều dữ liệu cùng tên “{ $name }” và có truy vấn đọc tên này nên không rõ là dữ liệu nào; hãy sửa các truy vấn đó trước (set_query)
+issue-tag-malformed = thẻ { $tag } không đọc được, đã để riêng
+issue-tag-unreadable = thẻ { $tag } trỏ tới một phiên bản mà bản sao deck này không có
+issue-tag-duplicate = nhiều thẻ cùng tên “{ $tag }”
+issue-tags-dropped = số thẻ bị bỏ mà không đọc: { $count }
+op-tag-name = Tên thẻ có từ 1 đến 100 ký tự, không chứa ký tự điều khiển
+op-tag-duplicate = Đã có thẻ tên “{ $name }”; hãy chọn tên khác
+op-tag-too-many = Bản trình chiếu đã có { $max } thẻ, mức tối đa; hãy xóa một thẻ trước (remove_tag)
+op-tag-not-alone = tag_version phải là thao tác duy nhất trong lô của nó
+op-tag-in-use = Thẻ “{ $tag }” được đọc bởi các truy vấn { $data }{ $more ->
+    [0] {""}
+   *[other] {" "}và { $more } truy vấn khác
+}; hãy sửa chúng trước (set_query)
+op-tag-stamp-external = Thao tác tag_version không thể tự đưa dấu của nó; ứng dụng đặt dấu đó
+op-tag-unstamped = Thao tác tag_version này không do ứng dụng chuẩn bị nên không có dấu
+op-tag-too-large = Lịch sử của bản trình chiếu quá lớn để gắn thẻ
+op-tag-missing = Bản trình chiếu không có thẻ “{ $tag }”
+op-data-query-unknown-tag = Truy vấn đọc tại thẻ “{ $tag }”, không thẻ nào của bản trình chiếu có tên này
+op-data-query-ambiguous-tag = Truy vấn đọc tại thẻ “{ $tag }”, và nhiều thẻ có tên này
+op-data-query-no-previous = Truy vấn đọc tại PREVIOUS, nhưng bản trình chiếu chưa có thẻ nào
+issue-data-query-unknown-tag = dữ liệu “{ $data }”: truy vấn của nó đọc tại thẻ “{ $tag }”, không có trong bản trình chiếu; không tính
+issue-data-query-ambiguous-tag = dữ liệu “{ $data }”: truy vấn của nó đọc tại thẻ “{ $tag }”, tên mà nhiều thẻ có; không tính
+issue-data-query-no-previous = dữ liệu “{ $data }”: truy vấn của nó đọc tại PREVIOUS, nhưng bản trình chiếu không có thẻ; không tính
 issue-unreadable-slide = trang chiếu không đọc được, đã để riêng
 issue-unreadable-field = trường { $field } của bản trình bày không đọc được, đã đặt lại
 issue-knowledge-unreadable = mục tri thức { $id } không đọc được, đã để riêng

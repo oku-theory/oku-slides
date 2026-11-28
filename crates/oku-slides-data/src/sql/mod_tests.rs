@@ -146,7 +146,6 @@ fn parse_accepts_whitelisted(#[case] sql: &str) {
 #[case::structure("SELECT {'a': 1}", "{…}")]
 #[case::lambda("SELECT list_transform(qty, x -> x + 1) FROM sales", "->")]
 #[case::dot_call("SELECT sales.region.upper() FROM sales", "sales.region.upper()")]
-#[case::at_version("SELECT * FROM sales AT (VERSION => 'x')", "AT (VERSION => …)")]
 #[case::two_statements("SELECT 1; SELECT 2", ";")]
 #[case::positional("SELECT * FROM sales POSITIONAL JOIN products", "POSITIONAL JOIN")]
 #[case::describe("DESCRIBE sales", "DESCRIBE")]
@@ -409,4 +408,195 @@ fn for_engine_keeps_a_division_chain_flat() {
     assert_that!(parse_query(&sql).unwrap().for_engine().unwrap().sql).is_equal_to(
         "SELECT CAST(qty AS DOUBLE) / nullif(qty, 0) / nullif(qty, 0) / nullif(qty, 0) FROM sales".to_owned(),
     );
+}
+
+fn at(name: &str, version: VersionRef) -> VersionedInput {
+    VersionedInput { name: name.to_owned(), at: version }
+}
+
+fn tag(name: &str) -> VersionRef {
+    VersionRef::Tag(name.to_owned())
+}
+
+#[rstest]
+#[case::tag("SELECT * FROM sales AT (VERSION => 'Rapport 2026-10')", vec![at("sales", tag("Rapport 2026-10"))], vec![])]
+#[case::quote_in_tag("SELECT * FROM sales AT (VERSION => 'l''an')", vec![at("sales", tag("l'an"))], vec![])]
+#[case::previous("SELECT * FROM Sales AT (VERSION => PREVIOUS)", vec![at("sales", VersionRef::Previous)], vec![])]
+#[case::previous_any_case("select * from sales at (version => previous)", vec![at("sales", VersionRef::Previous)], vec![])]
+#[case::tag_named_previous("SELECT * FROM sales AT (VERSION => 'previous')", vec![at("sales", tag("previous"))], vec![])]
+#[case::mixed_join(
+    "SELECT s.id, s.qty - o.qty AS d FROM sales AS s JOIN sales AT (VERSION => 'T') AS o ON s.id = o.id \
+     JOIN products AT (VERSION => PREVIOUS) p ON p.product = s.product JOIN returns r ON r.id = s.id",
+    vec![at("products", VersionRef::Previous), at("sales", tag("T"))],
+    vec!["returns", "sales"],
+)]
+#[case::nested(
+    "WITH a AS (SELECT * FROM sales AT (VERSION => 'T')) SELECT * FROM a \
+     WHERE id IN (SELECT id FROM returns AT (VERSION => 'T'))",
+    vec![at("returns", tag("T")), at("sales", tag("T"))],
+    vec![],
+)]
+#[case::same_read_twice(
+    "SELECT * FROM sales AT (VERSION => 'T') UNION ALL SELECT * FROM SALES AT (VERSION => 'T')",
+    vec![at("sales", tag("T"))],
+    vec![],
+)]
+fn versioned_inputs_are_the_reads_at_a_version(
+    #[case] sql: &str,
+    #[case] versioned: Vec<VersionedInput>,
+    #[case] current: Vec<&str>,
+) {
+    let query = parse_query(sql).unwrap();
+    assert_that!(query.versioned_inputs().into_iter().collect::<Vec<_>>()).is_equal_to(versioned);
+    let current: Vec<String> = current.into_iter().map(str::to_owned).collect();
+    assert_that!(query.inputs().into_iter().collect::<Vec<_>>()).is_equal_to(current);
+}
+
+#[rstest]
+#[case::timestamp("SELECT * FROM sales AT (TIMESTAMP => '2026-10-01')", "data-query-construct")]
+#[case::before("SELECT * FROM sales BEFORE (VERSION => 'x')", "data-query-construct")]
+#[case::system_time("SELECT * FROM sales FOR SYSTEM_TIME AS OF '2026-10-01'", "data-query-construct")]
+#[case::number("SELECT * FROM sales AT (VERSION => 3)", "data-query-version-arg")]
+#[case::two_arguments("SELECT * FROM sales AT (VERSION => 'a', VERSION => 'b')", "data-query-version-arg")]
+#[case::unnamed("SELECT * FROM sales AT ('x')", "data-query-version-arg")]
+#[case::assignment("SELECT * FROM sales AT (VERSION := 'x')", "data-query-version-arg")]
+#[case::quoted_previous("SELECT * FROM sales AT (VERSION => \"PREVIOUS\")", "data-query-version-arg")]
+#[case::other_identifier("SELECT * FROM sales AT (VERSION => latest)", "data-query-version-arg")]
+#[case::expression("SELECT * FROM sales AT (VERSION => 'a' || 'b')", "data-query-version-arg")]
+#[case::cte("WITH c AS (SELECT * FROM sales) SELECT * FROM c AT (VERSION => 'x')", "data-query-version-cte")]
+#[case::subquery("SELECT * FROM (SELECT * FROM sales) AT (VERSION => 'x')", "data-query-parse")]
+#[case::alias_first("SELECT * FROM sales AS a AT (VERSION => 'x')", "data-query-parse")]
+fn parse_refuses_version_forms(#[case] sql: &str, #[case] key: &str) {
+    let error = parse_query(sql).unwrap_err();
+    assert_that!(error.message().id()).is_equal_to(key);
+}
+
+#[test]
+fn parse_refuses_a_version_on_a_cte_naming_it_fr() {
+    let error =
+        parse_query("WITH Recent AS (SELECT * FROM sales) SELECT * FROM recent AT (VERSION => PREVIOUS)").unwrap_err();
+    let l = Localizer::new(Some("fr"));
+    assert_that!(error.kind()).is_equal_to(DataErrorKind::QueryVersionCte);
+    assert_that!(error.localize(&l)).is_equal_to(l.tr_with("data-query-version-cte", &[("name", "recent".into())]));
+}
+
+#[test]
+fn parse_refuses_a_version_argument_fr() {
+    let error = parse_query("SELECT * FROM sales AT (VERSION => 3)").unwrap_err();
+    let l = Localizer::new(Some("fr"));
+    assert_that!(error.kind()).is_equal_to(DataErrorKind::QueryVersionArg);
+    assert_that!(error.localize(&l)).is_equal_to(l.tr("data-query-version-arg"));
+}
+
+#[rstest]
+#[case::at("SELECT * FROM sales at", "AT")]
+#[case::at_in_join("SELECT * FROM sales at JOIN products p ON at.product = p.product", "AT")]
+#[case::before("SELECT * FROM sales before", "BEFORE")]
+fn parse_refuses_an_implicit_alias_at_or_before_naming_it(#[case] sql: &str, #[case] named: &str) {
+    // With table versions on, the parser reads `at` and `before` after a table as a version.
+    assert_that!(construct(sql)).is_equal_to(named.to_owned());
+}
+
+#[rstest]
+#[case::explicit_alias_at("SELECT at.id FROM sales AS at")]
+#[case::explicit_alias_before("SELECT before.id FROM sales AS before")]
+#[case::column_at("SELECT at FROM sales")]
+#[case::table_at("SELECT * FROM at")]
+#[case::table_at_versioned("SELECT * FROM at AT (VERSION => 'x')")]
+fn parse_reads_at_as_a_name_where_it_is_one(#[case] sql: &str) {
+    assert_that!(construct(sql)).is_equal_to("accepted".to_owned());
+}
+
+#[rstest]
+#[case::column_at("SELECT at 1 FROM sales")]
+#[case::column_before("SELECT before 1 FROM sales")]
+fn parse_failing_after_a_column_at_or_before_names_no_construct(#[case] sql: &str) {
+    assert_that!(construct(sql)).is_equal_to("QueryParse".to_owned());
+}
+
+#[test]
+fn parse_refuses_an_implicit_alias_at_after_a_comma() {
+    assert_that!(construct("SELECT * FROM products, sales at")).is_equal_to("AT".to_owned());
+}
+
+#[test]
+fn parse_reads_at_time_zone_as_the_expression_it_refuses() {
+    assert_that!(construct("SELECT day AT TIME ZONE 'UTC' FROM sales")).is_equal_to("AT TIME ZONE".to_owned());
+}
+
+#[test]
+fn renamed_keeps_version() {
+    let query = parse_query("SELECT ventes.id FROM ventes AT (VERSION => 'T') JOIN ventes AS v ON ventes.id = v.id")
+        .unwrap()
+        .renamed("ventes", "sales");
+    assert_that!(query.to_sql())
+        .is_equal_to("SELECT sales.id FROM sales AT(VERSION => 'T') JOIN sales AS v ON sales.id = v.id".to_owned());
+    assert_that!(query.versioned_inputs().into_iter().collect::<Vec<_>>()).is_equal_to(vec![at("sales", tag("T"))]);
+    assert_that!(query.inputs().into_iter().collect::<Vec<_>>()).is_equal_to(vec!["sales".to_owned()]);
+}
+
+#[rstest]
+#[case::explicit("SELECT o.id FROM sales AT (VERSION => 'T') AS o", "SELECT o.id FROM sales AT(VERSION => 'T') AS o")]
+#[case::implicit(
+    "SELECT o.id FROM sales AT (VERSION => PREVIOUS) o",
+    "SELECT o.id FROM sales AT(VERSION => PREVIOUS) o"
+)]
+#[case::columns(
+    "SELECT o.n FROM sales AT (VERSION => 'T') AS o (n)",
+    "SELECT o.n FROM sales AT(VERSION => 'T') AS o (n)"
+)]
+fn to_sql_of_an_aliased_versioned_read_parses_back_equal(#[case] sql: &str, #[case] printed: &str) {
+    let query = parse_query(sql).unwrap();
+    assert_that!(query.to_sql()).is_equal_to(printed.to_owned());
+    assert_that!(parse_query(&query.to_sql()).unwrap()).is_equal_to(&query);
+}
+
+#[test]
+fn to_sql_of_an_aliased_read_at_a_tag_with_quote_backslash_and_arrow_parses_back_equal() {
+    let query = parse_query(r"SELECT s.id FROM sales AT (VERSION => 'l''an\ => x') AS s").unwrap();
+    let back = parse_query(&query.to_sql()).unwrap();
+    assert_that!(back).is_equal_to(&query);
+    let expected: Vec<VersionedInput> = vec![at("sales", tag(r"l'an\ => x"))];
+    assert_that!(back.versioned_inputs().into_iter().collect::<Vec<_>>()).is_equal_to(expected);
+}
+
+#[test]
+fn for_engine_replaces_versioned_reads_with_frames() {
+    let query = parse_query(
+        "SELECT sales.id, sales.qty - p.qty AS d FROM sales AT (VERSION => 'T') \
+         JOIN sales AT (VERSION => PREVIOUS) AS p ON sales.id = p.id JOIN returns r ON r.id = sales.id \
+         WHERE sales.id IN (SELECT id FROM sales AT (VERSION => 'T'))",
+    )
+    .unwrap();
+    let engine = query.for_engine().unwrap();
+    assert_that!(engine.sql).is_equal_to(
+        "SELECT sales.id, sales.qty - p.qty AS d FROM __at_0 AS sales \
+         JOIN __at_1 AS p ON sales.id = p.id JOIN returns r ON r.id = sales.id \
+         WHERE sales.id IN (SELECT id FROM __at_0 AS sales)"
+            .to_owned(),
+    );
+    assert_that!(engine.frames).is_equal_to(vec![
+        ("__at_0".to_owned(), at("sales", tag("T"))),
+        ("__at_1".to_owned(), at("sales", VersionRef::Previous)),
+    ]);
+}
+
+#[test]
+fn for_engine_keeps_alias_on_versioned_read() {
+    let engine = parse_query("SELECT o.id FROM Sales AT (VERSION => 'T') o").unwrap().for_engine().unwrap();
+    assert_that!(engine.sql).is_equal_to("SELECT o.id FROM __at_0 o".to_owned());
+    let engine = parse_query("SELECT Sales.id FROM Sales AT (VERSION => 'T')").unwrap().for_engine().unwrap();
+    assert_that!(engine.sql).is_equal_to("SELECT Sales.id FROM __at_0 AS Sales".to_owned());
+}
+
+#[test]
+fn for_engine_of_a_current_query_has_no_frames() {
+    assert_that!(parse_query("SELECT id FROM sales").unwrap().for_engine().unwrap().frames).is_empty();
+}
+
+#[test]
+fn engine_query_with_frames_round_trips_through_json() {
+    let engine = parse_query("SELECT id FROM sales AT (VERSION => PREVIOUS)").unwrap().for_engine().unwrap();
+    let json = serde_json::to_string(&engine).unwrap();
+    assert_that!(serde_json::from_str::<EngineQuery>(&json).unwrap()).is_equal_to(engine);
 }

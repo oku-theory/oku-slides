@@ -277,6 +277,28 @@ op-data-read-by-queries = This data is read by the queries { $queries }{ $shown 
 }; edit or remove them first
 op-data-rename-captured = The query of “{ $reader }” already names one of its own tables “{ $name }”; rename that table in its query (set_query) or choose another name
 op-data-name-ambiguous = Several data are named “{ $name }” and queries read that name, so which one they read is unclear; edit those queries first (set_query)
+issue-tag-malformed = unreadable tag { $tag }, set aside
+issue-tag-unreadable = tag { $tag } names a version this copy of the deck does not have
+issue-tag-duplicate = several tags are named “{ $tag }”
+issue-tags-dropped = tags dropped unread: { $count }
+op-tag-name = A tag name has 1 to 100 characters, without control characters
+op-tag-duplicate = A tag is already named “{ $name }”; choose another name
+op-tag-too-many = The deck already has { $max } tags, the most it keeps; remove one first (remove_tag)
+op-tag-not-alone = tag_version must be the only op of its batch
+op-tag-in-use = The tag “{ $tag }” is read by the queries { $data }{ $more ->
+    [0] {""}
+   *[other] {" "}and { $more } more
+}; edit them first (set_query)
+op-tag-stamp-external = A tag_version op cannot give its stamp; the app sets it
+op-tag-unstamped = This tag_version op was not prepared by the app, so it has no stamp
+op-tag-too-large = The deck's history is too large to tag
+op-tag-missing = The deck has no tag “{ $tag }”
+op-data-query-unknown-tag = The query reads at the tag “{ $tag }”, which no tag of the deck has
+op-data-query-ambiguous-tag = The query reads at the tag “{ $tag }”, and several tags have that name
+op-data-query-no-previous = The query reads at PREVIOUS, but the deck has no tag yet
+issue-data-query-unknown-tag = data “{ $data }”: its query reads at the tag “{ $tag }”, which the deck lacks; not computed
+issue-data-query-ambiguous-tag = data “{ $data }”: its query reads at the tag “{ $tag }”, which several tags have; not computed
+issue-data-query-no-previous = data “{ $data }”: its query reads at PREVIOUS, but the deck has no tag; not computed
 issue-unreadable-slide = unreadable slide, set aside
 issue-unreadable-field = unreadable deck field { $field }, reset
 issue-knowledge-unreadable = unreadable knowledge entry { $id }, set aside

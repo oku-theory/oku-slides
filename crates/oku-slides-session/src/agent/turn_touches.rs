@@ -295,6 +295,8 @@ pub(crate) fn touches_of(deck: &Deck, registry: &WidgetRegistry, ops: &[Op]) -> 
             | Op::UnsetToken { .. }
             | Op::SetTokens { .. }
             | Op::SetVar { .. }
+            | Op::TagVersion { .. }
+            | Op::RemoveTag { .. }
             | Op::KnowledgeWrite { .. }
             | Op::KnowledgeEdit { .. }
             | Op::KnowledgeMove { .. }

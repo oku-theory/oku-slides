@@ -18,6 +18,7 @@ mod moving;
 mod packs;
 mod query;
 mod refs;
+mod tag;
 mod value;
 mod view_data;
 
@@ -32,7 +33,7 @@ use snafu::{IntoError, OptionExt, ResultExt};
 use oku_slides_data::{ColumnType, DataId, NewTable, TableOp};
 
 use crate::error::{
-    DuplicateIdSnafu, ElementNotFoundSnafu, InvalidValueSnafu, OpError, ParseValueSnafu, SlideNotFoundSnafu,
+    DuplicateIdSnafu, ElementNotFoundSnafu, InvalidValueSnafu, OpError, ParseValueSnafu, SlideNotFoundSnafu, TagFault,
     TransactionError, TransactionSnafu, UnknownParamSnafu, UnknownWidgetSnafu, ValueReason, WrongCategorySnafu,
 };
 use crate::locate::{Located, MAX_SLOT_DEPTH, Walk, slot_depth};
@@ -41,6 +42,7 @@ use crate::namespace::Namespace;
 use crate::pack::PackPin;
 use crate::pack_kind::PackKind;
 use crate::params::Params;
+use crate::tag::TagId;
 use crate::theme_chain::{ThemePin, check_closure};
 use crate::widget::{Category, HostType, ParamSchema, ParamType, SlotMode, WidgetRegistry, WidgetSchema};
 
@@ -59,6 +61,7 @@ pub use list::{
 pub use list_path::ListPath;
 pub use moving::Moved;
 pub use packs::{pack_users, remove_pack_refusal};
+pub use tag::TagStamp;
 pub use value::{GRID_TRACKS, param_value};
 pub use view_data::Seal;
 
@@ -428,6 +431,23 @@ pub enum Op {
         /// Set by `prepare_ops` only: a deserialized op is refused.
         #[serde(skip)]
         seal: Seal,
+    },
+    /// Tags the deck's current version with a name, so queries can read data as they were.
+    ///
+    /// A query reads a data at the tag with `name AT (VERSION => 'tag name')`. Alone in its
+    /// batch; the name is unique in the deck (case ignored).
+    TagVersion {
+        /// Name of the tag: 1 to 100 characters, trimmed.
+        name: String,
+        /// Set by `prepare_ops` only: given by a caller, the batch is refused.
+        #[schemars(skip)]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        stamp: Option<TagStamp>,
+    },
+    /// Removes a tag; refused while a query reads it, by name or through `PREVIOUS`.
+    RemoveTag {
+        /// Id of the tag.
+        tag: TagId,
     },
     /// Writes a knowledge file: creates it, or replaces its text and keeps its id.
     ///
@@ -834,6 +854,8 @@ impl Op {
                 let put = view_data::Put { target: &target, param: &param, id, name, label, table };
                 view_data::put_view_data(deck, registry, put, seal)
             }
+            Op::TagVersion { name, stamp } => tag::tag_version(deck, &name, stamp),
+            Op::RemoveTag { tag } => tag::remove_tag(deck, &tag),
             Op::KnowledgeWrite { path, text, id } => knowledge::write(deck, &path, text, id),
             Op::KnowledgeEdit { path, old, new } => knowledge::edit(deck, &path, &old, &new),
             Op::KnowledgeMove { from, to } => knowledge::relocate(deck, &from, &to),
@@ -881,6 +903,11 @@ pub fn apply_all_moving(
     ops: Vec<Op>,
     registry: &WidgetRegistry,
 ) -> Result<Vec<Moved>, TransactionError> {
+    if ops.len() > 1
+        && let Some(index) = ops.iter().position(|op| matches!(op, Op::TagVersion { .. }))
+    {
+        return Err(TransactionSnafu { index }.into_error(TagFault::NotAlone.into()));
+    }
     let mut next = deck.clone();
     let mut moves = Vec::new();
     let mut growing = None;

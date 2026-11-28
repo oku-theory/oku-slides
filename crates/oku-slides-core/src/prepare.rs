@@ -12,10 +12,13 @@ use oku_slides_chart::ChartLabels;
 use oku_slides_data::limits::{BIND_DATA_WEIGHT, MAX_BATCH_CELLS, REMOVE_COLUMN_WEIGHT};
 use oku_slides_data::{DataId, GivenIds, IdGen, NewTable, TableOp, new_id};
 
-use crate::error::{DataFault, OpError};
+use time::OffsetDateTime;
+
+use crate::error::{DataFault, OpError, TagFault};
 use crate::model::Deck;
-use crate::ops::Op;
+use crate::ops::{Op, TagStamp};
 use crate::prepare_view::Lifter;
+use crate::tag::{TagFrontier, TagId};
 use crate::validate::Issue;
 use crate::widget::WidgetRegistry;
 
@@ -40,6 +43,11 @@ pub struct PrepareCtx<'a, 'g> {
     pub ids: &'a mut IdGen<'g>,
     /// Where the batch comes from.
     pub origin: Origin,
+    /// The replica frontier the batch applies on, stamped on a `tag_version`; `None` where
+    /// no replica backs the deck, and a `tag_version` is then refused when applied.
+    pub frontier: Option<&'a TagFrontier>,
+    /// The host clock, the date of a new tag.
+    pub now: OffsetDateTime,
 }
 
 impl std::fmt::Debug for PrepareCtx<'_, '_> {
@@ -73,7 +81,8 @@ pub fn fresh_ids() -> Box<IdGen<'static>> {
 /// # Errors
 ///
 /// `op-data-internal` for a table with `base` or `overlay` or a `put_view_data`,
-/// `op-data-batch-too-large` past the cap.
+/// `op-tag-stamp-external` for a `tag_version` with a stamp, `op-data-batch-too-large` past
+/// the cap.
 pub fn check_external(ops: &[Op]) -> Result<(), OpError> {
     let mut count = 0usize;
     for op in ops {
@@ -99,6 +108,7 @@ pub fn check_external(ops: &[Op]) -> Result<(), OpError> {
             },
             Op::BindData { .. } => BIND_DATA_WEIGHT,
             Op::PutViewData { .. } => return Err(DataFault::Internal.into()),
+            Op::TagVersion { stamp: Some(_), .. } => return Err(TagFault::StampExternal.into()),
             _ => 0,
         };
         count = count.saturating_add(cells.max(1));
@@ -121,7 +131,7 @@ fn internal_fields(table: &NewTable) -> Result<(), OpError> {
     Ok(())
 }
 
-/// Checks an external batch, then fills in every id it leaves out.
+/// Checks an external batch, then fills in every id it leaves out and stamps a `tag_version`.
 ///
 /// # Errors
 ///
@@ -141,6 +151,7 @@ pub fn prepare_ops(ops: Vec<Op>, ctx: &mut PrepareCtx<'_, '_>) -> Result<Prepare
     for mut op in ops {
         if live {
             fill_ids(&mut op, &scratch, &given, &mut drawn, ctx.ids)?;
+            stamp(&mut op, &scratch, ctx)?;
             let puts = Lifter {
                 registry: ctx.registry,
                 labels: ctx.labels,
@@ -201,6 +212,21 @@ fn fill_ids(
             }
         }
         _ => {}
+    }
+    Ok(())
+}
+
+/// Stamps a `tag_version` when a replica frontier is given: a fresh tag id, the date, the
+/// frontier and the bases of `scratch`'s manual data. `prepare_ops` is the only stamper: a
+/// stamp already there is refused whatever the origin (`op-tag-stamp-external`).
+fn stamp(op: &mut Op, scratch: &Deck, ctx: &mut PrepareCtx<'_, '_>) -> Result<(), OpError> {
+    let Op::TagVersion { stamp, .. } = op else { return Ok(()) };
+    if stamp.is_some() {
+        return Err(TagFault::StampExternal.into());
+    }
+    if let Some(frontier) = ctx.frontier {
+        let id = TagId::try_from((ctx.ids)(&|c: &str| scratch.tags.contains_key(c)))?;
+        *stamp = Some(TagStamp::of(scratch, id, ctx.now, frontier.clone()));
     }
     Ok(())
 }

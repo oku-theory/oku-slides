@@ -7,16 +7,17 @@ import { Latest } from "./latest";
 /** Rendu pendant le glissement (sinon au relâchement) : un cran coûte 5,3 ms (p50, tâche 3). */
 export const RENDER_WHILE_DRAGGING = true;
 
-/** Les repères du curseur : début de chaque session, et chaque fusion. */
+/** The slider's marks: each session start or merge, and each tagged version. */
 export function markers(versions: Version[]): Marker[] {
-  return versions.flatMap<Marker>((v, index) =>
-    v.merge ? [{ index, kind: "merge" }] : v.session_start ? [{ index, kind: "session" }] : [],
-  );
+  return versions.flatMap<Marker>((v, index) => [
+    ...(v.merge ? [{ index, kind: "merge" as const }] : v.session_start ? [{ index, kind: "session" as const }] : []),
+    ...(v.tags.length ? [{ index, kind: "tag" as const }] : []),
+  ]);
 }
 
 export interface Marker {
   index: number;
-  kind: "session" | "merge";
+  kind: "session" | "merge" | "tag";
 }
 
 /** Le cran après une flèche : une version, ou (⇧) le début de session précédent ou suivant. */

@@ -69,6 +69,15 @@ data-query-rewrite = die Abfrage konnte nicht für die Engine vorbereitet werden
 data-query-unknown-function = die Abfrage ruft „{ $function }“ auf, was Datenabfragen nicht unterstützen
 data-query-run = die Abfrage ist fehlgeschlagen: { $reason }
 data-query-input-failed = ihre Eingabe „{ $input }“ ist fehlgeschlagen
+data-query-version-arg = eine Tabellenversion wird VERSION => 'Name des Tags' oder VERSION => PREVIOUS geschrieben
+data-query-version-cte = „{ $name }“ ist eine WITH-Tabelle der Abfrage: nur die Daten des Decks lassen sich in einer Version lesen
+data-query-missing-at-tag = „{ $data }“ gab es beim Tag „{ $tag }“ noch nicht
+data-query-tag-unknown = kein Tag heißt „{ $tag }“
+data-query-tag-ambiguous = mehrere Tags heißen „{ $tag }“: benennen Sie eines davon um
+data-query-tag-unreadable = die Version des Tags „{ $tag }“ fehlt in dieser Kopie des Decks
+data-query-no-previous = PREVIOUS bezeichnet kein Tag: versehen Sie eine Version des Decks mit einem Tag und bearbeiten Sie es dann
+data-query-nested-version = „{ $data }“ liest eine Tabelle in einer Version: sie lässt sich nicht ihrerseits bei einem Tag lesen
+data-query-base-missing = Die Zeilen von „{ $data }“ beim Tag „{ $tag }“ fehlen in dieser Kopie des Decks
 data-query-too-large = { $what ->
     [rows] das Abfrageergebnis hat mehr als { $max } { $max ->
         [one] Zeile

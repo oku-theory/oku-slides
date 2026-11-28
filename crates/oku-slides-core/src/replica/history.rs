@@ -9,7 +9,7 @@
 //! commits its nodes born marked first (t-776), with the message
 //! `oku-part:<label>`. Such intermediate commits have no step; the edit's final
 //! commit contains them. `mov`s, of lists or of the deck tree, add no commit
-//! (t-893). The compaction commit (t-770) has no step.
+//! (t-893). The compaction commits (t-770, and a data's, t-1802) have no step.
 //!
 //! Une version se lit par rejeu de ses opérations, jamais par `checkout` (t-809).
 
@@ -22,9 +22,11 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use loro::{ExportMode, Frontiers, ID, LoroDoc, VersionVector};
 use snafu::{OptionExt, ResultExt};
 
-use super::{DeckRead, PART, authors, check_trees, configure, read_deck};
+use super::schema::TAGS;
+use super::{DeckRead, DeckReplica, PART, authors, check_trees, configure, read_deck, tags};
 use crate::error::{ExportSnafu, ImportPanickedSnafu, ImportSnafu, NotADeckSnafu, ReplicaError, ReplicaInner};
 use crate::model::Deck;
+use crate::tag::TagFrontier;
 
 /// Une version : l'état juste après une édition (son dernier commit).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -39,6 +41,8 @@ pub struct Version {
     pub session_start: bool,
     /// Édition dont un commit réunit des branches concurrentes (après une fusion).
     pub merge: bool,
+    /// Names of the tags whose frontier is this version's cut, in tag id order.
+    pub tags: Vec<String>,
 }
 
 /// Les versions d'un deck, et une copie du document pour les lire.
@@ -84,11 +88,20 @@ pub(super) fn build(doc: &LoroDoc) -> HistoryPreview {
     // they have no step, the final commit carries it.
     let mut parts: HashMap<u64, bool> = HashMap::new();
     let mut last_part = None;
+    let tagged = tagged_cuts(doc);
     for m in metas {
         let len = i32::try_from(m.len).unwrap_or(i32::MAX);
         vv.extend_to_include_last_id(ID::new(m.id.peer, m.id.counter + len - 1));
         let message = m.message.as_deref().unwrap_or_default();
-        if message == super::compact::COMPACT {
+        if super::compact::is_compaction(message) {
+            // No content change: a tag taken right after it marks the version shown.
+            let names = tags_at(&doc.vv_to_frontiers(&vv), &tagged);
+            match versions.last_mut() {
+                Some(Version { tags, .. }) => tags.extend(names),
+                // The creation commit comes first: a compaction before it is a broken history.
+                None if !names.is_empty() => tracing::error!(?names, "tags before the first version are not shown"),
+                None => {}
+            }
             continue;
         }
         let merge = m.deps.len() > 1;
@@ -98,30 +111,54 @@ pub(super) fn build(doc: &LoroDoc) -> HistoryPreview {
             continue;
         }
         let merge = parts.remove(&m.id.peer).unwrap_or_default() || merge;
-        cuts.push(doc.vv_to_frontiers(&vv));
+        let cut = doc.vv_to_frontiers(&vv);
         versions.push(Version {
             author: authors::author_of(doc, m.id.peer),
             timestamp: m.timestamp,
             label: Some(message.to_owned()).filter(|s| !s.is_empty()),
             session_start: seen.insert(m.id.peer),
             merge,
+            tags: tags_at(&cut, &tagged),
         });
+        cuts.push(cut);
     }
     // Une édition interrompue (réconciliation en échec) laisse des commits
     // intermédiaires sans commit final : un dernier cran les montre.
     if let (false, Some((peer, timestamp, label))) = (parts.is_empty(), last_part) {
-        cuts.push(doc.vv_to_frontiers(&vv));
+        let cut = doc.vv_to_frontiers(&vv);
         versions.push(Version {
             author: authors::author_of(doc, peer),
             timestamp,
             label: Some(label).filter(|s| !s.is_empty()),
             session_start: seen.insert(peer),
             merge: parts.into_values().any(|m| m),
+            tags: tags_at(&cut, &tagged),
         });
+        cuts.push(cut);
     }
     let copy = doc.fork();
     configure(&copy);
     HistoryPreview { doc: Some(copy), poisoned: Cell::new(false), versions, cuts }
+}
+
+/// The deck's held tags, each as its frontier's sorted ids and its name, in tag id order.
+fn tagged_cuts(doc: &LoroDoc) -> Vec<(Vec<ID>, String)> {
+    let stored = tags::read(&doc.get_map(TAGS), &mut Vec::new());
+    stored
+        .into_values()
+        .filter_map(|tag| {
+            let mut ids: Vec<ID> = tags::held(doc, &tag.frontier)?.iter().collect();
+            ids.sort_unstable();
+            Some((ids, tag.name))
+        })
+        .collect()
+}
+
+/// The names of the tags in `tagged` whose frontier is `cut`, compared as sets, no replay.
+fn tags_at(cut: &Frontiers, tagged: &[(Vec<ID>, String)]) -> Vec<String> {
+    let mut ids: Vec<ID> = cut.iter().collect();
+    ids.sort_unstable();
+    tagged.iter().filter(|(at, _)| *at == ids).map(|(_, name)| name.clone()).collect()
 }
 
 impl HistoryPreview {
@@ -171,24 +208,48 @@ impl HistoryPreview {
         if self.poisoned.get() {
             return Err(ImportPanickedSnafu.build().into());
         }
-        let version = ManuallyDrop::new(LoroDoc::new());
-        configure(&version);
-        let read = catch_unwind(AssertUnwindSafe(|| -> Result<DeckRead, ReplicaInner> {
-            let vv = doc.frontiers_to_vv(cut).context(NotADeckSnafu { what: "unknown version" })?;
-            let updates = doc.export(ExportMode::updates_till(&vv)).context(ExportSnafu)?;
-            version.import(&updates).context(ImportSnafu)?;
-            check_trees(&version)?;
-            read_deck(&version)
-        }));
-        if let Ok(read) = read {
-            // A version accepted, or refused before being read, is released without recursion.
-            drop(ManuallyDrop::into_inner(version));
-            Ok(read?)
-        } else {
-            self.poisoned.set(true);
-            Err(ImportPanickedSnafu.build().into())
-        }
+        replay(doc, cut).map_err(|e| {
+            if e.is_none() {
+                self.poisoned.set(true);
+            }
+            e.map_or_else(|| ImportPanickedSnafu.build().into(), Into::into)
+        })
     }
+}
+
+impl DeckReplica {
+    /// The deck at `frontier`, a tag's version this copy holds whole.
+    ///
+    /// Replayed like [`HistoryPreview::deck_at`] into a fresh document (`updates_till`), never
+    /// a `checkout` (t-809). Synchronous and as costly as the history up to `frontier`: call
+    /// it off the async runtime, as all session work runs.
+    ///
+    /// # Errors
+    ///
+    /// A frontier this copy does not hold (`NotADeck`), an unreadable or malformed version
+    /// (`Corrupted`), or a replay that panicked (`ImportPanicked`).
+    pub fn deck_at_frontier(&self, frontier: &TagFrontier) -> Result<DeckRead, ReplicaError> {
+        let version = tags::held(&self.doc, frontier).context(NotADeckSnafu { what: "unknown tag version" })?;
+        replay(&self.doc, &version).map_err(|e| e.map_or_else(|| ImportPanickedSnafu.build().into(), Into::into))
+    }
+}
+
+/// `doc` replayed up to `version` into a fresh document, checked as on opening, read, then
+/// released. `Err(None)`: the replay panicked, and the fresh document is leaked.
+fn replay(doc: &LoroDoc, version: &Frontiers) -> Result<DeckRead, Option<ReplicaInner>> {
+    let copy = ManuallyDrop::new(LoroDoc::new());
+    configure(&copy);
+    let read = catch_unwind(AssertUnwindSafe(|| -> Result<DeckRead, ReplicaInner> {
+        let vv = doc.frontiers_to_vv(version).context(NotADeckSnafu { what: "unknown version" })?;
+        let updates = doc.export(ExportMode::updates_till(&vv)).context(ExportSnafu)?;
+        copy.import(&updates).context(ImportSnafu)?;
+        check_trees(&copy)?;
+        read_deck(&copy)
+    }));
+    let read = read.map_err(|_| None)?;
+    // A version accepted, or refused before being read, is released without recursion.
+    drop(ManuallyDrop::into_inner(copy));
+    read.map_err(Some)
 }
 
 /// Les slides de `version` comparées à celles de `current`, par `id`.

@@ -67,6 +67,7 @@ mod shape_path;
 pub mod sources;
 mod sources_bases;
 mod sources_results;
+pub mod tag;
 #[cfg(test)]
 pub(crate) mod test_registry;
 pub mod theme_chain;
@@ -88,7 +89,8 @@ pub use error::{
     DataFaultKind, DeckJsonError, DeckJsonErrorKind, FrontmatterReason, HeadingLevelError, KnowledgeLimit,
     KnowledgeReason, ListBound, NamespaceError, OpError, OpErrorKind, PackManifestError, PackManifestErrorKind,
     PackVersionError, PathReason, ReplicaError, ReplicaErrorKind, SchemaFault, SourcesError, SourcesErrorKind,
-    TokenEntryError, TokenEntryErrorKind, TransactionError, ValueReason, WidgetError, WidgetErrorKind, WidgetFileError,
+    TagFaultKind, TokenEntryError, TokenEntryErrorKind, TransactionError, ValueReason, WidgetError, WidgetErrorKind,
+    WidgetFileError,
 };
 pub use fields::{FieldOwner, TextField};
 pub use heading_level::HeadingLevel;
@@ -106,8 +108,8 @@ pub use namespace::{Namespace, qualify, split_kind};
 pub use oku_slides_chart::ChartLabels;
 pub use ops::{
     GRID_TRACKS, ITEM_ID_MAX, LIST_ITEMS_MAX, ListOp, ListPath, ListSpec, Moved, NESTED_ITEMS_MAX, Op, PLAIN_MAX,
-    RICH_BYTES_MAX, RICH_PARAGRAPHS_MAX, SlotRef, Target, apply_all, apply_all_moving, bind_choices, default_items,
-    ops_schema, pack_users, param_value, remove_pack_refusal, text_fits,
+    RICH_BYTES_MAX, RICH_PARAGRAPHS_MAX, SlotRef, TagStamp, Target, apply_all, apply_all_moving, bind_choices,
+    default_items, ops_schema, pack_users, param_value, remove_pack_refusal, text_fits,
 };
 pub use pack::{
     COMMON_WIDGET_FILE, PackFiles, PackManifest, PackPin, PackScope, PackVersion, ThemeManifest, WidgetFile,
@@ -129,6 +131,7 @@ pub use shape_path::{PathCommand, SHAPE_PATH_COORD_MAX, SHAPE_PATH_MAX, ShapePat
 pub use sources::{SourceBundle, SourceLimits, asset_id};
 pub use sources_bases::{BaseFiles, BaseFilesError};
 pub use sources_results::{CachedResult, ResultKeyHex};
+pub use tag::{MAX_TAG_FRONTIER_BYTES, MAX_TAGS, Tag, TagFrontier, TagId, TagLookup, check_tag_name};
 pub use theme_chain::{ThemeChainError, ThemePin, check_closure, linearize};
 pub use token_spec::{ComponentToken, Control, check_entries};
 pub use usage::{

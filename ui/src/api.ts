@@ -158,6 +158,8 @@ export interface Version {
   /** Première version d'une session. */
   session_start: boolean;
   merge: boolean;
+  /** Names of the tags set on this version. */
+  tags: string[];
 }
 
 /** Slides du deck courant comparées à la version montrée (identifiants). */

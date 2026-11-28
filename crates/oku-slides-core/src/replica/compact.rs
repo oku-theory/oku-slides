@@ -19,6 +19,15 @@ use crate::error::{LoroSnafu, ReplicaInner};
 /// Message du commit de compaction : hors historique et hors rapport de fusion.
 pub(super) const COMPACT: &str = "oku-compact";
 
+/// Message of a data compaction's commits (t-1802): like [`COMPACT`], no history step and no
+/// change in a merge report, nor for `PREVIOUS` ([`super::DeckReplica::changed_outside_tags_since`]).
+pub(super) const COMPACT_DATA: &str = "oku-compact-data";
+
+/// Whether a commit `message` is a compaction's, which changes no content.
+pub(super) fn is_compaction(message: &str) -> bool {
+    message == COMPACT || message == COMPACT_DATA
+}
+
 /// Supprime les nœuds morts depuis `after_secs` ; rend leur nombre.
 ///
 /// Un nœud qu'un ancêtre compacté emporte n'est pas compté. `after_secs <= 0` :

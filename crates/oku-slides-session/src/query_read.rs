@@ -5,7 +5,8 @@
 //! parses a SQL text and resolves what it reads, a query input as its ready result; run with no
 //! lock held ([`QueryPreview::run`]), it computes in the query worker, reads the first rows
 //! through the read worker and drops the result's lease: neither the deck nor the session's
-//! results change.
+//! results change. A read at a tag takes the data as it was there, a query data as its result
+//! computed there, or for the preview ([`Session::at_tag`]).
 
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -20,6 +21,7 @@ use snafu::ResultExt;
 
 use crate::derived::{QueryStatus, query_status, release, result_data, run_query};
 use crate::error::{PrepareSnafu, QueryInputPendingSnafu, QueryReadNoResultSnafu, RenderSnafu};
+use crate::tag_rows::{AtTag, Compute};
 use crate::{Result, Session};
 
 /// A query to preview, taken from the session to run with no lock held.
@@ -27,6 +29,8 @@ use crate::{Result, Session};
 pub struct QueryPreview {
     query: EngineQuery,
     inputs: Vec<(String, Arc<Data>)>,
+    /// Frames read at a tag whose result is computed for the preview.
+    at_tags: Vec<(String, Compute)>,
     columns: usize,
     rows: Range<usize>,
     max_chars: usize,
@@ -45,7 +49,14 @@ impl QueryPreview {
     /// # Errors
     ///
     /// The query's refusal or failure, or the read's.
-    pub fn run(self) -> Result<(Arc<Data>, Dataset)> {
+    pub fn run(mut self) -> Result<(Arc<Data>, Dataset)> {
+        // Their leases dropped once the preview has run.
+        let mut leases = Vec::with_capacity(self.at_tags.len());
+        for (frame, compute) in self.at_tags {
+            let (data, lease) = compute.run(&self.runner, &self.store)?;
+            self.inputs.push((frame, data));
+            leases.push(lease);
+        }
         let out = run_query(&self.runner, &self.query, &self.inputs)
             .into_result()
             .map_err(OpError::from)
@@ -89,9 +100,27 @@ impl Session {
             inputs.push((name, input));
         }
         let query = parsed.for_engine().map_err(OpError::from).context(PrepareSnafu)?;
+        let mut at_tags = Vec::new();
+        for (frame, read) in &query.frames {
+            let (tag, id) = self.resolve_at(read)?;
+            match self.at_tag(&tag, &id, &read.name)? {
+                AtTag::Data(data) | AtTag::Result(data) => inputs.push((frame.clone(), data)),
+                AtTag::Compute(compute) => at_tags.push((frame.clone(), compute)),
+            }
+        }
         let link = &self.data_link;
         let store = self.bases.store().clone();
-        Ok(QueryPreview { query, inputs, columns, rows, max_chars, runner: link.query(), reader: link.worker(), store })
+        Ok(QueryPreview {
+            query,
+            inputs,
+            at_tags,
+            columns,
+            rows,
+            max_chars,
+            runner: link.query(),
+            reader: link.worker(),
+            store,
+        })
     }
 
     /// The query data `data` (the deck's data `id`) as its ready result for the current inputs.

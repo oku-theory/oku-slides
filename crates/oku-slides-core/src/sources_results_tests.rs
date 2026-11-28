@@ -39,7 +39,7 @@ fn store(bases: &[&[u8]]) -> Store {
 fn zipped(results: Vec<CachedResult>, from: &Store, budget: u64) -> Vec<u8> {
     let mut b = SourceBundle::new(Deck::default(), crate::test_registry::shared()).unwrap();
     b.results = results.into_iter().map(|r| (r.key.clone(), r)).collect();
-    b.write_zip_within(true, Some(from), budget).unwrap()
+    b.write_zip_within(true, Some(from), budget).unwrap().0
 }
 
 fn opened(zip: &[u8]) -> (SourceBundle, Store) {

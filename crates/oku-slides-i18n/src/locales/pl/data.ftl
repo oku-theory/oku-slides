@@ -78,6 +78,15 @@ data-query-rewrite = nie udało się przygotować zapytania dla silnika; to bł�
 data-query-unknown-function = zapytanie wywołuje „{ $function }”, czego zapytania danych nie obsługują
 data-query-run = zapytanie nie powiodło się: { $reason }
 data-query-input-failed = jego wejście „{ $input }” nie powiodło się
+data-query-version-arg = wersję tabeli zapisuje się jako VERSION => 'nazwa znacznika' lub VERSION => PREVIOUS
+data-query-version-cte = „{ $name }” to tabela WITH zapytania: w wersji można czytać tylko dane decku
+data-query-missing-at-tag = „{ $data }” nie istniało w znaczniku „{ $tag }”
+data-query-tag-unknown = żaden znacznik nie nazywa się „{ $tag }”
+data-query-tag-ambiguous = kilka znaczników nazywa się „{ $tag }”: zmień nazwę jednego z nich
+data-query-tag-unreadable = w tej kopii decku brakuje wersji znacznika „{ $tag }”
+data-query-no-previous = PREVIOUS nie wskazuje żadnego znacznika: oznacz wersję decku, a potem ją edytuj
+data-query-nested-version = „{ $data }” czyta tabelę w wersji: nie można jej z kolei czytać w znaczniku
+data-query-base-missing = Wierszy „{ $data }” ze znacznika „{ $tag }” nie ma w tej kopii prezentacji
 data-query-too-large = { $what ->
     [rows] wynik zapytania przekracza limit: { $max } { $max ->
         [one] wiersz

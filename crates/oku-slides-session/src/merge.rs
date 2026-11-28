@@ -112,6 +112,8 @@ impl Session {
         let before = count(&self.doc.sources);
         self.ensure_sources_room(merge_bytes(&self.doc.sources, &theirs)?)?;
         let (report, issues) = self.doc.sources.merge(theirs).map_err(merge_error)?;
+        // The other copy's bases are leased, and a read at a tag over one of them computes.
+        self.sync_bases();
         self.drop_lost_undo(&report.lost);
         // Parties illisibles journalisées comme avant ; les constats de
         // validation ne sont pas des pertes.

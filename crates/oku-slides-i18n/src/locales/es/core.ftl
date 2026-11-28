@@ -277,6 +277,28 @@ op-data-read-by-queries = Estos datos los leen las consultas { $queries }{ $show
 }; edítalos o elimínalos primero
 op-data-rename-captured = La consulta de «{ $reader }» ya llama «{ $name }» a una de sus propias tablas; cambia el nombre de esa tabla en su consulta (set_query) o elige otro nombre
 op-data-name-ambiguous = Varios datos se llaman «{ $name }» y hay consultas que leen ese nombre sin que se sepa cuál; edita primero esas consultas (set_query)
+issue-tag-malformed = etiqueta { $tag } ilegible, apartada
+issue-tag-unreadable = la etiqueta { $tag } designa una versión que esta copia del deck no tiene
+issue-tag-duplicate = varias etiquetas se llaman «{ $tag }»
+issue-tags-dropped = etiquetas descartadas sin leer: { $count }
+op-tag-name = Un nombre de etiqueta tiene de 1 a 100 caracteres, sin caracteres de control
+op-tag-duplicate = Ya hay una etiqueta llamada «{ $name }»; elija otro nombre
+op-tag-too-many = La presentación ya tiene { $max } etiquetas, el máximo; elimine una primero (remove_tag)
+op-tag-not-alone = tag_version debe ser la única op de su lote
+op-tag-in-use = La etiqueta «{ $tag }» la leen las consultas { $data }{ $more ->
+    [0] {""}
+   *[other] {" "}y { $more } más
+}; edítelas primero (set_query)
+op-tag-stamp-external = Una op tag_version no puede dar su sello; lo pone la aplicación
+op-tag-unstamped = Esta op tag_version no la preparó la aplicación, así que no tiene sello
+op-tag-too-large = El historial de la presentación es demasiado grande para etiquetarlo
+op-tag-missing = La presentación no tiene la etiqueta «{ $tag }»
+op-data-query-unknown-tag = La consulta lee en la etiqueta «{ $tag }», que ninguna etiqueta de la presentación tiene
+op-data-query-ambiguous-tag = La consulta lee en la etiqueta «{ $tag }», y varias etiquetas tienen ese nombre
+op-data-query-no-previous = La consulta lee en PREVIOUS, pero la presentación aún no tiene etiquetas
+issue-data-query-unknown-tag = datos «{ $data }»: su consulta lee en la etiqueta «{ $tag }», que falta en la presentación; no calculados
+issue-data-query-ambiguous-tag = datos «{ $data }»: su consulta lee en la etiqueta «{ $tag }», que tienen varias etiquetas; no calculados
+issue-data-query-no-previous = datos «{ $data }»: su consulta lee en PREVIOUS, pero la presentación no tiene etiquetas; no calculados
 issue-unreadable-slide = diapositiva ilegible, apartada
 issue-unreadable-field = campo { $field } del deck ilegible, restablecido
 issue-knowledge-unreadable = entrada de conocimiento { $id } ilegible, apartada

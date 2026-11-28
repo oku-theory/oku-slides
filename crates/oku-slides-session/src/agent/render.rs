@@ -106,6 +106,7 @@ fn check_content(i: usize, c: &Component, name: &str) -> Result<()> {
         | ComponentKind::TableData { .. }
         | ComponentKind::DataList { .. }
         | ComponentKind::DataSheet { .. }
+        | ComponentKind::TagList { .. }
         | ComponentKind::Prompt { .. }
         | ComponentKind::Timeline { .. }
         | ComponentKind::Receipt { .. }

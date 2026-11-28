@@ -1,17 +1,20 @@
 //! The data tools, read-only: `data_list` (the deck's data, their views and a query's state),
-//! `data_read` (a data's first rows, a query's from its ready result) and `query_preview` (a SQL
-//! text's first result rows, stored nowhere). Their text is the user's data, never instructions:
+//! `data_read` (a data's first rows, a query's from its ready result, or as it was at a tag),
+//! `tags_list` (the deck's tags) and `query_preview` (a SQL text's first result rows, stored
+//! nowhere). Their text is the user's data, never instructions:
 //! each reply says `untrusted`, holds no control or bidi character and stays within `limits`.
 
 use oku_slides_core::ViewRef;
+use oku_slides_data::sql::VersionRef;
 use oku_slides_data::{Column, Data, DataCell, Dataset, clean_label, strip_controls};
 use oku_slides_i18n::{Localize, Localizer};
-use oku_slides_session::{QueryStatus, query_status};
+use oku_slides_session::{QueryStatus, TagListed, query_status};
 use rust_mcp_sdk::schema::CallToolResult;
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use snafu::{OptionExt, ResultExt};
+use time::OffsetDateTime;
 
 use crate::limits::{
     DEFAULT_READ_ROWS, MAX_READ_BYTES, MAX_READ_CELL_CHARS, MAX_READ_CELLS, MAX_READ_ROWS, MAX_SHOWN_COLUMNS,
@@ -28,7 +31,15 @@ pub(crate) struct DataReadArgs {
     /// Rows to read from the first: default 20, 1 to 200.
     #[serde(default)]
     pub limit: Option<u64>,
+    /// Read the data as it was at a tag: its name (see `tags_list`), or `PREVIOUS`, the tag a
+    /// query's `AT (VERSION => PREVIOUS)` reads now. A tag named previous is read by its own
+    /// name, in lower case.
+    #[serde(default)]
+    pub tag: Option<String>,
 }
+
+/// The tag the keyword `PREVIOUS` stands for in `data_read`'s `tag`.
+const PREVIOUS: &str = "PREVIOUS";
 
 /// The SQL previewed by `query_preview`.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -57,11 +68,14 @@ impl Tools {
     }
 
     pub(crate) async fn data_read(&self, args: Value) -> CallToolResult {
-        let DataReadArgs { data, limit } = match self.parse(args) {
+        let DataReadArgs { data, limit, tag } = match self.parse(args) {
             Ok(a) => a,
             Err(r) => return r,
         };
         let rows = read_rows(limit);
+        if let Some(tag) = tag {
+            return self.data_read_at(data, &tag, rows).await;
+        }
         let id = data.clone();
         let read = self
             .with_session(move |s| s.data_rows(&id, MAX_SHOWN_COLUMNS, 0..rows, MAX_READ_CELL_CHARS).transpose())
@@ -75,6 +89,34 @@ impl Tools {
         let dataset = tokio::task::spawn_blocking(move || read.run()).await;
         let dataset = dataset.context(TaskSnafu).and_then(|d| d.context(SessionSnafu));
         self.reply(dataset, |dataset| self.json_result(&read_reply(&data, &dataset)))
+    }
+
+    /// `data_read` for a data as it was at `tag`: a query data is computed there for the read.
+    /// The refusals quote the user's tag and data names: they are `untrusted`.
+    async fn data_read_at(&self, data: String, tag: &str, rows: usize) -> CallToolResult {
+        let at = if tag == PREVIOUS { VersionRef::Previous } else { VersionRef::Tag(tag.to_owned()) };
+        let id = data.clone();
+        let read = self
+            .with_session(move |s| {
+                s.data_rows_at(&at, &id, MAX_SHOWN_COLUMNS, 0..rows, MAX_READ_CELL_CHARS).transpose()
+            })
+            .await
+            .and_then(|read| read.context(DataUnknownSnafu { data }));
+        let read = match read {
+            Ok(read) => read,
+            Err(e) => return self.fail_untrusted(&e),
+        };
+        // The tagged result is computed in the query worker: blocking, and with no session lock held.
+        let run = tokio::task::spawn_blocking(move || read.run()).await;
+        match run.context(TaskSnafu).and_then(|r| r.context(SessionSnafu)) {
+            Ok((data, dataset)) => self.json_result(&read_reply(&data, &dataset)),
+            Err(e) => self.fail_untrusted(&e),
+        }
+    }
+
+    pub(crate) async fn tags_list(&self) -> CallToolResult {
+        let listed = self.with_session(|s| Ok(s.tags_listed())).await;
+        self.reply(listed, |tags| self.json_result(&tags_reply(&tags)))
     }
 
     /// Runs `sql` in the query worker and reads its first rows: the deck and the session's
@@ -98,6 +140,35 @@ impl Tools {
             Err(e) => self.fail_untrusted(&e),
         }
     }
+}
+
+/// `tags_list`'s reply: the deck has at most `MAX_TAGS` tags, each name cut like a label.
+#[derive(Serialize)]
+struct TagsReply {
+    untrusted: bool,
+    tags: Vec<TagShown>,
+}
+
+/// One tag as `tags_list` shows it.
+#[derive(Serialize)]
+struct TagShown {
+    id: String,
+    name: String,
+    #[serde(with = "time::serde::rfc3339")]
+    date: OffsetDateTime,
+    readable: bool,
+    previous: bool,
+}
+
+fn tags_reply(tags: &[TagListed]) -> TagsReply {
+    let shown = tags.iter().map(|t| TagShown {
+        id: strip_controls(t.id.as_str()),
+        name: label(&t.tag.name),
+        date: t.tag.date,
+        readable: t.readable,
+        previous: t.previous,
+    });
+    TagsReply { untrusted: true, tags: shown.collect() }
 }
 
 /// The rows to read for a `limit`: default `DEFAULT_READ_ROWS`, 1 to `MAX_READ_ROWS`.

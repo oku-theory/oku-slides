@@ -178,7 +178,9 @@ impl Session {
                 | Op::RenameData { .. }
                 | Op::SetQuery { .. }
                 | Op::SetColumnType { .. }
-                | Op::PutViewData { .. } => {}
+                | Op::PutViewData { .. }
+                | Op::TagVersion { .. }
+                | Op::RemoveTag { .. } => {}
             }
         }
         Ok(authored)

@@ -2,30 +2,35 @@
 //!
 //! One pass: query and select rules run before the visitor descends, expression rules after a
 //! node's children, so a rule only ever matches what the user wrote and never its own output.
-//! Rules marked (s) in the spec need input schemas; the worker applies them.
+//! Rules marked (s) in the spec need input schemas; the worker applies them. A table read
+//! `AT (VERSION => …)` becomes the frame the worker binds to that version.
 
 use std::ops::ControlFlow;
 
 use sqlparser::ast::{
-    BinaryOperator, CaseWhen, DataType, DateTimeField, ExactNumberInfo, Expr, ExtractSyntax, Function, Interval,
-    OrderByKind, PivotValueSource, Query, TableFactor, Value, VisitMut, VisitorMut,
+    BinaryOperator, CaseWhen, DataType, DateTimeField, ExactNumberInfo, Expr, ExtractSyntax, Function, Ident, Interval,
+    ObjectName, ObjectNamePart, OrderByKind, PivotValueSource, Query, TableAlias, TableFactor, Value, VisitMut,
+    VisitorMut,
 };
 
+use super::VersionedInput;
 use super::ast::{
     args, binary, call, call_over, cast, for_each_select, function_name, integer_literal, number, string,
 };
 use super::rewrite_select;
-use super::whitelist::refuse;
+use super::whitelist::{refuse, version_ref};
 use super::whitelist_expr::interval_unit;
 use crate::DataError;
+use crate::error::QueryRewriteSnafu;
 
 /// Largest decimal exponent a literal may have: past it, a DOUBLE overflows.
 const MAX_EXPONENT: i64 = 308;
 
-/// `query` with the schema-free rewrites applied.
-pub(super) fn engine_query(query: &Query) -> Result<Query, DataError> {
+/// `query` with the schema-free rewrites applied, reading `frames` in place of its versioned
+/// reads: each frame name with the versioned input it holds.
+pub(super) fn engine_query(query: &Query, frames: &[(String, VersionedInput)]) -> Result<Query, DataError> {
     let mut query = query.clone();
-    let mut rewriter = Rewriter::default();
+    let mut rewriter = Rewriter { frames, ..Rewriter::default() };
     match query.visit(&mut rewriter) {
         ControlFlow::Break(error) => Err(error),
         ControlFlow::Continue(()) => Ok(query),
@@ -59,12 +64,33 @@ impl Counters {
 type PivotParts = (Vec<sqlparser::ast::ExprWithAlias>, Vec<Expr>, PivotValueSource);
 
 #[derive(Default)]
-struct Rewriter {
+struct Rewriter<'f> {
     counters: Counters,
     pivots: Vec<PivotParts>,
+    frames: &'f [(String, VersionedInput)],
 }
 
-impl VisitorMut for Rewriter {
+impl Rewriter<'_> {
+    /// Replaces a versioned read with its frame, keeping the name the query qualifies it by:
+    /// its alias, or the table name as an alias when it had none.
+    fn read_frame(&self, factor: &mut TableFactor) -> Result<(), DataError> {
+        let TableFactor::Table { name, alias, version, .. } = factor else { return Ok(()) };
+        let Some(written) = version.take() else { return Ok(()) };
+        let [ObjectNamePart::Identifier(ident)] = name.0.as_slice() else {
+            return Err(QueryRewriteSnafu.build().into());
+        };
+        let read = version_ref(&written).map(|at| VersionedInput { name: ident.value.to_ascii_lowercase(), at });
+        let Some((frame, _)) = self.frames.iter().find(|(_, input)| Some(input) == read.as_ref()) else {
+            return Err(QueryRewriteSnafu.build().into());
+        };
+        let ident = ident.clone();
+        *name = ObjectName::from(vec![Ident::new(frame)]);
+        alias.get_or_insert_with(|| TableAlias { explicit: true, name: ident, columns: vec![] });
+        Ok(())
+    }
+}
+
+impl VisitorMut for Rewriter<'_> {
     type Break = DataError;
 
     fn pre_visit_query(&mut self, query: &mut Query) -> ControlFlow<DataError> {
@@ -89,6 +115,9 @@ impl VisitorMut for Rewriter {
 
     // The worker's PIVOT rewrite needs the aggregate as written: rules skip it and its values.
     fn pre_visit_table_factor(&mut self, factor: &mut TableFactor) -> ControlFlow<DataError> {
+        if let Err(error) = self.read_frame(factor) {
+            return ControlFlow::Break(error);
+        }
         if let TableFactor::Pivot { aggregate_functions, value_column, value_source, .. } = factor {
             self.pivots.push((
                 std::mem::take(aggregate_functions),

@@ -36,7 +36,7 @@ pub(super) fn report_since(doc: &LoroDoc, before: &VersionVector) -> MergeReport
     // (le seul que produit un import réussi) ne la produit pas.
     let _ = doc.travel_change_ancestors(&heads, &mut |meta| {
         let skipped =
-            meta.message.as_deref().is_some_and(|m| m.starts_with(super::PART) || m == super::compact::COMPACT);
+            meta.message.as_deref().is_some_and(|m| m.starts_with(super::PART) || super::compact::is_compaction(m));
         if !before.includes_id(meta.id) && !skipped {
             changes += 1;
             peers.insert(meta.id.peer);

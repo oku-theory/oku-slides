@@ -1,4 +1,5 @@
-//! Data bases in the sources zip: one `bases/<hex>.parquet` entry per base the deck uses now.
+//! Data bases in the sources zip: one `bases/<hex>.parquet` entry per base the deck uses now or
+//! its tags pin ([`crate::SourceBundle::kept_bases`]).
 //!
 //! A base is never held in memory: it is copied from the store into a saved zip, and streamed
 //! from an opened zip into the store, which checks its hash ([`BaseFiles`]).
@@ -18,6 +19,13 @@ pub trait BaseFiles {
     ///
     /// The store lacks it, or cannot read it.
     fn open(&self, id: &BaseId) -> Result<Box<dyn Read + '_>, BaseFilesError>;
+
+    /// The size of base `id`, in bytes.
+    ///
+    /// # Errors
+    ///
+    /// The store lacks it, or cannot read it.
+    fn size(&self, id: &BaseId) -> Result<u64, BaseFilesError>;
 
     /// Stores base `id` read from `r`, at most `max` bytes, refusing content that does not
     /// hash to `id`.

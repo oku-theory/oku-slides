@@ -131,8 +131,9 @@ pub(crate) fn styled_like(base: &Deck, slides: Vec<Slide>) -> Deck {
         layouts: base.layouts.clone(),
         data: base.data.clone(),
         truncated: base.truncated.clone(),
-        // A specimen never carries the deck's knowledge.
+        // A specimen never carries the deck's knowledge, nor its tags (frontiers of another history).
         knowledge: BTreeMap::new(),
+        tags: BTreeMap::new(),
         slides,
     }
 }
@@ -225,7 +226,9 @@ fn is_structural(op: &Op) -> bool {
         | Op::KnowledgeWrite { .. }
         | Op::KnowledgeEdit { .. }
         | Op::KnowledgeMove { .. }
-        | Op::KnowledgeDelete { .. } => false,
+        | Op::KnowledgeDelete { .. }
+        | Op::TagVersion { .. }
+        | Op::RemoveTag { .. } => false,
     }
 }
 

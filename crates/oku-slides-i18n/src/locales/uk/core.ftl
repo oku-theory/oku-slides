@@ -289,6 +289,28 @@ op-data-read-by-queries = Ці дані читають запити { $queries }
 }; спершу змініть або видаліть їх
 op-data-rename-captured = Запит даних «{ $reader }» уже називає одну зі своїх таблиць «{ $name }»; перейменуйте цю таблицю в запиті (set_query) або виберіть іншу назву
 op-data-name-ambiguous = Кілька даних мають назву «{ $name }», і запити читають цю назву, тож незрозуміло, які саме; спершу змініть ці запити (set_query)
+issue-tag-malformed = нечитабельна мітка { $tag }, відкладено
+issue-tag-unreadable = мітка { $tag } вказує на версію, якої немає в цій копії дека
+issue-tag-duplicate = кілька міток мають назву «{ $tag }»
+issue-tags-dropped = мітки відкинуто без читання: { $count }
+op-tag-name = Назва мітки має від 1 до 100 символів, без керівних символів
+op-tag-duplicate = Мітка з назвою «{ $name }» уже є; виберіть іншу назву
+op-tag-too-many = У презентації вже { $max } міток, це максимум; спершу видаліть одну (remove_tag)
+op-tag-not-alone = tag_version має бути єдиною операцією у своєму пакеті
+op-tag-in-use = Мітку «{ $tag }» читають запити { $data }{ $more ->
+    [0] {""}
+   *[other] {" "}і ще { $more }
+}; спершу змініть їх (set_query)
+op-tag-stamp-external = Операція tag_version не може задавати свою позначку; її ставить застосунок
+op-tag-unstamped = Цю операцію tag_version не підготував застосунок, тому вона не має позначки
+op-tag-too-large = Історія презентації завелика, щоб поставити мітку
+op-tag-missing = У презентації немає мітки «{ $tag }»
+op-data-query-unknown-tag = Запит читає на мітці «{ $tag }», якої немає в презентації
+op-data-query-ambiguous-tag = Запит читає на мітці «{ $tag }», а цю назву мають кілька міток
+op-data-query-no-previous = Запит читає на PREVIOUS, але в презентації ще немає міток
+issue-data-query-unknown-tag = дані «{ $data }»: їхній запит читає на мітці «{ $tag }», якої немає в презентації; не обчислено
+issue-data-query-ambiguous-tag = дані «{ $data }»: їхній запит читає на мітці «{ $tag }», яку мають кілька міток; не обчислено
+issue-data-query-no-previous = дані «{ $data }»: їхній запит читає на PREVIOUS, але в презентації немає міток; не обчислено
 issue-unreadable-slide = нечитабельний слайд, відкладено
 issue-unreadable-field = нечитабельне поле { $field } презентації, скинуто
 issue-knowledge-unreadable = нечитабельний запис знань { $id }, відкладено

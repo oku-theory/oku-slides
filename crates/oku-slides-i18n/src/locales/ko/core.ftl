@@ -260,6 +260,28 @@ op-data-read-by-queries = 이 데이터는 쿼리 { $queries }{ $shown ->
 }에서 사용합니다. 먼저 편집하거나 제거하세요
 op-data-rename-captured = “{ $reader }”의 쿼리가 이미 자신의 테이블 하나를 “{ $name }”(이)라고 부릅니다. 쿼리에서 그 테이블 이름을 바꾸거나(set_query) 다른 이름을 고르세요
 op-data-name-ambiguous = 이름이 “{ $name }”인 데이터가 여럿이고 쿼리가 이 이름을 읽어 어느 것인지 알 수 없습니다. 먼저 그 쿼리를 수정하세요(set_query)
+issue-tag-malformed = 읽을 수 없는 태그 { $tag }을(를) 따로 두었습니다
+issue-tag-unreadable = 태그 { $tag }은(는) 이 덱 사본에 없는 버전을 가리킵니다
+issue-tag-duplicate = 이름이 “{ $tag }”인 태그가 여럿입니다
+issue-tags-dropped = 읽지 않고 버린 태그: { $count }
+op-tag-name = 태그 이름은 1~100자이며 제어 문자를 포함할 수 없습니다
+op-tag-duplicate = 이름이 “{ $name }”인 태그가 이미 있습니다. 다른 이름을 선택하세요
+op-tag-too-many = 덱에 이미 최대치인 태그 { $max }개가 있습니다. 먼저 하나를 제거하세요 (remove_tag)
+op-tag-not-alone = tag_version은 배치의 유일한 작업이어야 합니다
+op-tag-in-use = 태그 “{ $tag }”을(를) 쿼리 { $data }{ $more ->
+    [0] {""}
+   *[other] {" "}외 { $more }개
+}에서 읽습니다. 먼저 수정하세요 (set_query)
+op-tag-stamp-external = tag_version 작업은 자체 스탬프를 지정할 수 없습니다. 앱이 설정합니다
+op-tag-unstamped = 이 tag_version 작업은 앱이 준비하지 않아 스탬프가 없습니다
+op-tag-too-large = 덱 기록이 너무 커서 태그를 지정할 수 없습니다
+op-tag-missing = 덱에 태그 “{ $tag }”이(가) 없습니다
+op-data-query-unknown-tag = 쿼리가 태그 “{ $tag }” 시점을 읽지만 덱에 그 이름의 태그가 없습니다
+op-data-query-ambiguous-tag = 쿼리가 태그 “{ $tag }” 시점을 읽지만 그 이름의 태그가 여럿입니다
+op-data-query-no-previous = 쿼리가 PREVIOUS를 읽지만 덱에 아직 태그가 없습니다
+issue-data-query-unknown-tag = 데이터 “{ $data }”: 쿼리가 덱에 없는 태그 “{ $tag }” 시점을 읽습니다. 계산하지 않았습니다
+issue-data-query-ambiguous-tag = 데이터 “{ $data }”: 쿼리가 여러 태그가 가진 이름 “{ $tag }” 시점을 읽습니다. 계산하지 않았습니다
+issue-data-query-no-previous = 데이터 “{ $data }”: 쿼리가 PREVIOUS를 읽지만 덱에 태그가 없습니다. 계산하지 않았습니다
 issue-unreadable-slide = 읽을 수 없는 슬라이드를 따로 두었습니다
 issue-unreadable-field = 읽을 수 없는 덱 항목 { $field }을(를) 초기화했습니다
 issue-knowledge-unreadable = 읽을 수 없는 지식 항목 { $id }을(를) 따로 두었습니다

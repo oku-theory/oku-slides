@@ -1,6 +1,7 @@
 //! The query ops: set a data's query, and the reads every query op checks.
 //!
-//! A query must parse, read only data of the deck and never read its own data back. The checks
+//! A query must parse, read only data of the deck, read at versions the deck's tags resolve, and
+//! never read its own data back (a read at a version is not a read back). The checks
 //! need the deck as it would be, so the op writes, checks, and puts the previous entries back
 //! when it refuses: the deck is left intact.
 
@@ -11,7 +12,7 @@ use oku_slides_data::{Data, DataId, Source};
 
 use crate::error::{DataFault, OpError};
 use crate::model::Deck;
-use crate::query_order::Reads;
+use crate::query_order::{Reads, VersionFault, version_fault};
 
 /// `set_query`: a new query for an existing query data.
 pub(super) fn set_query(deck: &mut Deck, data: &DataId, sql: String) -> Result<(), OpError> {
@@ -50,12 +51,20 @@ pub(super) fn restore(deck: &mut Deck, id: &DataId, previous: Option<Arc<Data>>)
     }
 }
 
-/// Refuses `query`, the query of data `id` named `name`, when it reads a name no data has or
-/// reads `id` back.
+/// Refuses `query`, the query of data `id` named `name`, when it reads a name no data has, at
+/// a version the tags do not resolve, or reads `id` back.
 fn check_reads(deck: &Deck, id: &DataId, name: &str, query: &Query) -> Result<(), OpError> {
     let reads = Reads::new(deck);
     if let Some(name) = reads.unknown_input(query) {
         return Err(DataFault::UnknownInput { name }.into());
+    }
+    if let Some(fault) = version_fault(deck, query) {
+        return Err(match fault {
+            VersionFault::UnknownTag(tag) => DataFault::QueryUnknownTag { tag },
+            VersionFault::AmbiguousTag(tag) => DataFault::QueryAmbiguousTag { tag },
+            VersionFault::NoPrevious => DataFault::QueryNoPrevious,
+        }
+        .into());
     }
     if reads.on_cycle(id) {
         return Err(DataFault::Cycle { data: name.to_owned() }.into());

@@ -44,6 +44,15 @@ data-query-rewrite = تعذّر تجهيز الاستعلام للمحرك؛ ه�
 data-query-unknown-function = يستدعي الاستعلام «{ $function }»، وهي غير مدعومة في استعلامات البيانات
 data-query-run = فشل الاستعلام: { $reason }
 data-query-input-failed = فشل مُدخله «{ $input }»
+data-query-version-arg = تُكتب نسخة الجدول بالشكل VERSION => 'اسم الوسم' أو VERSION => PREVIOUS
+data-query-version-cte = «{ $name }» جدول WITH في الاستعلام: لا تُقرأ في نسخة إلا بيانات العرض
+data-query-missing-at-tag = «{ $data }» لم تكن موجودة عند الوسم «{ $tag }»
+data-query-tag-unknown = لا يوجد وسم باسم «{ $tag }»
+data-query-tag-ambiguous = عدة أوسمة تحمل الاسم «{ $tag }»: أعد تسمية أحدها
+data-query-tag-unreadable = نسخة الوسم «{ $tag }» غير موجودة في هذه النسخة من العرض
+data-query-no-previous = لا يشير PREVIOUS إلى أي وسم: ضع وسمًا على نسخة من العرض ثم عدّله
+data-query-nested-version = «{ $data }» تقرأ جدولًا في نسخة: لا يمكن قراءتها بدورها عند وسم
+data-query-base-missing = صفوف «{ $data }» عند الوسم «{ $tag }» غير موجودة في هذه النسخة من العرض
 data-query-too-large = { $what ->
     [rows] تجاوزت نتيجة الاستعلام حدّ الصفوف (الحد: { $max })؛ ولا تُقتطع أبدًا
     [columns] تجاوزت نتيجة الاستعلام حدّ الأعمدة (الحد: { $max })؛ ولا تُقتطع أبدًا

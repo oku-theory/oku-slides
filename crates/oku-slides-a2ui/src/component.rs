@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::action::{Action, Dynamic};
-use crate::data::{DataChoice, DataRef, DataRow, QueryView, SeriesSwatch};
+use crate::data::{DataChoice, DataRef, DataRow, QueryView, SeriesSwatch, TagRow};
 use crate::list::ListColumn;
 use crate::props::{ButtonIcon, ChoiceOption, DiffSegment, PromptImage, SlideRef, TextVariant, TimelineStep, Tone};
 
@@ -21,7 +21,7 @@ pub struct Component {
 /// Components of the [`CATALOG_ID`](crate::CATALOG_ID) catalog. Names and properties follow
 /// those of the v0.9 basic catalog; `Stepper`, `ChoiceChips`, `ColorField`,
 /// `SlideThumb`, `ThemeChoice`, `DiffText`, `Notice`, `ChartData`, `TableData`, `DataList`,
-/// `DataSheet` are specific to Oku Slides.
+/// `DataSheet`, `TagList` are specific to Oku Slides.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(tag = "component")]
 pub enum ComponentKind {
@@ -436,6 +436,18 @@ pub enum ComponentKind {
         /// Sent after `edit` is written.
         action: Action,
     },
+    /// The deck's tags, oldest first, with the one `PREVIOUS` reads (host only).
+    ///
+    /// A gesture writes its request into `edit` (`tag-version`, `remove-tag`), then `action`
+    /// fires.
+    TagList {
+        /// The deck's tags, in causal order; ids unique.
+        rows: Vec<TagRow>,
+        /// Where the UI writes the requested change.
+        edit: Dynamic<Value>,
+        /// Sent after `edit` is written.
+        action: Action,
+    },
 }
 
 impl ComponentKind {
@@ -486,7 +498,8 @@ impl ComponentKind {
             | Self::ChartData { .. }
             | Self::TableData { .. }
             | Self::DataList { .. }
-            | Self::DataSheet { .. } => Vec::new(),
+            | Self::DataSheet { .. }
+            | Self::TagList { .. } => Vec::new(),
         }
     }
 
@@ -499,7 +512,8 @@ impl ComponentKind {
             | Self::ChartData { action, .. }
             | Self::TableData { action, .. }
             | Self::DataList { action, .. }
-            | Self::DataSheet { action, .. } => vec![action],
+            | Self::DataSheet { action, .. }
+            | Self::TagList { action, .. } => vec![action],
             Self::TextField { action, .. }
             | Self::RichTextField { action, .. }
             | Self::Stepper { action, .. }
@@ -536,7 +550,8 @@ impl ComponentKind {
             | Self::ChartData { .. }
             | Self::TableData { .. }
             | Self::DataList { .. }
-            | Self::DataSheet { .. } => return None,
+            | Self::DataSheet { .. }
+            | Self::TagList { .. } => return None,
             Self::TextField { label, help, value, .. } => Self::TextField { label, help, value, action: None },
             Self::RichTextField { label, help, value, source, palette, .. } => {
                 Self::RichTextField { label, help, value, source, palette, action: None }
@@ -602,7 +617,7 @@ impl ComponentKind {
 
 impl Component {
     /// `false` for host-only components (`Prompt`, `Timeline`, `Receipt`, `SlideThumb`, `Notice`,
-    /// `ThemeChoice`, `ChartData`, `TableData`, `DataList`, `DataSheet`).
+    /// `ThemeChoice`, `ChartData`, `TableData`, `DataList`, `DataSheet`, `TagList`).
     ///
     /// A receipt goes through the `report` tool (bounds, thumbnail rendered by the host); a thumbnail
     /// is always rendered by the host.
@@ -620,6 +635,7 @@ impl Component {
                 | ComponentKind::TableData { .. }
                 | ComponentKind::DataList { .. }
                 | ComponentKind::DataSheet { .. }
+                | ComponentKind::TagList { .. }
         )
     }
 

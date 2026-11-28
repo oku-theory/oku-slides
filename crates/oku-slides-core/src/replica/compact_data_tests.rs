@@ -97,3 +97,22 @@ fn compaction_keeps_knowledge_bundle() {
     r.compact_data(&did(), &from, "e2".to_owned(), base()).unwrap();
     assert_that!(r.deck().0.knowledge).is_equal_to(start.knowledge);
 }
+
+#[test]
+fn tag_after_compaction_marks_the_last_version() {
+    let mut r = replica();
+    let from = r.deck().0.data[&did()].table().unwrap().clone();
+    r.compact_data(&did(), &from, "e2".to_owned(), base()).unwrap();
+    let mut tagged = r.deck().0;
+    let tag = crate::Tag {
+        name: "Q1".to_owned(),
+        date: time::macros::datetime!(2026-11-28 10:00 UTC),
+        frontier: r.tag_frontier(),
+        bases: std::collections::BTreeSet::new(),
+    };
+    tagged.tags.insert(crate::TagId::try_from("t1".to_owned()).unwrap(), tag);
+    r.apply(&tagged, "Tag", None).unwrap();
+
+    let tags: Vec<Vec<String>> = r.history().versions().iter().map(|v| v.tags.clone()).collect();
+    assert_that!(tags).is_equal_to(vec![vec!["Q1".to_owned()], vec![]]);
+}

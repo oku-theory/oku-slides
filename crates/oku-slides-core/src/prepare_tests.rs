@@ -15,6 +15,9 @@ use crate::ops::{SlotRef, Target, apply_all};
 use crate::params::ParamValue;
 use crate::test_registry::registry;
 
+/// The host clock in tests.
+const NOW: time::OffsetDateTime = time::macros::datetime!(2026-11-28 10:00 UTC);
+
 /// A counter drawing `d1`, `d2`… and skipping taken ids.
 fn counter() -> impl FnMut(&dyn Fn(&str) -> bool) -> String {
     let mut n = 0;
@@ -35,7 +38,8 @@ fn prepare(deck: &Deck, ops: Vec<Op>, origin: Origin) -> Result<Prepared, OpErro
     let registry = registry();
     let labels = ChartLabels::default();
     let mut ids = counter();
-    let mut ctx = PrepareCtx { deck, registry: &registry, labels: &labels, ids: &mut ids, origin };
+    let mut ctx =
+        PrepareCtx { deck, registry: &registry, labels: &labels, ids: &mut ids, origin, frontier: None, now: NOW };
     prepare_ops(ops, &mut ctx)
 }
 
@@ -341,7 +345,15 @@ fn run(deck: &mut Deck, ops: Vec<Op>) -> Vec<Issue> {
     let registry = registry();
     let labels = ChartLabels::new(&Localizer::new(Some("fr")));
     let mut ids = counter();
-    let mut ctx = PrepareCtx { deck, registry: &registry, labels: &labels, ids: &mut ids, origin: Origin::External };
+    let mut ctx = PrepareCtx {
+        deck,
+        registry: &registry,
+        labels: &labels,
+        ids: &mut ids,
+        origin: Origin::External,
+        frontier: None,
+        now: NOW,
+    };
     let prepared = prepare_ops(ops, &mut ctx).unwrap();
     apply_all(deck, prepared.ops, &registry).unwrap();
     prepared.warnings
@@ -782,8 +794,15 @@ fn prepare_batch_of_inline_charts_draws_each_id_in_one_probe() {
     };
     let registry = registry();
     let labels = ChartLabels::default();
-    let mut ctx =
-        PrepareCtx { deck: &deck, registry: &registry, labels: &labels, ids: &mut ids, origin: Origin::External };
+    let mut ctx = PrepareCtx {
+        deck: &deck,
+        registry: &registry,
+        labels: &labels,
+        ids: &mut ids,
+        origin: Origin::External,
+        frontier: None,
+        now: NOW,
+    };
     let prepared = prepare_ops(ops, &mut ctx).unwrap();
     let names: Vec<&str> = prepared
         .ops
@@ -900,8 +919,15 @@ fn reset_inline_over_a_query_data_is_refused_as_derived() {
     let registry = registry();
     let labels = ChartLabels::new(&Localizer::new(Some("fr")));
     let mut ids = counter();
-    let mut ctx =
-        PrepareCtx { deck: &mut deck, registry: &registry, labels: &labels, ids: &mut ids, origin: Origin::External };
+    let mut ctx = PrepareCtx {
+        deck: &mut deck,
+        registry: &registry,
+        labels: &labels,
+        ids: &mut ids,
+        origin: Origin::External,
+        frontier: None,
+        now: NOW,
+    };
     let prepared = prepare_ops(vec![put_chart([3.0, 4.0])], &mut ctx).unwrap();
     let mut applied = before.clone();
     let err = apply_all(&mut applied, prepared.ops, &registry).unwrap_err();

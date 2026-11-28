@@ -1,5 +1,5 @@
 {
- "version": 11,
+ "version": 12,
  "params": {
   "title": "Oku Slides Help",
   "subtitle": "Getting around, shortcuts, Typst library, file format",
@@ -3236,7 +3236,7 @@
            "bold": true
           },
           {
-           "t": ": the v11 JSON deck is the canonical read-back of the replica."
+           "t": ": the v12 JSON deck is the canonical read-back of the replica."
           }
          ],
          "list": "bullet"
@@ -3264,7 +3264,7 @@
    "kind": "essentiel/content",
    "params": {
     "kicker": ".oku-slides.pdf",
-    "title": "The JSON deck (version 11)",
+    "title": "The JSON deck (version 12)",
     "layout": "default",
     "blocks": [
      {
@@ -3282,7 +3282,7 @@
         {
          "runs": [
           {
-           "t": "  \"version\": 11,"
+           "t": "  \"version\": 12,"
           }
          ]
         },

@@ -44,6 +44,15 @@ data-query-rewrite = sorgu motor için hazırlanamadı; bu bir Oku Slides hatas�
 data-query-unknown-function = sorgu “{ $function }” çağırıyor; veri sorguları bunu desteklemiyor
 data-query-run = sorgu başarısız oldu: { $reason }
 data-query-input-failed = “{ $input }” girdisi başarısız oldu
+data-query-version-arg = tablo sürümü VERSION => 'etiket adı' veya VERSION => PREVIOUS olarak yazılır
+data-query-version-cte = “{ $name }” sorgunun bir WITH tablosudur: bir sürümde yalnızca destenin verileri okunabilir
+data-query-missing-at-tag = “{ $data }”, “{ $tag }” etiketinde henüz yoktu
+data-query-tag-unknown = “{ $tag }” adında bir etiket yok
+data-query-tag-ambiguous = birden çok etiketin adı “{ $tag }”: birini yeniden adlandırın
+data-query-tag-unreadable = “{ $tag }” etiketinin sürümü destenin bu kopyasında yok
+data-query-no-previous = PREVIOUS hiçbir etiketi göstermiyor: destenin bir sürümünü etiketleyin, sonra düzenleyin
+data-query-nested-version = “{ $data }” bir tabloyu bir sürümde okuyor: kendisi de bir etikette okunamaz
+data-query-base-missing = “{ $data }” verisinin “{ $tag }” etiketindeki satırları destenin bu kopyasında yok
 data-query-too-large = { $what ->
     [rows] sorgu sonucu { $max } satırlık sınırı aşıyor; sonuç asla kesilmez
     [columns] sorgu sonucu { $max } sütunluk sınırı aşıyor; sonuç asla kesilmez

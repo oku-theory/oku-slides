@@ -69,6 +69,15 @@ data-query-rewrite = de query kon niet voor de engine worden voorbereid; dit is 
 data-query-unknown-function = de query roept ‘{ $function }’ aan, wat gegevensquery’s niet ondersteunen
 data-query-run = de query is mislukt: { $reason }
 data-query-input-failed = de invoer ‘{ $input }’ is mislukt
+data-query-version-arg = een tabelversie schrijf je als VERSION => 'naam van het label' of VERSION => PREVIOUS
+data-query-version-cte = ‘{ $name }’ is een WITH-tabel van de query: alleen de gegevens van het deck zijn in een versie te lezen
+data-query-missing-at-tag = ‘{ $data }’ bestond nog niet bij het label ‘{ $tag }’
+data-query-tag-unknown = geen label heet ‘{ $tag }’
+data-query-tag-ambiguous = meerdere labels heten ‘{ $tag }’: geef er een een andere naam
+data-query-tag-unreadable = de versie van het label ‘{ $tag }’ ontbreekt in deze kopie van het deck
+data-query-no-previous = PREVIOUS wijst geen label aan: label een versie van het deck en bewerk het daarna
+data-query-nested-version = ‘{ $data }’ leest een tabel in een versie: die is op zijn beurt niet bij een label te lezen
+data-query-base-missing = De rijen van ‘{ $data }’ bij het label ‘{ $tag }’ ontbreken in deze kopie van de presentatie
 data-query-too-large = { $what ->
     [rows] het queryresultaat heeft meer dan { $max } { $max ->
         [one] rij

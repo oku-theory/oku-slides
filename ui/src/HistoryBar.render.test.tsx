@@ -24,7 +24,7 @@ async function mount(onClose = () => {}) {
   document.body.append(host);
   const root = createRoot(host);
   mounted = { root, host };
-  const version = { id: "v1", timestamp: 0 };
+  const version = { id: "v1", timestamp: 0, tags: [] };
   const history = { count: 1, index: 0, version, changes: { added_since: [] } };
   const cursor = { versions: [version], value: 0, go: () => {}, arrow: () => {} };
   await act(async () => {

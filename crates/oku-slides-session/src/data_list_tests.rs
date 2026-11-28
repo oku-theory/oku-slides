@@ -503,3 +503,78 @@ fn column_edit_with_a_view_it_cannot_follow_is_refused(#[case] change: Value) {
 
 #[path = "data_list_query_tests.rs"]
 mod data_list_query_tests;
+
+/// The tag rows of the `deck-data` surface of `s`.
+fn tag_rows(s: &Session) -> Vec<oku_slides_a2ui::TagRow> {
+    let surface = s.data_list_surface().unwrap_or_else(|| panic!("no data list"));
+    let found = components(&surface).into_iter().find_map(|c| match c {
+        ComponentKind::TagList { rows, .. } => Some(rows),
+        _ => None,
+    });
+    found.unwrap_or_else(|| panic!("TagList expected"))
+}
+
+#[test]
+fn data_panel_lists_tags() {
+    let mut s = with_data(vec![unused()]);
+    assert_that!(tag_rows(&s)).is_empty();
+    act(&mut s, DataAction::TagVersion { name: "Q1".into() }).unwrap_or_else(|e| panic!("tag: {}", e.one_line()));
+    act(&mut s, DataAction::TagVersion { name: "Q2".into() }).unwrap_or_else(|e| panic!("tag: {}", e.one_line()));
+    let rows = tag_rows(&s);
+    let shown: Vec<_> = rows.iter().map(|r| (r.name.as_str(), r.readable, r.previous)).collect();
+    // Nothing changed since Q2: PREVIOUS reads Q1.
+    assert_that!(shown).is_equal_to(vec![("Q1", true, true), ("Q2", true, false)]);
+    let Some(date) = rows[0].date.as_deref() else { panic!("Q1 has no date") };
+    let parsed = time::OffsetDateTime::parse(date, &time::format_description::well_known::Rfc3339);
+    assert_that!(parsed.is_ok()).named(date).is_true();
+}
+
+#[test]
+fn tag_action_applies_tag_version() {
+    let mut s = with_data(vec![unused()]);
+    let before = s.deck().clone();
+    act(&mut s, DataAction::TagVersion { name: "Q1".into() }).unwrap_or_else(|e| panic!("tag: {}", e.one_line()));
+    let names: Vec<_> = s.deck().tags.values().map(|t| t.name.clone()).collect();
+    assert_that!(names).is_equal_to(vec!["Q1".to_owned()]);
+    assert_that!(undo_label(&s)).is_equal_to(Some(s.localizer.tr("session-undo-tag-add")));
+    s.undo().unwrap_or_else(|e| panic!("undo: {}", e.one_line()));
+    assert_that!(*s.deck()).is_equal_to(&before);
+
+    act(&mut s, DataAction::TagVersion { name: "Q1".into() }).unwrap_or_else(|e| panic!("tag: {}", e.one_line()));
+    let tag = s.deck().tags.keys().next().unwrap_or_else(|| panic!("no tag")).as_str().to_owned();
+    act(&mut s, DataAction::RemoveTag { tag: tag.clone() }).unwrap_or_else(|e| panic!("untag: {}", e.one_line()));
+    assert_that!(s.deck().tags.is_empty()).is_true();
+    assert_that!(undo_label(&s)).is_equal_to(Some(s.localizer.tr("session-undo-tag-remove")));
+    let Err(e) = act(&mut s, DataAction::RemoveTag { tag: tag.clone() }) else { panic!("removed a missing tag") };
+    let fr = Localizer::new(Some("fr"));
+    let missing = fr.tr_with("op-tag-missing", &[("tag", tag.into())]);
+    assert_that!(e.localize(&fr).as_str()).contains(missing.as_str());
+}
+
+/// The data panel's tag keys, with sample arguments.
+fn tag_samples() -> Vec<(&'static str, Vec<(&'static str, FluentValue<'static>)>)> {
+    vec![
+        ("ui-data-tags-title", vec![]),
+        ("ui-data-tags-add", vec![]),
+        ("ui-data-tags-name", vec![]),
+        ("ui-data-tags-remove", vec![("name", "Q1".into())]),
+        ("ui-data-tags-previous", vec![]),
+        ("ui-data-tags-unreadable", vec![]),
+    ]
+}
+
+#[test]
+fn every_tag_key_formats_in_all_locales_and_differs_in_french() {
+    let en = Localizer::new(Some("en"));
+    for locale in oku_slides_i18n::available() {
+        let l = Localizer::new(Some(locale));
+        for (key, args) in tag_samples() {
+            assert_that!(l.has(key)).named(&format!("{locale} {key}")).is_true();
+            let text = l.tr_with(key, &args);
+            assert_that!(text.contains('{')).named(&format!("{locale} {key}: {text}")).is_false();
+            if locale != "en" {
+                assert_that!(text).named(&format!("{locale} {key}")).is_not_equal_to(en.tr_with(key, &args));
+            }
+        }
+    }
+}

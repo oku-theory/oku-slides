@@ -133,7 +133,9 @@ fn op_slides(deck: &Deck, op: &Op) -> Vec<String> {
         | Op::KnowledgeWrite { .. }
         | Op::KnowledgeEdit { .. }
         | Op::KnowledgeMove { .. }
-        | Op::KnowledgeDelete { .. } => Vec::new(),
+        | Op::KnowledgeDelete { .. }
+        | Op::TagVersion { .. }
+        | Op::RemoveTag { .. } => Vec::new(),
     };
     slides.into_iter().map(str::to_owned).collect()
 }

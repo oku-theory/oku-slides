@@ -69,6 +69,15 @@ data-query-rewrite = non è stato possibile preparare la query per il motore; è
 data-query-unknown-function = la query chiama «{ $function }», che le query sui dati non supportano
 data-query-run = la query non è riuscita: { $reason }
 data-query-input-failed = il suo input «{ $input }» non è riuscito
+data-query-version-arg = una versione di tabella si scrive VERSION => 'nome dell’etichetta' o VERSION => PREVIOUS
+data-query-version-cte = «{ $name }» è una tabella WITH della query: solo i dati del deck si leggono a una versione
+data-query-missing-at-tag = «{ $data }» non esisteva all’etichetta «{ $tag }»
+data-query-tag-unknown = nessuna etichetta si chiama «{ $tag }»
+data-query-tag-ambiguous = più etichette si chiamano «{ $tag }»: rinominane una
+data-query-tag-unreadable = la versione dell’etichetta «{ $tag }» manca in questa copia del deck
+data-query-no-previous = PREVIOUS non indica alcuna etichetta: etichetta una versione del deck, poi modificalo
+data-query-nested-version = «{ $data }» legge una tabella a una versione: non può essere letta a sua volta a un’etichetta
+data-query-base-missing = Le righe di «{ $data }» all’etichetta «{ $tag }» non sono in questa copia della presentazione
 data-query-too-large = { $what ->
     [rows] il risultato della query supera { $max } { $max ->
         [one] riga

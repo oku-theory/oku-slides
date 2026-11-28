@@ -88,6 +88,7 @@ fn kind_info(kind: &ComponentKind) -> (&'static str, Group) {
         K::TableData { .. } => ("TableData", HostOnly),
         K::DataList { .. } => ("DataList", HostOnly),
         K::DataSheet { .. } => ("DataSheet", HostOnly),
+        K::TagList { .. } => ("TagList", HostOnly),
     }
 }
 

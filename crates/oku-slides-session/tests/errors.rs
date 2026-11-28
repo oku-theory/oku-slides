@@ -228,7 +228,7 @@ fn pane(s: &mut Session, slide: &str) -> serde_json::Value {
 fn open_deck_with_inline_chart_lifts_its_data_into_deck_data() {
     let dir = workdir();
     let file = dir.join("deck.json");
-    let deck = serde_json::json!({ "version": 11, "slides": [{ "id": "s", "kind": oku_slides_core::kinds::essentiel::CONTENT, "params": { "blocks": [{
+    let deck = serde_json::json!({ "version": 12, "slides": [{ "id": "s", "kind": oku_slides_core::kinds::essentiel::CONTENT, "params": { "blocks": [{
         "id": "g", "kind": oku_slides_core::kinds::base::CHART, "params": { "option": {
             "xAxis": { "type": "category", "data": ["a", "b"] },
             "series": [{ "type": "bar", "name": "Ventes", "data": [1, 2] }] } } }] } }] });

@@ -69,6 +69,15 @@ data-query-rewrite = the query could not be prepared for the engine; this is a b
 data-query-unknown-function = the query calls “{ $function }”, which data queries do not support
 data-query-run = the query failed: { $reason }
 data-query-input-failed = its input “{ $input }” failed
+data-query-version-arg = a table version is written VERSION => 'tag name' or VERSION => PREVIOUS
+data-query-version-cte = “{ $name }” is a WITH table of the query: only the deck's data can be read at a version
+data-query-missing-at-tag = “{ $data }” did not exist at the tag “{ $tag }”
+data-query-tag-unknown = no tag is named “{ $tag }”
+data-query-tag-ambiguous = several tags are named “{ $tag }”: rename one of them
+data-query-tag-unreadable = the version of the tag “{ $tag }” is missing from this copy of the deck
+data-query-no-previous = PREVIOUS names no tag: tag a version of the deck, then edit it
+data-query-nested-version = “{ $data }” reads a table at a version: it cannot be read at a tag in turn
+data-query-base-missing = The rows of “{ $data }” at the tag “{ $tag }” are not in this copy of the deck
 data-query-too-large = { $what ->
     [rows] the query result has more than { $max } { $max ->
         [one] row

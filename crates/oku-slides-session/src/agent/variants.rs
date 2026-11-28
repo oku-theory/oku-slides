@@ -152,7 +152,7 @@ impl Session {
             let mut ops = vec![op];
             fill_op_closures(&self.themes, &self.doc.sources.themes, &mut ops)?;
             let mut deck = self.deck().clone();
-            let ops = prepared(&deck, &self.registry, &self.chart_labels, ops, Origin::External)?.ops;
+            let ops = prepared(&deck, &self.registry, &self.chart_labels, ops, Origin::External, None)?.ops;
             apply_all(&mut deck, ops, &self.registry).map_err(|e| refused(format!("fields[{i}]"), e))?;
         }
         let palette = self.slide_palette();
@@ -219,7 +219,7 @@ impl Session {
             let mut ops = variant.ops.clone();
             fill_op_closures(&self.themes, &self.doc.sources.themes, &mut ops)?;
             let mut deck = self.doc.sources.deck().clone();
-            let ops = prepared(&deck, &self.registry, &self.chart_labels, ops, Origin::External)?.ops;
+            let ops = prepared(&deck, &self.registry, &self.chart_labels, ops, Origin::External, None)?.ops;
             apply_all(&mut deck, ops, &self.registry).map_err(|e| refused(format!("variants[{i}]"), e))?;
             decks.push(deck);
         }

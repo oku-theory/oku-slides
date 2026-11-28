@@ -36,3 +36,5 @@ mod issue_1690_compaction_of_truncated_data;
 mod issue_1690_v12_deck_refused;
 mod issue_1773_query_merged_states;
 mod issue_1773_rename_captured;
+mod issue_1801_tag_frontier_before_op;
+mod issue_1806_previous_after_first_edit_tag;

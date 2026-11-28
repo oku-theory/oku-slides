@@ -91,27 +91,72 @@ fn read_entry(
 /// Folder of the data bases in the zip: `bases/<hex>.parquet`.
 const BASES_DIR: &str = "bases/";
 
-/// Writes one stored `bases/<hex>.parquet` entry per base the deck uses now, copied from `bases`;
-/// the bases written and what they weigh.
+/// Writes one stored `bases/<hex>.parquet` entry per base the deck uses now, then per base its
+/// tags pin while they fit in `budget`, copied from `bases`; the bases written and what they weigh.
+///
+/// A pinned base the bundle does not know, the store cannot read, or past `budget` is left out,
+/// logged and added to `left_out`: a read at its tag then fails with `data-query-base-missing`.
 fn write_bases<W: Write + Seek>(
     zw: &mut zip::ZipWriter<W>,
     bundle: &SourceBundle,
     bases: Option<&dyn BaseFiles>,
     stored: SimpleFileOptions,
+    budget: u64,
+    left_out: &mut BTreeSet<BaseId>,
 ) -> Result<(BTreeSet<BaseId>, u64), SourcesInner> {
     let (mut written, mut used) = (BTreeSet::new(), 0u64);
-    for data in bundle.deck().data.values() {
-        let Some(base) = data.table().and_then(|t| t.base.as_ref()) else { continue };
-        if !written.insert(base.id.clone()) {
+    let store = |id: &BaseId| bases.ok_or_else(|| BaseSnafu { id: id.as_str() }.into_error("no base store".into()));
+    for id in bundle.deck().manual_bases() {
+        let mut r = store(&id)?.open(&id).map_err(|e| BaseSnafu { id: id.as_str() }.into_error(e))?;
+        used = used.saturating_add(write_base(zw, &id, &mut r, stored)?);
+        written.insert(id);
+    }
+    for id in bundle.deck().pinned_bases() {
+        if written.contains(&id) {
             continue;
         }
-        let id = || BaseSnafu { id: base.id.as_str() };
-        let store = bases.ok_or_else(|| id().into_error("no base store".into()))?;
-        let mut r = store.open(&base.id).map_err(|e| id().into_error(e))?;
-        zw.start_file(format!("{BASES_DIR}{}.parquet", base.id.hex()), stored).context(ZipSnafu)?;
-        used = used.saturating_add(std::io::copy(&mut r, zw).context(IoSnafu)?);
+        let mut skip = |why: &str| {
+            tracing::warn!(base = %id.as_str(), "pinned base not saved: {why}");
+            left_out.insert(id.clone());
+        };
+        if !bundle.bases.contains(&id) {
+            skip("unknown to the deck");
+            continue;
+        }
+        let files = store(&id)?;
+        let size = match files.size(&id) {
+            Ok(size) => size,
+            Err(e) => {
+                skip(&e.to_string());
+                continue;
+            }
+        };
+        if used.saturating_add(size) > budget {
+            skip("past the deck's base budget");
+            continue;
+        }
+        let mut r = match files.open(&id) {
+            Ok(r) => r,
+            Err(e) => {
+                skip(&e.to_string());
+                continue;
+            }
+        };
+        used = used.saturating_add(write_base(zw, &id, &mut r, stored)?);
+        written.insert(id);
     }
     Ok((written, used))
+}
+
+/// Writes base `id` from `r` as a stored `bases/<hex>.parquet` entry; its size.
+fn write_base<W: Write + Seek>(
+    zw: &mut zip::ZipWriter<W>,
+    id: &BaseId,
+    r: &mut dyn Read,
+    stored: SimpleFileOptions,
+) -> Result<u64, SourcesInner> {
+    zw.start_file(format!("{BASES_DIR}{}.parquet", id.hex()), stored).context(ZipSnafu)?;
+    std::io::copy(r, zw).context(IoSnafu)
 }
 
 /// The bases an opened zip put into the store, and what the deck may still hold of them.
@@ -201,7 +246,12 @@ fn read_usage<R: Read + Seek>(za: &mut zip::ZipArchive<R>) -> (UsageLedger, Vec<
 }
 
 impl SourceBundle {
-    pub(super) fn write_zip(&self, usage: bool, bases: Option<&dyn BaseFiles>) -> Result<Vec<u8>, SourcesInner> {
+    /// The zip, and the bases the tags pin that it leaves out.
+    pub(super) fn write_zip(
+        &self,
+        usage: bool,
+        bases: Option<&dyn BaseFiles>,
+    ) -> Result<(Vec<u8>, BTreeSet<BaseId>), SourcesInner> {
         self.write_zip_within(usage, bases, MAX_DECK_BASE_BYTES)
     }
 
@@ -211,8 +261,9 @@ impl SourceBundle {
         usage: bool,
         bases: Option<&dyn BaseFiles>,
         budget: u64,
-    ) -> Result<Vec<u8>, SourcesInner> {
+    ) -> Result<(Vec<u8>, BTreeSet<BaseId>), SourcesInner> {
         let mut buf = Cursor::new(Vec::new());
+        let mut left_out = BTreeSet::new();
         {
             let mut zw = zip::ZipWriter::new(&mut buf);
             let deflate = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
@@ -233,7 +284,7 @@ impl SourceBundle {
                 zw.start_file(format!("assets/{}", asset_name(id)?), stored).context(ZipSnafu)?;
                 zw.write_all(bytes).context(IoSnafu)?;
             }
-            let (mut written, used) = write_bases(&mut zw, self, bases, stored)?;
+            let (mut written, used) = write_bases(&mut zw, self, bases, stored, budget, &mut left_out)?;
             write_results(&mut zw, &self.results, bases, (stored, deflate), (&mut written, used), budget)?;
             for (name, bytes) in &self.fonts {
                 zw.start_file(format!("fonts/{}", safe_name(name)?), stored).context(ZipSnafu)?;
@@ -247,7 +298,7 @@ impl SourceBundle {
             }
             zw.finish().context(ZipSnafu)?;
         }
-        Ok(buf.into_inner())
+        Ok((buf.into_inner(), left_out))
     }
 
     pub(super) fn read_zip(

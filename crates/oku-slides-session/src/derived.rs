@@ -22,21 +22,27 @@
 //! key, then fails with the last error like a refused query (t-1794). A query timeout counts as
 //! lost: the host cannot tell a hung worker from a slow query, so a query that truly exceeds the
 //! bound fails after [`QUERY_ATTEMPTS`] times the timeout, holding the one query worker.
+//!
+//! A query reading a data at a tag (t-1802) reads it in the deck replayed there; a query data
+//! read so computes there too, as an internal job whose state is kept apart
+//! ([`Derived::at_tags`]), never shown, cached in the deck file like the others ([`cache`]).
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use oku_slides_core::{Deck, Issue, ViewRef, plan_views};
+use oku_slides_core::{Deck, DeckReplica, Issue, SourceBundle, TagFrontier, ViewRef, plan_views};
 use oku_slides_data::sql::{EngineQuery, parse_query};
 use oku_slides_data::{BaseId, Data, DataError, DataErrorKind, DataId, Source, Table};
 use oku_slides_i18n::{Localize, Message};
 use oku_slides_platform::bases::BaseStore;
 use oku_slides_render::{RenderErrorKind, Results, with_results};
-use oku_slides_render_worker::{DataResult, DataWorker, QueryOut, engine_version};
-use sha2::{Digest, Sha256};
+use oku_slides_render_worker::{DataResult, DataWorker, QueryOut};
 
+use self::keys::Plan;
+pub(crate) use self::keys::{Input, Keyed, Reads, keyed_in};
 use crate::Session;
+use crate::tag_read::{Fault, TagDecks};
 
 /// Runs of one query for one key before a lost worker fails it.
 pub(crate) const QUERY_ATTEMPTS: u8 = 3;
@@ -96,85 +102,141 @@ pub enum QueryStatus<'a> {
     Failed(Message),
 }
 
+/// A query data computed now (`None`) or at a tag's frontier.
+type Target = (Option<TagFrontier>, DataId);
+
 /// The session's query results.
 #[derive(Debug)]
 pub(crate) struct Derived {
     pub(crate) states: BTreeMap<DataId, QueryState>,
+    /// The states of the query data read at a tag, by its frontier: internal, never shown.
+    pub(crate) at_tags: BTreeMap<(TagFrontier, DataId), QueryState>,
     /// The data a job is computing, each cleared when its job is dropped.
-    in_flight: Arc<Mutex<BTreeSet<DataId>>>,
+    in_flight: Arc<Mutex<BTreeSet<Target>>>,
     /// The runs each data lost to its worker for a key, cleared once it lands otherwise.
-    lost: BTreeMap<DataId, (ResultKey, u8)>,
+    lost: BTreeMap<Target, (ResultKey, u8)>,
+    /// The decks replayed at a tag a query reads.
+    tag_decks: Mutex<TagDecks>,
     store: BaseStore,
 }
 
 impl Derived {
     /// No result yet; the ready ones will be leased in `store`.
     pub(crate) fn new(store: BaseStore) -> Self {
-        Self { states: BTreeMap::new(), in_flight: Arc::default(), lost: BTreeMap::new(), store }
+        Self {
+            states: BTreeMap::new(),
+            at_tags: BTreeMap::new(),
+            in_flight: Arc::default(),
+            lost: BTreeMap::new(),
+            tag_decks: Mutex::default(),
+            store,
+        }
     }
 
-    /// The bases of the ready results, which the render worker reads.
+    /// The bases of the ready results, which the render and query workers read.
     pub(crate) fn bases(&self) -> impl Iterator<Item = BaseId> + '_ {
-        self.states.values().filter_map(|state| match state {
+        self.states.values().chain(self.at_tags.values()).filter_map(|state| match state {
             QueryState::Ready { out, .. } => Some(out.base.id.clone()),
             QueryState::Pending | QueryState::Failed { .. } => None,
         })
     }
 
-    fn set(&mut self, id: DataId, state: QueryState) {
-        if let Some(QueryState::Ready { out, .. }) = self.states.insert(id, state) {
+    /// The plan of `deck`, whose history and known bases `sources` holds: a read at a tag over
+    /// a base it does not know fails.
+    fn plan<'d>(&self, deck: &'d Deck, sources: &SourceBundle) -> Plan<'d> {
+        let mut decks = self.tag_decks.lock().unwrap_or_else(PoisonError::into_inner);
+        keys::plan(deck, sources.replica(), &mut decks, &sources.bases)
+    }
+
+    /// The deck at the tag `tag` of the deck, replayed from `replica` unless kept.
+    pub(crate) fn tag_deck(&self, replica: &DeckReplica, tag: &oku_slides_core::Tag) -> Result<Arc<Deck>, Fault> {
+        self.tag_decks.lock().unwrap_or_else(PoisonError::into_inner).deck(replica, tag)
+    }
+
+    fn state(&self, at: Option<&TagFrontier>, id: &DataId) -> Option<&QueryState> {
+        match at {
+            None => self.states.get(id),
+            Some(frontier) => self.at_tags.get(&(frontier.clone(), id.clone())),
+        }
+    }
+
+    fn set(&mut self, at: Option<&TagFrontier>, id: DataId, state: QueryState) {
+        let old = match at {
+            None => self.states.insert(id, state),
+            Some(frontier) => self.at_tags.insert((frontier.clone(), id), state),
+        };
+        if let Some(QueryState::Ready { out, .. }) = old {
             release(&self.store, &out.base.id);
         }
     }
 
-    fn remove(&mut self, id: &DataId) {
-        self.lost.remove(id);
-        if let Some(QueryState::Ready { out, .. }) = self.states.remove(id) {
+    fn remove(&mut self, at: Option<&TagFrontier>, id: &DataId) {
+        self.lost.remove(&(at.cloned(), id.clone()));
+        let old = match at {
+            None => self.states.remove(id),
+            Some(frontier) => self.at_tags.remove(&(frontier.clone(), id.clone())),
+        };
+        if let Some(QueryState::Ready { out, .. }) = old {
             release(&self.store, &out.base.id);
         }
     }
 
-    /// The ready result of `id`, as a table, whatever its key.
-    fn ready_table(&self, id: &DataId) -> Option<&Table> {
-        match self.states.get(id)? {
+    /// The ready result of `id` at `at`, as a table, whatever its key.
+    pub(crate) fn ready_table(&self, at: Option<&TagFrontier>, id: &DataId) -> Option<&Table> {
+        match self.state(at, id)? {
             QueryState::Ready { table, .. } => Some(table),
             QueryState::Pending | QueryState::Failed { .. } => None,
         }
     }
 
-    /// The ready result of `id` for `key`, as a table.
-    fn table(&self, id: &DataId, key: ResultKey) -> Option<&Table> {
-        match self.states.get(id)? {
+    /// How many tag decks were replayed.
+    #[cfg(test)]
+    pub(crate) fn replays(&self) -> usize {
+        self.tag_decks.lock().unwrap_or_else(PoisonError::into_inner).replays
+    }
+
+    /// The ready result of `id` at `at` for `key`, as a table.
+    pub(crate) fn table(&self, at: Option<&TagFrontier>, id: &DataId, key: ResultKey) -> Option<&Table> {
+        match self.state(at, id)? {
             QueryState::Ready { key: ready, table, .. } if *ready == key => Some(table),
             _ => None,
         }
     }
 
-    /// Marks `id` in flight until the returned guard drops; `None` when a job already computes it.
-    fn take_flight(&self, id: &DataId) -> Option<InFlight> {
+    /// Marks `id` at `at` in flight until the returned guard drops; `None` when a job already
+    /// computes it.
+    fn take_flight(&self, at: Option<&TagFrontier>, id: &DataId) -> Option<InFlight> {
+        let target = (at.cloned(), id.clone());
         let mut set = self.in_flight.lock().unwrap_or_else(PoisonError::into_inner);
-        set.insert(id.clone()).then(|| InFlight { set: Arc::clone(&self.in_flight), data: id.clone() })
+        set.insert(target.clone()).then(|| InFlight { set: Arc::clone(&self.in_flight), target })
     }
 
-    /// The name of the first input of `keyed` whose query failed for its current key.
-    fn failed_input<'d>(&self, deck: &'d Deck, keyed: &Keyed) -> Option<&'d str> {
-        keyed.inputs.iter().find_map(|(_, id)| match self.states.get(id) {
-            Some(QueryState::Failed { .. }) => deck.data.get(id).map(|d| d.name.as_str()),
-            _ => None,
+    /// The name of the first input of `keyed` (computed at `at`) whose query failed for its
+    /// current key: its name now, else its name in the deck it was read in.
+    fn failed_input(&self, plan: &Plan<'_>, at: Option<&TagFrontier>, keyed: &Keyed) -> Option<String> {
+        keyed.inputs.iter().find_map(|(_, input)| {
+            let (at, id) = input.target(at);
+            if !matches!(self.state(at, id), Some(QueryState::Failed { .. })) {
+                return None;
+            }
+            let now = plan.deck(None).and_then(|deck| deck.data.get(id));
+            now.or_else(|| plan.deck(at)?.data.get(id)).map(|d| d.name.clone())
         })
     }
 
-    /// The data `keyed` reads, a query input as its ready result; `None` while one is not ready.
-    fn inputs(&self, deck: &Deck, keyed: &Keyed) -> Option<Vec<(String, Arc<Data>)>> {
+    /// The data `keyed` (computed at `at`) reads, a query input as its ready result; `None`
+    /// while one is not ready.
+    fn inputs(&self, plan: &Plan<'_>, at: Option<&TagFrontier>, keyed: &Keyed) -> Option<Vec<(String, Arc<Data>)>> {
         keyed
             .inputs
             .iter()
-            .map(|(name, id)| {
-                let data = deck.data.get(id)?;
+            .map(|(name, input)| {
+                let (at, id) = input.target(at);
+                let data = plan.deck(at)?.data.get(id)?;
                 if data.table().is_some() {
                     return Some((name.clone(), Arc::clone(data)));
                 }
-                Some((name.clone(), result_data(data, self.ready_table(id)?)))
+                Some((name.clone(), result_data(data, self.ready_table(at, id)?)))
             })
             .collect()
     }
@@ -182,7 +244,7 @@ impl Derived {
 
 impl Drop for Derived {
     fn drop(&mut self) {
-        for state in self.states.values() {
+        for state in self.states.values().chain(self.at_tags.values()) {
             if let QueryState::Ready { out, .. } = state {
                 release(&self.store, &out.base.id);
             }
@@ -234,76 +296,6 @@ pub(crate) fn release(store: &BaseStore, id: &BaseId) {
     }
 }
 
-/// A query of the deck as it computes: its key, and the data it reads by name.
-struct Keyed {
-    key: ResultKey,
-    inputs: Vec<(String, DataId)>,
-}
-
-/// The deck's queries that are not broken, in compute order, each keyed; `None` while an input
-/// has no key (a broken query, or a name two data share).
-fn keyed(deck: &Deck) -> Vec<(DataId, Option<Keyed>)> {
-    let mut names: HashMap<String, Vec<&DataId>> = HashMap::new();
-    for (id, data) in &deck.data {
-        names.entry(data.name.to_ascii_lowercase()).or_default().push(id);
-    }
-    let engine = engine_version();
-    let mut keys: BTreeMap<DataId, ResultKey> = BTreeMap::new();
-    let mut out = Vec::new();
-    for id in deck.query_order().order {
-        let Some(sql) = deck.data.get(&id).and_then(|d| d.sql()) else { continue };
-        // In the order, a query parses: `query_order` breaks the others.
-        let Ok(query) = parse_query(sql) else { continue };
-        let mut inputs = Vec::new();
-        let mut pairs: Vec<(String, ResultKey)> = Vec::new();
-        for name in query.inputs() {
-            let Some([input]) = names.get(&name).map(Vec::as_slice) else { break };
-            let key = match deck.data.get(*input).and_then(|d| d.table()) {
-                Some(table) => Some(manual_key(table)),
-                None => keys.get(*input).copied(),
-            };
-            let Some(key) = key else { break };
-            pairs.push((name.clone(), key));
-            inputs.push((name, (*input).clone()));
-        }
-        let whole = pairs.len() == query.inputs().len();
-        let keyed = whole.then(|| {
-            let mut fields: Vec<&[u8]> = vec![engine.as_bytes(), sql.as_bytes()];
-            for (name, key) in &pairs {
-                fields.push(name.as_bytes());
-                fields.push(&key.0);
-            }
-            let key = digest(&fields);
-            keys.insert(id.clone(), key);
-            Keyed { key, inputs }
-        });
-        out.push((id, keyed));
-    }
-    out
-}
-
-/// A manual data's key: its base id and its overlay (columns, rows and cells) as JSON.
-fn manual_key(table: &Table) -> ResultKey {
-    let base = table.base.as_ref().map(|b| b.id.hex()).unwrap_or_default();
-    let overlay = Table { generation: String::new(), epoch: String::new(), base: None, ..table.clone() };
-    let json = serde_json::to_vec(&overlay).unwrap_or_else(|e| {
-        // A table always serializes; the error text still keys it apart from any other.
-        tracing::error!(error = %e, "data overlay not serialized for its key");
-        e.to_string().into_bytes()
-    });
-    digest(&[base.as_bytes(), &json])
-}
-
-/// sha256 of `fields`, each prefixed by its length.
-fn digest(fields: &[&[u8]]) -> ResultKey {
-    let mut hasher = Sha256::new();
-    for field in fields {
-        hasher.update(u64::try_from(field.len()).unwrap_or(u64::MAX).to_le_bytes());
-        hasher.update(field);
-    }
-    ResultKey(hasher.finalize().into())
-}
-
 /// `issue-data-query-failed`: the query of the data `name` failed for `error`.
 fn failed(name: &str, error: &DataError) -> Issue {
     let message = Message::new("issue-data-query-failed").arg("data", name.to_owned()).arg("reason", error.message());
@@ -330,13 +322,13 @@ pub(crate) fn dependent_views(deck: &Deck, id: &DataId) -> Vec<ViewRef> {
 /// The in-flight mark of a query data, cleared on drop.
 #[derive(Debug)]
 struct InFlight {
-    set: Arc<Mutex<BTreeSet<DataId>>>,
-    data: DataId,
+    set: Arc<Mutex<BTreeSet<Target>>>,
+    target: Target,
 }
 
 impl Drop for InFlight {
     fn drop(&mut self) {
-        self.set.lock().unwrap_or_else(PoisonError::into_inner).remove(&self.data);
+        self.set.lock().unwrap_or_else(PoisonError::into_inner).remove(&self.target);
     }
 }
 
@@ -347,6 +339,8 @@ impl Drop for InFlight {
 pub(crate) struct QueryJob {
     /// The query data.
     pub(crate) data: DataId,
+    /// The tag frontier it computes at, `None` for now.
+    at: Option<TagFrontier>,
     _flight: InFlight,
     key: ResultKey,
     query: EngineQuery,
@@ -412,9 +406,10 @@ impl QueryJob {
 
 impl Derived {
     /// `issue-data-query-failed` for each query of `deck` whose result failed for its current
-    /// inputs.
-    pub(crate) fn failed_issues(&self, deck: &Deck) -> Vec<Issue> {
-        keyed(deck)
+    /// inputs; `sources` holds its history.
+    pub(crate) fn failed_issues(&self, deck: &Deck, sources: &SourceBundle) -> Vec<Issue> {
+        self.plan(deck, sources)
+            .current
             .into_iter()
             .filter_map(|(id, keyed)| match self.states.get(&id)? {
                 QueryState::Failed { key, error } if Some(*key) == keyed.map(|k| k.key) => {
@@ -426,7 +421,7 @@ impl Derived {
     }
 
     /// The status of each query data of `deck` for its current inputs, broken ones failed.
-    pub(crate) fn statuses(&self, deck: &Deck) -> BTreeMap<DataId, QueryStatus<'_>> {
+    pub(crate) fn statuses(&self, deck: &Deck, sources: &SourceBundle) -> BTreeMap<DataId, QueryStatus<'_>> {
         let named = |id: &DataId| deck.data.get(id).map_or("", |d| d.name.as_str()).to_owned();
         let mut out: BTreeMap<DataId, QueryStatus<'_>> = deck
             .query_order()
@@ -437,7 +432,7 @@ impl Derived {
                 (id, QueryStatus::Failed(message))
             })
             .collect();
-        for (id, keyed) in keyed(deck) {
+        for (id, keyed) in self.plan(deck, sources).current {
             let current = keyed.map(|k| k.key);
             let status = match self.states.get(&id) {
                 Some(QueryState::Ready { key, table, .. }) if Some(*key) == current => QueryStatus::Ready(table),
@@ -453,11 +448,12 @@ impl Derived {
 
     /// The results `deck`'s views read: each query data's ready result for its current inputs,
     /// `None` while it is pending or failed.
-    pub(crate) fn results(&self, deck: &Deck) -> Results {
-        keyed(deck)
+    pub(crate) fn results(&self, deck: &Deck, sources: &SourceBundle) -> Results {
+        self.plan(deck, sources)
+            .current
             .into_iter()
             .map(|(id, keyed)| {
-                let table = keyed.and_then(|k| self.table(&id, k.key)).cloned();
+                let table = keyed.and_then(|k| self.table(None, &id, k.key)).cloned();
                 (id, table)
             })
             .collect()
@@ -465,64 +461,108 @@ impl Derived {
 
     /// Marks pending the queries of `deck` whose key changed, and takes a job for each whose
     /// inputs are ready and that no job computes yet, in compute order; `worker` runs them.
-    pub(crate) fn jobs(&mut self, deck: &Deck, worker: &dyn Fn() -> Arc<DataWorker>) -> Vec<QueryJob> {
-        let keyed = keyed(deck);
-        let live: BTreeSet<&DataId> = keyed.iter().map(|(id, _)| id).collect();
+    ///
+    /// The queries read at a tag come first; those no query reads any more are dropped.
+    pub(crate) fn jobs(
+        &mut self,
+        deck: &Deck,
+        sources: &SourceBundle,
+        worker: &dyn Fn() -> Arc<DataWorker>,
+    ) -> Vec<QueryJob> {
+        let plan = self.plan(deck, sources);
+        let live: BTreeSet<&DataId> = plan.current.iter().map(|(id, _)| id).collect();
         let gone: Vec<DataId> = self.states.keys().filter(|id| !live.contains(id)).cloned().collect();
         for id in &gone {
-            self.remove(id);
+            self.remove(None, id);
+        }
+        let live: BTreeSet<(&TagFrontier, &DataId)> = plan
+            .tags
+            .iter()
+            .flat_map(|(frontier, (_, order))| order.iter().map(move |(id, _)| (frontier, id)))
+            .collect();
+        let gone: Vec<(TagFrontier, DataId)> =
+            self.at_tags.keys().filter(|(frontier, id)| !live.contains(&(frontier, id))).cloned().collect();
+        for (frontier, id) in &gone {
+            self.remove(Some(frontier), id);
         }
         let mut jobs = Vec::new();
-        for (id, keyed) in keyed {
+        for (frontier, (_, order)) in &plan.tags {
+            self.take_jobs(&plan, Some(frontier), order, worker, &mut jobs);
+        }
+        self.take_jobs(&plan, None, &plan.current, worker, &mut jobs);
+        jobs
+    }
+
+    /// [`Derived::jobs`] for the queries of `order`, computed at `at`.
+    fn take_jobs(
+        &mut self,
+        plan: &Plan<'_>,
+        at: Option<&TagFrontier>,
+        order: &keys::Order,
+        worker: &dyn Fn() -> Arc<DataWorker>,
+        jobs: &mut Vec<QueryJob>,
+    ) {
+        for (id, keyed) in order {
             let Some(keyed) = keyed else {
-                self.set(id, QueryState::Pending);
+                self.set(at, id.clone(), QueryState::Pending);
                 continue;
             };
-            let state = self.states.get(&id);
+            let state = self.state(at, id);
             if state.and_then(QueryState::key) == Some(keyed.key) {
                 continue;
             }
+            if let Some(fault) = &keyed.fault {
+                self.set(at, id.clone(), QueryState::Failed { key: keyed.key, error: fault.error() });
+                continue;
+            }
             // Inputs come first in compute order: their state is already current.
-            if let Some(input) = self.failed_input(deck, &keyed) {
+            if let Some(input) = self.failed_input(plan, at, keyed) {
                 let error = DataError::query_input_failed(input);
-                self.set(id, QueryState::Failed { key: keyed.key, error });
+                self.set(at, id.clone(), QueryState::Failed { key: keyed.key, error });
                 continue;
             }
             if !matches!(state, Some(QueryState::Pending)) {
-                self.set(id.clone(), QueryState::Pending);
+                self.set(at, id.clone(), QueryState::Pending);
             }
-            let Some(inputs) = self.inputs(deck, &keyed) else { continue };
-            let Some(sql) = deck.data.get(&id).and_then(|d| d.sql()) else { continue };
+            let Some(inputs) = self.inputs(plan, at, keyed) else { continue };
+            let Some(sql) = plan.deck(at).and_then(|deck| deck.data.get(id)).and_then(|d| d.sql()) else { continue };
             let query = match parse_query(sql).and_then(|q| q.for_engine()) {
                 Ok(query) => query,
                 Err(error) => {
-                    self.set(id, QueryState::Failed { key: keyed.key, error });
+                    self.set(at, id.clone(), QueryState::Failed { key: keyed.key, error });
                     continue;
                 }
             };
-            let Some(flight) = self.take_flight(&id) else { continue };
+            let Some(flight) = self.take_flight(at, id) else { continue };
             let store = self.store.clone();
-            jobs.push(QueryJob { data: id, _flight: flight, key: keyed.key, query, inputs, worker: worker(), store });
+            let (data, at) = (id.clone(), at.cloned());
+            jobs.push(QueryJob { data, at, _flight: flight, key: keyed.key, query, inputs, worker: worker(), store });
         }
-        jobs
     }
 
     /// Lands `job`'s `reply`, unless its query's inputs in `deck` changed meanwhile: then the
     /// result is dropped (`None`) and the next [`Derived::jobs`] computes it again.
-    pub(crate) fn land(&mut self, deck: &Deck, job: QueryJob, reply: QueryReply) -> Option<Landed> {
-        let current = keyed(deck).into_iter().find(|(id, _)| *id == job.data).and_then(|(_, k)| k).map(|k| k.key);
+    pub(crate) fn land(
+        &mut self,
+        deck: &Deck,
+        sources: &SourceBundle,
+        job: QueryJob,
+        reply: QueryReply,
+    ) -> Option<Landed> {
+        let current = self.plan(deck, sources).key(job.at.as_ref(), &job.data);
         if current != Some(job.key) {
             job.abandon(reply);
             return None;
         }
+        let target = (job.at.clone(), job.data.clone());
         let reply = match reply {
             QueryReply::Lost(error) => {
-                let runs = match self.lost.get(&job.data) {
+                let runs = match self.lost.get(&target) {
                     Some((key, runs)) if *key == job.key => runs.saturating_add(1),
                     _ => 1,
                 };
                 if runs < QUERY_ATTEMPTS {
-                    self.lost.insert(job.data.clone(), (job.key, runs));
+                    self.lost.insert(target, (job.key, runs));
                     // Still pending: the next `jobs` takes it again.
                     return Some(Landed::Retried(error));
                 }
@@ -530,15 +570,22 @@ impl Derived {
             }
             reply => reply,
         };
-        self.lost.remove(&job.data);
+        self.lost.remove(&target);
         let (state, landed) = match reply {
+            // A result at a tag is internal: no view shows it, its reader's landing redraws.
+            QueryReply::Done(out) if job.at.is_some() => (QueryState::ready(job.key, out), Landed::Internal),
             QueryReply::Done(out) => (QueryState::ready(job.key, out), Landed::Ready),
             QueryReply::Lost(error) | QueryReply::Refused(error) => {
-                let issue = deck.data.get(&job.data).map(|data| failed(&data.name, &error));
-                (QueryState::Failed { key: job.key, error }, Landed::Failed(issue))
+                // A query at a tag raises no issue: its reader fails naming it.
+                if job.at.is_some() {
+                    (QueryState::Failed { key: job.key, error }, Landed::Internal)
+                } else {
+                    let issue = deck.data.get(&job.data).map(|data| failed(&data.name, &error));
+                    (QueryState::Failed { key: job.key, error }, Landed::Failed(issue))
+                }
             }
         };
-        self.set(job.data.clone(), state);
+        self.set(job.at.as_ref(), job.data.clone(), state);
         Some(landed)
     }
 }
@@ -550,6 +597,8 @@ pub(crate) enum Landed {
     Ready,
     /// Failed, raising this issue (none when the data is gone).
     Failed(Option<Issue>),
+    /// Ready or failed at a tag: nothing shows it, nothing renders again.
+    Internal,
     /// Its worker was lost for this reason: still pending, it computes again.
     Retried(DataError),
 }
@@ -569,7 +618,7 @@ impl Session {
     #[must_use]
     pub fn query_issues(&self) -> Vec<Issue> {
         let deck = self.doc.sources.deck();
-        let mut issues = self.derived.failed_issues(deck);
+        let mut issues = self.derived.failed_issues(deck, &self.doc.sources);
         if let Cow::Owned(over) = with_results(deck, &self.query_results(deck)) {
             let stored = plan_views(deck, &self.registry).1;
             issues.extend(plan_views(&over, &self.registry).1.into_iter().filter(|i| !stored.contains(i)));
@@ -580,14 +629,14 @@ impl Session {
     /// The results `deck`'s views read: each query data's ready result for its current inputs,
     /// `None` while it is pending or failed.
     pub(crate) fn query_results(&self, deck: &Deck) -> Results {
-        self.derived.results(deck)
+        self.derived.results(deck, &self.doc.sources)
     }
 
     /// The status of each query data of the deck for its current inputs; data entered by hand
     /// have none.
     #[must_use]
     pub fn query_statuses(&self) -> BTreeMap<DataId, QueryStatus<'_>> {
-        self.derived.statuses(self.doc.sources.deck())
+        self.derived.statuses(self.doc.sources.deck(), &self.doc.sources)
     }
 
     /// Computes the query results until none is left to compute, as the workspace's thread
@@ -610,7 +659,8 @@ impl Session {
     /// ready and that no job computes yet, in compute order.
     pub(crate) fn query_jobs(&mut self) -> Vec<QueryJob> {
         let link = &self.data_link;
-        self.derived.jobs(self.doc.sources.deck(), &|| link.query())
+        let sources = &self.doc.sources;
+        self.derived.jobs(sources.deck(), sources, &|| link.query())
     }
 
     /// Lands `job`'s `reply`, unless its query's inputs changed meanwhile: then the result is
@@ -618,8 +668,8 @@ impl Session {
     ///
     /// Returns whether the query's state changed, for the host to push the tab's views again.
     pub(crate) fn finish_query(&mut self, job: QueryJob, reply: QueryReply) -> bool {
-        match self.derived.land(self.doc.sources.deck(), job, reply) {
-            None => false,
+        match self.derived.land(self.doc.sources.deck(), &self.doc.sources, job, reply) {
+            None | Some(Landed::Internal) => false,
             Some(Landed::Retried(error)) => {
                 tracing::warn!(error = %error.localize(&self.localizer), "query worker lost: computed again");
                 false
@@ -642,9 +692,14 @@ impl Session {
     }
 }
 
+#[path = "derived_keys.rs"]
+mod keys;
+
 #[path = "derived_cache.rs"]
 mod cache;
 pub use cache::DeckResults;
+#[cfg(test)]
+pub(crate) use cache::derived_cache_tests;
 
 #[cfg(test)]
 #[path = "derived_tests.rs"]

@@ -261,6 +261,28 @@ op-data-read-by-queries = এই ডেটা কোয়েরি { $queries }
 }; আগে সেগুলি সম্পাদনা করুন বা সরান
 op-data-rename-captured = “{ $reader }”-এর কোয়েরি ইতিমধ্যে তার নিজের একটি টেবিলের নাম “{ $name }” দিয়েছে; কোয়েরিতে সেই টেবিলের নাম বদলান (set_query) বা অন্য নাম বেছে নিন
 op-data-name-ambiguous = একাধিক ডেটার নাম “{ $name }” এবং কোয়েরিগুলো এই নাম পড়ে, কোনটি তা স্পষ্ট নয়; আগে ওই কোয়েরিগুলো সম্পাদনা করুন (set_query)
+issue-tag-malformed = অপাঠযোগ্য ট্যাগ { $tag }, আলাদা রাখা হয়েছে
+issue-tag-unreadable = ট্যাগ { $tag } এমন একটি সংস্করণ নির্দেশ করে যা ডেকের এই কপিতে নেই
+issue-tag-duplicate = একাধিক ট্যাগের নাম “{ $tag }”
+issue-tags-dropped = না পড়ে বাদ দেওয়া ট্যাগ: { $count }
+op-tag-name = ট্যাগের নামে 1 থেকে 100টি অক্ষর থাকে, কোনো নিয়ন্ত্রণ অক্ষর ছাড়া
+op-tag-duplicate = “{ $name }” নামে একটি ট্যাগ আগে থেকেই আছে; অন্য নাম বেছে নিন
+op-tag-too-many = ডেকে ইতিমধ্যে { $max }টি ট্যাগ আছে, যা সর্বোচ্চ; আগে একটি সরান (remove_tag)
+op-tag-not-alone = tag_version তার ব্যাচের একমাত্র অপ হতে হবে
+op-tag-in-use = ট্যাগ “{ $tag }” পড়ে কোয়েরি { $data }{ $more ->
+    [0] {""}
+   *[other] {" "}এবং আরও { $more }টি
+}; আগে সেগুলো বদলান (set_query)
+op-tag-stamp-external = tag_version অপ নিজের স্ট্যাম্প দিতে পারে না; অ্যাপ সেটি বসায়
+op-tag-unstamped = এই tag_version অপটি অ্যাপ প্রস্তুত করেনি, তাই এর কোনো স্ট্যাম্প নেই
+op-tag-too-large = ডেকের ইতিহাস ট্যাগ করার জন্য খুব বড়
+op-tag-missing = ডেকে “{ $tag }” ট্যাগ নেই
+op-data-query-unknown-tag = কোয়েরিটি ট্যাগ “{ $tag }”-এ পড়ে, যে নামে ডেকের কোনো ট্যাগ নেই
+op-data-query-ambiguous-tag = কোয়েরিটি ট্যাগ “{ $tag }”-এ পড়ে, এবং একাধিক ট্যাগের এই নাম
+op-data-query-no-previous = কোয়েরিটি PREVIOUS-এ পড়ে, কিন্তু ডেকে এখনো কোনো ট্যাগ নেই
+issue-data-query-unknown-tag = ডেটা “{ $data }”: এর কোয়েরি ট্যাগ “{ $tag }”-এ পড়ে, যা ডেকে নেই; গণনা হয়নি
+issue-data-query-ambiguous-tag = ডেটা “{ $data }”: এর কোয়েরি ট্যাগ “{ $tag }”-এ পড়ে, যে নাম একাধিক ট্যাগের; গণনা হয়নি
+issue-data-query-no-previous = ডেটা “{ $data }”: এর কোয়েরি PREVIOUS-এ পড়ে, কিন্তু ডেকে কোনো ট্যাগ নেই; গণনা হয়নি
 issue-unreadable-slide = অপাঠযোগ্য স্লাইড, আলাদা রাখা হয়েছে
 issue-unreadable-field = উপস্থাপনার অপাঠযোগ্য ক্ষেত্র { $field }, পুনরায় সেট করা হয়েছে
 issue-knowledge-unreadable = অপাঠযোগ্য জ্ঞান এন্ট্রি { $id }, আলাদা রাখা হয়েছে

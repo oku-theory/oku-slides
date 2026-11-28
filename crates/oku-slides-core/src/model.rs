@@ -24,11 +24,12 @@ use crate::namespace::Namespace;
 use crate::pack::PackPin;
 use crate::pack_kind::PackKind;
 use crate::params::{ParamValue, Params};
+use crate::tag::{MAX_TAGS, Tag, TagId};
 use crate::theme_chain::ThemePin;
 use crate::widget::{ParamType, WidgetRegistry};
 
 /// Version du format de deck.
-pub const DECK_VERSION: u32 = 11;
+pub const DECK_VERSION: u32 = 12;
 
 /// A complete deck.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -67,6 +68,13 @@ pub struct Deck {
     /// Knowledge bundle (Open Knowledge Format files), by file id.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub knowledge: BTreeMap<String, KnowledgeFile>,
+    /// Tags of the deck, by id, at most [`MAX_TAGS`]; kept in the replica's `tags` root.
+    #[serde(
+        default,
+        skip_serializing_if = "BTreeMap::is_empty",
+        deserialize_with = "oku_slides_data::bounded::btree::<_, _, _, { MAX_TAGS }>"
+    )]
+    pub tags: BTreeMap<TagId, Tag>,
     /// Slides of the deck, in presentation order.
     pub slides: Vec<Slide>,
     /// Data cut on the last replica read: never written back. Recomputed on each read.
@@ -88,6 +96,7 @@ impl Default for Deck {
             layouts: BTreeMap::new(),
             data: BTreeMap::new(),
             knowledge: BTreeMap::new(),
+            tags: BTreeMap::new(),
             slides: Vec::new(),
             truncated: BTreeSet::new(),
         }
@@ -576,6 +585,7 @@ impl Deck {
             layouts,
             data,
             knowledge: _,
+            tags,
             slides,
             truncated,
         } = self;
@@ -590,6 +600,7 @@ impl Deck {
             layouts: layouts.clone(),
             data: data.clone(),
             knowledge: BTreeMap::new(),
+            tags: tags.clone(),
             slides: slides.clone(),
             truncated: truncated.clone(),
         }

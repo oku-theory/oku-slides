@@ -44,6 +44,15 @@ data-query-rewrite = 엔진용으로 쿼리를 준비할 수 없습니다. Oku S
 data-query-unknown-function = 쿼리가 “{ $function }”를 호출하지만 데이터 쿼리에서는 지원하지 않습니다
 data-query-run = 쿼리가 실패했습니다: { $reason }
 data-query-input-failed = 입력 “{ $input }”이(가) 실패했습니다
+data-query-version-arg = 테이블 버전은 VERSION => '태그 이름' 또는 VERSION => PREVIOUS로 씁니다
+data-query-version-cte = “{ $name }”은(는) 쿼리의 WITH 테이블입니다. 버전으로는 덱의 데이터만 읽을 수 있습니다
+data-query-missing-at-tag = “{ $data }”은(는) 태그 “{ $tag }” 시점에 없었습니다
+data-query-tag-unknown = “{ $tag }”(이)라는 태그가 없습니다
+data-query-tag-ambiguous = “{ $tag }”(이)라는 태그가 여러 개입니다. 그중 하나의 이름을 바꾸세요
+data-query-tag-unreadable = 이 덱 사본에 태그 “{ $tag }”의 버전이 없습니다
+data-query-no-previous = PREVIOUS가 가리키는 태그가 없습니다. 덱의 버전에 태그를 붙인 뒤 편집하세요
+data-query-nested-version = “{ $data }”은(는) 버전으로 테이블을 읽습니다. 다시 태그 시점으로 읽을 수 없습니다
+data-query-base-missing = 태그 “{ $tag }” 시점의 “{ $data }” 행이 이 덱 사본에 없습니다
 data-query-too-large = { $what ->
     [rows] 쿼리 결과가 행 한도({ $max }개)를 넘습니다. 결과는 잘리지 않습니다
     [columns] 쿼리 결과가 열 한도({ $max }개)를 넘습니다. 결과는 잘리지 않습니다

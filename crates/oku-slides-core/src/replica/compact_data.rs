@@ -18,6 +18,8 @@ impl DeckReplica {
     /// # Errors
     ///
     /// Those of [`Self::apply_silent`].
+    ///
+    /// Its commits carry [`super::compact::COMPACT_DATA`]: a compaction is no edit.
     pub fn compact_data(
         &mut self,
         id: &DataId,
@@ -42,7 +44,7 @@ impl DeckReplica {
         // the root is left alone. Dropping the bundle spares reconcile_doc copying and
         // serializing up to 16 MiB that Unchanged then ignores.
         deck.knowledge.clear();
-        self.apply_silent(&deck, KnowledgeSync::Unchanged)?;
+        self.apply_marked(&deck, KnowledgeSync::Unchanged, Some(super::compact::COMPACT_DATA))?;
         Ok(true)
     }
 }

@@ -209,6 +209,8 @@ export type Op =
   | { op: "remove_data"; data: string }
   | { op: "rename_data"; data: string; name: string }
   | { op: "set_column_type"; data: string; column: string; type: ColumnType }
+  | { op: "tag_version"; name: string }
+  | { op: "remove_tag"; tag: string }
   | { op: "knowledge_write"; path: string; text: string; id?: string }
   | { op: "knowledge_edit"; path: string; old: string; new: string }
   | { op: "knowledge_move"; from: string; to: string }

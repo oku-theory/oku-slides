@@ -44,6 +44,15 @@ data-query-rewrite = ไม่สามารถเตรียมคิวร�
 data-query-unknown-function = คิวรีเรียก “{ $function }” ซึ่งคิวรีข้อมูลไม่รองรับ
 data-query-run = คิวรีล้มเหลว: { $reason }
 data-query-input-failed = อินพุต “{ $input }” ล้มเหลว
+data-query-version-arg = เวอร์ชันของตารางเขียนเป็น VERSION => 'ชื่อแท็ก' หรือ VERSION => PREVIOUS
+data-query-version-cte = “{ $name }” เป็นตาราง WITH ของคิวรี: อ่านตามเวอร์ชันได้เฉพาะข้อมูลของเด็คเท่านั้น
+data-query-missing-at-tag = “{ $data }” ยังไม่มีอยู่ ณ แท็ก “{ $tag }”
+data-query-tag-unknown = ไม่มีแท็กชื่อ “{ $tag }”
+data-query-tag-ambiguous = มีหลายแท็กชื่อ “{ $tag }”: เปลี่ยนชื่อแท็กใดแท็กหนึ่ง
+data-query-tag-unreadable = สำเนาเด็คนี้ไม่มีเวอร์ชันของแท็ก “{ $tag }”
+data-query-no-previous = PREVIOUS ไม่ได้ชี้ไปยังแท็กใด: ติดแท็กเวอร์ชันหนึ่งของเด็ค แล้วจึงแก้ไข
+data-query-nested-version = “{ $data }” อ่านตารางตามเวอร์ชัน: จึงอ่านซ้อนอีกชั้น ณ แท็กไม่ได้
+data-query-base-missing = แถวของ “{ $data }” ณ แท็ก “{ $tag }” ไม่มีอยู่ในสำเนาเด็คนี้
 data-query-too-large = { $what ->
     [rows] ผลลัพธ์ของคิวรีเกินขีดจำกัดแถว { $max } รายการ ผลลัพธ์จะไม่ถูกตัดทอน
     [columns] ผลลัพธ์ของคิวรีเกินขีดจำกัดคอลัมน์ { $max } รายการ ผลลัพธ์จะไม่ถูกตัดทอน

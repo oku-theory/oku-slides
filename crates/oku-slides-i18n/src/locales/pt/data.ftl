@@ -69,6 +69,15 @@ data-query-rewrite = não foi possível preparar a consulta para o motor; é um 
 data-query-unknown-function = a consulta chama “{ $function }”, que as consultas de dados não aceitam
 data-query-run = a consulta falhou: { $reason }
 data-query-input-failed = a sua entrada «{ $input }» falhou
+data-query-version-arg = uma versão de tabela escreve-se VERSION => 'nome da etiqueta' ou VERSION => PREVIOUS
+data-query-version-cte = «{ $name }» é uma tabela WITH da consulta: só os dados do deck se leem numa versão
+data-query-missing-at-tag = «{ $data }» não existia na etiqueta «{ $tag }»
+data-query-tag-unknown = nenhuma etiqueta se chama «{ $tag }»
+data-query-tag-ambiguous = várias etiquetas chamam-se «{ $tag }»: mude o nome de uma delas
+data-query-tag-unreadable = a versão da etiqueta «{ $tag }» falta nesta cópia do deck
+data-query-no-previous = PREVIOUS não designa nenhuma etiqueta: etiquete uma versão do deck e depois edite-o
+data-query-nested-version = «{ $data }» lê uma tabela numa versão: não pode ser lida, por sua vez, numa etiqueta
+data-query-base-missing = As linhas de «{ $data }» na etiqueta «{ $tag }» não estão nesta cópia da apresentação
 data-query-too-large = { $what ->
     [rows] o resultado da consulta passa de { $max } { $max ->
         [one] linha

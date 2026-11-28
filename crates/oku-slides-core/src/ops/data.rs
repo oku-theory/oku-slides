@@ -3,11 +3,11 @@
 //! Each checks first and writes last, so a refused op leaves the deck intact.
 //! Ids come filled in by `prepare_ops`: an id left out is refused here.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
 
 use oku_slides_chart::ChartOption;
-use oku_slides_data::sql::{Query, parse_query};
+use oku_slides_data::sql::{Query, VersionedInput, parse_query};
 use oku_slides_data::{
     Column, ColumnType, Data, DataError, DataId, NewTable, Source, TableOp, clean_label, valid_id, valid_name,
 };
@@ -190,13 +190,15 @@ pub(super) fn rename_data(deck: &mut Deck, data: &DataId, name: String) -> Resul
 }
 
 /// Whether renaming `old` (lowercased) to `new` in `query`, giving `rewritten`, changes what
-/// it reads beyond the rename: a relation of its own named `new` would take the reads.
+/// it reads beyond the rename, currently or at a version: a relation of its own named `new`
+/// would take the reads.
 fn captures(query: &Query, rewritten: &Query, old: &str, new: &str) -> bool {
     let new = new.to_ascii_lowercase();
-    let mut expected = query.inputs();
-    expected.remove(old);
-    expected.insert(new.clone());
-    rewritten.inputs() != expected || query.bound_names().contains(&new)
+    let swap = |name: String| if name == old { new.clone() } else { name };
+    let current: BTreeSet<String> = query.inputs().into_iter().map(swap).collect();
+    let versioned: BTreeSet<VersionedInput> =
+        query.versioned_inputs().into_iter().map(|read| VersionedInput { name: swap(read.name), ..read }).collect();
+    rewritten.inputs() != current || rewritten.versioned_inputs() != versioned || query.bound_names().contains(&new)
 }
 
 /// `set_column_type`: converts the overlay cells without loss; the data stops being inline.

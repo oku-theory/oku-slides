@@ -44,6 +44,15 @@ data-query-rewrite = không thể chuẩn bị truy vấn cho bộ máy; đây l
 data-query-unknown-function = truy vấn gọi “{ $function }”, hàm mà truy vấn dữ liệu không hỗ trợ
 data-query-run = truy vấn thất bại: { $reason }
 data-query-input-failed = đầu vào “{ $input }” thất bại
+data-query-version-arg = phiên bản bảng được viết là VERSION => 'tên thẻ' hoặc VERSION => PREVIOUS
+data-query-version-cte = “{ $name }” là một bảng WITH của truy vấn: chỉ dữ liệu của deck mới đọc được theo phiên bản
+data-query-missing-at-tag = “{ $data }” chưa tồn tại tại thẻ “{ $tag }”
+data-query-tag-unknown = không có thẻ nào tên “{ $tag }”
+data-query-tag-ambiguous = nhiều thẻ cùng tên “{ $tag }”: hãy đổi tên một trong số đó
+data-query-tag-unreadable = bản sao deck này thiếu phiên bản của thẻ “{ $tag }”
+data-query-no-previous = PREVIOUS không chỉ đến thẻ nào: hãy gắn thẻ một phiên bản của deck rồi chỉnh sửa nó
+data-query-nested-version = “{ $data }” đọc một bảng theo phiên bản: không thể đọc nó tiếp tại một thẻ
+data-query-base-missing = Các hàng của “{ $data }” tại thẻ “{ $tag }” không có trong bản sao này của bộ trình chiếu
 data-query-too-large = { $what ->
     [rows] kết quả truy vấn vượt giới hạn { $max } hàng; kết quả không bao giờ bị cắt
     [columns] kết quả truy vấn vượt giới hạn { $max } cột; kết quả không bao giờ bị cắt

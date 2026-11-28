@@ -134,8 +134,8 @@ Stored rows and columns always carry an id; only op input (`NewTable`) may leave
   files refreshed while alive); a GC under a store lock deletes files no session, resume
   snapshot or live lease holds, older than 10 minutes. The store has a quota
   (`sources.max_store_mib`); over it compaction is skipped and reported. Saving writes current
-  bases only. Reading a version whose base is gone, or a base id the session never received,
-  is reported as `issue-data-base-missing`; tags (phase 3) will pin their bases.
+  bases, then the bases tags pin, within the deck budget. Reading a version whose base is gone,
+  or a base id the session never received, is reported as `issue-data-base-missing`.
 - **Bounds** (refused by ops past them; the replica read truncates and reports, and refuses
   edits to a truncated data until removed). Phase 1 keeps saving and opening in memory (user
   decision): the PDF and its sources zip are built whole, so the Parquet bounds are set for a
@@ -361,8 +361,9 @@ deferred.
    copy converges only with a peer acknowledgement before cleanup, hence host-only compaction.
    Phase 2 spike, done (t-1770, "Phase 2 spike" below): `polars-sql` runs the core of the
    whitelist; silent differences from DuckDB (NULL sums, integer division, NULL ordering, rounding,
-   window frames) get AST rewrites or are deferred. sqlparser 0.60 `DuckDbDialect` does **not**
-   parse `AT (VERSION => …)`, which phase 3 must solve first.
+   window frames) get AST rewrites or are deferred. sqlparser 0.60 `DuckDbDialect` does not
+   parse `AT (VERSION => …)`, but a wrapper with `supports_timestamp_versioning` on does, and
+   parses the phase 2 corpus to the same ASTs (t-1798, "Phase 3 spike" below).
 1. Data entity, table and chart views (manual data only).
 1b. Pack-widget `list` params as views. Its own plan: list columns may be `rich` (markdown
    cells, Typst needs paragraphs back) and lists nest one level, which a scalar data cannot hold;
@@ -535,6 +536,57 @@ Refused probes `DuckDbDialect` parses (the whitelist must refuse them): `read_cs
   negative `round` digits, float `%` / `mod` / `//`, DECIMAL, `date_trunc('week'|'quarter')`,
   `epoch`, `yearweek`, `current_date`.
 
+## Phase 3 spike
+
+Measured on 2026-11-28 (t-1798). Parser: sqlparser 0.60 with `OkuDialect`, a wrapper of
+`DuckDbDialect` that forwards its overrides, reports `TypeId::of::<DuckDbDialect>()` from
+`dialect()` and turns `supports_timestamp_versioning` on. `Parser::maybe_parse_table_version`
+then runs right after the table name, before the alias, and reads `AT (…)` / `BEFORE (…)` as
+`TableVersion::Function`, `FOR SYSTEM_TIME AS OF` as `TableVersion::ForSystemTimeAsOf`. Spike
+results (throwaway): `.superpowers/sdd/2026-11-28-data-entities-phase3/spike/` (not committed).
+
+| Construct | `OkuDialect` | Ruling |
+|---|---|---|
+| `FROM t AT (VERSION => 'x')`, `AT (VERSION => PREVIOUS)`, `at (version => 'x')` | parses: `Function` `AT`, one `Named` arg `VERSION`, operator `RightArrow`, a `SingleQuotedString` or the identifier `PREVIOUS` | accepted |
+| `FROM t AT (VERSION => 'x') AS a` (and without `AS`) | parses, alias `a` | accepted |
+| `FROM t AS a AT (VERSION => 'x')` | refused by both dialects ("end of statement, found AT") | refused (parse error) |
+| `FROM a AT (…) JOIN b AT (…)`, `AT` in a subquery, a `WITH` body or an `IN (SELECT …)` | parses, each table keeps its version | accepted |
+| `FROM c AT (…)` with `c` a `WITH` name | parses | whitelist refuses (`data-query-version-cte`) |
+| `FROM (SELECT …) AT (…)` | refused by the parser | refused (parse error) |
+| `AT (TIMESTAMP => …)`, `BEFORE (…)`, `FOR SYSTEM_TIME AS OF …`, `AT (VERSION => 3)`, `AT (VERSION => 'a', VERSION => 'b')`, `AT ('x')`, `AT (VERSION := 'x')` | all parse | whitelist refuses (`data-query-version-arg` or `data-query-construct`); `:=` parses as operator `Assignment`, so the whitelist checks `RightArrow` |
+| `FROM t at`, `FROM a at JOIN …`, `FROM t before` (implicit alias) | refused: the parser reads `at` / `before` as a version and expects `(` | refused, needs no fallback (below) |
+| `FROM t AS at`, `FROM t AS before`, `SELECT at.x FROM t AS at`, `FROM at`, `FROM at AT (…)` | parse as with `DuckDbDialect` | accepted |
+| `SELECT at FROM t`, `ts AT TIME ZONE 'UTC'` | parse as with `DuckDbDialect` | unchanged |
+
+- **Phase 2 corpus**: 889 distinct query texts (the data crate's `sql` and engine tests, the
+  oracle cases, and every Rust test and source string with a `SELECT` in the workspace) parse
+  to equal ASTs, or fail with equal errors, in both dialects. The one difference is the phase 2
+  refusal test `SELECT * FROM sales AT (VERSION => 'x')`, which now parses.
+- **The `at` alias**: only an implicit alias `at` or `before` stops parsing; an explicit `AS at`
+  still parses. Decision: refuse the implicit form (the parser already does; `diagnose.rs`
+  is to map it to `data-query-construct` naming `AT`), no lexical pre-pass.
+- **Printing**: `Display` writes the alias before the version (`t AS a AT(VERSION => 'x')`),
+  which neither dialect parses back. `to_sql` of a query with an aliased versioned table must
+  therefore not rely on the stock printer (print the version before the alias, or keep the
+  user's text); `for_engine` is unaffected, as it replaces each versioned read by a frame name.
+- **"Only `tags` changed since frontier `f`"**: `try_find_id_spans_between(f, oplog_frontiers)`
+  then `try_get_changed_containers_in` per span, true when every changed container is the root
+  map `tags` (tags hold atoms only, so it is the root's only container). `LoroDoc::diff` is
+  rejected: it checks the live document out to both versions (t-809). The plan's
+  `export(updates)` plus `ChangeMeta` walk cannot work: `ChangeMeta` names no container. The
+  span walk gives: a merged peer tag (only `tags`), a merged peer deck edit (changed), an undone
+  tag (only `tags`), and an edit followed by its undo (changed: the ops are there; `diff` agrees
+  on the merged cases and on edit-then-undo). A silent commit outside `tags` (data compaction)
+  counts as a change. A frontier this copy does not have is an error, not a panic. On 10,000
+  commits (debug build): 17 µs with the tag last, 0.54 ms (worst case) with 10,000 commits after
+  it; `diff` takes 1.3 ms and 5.9 ms.
+- **Tag order**: `a ⊂ b` is `frontiers_to_vv(a) < frontiers_to_vv(b)` (`VersionVector`'s
+  partial order); concurrent tags compare as neither, also on a peer that decoded them.
+- **Reading at a tag**: `updates_till(frontiers_to_vv(f))` into a fresh document reads the deck
+  as at the tag, unchanged after a later layer replacement (data compaction, emulated),
+  `compact_change_store`, and a snapshot save and reopen.
+- Probe kept: `crates/oku-slides-core/tests/loro_tags_probe.rs`.
+
 ## Testing
 
 - Unit tests per the crate rules; regression tests in `tests/regressions`.
@@ -637,6 +689,8 @@ Choices the phase 3 plan made within this design:
   the whitelist, and each versioned read becomes a synthetic frame the session fills.
 - Tags pin the bases of the manual data at the tag; the deck base budget counts current and
   pinned bases together, and compaction past it is skipped and reported.
+- A query reading at a tag whose pinned base this copy lacks fails: `issue-data-query-failed`
+  carrying `data-query-base-missing`, not `issue-data-base-missing`.
 - Results at a tag are ordinary result cache entries; the worker protocol is unchanged.
 - MCP gains `tags_list` and `data_read` at a tag; the Data panel lists tags (catalog v7) and the
   history bar marks tagged versions.

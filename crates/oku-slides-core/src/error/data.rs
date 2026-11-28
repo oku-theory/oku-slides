@@ -46,6 +46,12 @@ pub(crate) enum DataFault {
     RenameCaptured { reader: String, name: String },
     /// Another data has the name `name` too, and queries read it: which one they read is unclear.
     NameAmbiguous { name: String },
+    /// A query reads a data `AT (VERSION => 'tag')` and no tag of the deck has that name.
+    QueryUnknownTag { tag: String },
+    /// A query reads a data at a tag name several tags have, as a merge may leave them.
+    QueryAmbiguousTag { tag: String },
+    /// A query reads a data `AT (VERSION => PREVIOUS)` and the deck has no tag.
+    QueryNoPrevious,
 }
 
 /// Kind of a [`DataFault`], for [`crate::OpErrorKind::DataRefused`].
@@ -88,6 +94,12 @@ pub enum DataFaultKind {
     RenameCaptured,
     /// Rename of a name another data has too, read by queries.
     NameAmbiguous,
+    /// Query reading at a tag name no tag has.
+    QueryUnknownTag,
+    /// Query reading at a tag name several tags have.
+    QueryAmbiguousTag,
+    /// Query reading `PREVIOUS` in a deck without tags.
+    QueryNoPrevious,
 }
 
 impl DataFault {
@@ -111,6 +123,9 @@ impl DataFault {
             DataFault::Source => DataFaultKind::Source,
             DataFault::RenameCaptured { .. } => DataFaultKind::RenameCaptured,
             DataFault::NameAmbiguous { .. } => DataFaultKind::NameAmbiguous,
+            DataFault::QueryUnknownTag { .. } => DataFaultKind::QueryUnknownTag,
+            DataFault::QueryAmbiguousTag { .. } => DataFaultKind::QueryAmbiguousTag,
+            DataFault::QueryNoPrevious => DataFaultKind::QueryNoPrevious,
         }
     }
 
@@ -126,11 +141,14 @@ impl DataFault {
                 Some(name)
             }
             DataFault::RenameCaptured { reader, .. } => Some(reader),
+            DataFault::QueryUnknownTag { tag } | DataFault::QueryAmbiguousTag { tag } => Some(tag),
             DataFault::ColumnInUse { column, .. } | DataFault::ColumnMissing { column, .. } => Some(column),
             DataFault::NotView { param } => Some(param),
             DataFault::Rebind { subject } | DataFault::Inline { subject } => Some(subject),
             DataFault::InUse { views, queries, .. } => views.first().or(queries.first()).map(String::as_str),
-            DataFault::Internal | DataFault::BatchTooLarge { .. } | DataFault::Source => None,
+            DataFault::Internal | DataFault::BatchTooLarge { .. } | DataFault::Source | DataFault::QueryNoPrevious => {
+                None
+            }
         }
     }
 
@@ -157,6 +175,9 @@ impl DataFault {
                 l.tr_with("op-data-rename-captured", &[("reader", q(reader)), ("name", q(name))])
             }
             DataFault::NameAmbiguous { name } => l.tr_with("op-data-name-ambiguous", &[("name", q(name))]),
+            DataFault::QueryUnknownTag { tag } => l.tr_with("op-data-query-unknown-tag", &[("tag", q(tag))]),
+            DataFault::QueryAmbiguousTag { tag } => l.tr_with("op-data-query-ambiguous-tag", &[("tag", q(tag))]),
+            DataFault::QueryNoPrevious => l.tr("op-data-query-no-previous"),
             DataFault::Rebind { subject } => l.tr_with("op-data-rebind", &[("subject", q(subject))]),
             DataFault::Internal => l.tr("op-data-internal"),
             DataFault::BatchTooLarge { count, max } => {
@@ -197,6 +218,9 @@ impl fmt::Display for DataFault {
                 write!(f, "the query of {reader} already names one of its tables {name}")
             }
             DataFault::NameAmbiguous { name } => write!(f, "several data are named {name} and queries read it"),
+            DataFault::QueryUnknownTag { tag } => write!(f, "the query reads at tag {tag}, which no tag has"),
+            DataFault::QueryAmbiguousTag { tag } => write!(f, "several tags are named {tag}"),
+            DataFault::QueryNoPrevious => write!(f, "the query reads PREVIOUS and the deck has no tag"),
             DataFault::Rebind { subject } => write!(f, "{subject} already reads another data: use bind_data"),
             DataFault::Internal => write!(f, "base and overlay are internal"),
             DataFault::BatchTooLarge { count, max } => write!(f, "the batch carries {count} cells, over {max}"),

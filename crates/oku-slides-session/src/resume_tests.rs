@@ -813,15 +813,33 @@ fn issue_1206_read_doc_within_the_total_budget_reads_every_file() {
 }
 
 #[test]
-fn resumed_document_keeps_its_known_bases() {
+fn resumed_document_keeps_only_the_bases_its_tags_pin_or_it_reads() {
+    use oku_slides_data::{BaseRef, Data, DataId, Source, Table};
     let (r, store) = (resume(), store());
     let mut doc = document();
-    let src = temp_dir().join("base.parquet");
-    std::fs::write(&src, b"base").unwrap();
-    let id = store.adopt(&src, 1 << 10).unwrap();
-    doc.sources.bases.insert(id.clone());
+    let adopt = |name: &str| {
+        let src = temp_dir().join(name);
+        std::fs::write(&src, name.as_bytes()).unwrap();
+        store.adopt(&src, 1 << 10).unwrap()
+    };
+    let (pinned, loose, current) = (adopt("pinned.parquet"), adopt("loose.parquet"), adopt("current.parquet"));
+    doc.sources.bases.extend([pinned.clone(), loose.clone()]);
+    let mut deck = doc.sources.deck().clone();
+    let tag = serde_json::json!({ "name": "T1", "date": "2026-11-28T10:00:00Z", "frontier": "0a0b",
+        "bases": [pinned.as_str()] });
+    deck.tags.insert(oku_slides_core::TagId::try_from("t1".to_owned()).unwrap(), serde_json::from_value(tag).unwrap());
+    // A manual data, then compacted over `current`: the base it reads now.
+    let d1 = DataId::try_from("d1".to_owned()).unwrap();
+    let table: Table = serde_json::from_value(serde_json::json!({ "generation": "g", "columns": [], "rows": [] }))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let data = Data { name: "d".to_owned(), label: None, inline: false, source: Source::Manual(table) };
+    deck.data.insert(d1.clone(), std::sync::Arc::new(data));
+    doc.sources.apply(deck, "tag", None).unwrap();
+    let base = BaseRef { id: current.clone(), bytes: 15, rows: 0, columns: Vec::new() };
+    let from = doc.sources.deck().data[&d1].table().unwrap().clone();
+    assert_that!(doc.sources.compact_data(&d1, &from, "e1".to_owned(), base).unwrap()).is_true();
     r.write_snapshot(DECK_DIR, &DocSnapshot::of(&doc, &mut Vec::new()).unwrap()).unwrap();
     let back = r.read_doc(DECK_DIR, &defaults(), &mut ReadBudget::new(limits(1 << 24)), &registry(), &store).unwrap();
-    assert_that!(back.sources.bases.contains(&id)).is_true();
+    assert_that!(back.sources.bases).is_equal_to(std::collections::BTreeSet::from([pinned, current]));
     std::fs::remove_dir_all(&r.dir).ok();
 }

@@ -13,6 +13,7 @@ fn versions(n: usize, milestones: &[usize]) -> Vec<Version> {
             label: Some(format!("v{i}")),
             session_start: milestones.contains(&i),
             merge: false,
+            tags: Vec::new(),
         })
         .collect()
 }

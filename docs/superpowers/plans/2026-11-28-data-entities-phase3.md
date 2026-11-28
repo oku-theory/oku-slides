@@ -49,7 +49,8 @@ follow that fallback.
    - Each tag lists the base ids of the deck's manual data when it is made.
    - Known bases, save, leases and GC roots cover current ∪ pinned bases, and so does the
      512 MiB budget. Past the budget, compaction is skipped and reported on the existing path.
-   - A missing pinned base gives `issue-data-base-missing` when that tag is read.
+   - A missing pinned base gives `issue-data-query-failed`, carrying `data-query-base-missing`,
+     when that tag is read.
 4. **`PREVIOUS`.**
    - "Latest" is causal: a tag whose frontier no other tag's frontier strictly includes. Among
      concurrent tags, the latest date wins, then the greater id.

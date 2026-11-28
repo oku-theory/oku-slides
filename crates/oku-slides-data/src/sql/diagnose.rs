@@ -41,6 +41,8 @@ pub(super) fn first_word(sql: &str) -> String {
 ///
 /// `SAMPLE` names the failure only next to the error position `error_at`, and `ASOF JOIN` only
 /// at or before it: elsewhere they are column or table names, and the failure is another one.
+/// An `AT` or `BEFORE` right before the failed token, after a table name that follows `FROM`,
+/// `JOIN` or a comma, is an implicit alias the parser read as a table version (`FROM t at`).
 fn refused_construct(sql: &str, error_at: (u64, u64)) -> Option<String> {
     let spanned = Tokenizer::new(&DuckDbDialect {}, sql).tokenize_with_location().ok()?;
     let spanned: Vec<_> = spanned.into_iter().filter(|token| !matches!(token.token, Token::Whitespace(_))).collect();
@@ -77,14 +79,28 @@ fn refused_construct(sql: &str, error_at: (u64, u64)) -> Option<String> {
                 // sqlparser reads `ASOF JOIN` and fails later, on the missing `MATCH_CONDITION`.
                 "ASOF" if at <= failed && word(1).as_deref() == Some("JOIN") => Some("ASOF JOIN".to_owned()),
                 "AT" if tokens.get(at + 1) == Some(&Token::LParen) => match word(2).as_deref() {
-                    Some(kind @ ("VERSION" | "TIMESTAMP")) => Some(format!("AT ({kind} => …)")),
+                    Some("TIMESTAMP") => Some("AT (TIMESTAMP => …)".to_owned()),
                     _ => None,
                 },
+                kind @ ("AT" | "BEFORE") if at + 1 == failed && after_table(&tokens, at) => Some(kind.to_owned()),
                 _ => None,
             },
             _ => None,
         }
     })
+}
+
+/// Whether token `at` follows a table name: a word after `FROM`, `JOIN` or a comma.
+fn after_table(tokens: &[Token], at: usize) -> bool {
+    let before = |offset: usize| at.checked_sub(offset).and_then(|index| tokens.get(index));
+    matches!(before(1), Some(Token::Word(_)))
+        && match before(2) {
+            Some(Token::Comma) => true,
+            Some(Token::Word(word)) => {
+                word.quote_style.is_none() && matches!(word.keyword, Keyword::FROM | Keyword::JOIN)
+            }
+            _ => false,
+        }
 }
 
 /// Whether token `at` is the failed one or the one just before it.

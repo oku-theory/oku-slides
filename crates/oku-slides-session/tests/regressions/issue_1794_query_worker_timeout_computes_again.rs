@@ -8,7 +8,6 @@
 //! timeout proves the first run was lost.
 #![expect(clippy::panic, reason = "test helpers fail through panic!, out of reach of allow-panic-in-tests")]
 
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -89,20 +88,19 @@ fn query_worker_timeout_computes_again() {
         op(json!({ "op": "add_data", "id": "q2", "name": "noms", "sql": "SELECT a FROM top" })),
     ];
     s.apply("données", ops, None).unwrap_or_else(|e| panic!("apply: {}", e.one_line()));
-    let deck = s.deck().clone();
+    let bundle = s.sources_for_tests();
     let store = queries.bases().unwrap_or_else(|e| panic!("bases: {e}"));
 
     let deadline = now_ms() + HANG_WINDOW.as_millis();
     std::fs::write(&marker, deadline.to_string()).unwrap_or_else(|e| panic!("marker: {e}"));
     let started = Instant::now();
-    let results =
-        DeckResults::compute(&deck, &BTreeMap::new(), &queries.render_launch, &queries.settings.render, &store);
+    let results = DeckResults::compute(bundle, &queries.render_launch, &queries.settings.render, &store);
     let took = started.elapsed();
 
     // A query of two rows takes milliseconds: only a timed-out first run lasts this long.
     assert_that!(took).named("compute time").is_greater_than_or_equal_to(Duration::from_millis(TIMEOUT_MS));
-    assert_that!(results.issues(&deck)).is_empty();
-    let computed = results.results(&deck);
+    assert_that!(results.issues(bundle)).is_empty();
+    let computed = results.results(bundle);
     for data in ["q", "q2"] {
         let id = DataId::try_from(data.to_owned()).unwrap_or_else(|e| panic!("{e:?}"));
         let rows = computed.get(&id).and_then(Option::as_ref).map(|t| t.rows.len());

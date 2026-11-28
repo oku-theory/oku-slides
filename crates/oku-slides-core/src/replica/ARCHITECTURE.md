@@ -15,7 +15,7 @@ The deck in a `LoroDoc` (CRDT): full history, merge, undo. `DeckReplica` is auth
 - `undo`: undo, groups, merge keys, top step rank, data each step touches (`touches`, `drop_data`:
   cuts both stacks, Loro drops no single item); `authors`: peers, `MergeReport`.
 - `compact`: compaction on open (ADR-0007), the only `tree.delete`. `entry`: replay, single tree, bounded depth (t-809); `Ancestry`: one walk up per node (t-865).
-  `history`: one `Version` per edit, read by replay (`updates_till`), never `checkout` (t-809).
+  `history`: one `Version` per edit (with the names of the tags at its cut), read by replay (`updates_till`), never `checkout` (t-809); `deck_at_frontier` replays a tag's.
 
 ## Categories (`Kind`)
 
@@ -45,6 +45,6 @@ The deck in a `LoroDoc` (CRDT): full history, merge, undo. `DeckReplica` is auth
   Empty node (born from an undo): ignored.
 - **Guards**: t-188, containers, tree, `data` and the `widgets` / `layouts` / `themes` pins (never removed) up front.
 - **Knowledge**: root map `knowledge` (`id → { path, text }`), never under `deck`; text read verbatim up to `READ_FACTOR` (4)
-  × each limit and 32 unreadable issues, the rest dropped unread and counted (`issue-knowledge-entries-dropped`), then checked by `knowledge::normalize`; `canonicalize` runs `knowledge::repair`.
-- **Format**: `meta.format = 10` (9: `deck.data`; 10: query data), checked on import and merge;
-  any other, 8 and 9 included, is refused (`UnsupportedVersion`); change `SOURCES_VERSION` with it.
+  × each limit and 32 unreadable issues, the rest dropped unread and counted (`issue-knowledge-entries-dropped`), then checked by `knowledge::normalize`; `canonicalize` runs `knowledge::repair`. **Tags** (`tags`): root map `tags` (`id → {name, date, frontier, bases}` atom, LWW), never under `deck`; read capped at `MAX_TAGS`, a malformed atom dropped (`issue-tag-malformed`), never deleted; `issue-tag-unreadable` when the frontier is not in the oplog, `issue-tag-duplicate` per name shared ignoring case. `previous_tag`, `tags_in_order` (causal, same comparison) and `changed_outside_tags_since` (a change to a root other than `tags` and `peers`, compactions' commits `oku-compact`/`oku-compact-data` aside, which authors and history skip too) back `PREVIOUS`. Cost: each apply decodes the tag atoms again, each read runs `has_frontier` on up to `MAX_TAGS` tags.
+- **Format**: `meta.format = 11` (9: `deck.data`; 10: query data; 11: `tags`), checked on import and merge;
+  any other, 8 to 10 included, is refused (`UnsupportedVersion`); change `SOURCES_VERSION` with it.

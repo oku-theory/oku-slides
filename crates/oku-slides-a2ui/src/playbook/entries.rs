@@ -3,7 +3,8 @@
 use serde_json::{Value, json};
 
 use super::host_entries::{
-    chart_grid, data_list, data_sheet, notice, prompt, receipt, slide_thumb, table_grid, theme_choice, timeline,
+    chart_grid, data_list, data_sheet, notice, prompt, receipt, slide_thumb, table_grid, tag_list, theme_choice,
+    timeline,
 };
 use super::{Example, example};
 use crate::action::{Action, Dynamic};
@@ -75,6 +76,7 @@ pub(super) fn all() -> Vec<Example> {
         table_grid(),
         data_list(),
         data_sheet(),
+        tag_list(),
     ]
     .into_iter()
     .flatten()

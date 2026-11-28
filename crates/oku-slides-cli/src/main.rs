@@ -314,7 +314,7 @@ fn write_document(
     bundle: &SourceBundle,
     output: &Path,
 ) -> Result<Written> {
-    let doc = pack_render::render(platform, l, fonts, widgets, (bundle, results.results(bundle.deck())))?;
+    let doc = pack_render::render(platform, l, fonts, widgets, (bundle, results.results(bundle)))?;
     write_rendered(platform, &doc.pdf()?, doc.page_count(), bundle, output)
 }
 
@@ -399,7 +399,7 @@ fn check(platform: &Platform, out: &mut Out<'_>, app_fonts: &Fonts, limits: Sour
     let results = pack_render::results(platform, &bundle, &widgets)?;
     let deck = bundle.deck();
     // All report: a failed query is an issue of the deck.
-    let valid = clean & log_issues(l, &results.issues(deck));
+    let valid = clean & log_issues(l, &results.issues(&bundle));
     knowledge_warnings(l, &bundle)?;
     if valid {
         out.line("cli-deck-valid", &[("slides", deck.slides.len().into())])?;
@@ -427,9 +427,9 @@ fn render(
     }
     let t = Instant::now();
     let results = pack_render::results(platform, &bundle, &widgets)?;
-    log_issues(l, &results.issues(bundle.deck()));
+    log_issues(l, &results.issues(&bundle));
     let fonts = app_fonts.with(bundle.fonts.values().cloned());
-    let doc = pack_render::render(platform, l, fonts, &widgets, (&bundle, results.results(bundle.deck())))?;
+    let doc = pack_render::render(platform, l, fonts, &widgets, (&bundle, results.results(&bundle)))?;
     let compile = t.elapsed();
     for w in doc.warnings() {
         tracing::warn!("{}", w.localize(l));
@@ -550,8 +550,8 @@ fn run(cli: Cli, platform: &Platform, out: &mut Out<'_>) -> Result<()> {
             }
             report_issues(l, bundle.deck(), &widgets.registry, &bundle.assets);
             let results = pack_render::results(platform, &bundle, &widgets)?;
-            log_issues(l, &results.issues(bundle.deck()));
-            bundle.results = results.cache(bundle.deck());
+            log_issues(l, &results.issues(&bundle));
+            bundle.results = results.cache(&bundle);
             let written = write_document(platform, l, app_fonts.clone(), (&widgets, &results), &bundle, &output)?;
             out.line(
                 "cli-saved",

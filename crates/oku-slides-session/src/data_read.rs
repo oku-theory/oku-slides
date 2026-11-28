@@ -16,6 +16,7 @@ use snafu::ResultExt;
 
 use crate::data_panel::manual_table;
 use crate::error::{BaseStaleSnafu, PrepareSnafu, RenderSnafu};
+use crate::tag_rows::first_columns;
 use crate::{Result, Session};
 
 /// A read of a data's rows, taken from the session, to run with no lock held.
@@ -31,6 +32,18 @@ pub struct RowsRead {
 }
 
 impl RowsRead {
+    /// The read of `result`, a query data `id`'s result over its base, through `worker`.
+    pub(crate) fn of_result(
+        id: &DataId,
+        result: Arc<Data>,
+        columns: Option<Vec<String>>,
+        rows: Range<usize>,
+        max_chars: usize,
+        worker: Arc<DataWorker>,
+    ) -> Self {
+        RowsRead { id: id.clone(), data: result, columns, rows, max_chars, worker: Some(worker) }
+    }
+
     /// The rows read. Blocking for a based data; call it with no session lock held.
     ///
     /// # Errors
@@ -67,9 +80,7 @@ impl Session {
     ) -> Option<Result<(Arc<Data>, RowsRead)>> {
         let id = DataId::try_from(id.to_owned()).ok()?;
         let data = self.deck().data.get(&id)?;
-        let first = |data: &Data| -> Vec<String> {
-            data.table().map_or(&[][..], |t| &t.columns).iter().take(columns).map(|c| c.id.clone()).collect()
-        };
+        let first = |data: &Data| first_columns(data, columns);
         if data.sql().is_some() {
             return Some(self.ready_result(&id, data).map(|result| {
                 let columns = Some(first(&result));
@@ -91,8 +102,7 @@ impl Session {
         rows: Range<usize>,
         max_chars: usize,
     ) -> RowsRead {
-        let worker = Some(self.data_link.worker());
-        RowsRead { id: id.clone(), data: result, columns, rows, max_chars, worker }
+        RowsRead::of_result(id, result, columns, rows, max_chars, self.data_link.worker())
     }
 
     /// The read of rows `rows` of `columns` (all when `None`) of `data` (the deck's data `id`),

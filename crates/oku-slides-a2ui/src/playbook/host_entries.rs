@@ -6,7 +6,7 @@ use super::entries::{lit, palette};
 use super::{Example, example};
 use crate::action::{Action, Dynamic};
 use crate::component::{Component, ComponentKind as K};
-use crate::data::{DataChoice, DataRef, DataRow, DataState, DataUser, QueryView, SeriesSwatch};
+use crate::data::{DataChoice, DataRef, DataRow, DataState, DataUser, QueryView, SeriesSwatch, TagRow};
 use crate::props::{PromptImage, SlideRef, StepStatus, TimelineStep, ToolCallDetail};
 
 /// The action a host data component sends after writing `/edit`.
@@ -352,6 +352,39 @@ pub(super) fn data_sheet() -> Vec<Example> {
                 edit: Dynamic::path("/edit"),
                 action: data_action(),
             },
+            vec![],
+            json!({ "edit": null }),
+        ),
+    ]
+}
+
+pub(super) fn tag_list() -> Vec<Example> {
+    let row = |id: &str, name: &str, date: &str, readable: bool, previous: bool| TagRow {
+        id: id.into(),
+        name: name.into(),
+        date: Some(date.into()),
+        readable,
+        previous,
+    };
+    let list = |rows| K::TagList { rows, edit: Dynamic::path("/edit"), action: data_action() };
+    vec![
+        example(
+            "default",
+            "The deck's tags, oldest first; PREVIOUS reads the second.",
+            false,
+            list(vec![
+                row("t1", "Q1", "2026-03-31T17:00:00Z", true, false),
+                row("t2", "Q2", "2026-06-30T17:00:00Z", true, true),
+                row("t3", "draft", "2026-07-02T09:30:00Z", false, false),
+            ]),
+            vec![],
+            json!({ "edit": null }),
+        ),
+        example(
+            "empty",
+            "No tag yet: the field to tag the current version.",
+            false,
+            list(vec![]),
             vec![],
             json!({ "edit": null }),
         ),

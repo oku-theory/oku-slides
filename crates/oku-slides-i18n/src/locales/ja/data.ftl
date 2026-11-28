@@ -44,6 +44,15 @@ data-query-rewrite = クエリをエンジン用に準備できませんでし�
 data-query-unknown-function = クエリが「{ $function }」を呼び出していますが、データクエリでは使えません
 data-query-run = クエリが失敗しました: { $reason }
 data-query-input-failed = 入力「{ $input }」が失敗しました
+data-query-version-arg = テーブルのバージョンは VERSION => 'タグ名' または VERSION => PREVIOUS と書きます
+data-query-version-cte = 「{ $name }」はクエリの WITH テーブルです。バージョン指定で読めるのはデッキのデータだけです
+data-query-missing-at-tag = 「{ $data }」はタグ「{ $tag }」の時点では存在しませんでした
+data-query-tag-unknown = 「{ $tag }」という名前のタグはありません
+data-query-tag-ambiguous = 「{ $tag }」という名前のタグが複数あります。いずれかの名前を変更してください
+data-query-tag-unreadable = タグ「{ $tag }」のバージョンがこのデッキのコピーにありません
+data-query-no-previous = PREVIOUS が指すタグがありません。デッキのバージョンにタグを付けてから編集してください
+data-query-nested-version = 「{ $data }」はバージョン指定でテーブルを読みます。さらにタグの時点で読むことはできません
+data-query-base-missing = タグ「{ $tag }」時点の「{ $data }」の行は、このデッキのコピーにありません
 data-query-too-large = { $what ->
     [rows] クエリ結果が行数の上限（{ $max }行）を超えています。結果は切り詰められません
     [columns] クエリ結果が列数の上限（{ $max }列）を超えています。結果は切り詰められません

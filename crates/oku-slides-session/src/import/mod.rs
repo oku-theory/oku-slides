@@ -238,7 +238,8 @@ pub fn import(platform: &Platform, fonts: &Fonts, request: &ImportRequest) -> Re
     let themes = crate::ThemeLibrary::user(platform);
     crate::deck_theme::embed_op_closures(&themes, &mut bundle, &mut ops).context(LibrarySnafu)?;
     // The plan's own `prepared` already lifted its view data and reported it.
-    let ops = crate::data_ops::prepare(&deck, &widgets.registry, &labels, ops, Origin::Host).context(PrepareSnafu)?.ops;
+    let ops =
+        crate::data_ops::prepare(&deck, &widgets.registry, &labels, ops, Origin::Host, None).context(PrepareSnafu)?.ops;
     apply_all(&mut deck, ops, &widgets.registry).context(OpSnafu)?;
     let label = localizer.tr("session-import-label");
     bundle.apply(deck, &label, None).context(SourcesSnafu)?;

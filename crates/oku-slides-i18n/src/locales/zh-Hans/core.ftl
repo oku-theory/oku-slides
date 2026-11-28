@@ -260,6 +260,28 @@ op-data-read-by-queries = 此数据被查询 { $queries } 读取{ $shown ->
 }；请先编辑或移除它们
 op-data-rename-captured = “{ $reader }”的查询已将其自身的一个表命名为“{ $name }”；请在其查询中重命名该表（set_query）或另选名称
 op-data-name-ambiguous = 有多个数据名为“{ $name }”，且有查询读取该名称，无法确定读取哪一个；请先修改这些查询（set_query）
+issue-tag-malformed = 无法读取的标签 { $tag }，已移出
+issue-tag-unreadable = 标签 { $tag } 指向此演示文稿副本中没有的版本
+issue-tag-duplicate = 有多个标签名为“{ $tag }”
+issue-tags-dropped = 未读取即丢弃的标签：{ $count }
+op-tag-name = 标签名称为 1 到 100个字符，不含控制字符
+op-tag-duplicate = 已有名为“{ $name }”的标签；请另选名称
+op-tag-too-many = 演示文稿已有{ $max }个标签，已达上限；请先删除一个 (remove_tag)
+op-tag-not-alone = tag_version 必须是其批次中唯一的操作
+op-tag-in-use = 标签“{ $tag }”被查询 { $data }{ $more ->
+    [0] {""}
+   *[other] {""}及另外{ $more }个
+}读取；请先修改它们 (set_query)
+op-tag-stamp-external = tag_version 操作不能自带印记；由应用设置
+op-tag-unstamped = 此 tag_version 操作未经应用准备，因此没有印记
+op-tag-too-large = 演示文稿的历史过大，无法添加标签
+op-tag-missing = 演示文稿中没有标签“{ $tag }”
+op-data-query-unknown-tag = 查询读取标签“{ $tag }”时的版本，但演示文稿中没有此名称的标签
+op-data-query-ambiguous-tag = 查询读取标签“{ $tag }”时的版本，但有多个标签使用此名称
+op-data-query-no-previous = 查询读取 PREVIOUS，但演示文稿还没有标签
+issue-data-query-unknown-tag = 数据“{ $data }”：其查询读取演示文稿中不存在的标签“{ $tag }”；未计算
+issue-data-query-ambiguous-tag = 数据“{ $data }”：其查询读取多个标签共用的名称“{ $tag }”；未计算
+issue-data-query-no-previous = 数据“{ $data }”：其查询读取 PREVIOUS，但演示文稿没有标签；未计算
 issue-unreadable-slide = 无法读取的幻灯片，已移出
 issue-unreadable-field = 无法读取的演示文稿字段 { $field }，已重置
 issue-knowledge-unreadable = 无法读取的知识条目 { $id }，已移出

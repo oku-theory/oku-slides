@@ -1,5 +1,5 @@
 // Data components (host only): `ChartData` and `TableData` of the `host-data` surface, `DataList`
-// of `deck-data` and `DataSheet` of `data-sheet`. A gesture writes its edit or panel action into
+// and `TagList` of `deck-data` and `DataSheet` of `data-sheet`. A gesture writes its edit or panel action into
 // `edit` (data model), then sends the action, which the session or the UI applies.
 
 import { useContext } from "react";
@@ -12,6 +12,7 @@ import type { DataEdit } from "../chart/dataEdit";
 import type { DataPanelAction } from "../dataActions";
 import { DataListView } from "../DataList";
 import { DataSheetView } from "../DataSheet";
+import { TagListView } from "../TagList";
 import { TableDataView } from "../table/TablePanel";
 import { ActionOutcomeContext, sendWithOutcome } from "./actionOutcome";
 import { Hex } from "./schemas";
@@ -106,6 +107,21 @@ export const DataListApi = {
     .strict(),
 };
 
+/** `TagList` schema: the deck's tags, by unique id. */
+export const TagListApi = {
+  name: "TagList",
+  schema: z
+    .object({
+      rows: z
+        .array(z.object({ id: z.string(), name: z.string(), date: z.string().datetime({ offset: true }).optional(), readable: z.boolean(), previous: z.boolean() }).strict())
+        .readonly()
+        .refine(uniqueIds, { message: "tag ids must be unique" }),
+      edit: CommonSchemas.DynamicValue,
+      action: CommonSchemas.Action,
+    })
+    .strict(),
+};
+
 const ColumnTypeSchema = z.enum(["text", "number", "integer", "bool", "date"]);
 
 /** `DataSheet` schema: a page of one data's rows, every column typed; a query's under its SQL. */
@@ -185,6 +201,12 @@ export const TableData = createComponentImplementation(TableDataApi, ({ props })
 export const DataList = createComponentImplementation(DataListApi, ({ props }) => {
   const send = useSendEdit(props);
   return <DataListView rows={props.rows} onAction={(a) => void send(a)} />;
+});
+
+/** The deck's tags, under its data list. */
+export const TagList = createComponentImplementation(TagListApi, ({ props }) => {
+  const send = useSendEdit(props);
+  return <TagListView rows={props.rows} onAction={(a) => void send(a)} />;
 });
 
 /** A page of one data's rows, in the data pane. */

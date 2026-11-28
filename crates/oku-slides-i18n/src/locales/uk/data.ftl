@@ -78,6 +78,15 @@ data-query-rewrite = не вдалося підготувати запит дл�
 data-query-unknown-function = запит викликає «{ $function }», що запити даних не підтримують
 data-query-run = запит завершився помилкою: { $reason }
 data-query-input-failed = його вхід «{ $input }» завершився помилкою
+data-query-version-arg = версія таблиці записується як VERSION => 'назва мітки' або VERSION => PREVIOUS
+data-query-version-cte = «{ $name }» — таблиця WITH цього запиту: у версії читаються лише дані дека
+data-query-missing-at-tag = «{ $data }» не існувало на момент мітки «{ $tag }»
+data-query-tag-unknown = немає мітки з назвою «{ $tag }»
+data-query-tag-ambiguous = кілька міток мають назву «{ $tag }»: перейменуйте одну з них
+data-query-tag-unreadable = у цій копії дека немає версії мітки «{ $tag }»
+data-query-no-previous = PREVIOUS не вказує на жодну мітку: позначте версію дека, потім змініть його
+data-query-nested-version = «{ $data }» читає таблицю у версії: її не можна своєю чергою читати на мітці
+data-query-base-missing = Рядків «{ $data }» на момент мітки «{ $tag }» немає в цій копії презентації
 data-query-too-large = { $what ->
     [rows] результат запиту перевищує межу — { $max } { $max ->
         [one] рядок
