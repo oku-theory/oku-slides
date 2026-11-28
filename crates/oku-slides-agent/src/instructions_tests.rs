@@ -515,3 +515,22 @@ fn instructions_whitelist_matches_code() {
     let code: Vec<&str> = oku_slides_data::sql::functions().collect();
     assert_that!(listed).is_equal_to(code);
 }
+
+#[test]
+fn deck_instructions_record_each_turns_substance_in_the_brief() {
+    let deck = paragraph(DocumentKind::Deck);
+    for part in [
+        "Turn notes: on every turn whose message carries substance",
+        "Skip purely visual requests",
+        "`/brief.md` (`type: Brief`)",
+        "`knowledge_search` first",
+        "A turn with nothing new writes nothing.",
+        "a `/brief.md` awaiting approval is replaced whole, not edited",
+        "a base past its limits takes no turn notes",
+    ] {
+        assert_that!(deck).named(part).contains(part);
+    }
+    for kind in [DocumentKind::Pack, DocumentKind::Help, DocumentKind::Theme] {
+        assert_that!(paragraph(kind).contains("/brief.md")).named(kind.as_str()).is_false();
+    }
+}

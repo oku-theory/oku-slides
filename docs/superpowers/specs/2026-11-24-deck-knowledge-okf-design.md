@@ -148,6 +148,10 @@ agent; it is never shown in the slides themselves.
 - Instructions (`instructions/deck.md`, English): when to consult and update the base, OKF
   conventions (one concept per file, `type`, `sources` with footnotes, `index.md` per
   directory, `log.md` entry per research session), import documents before quoting them.
+- Turn notes (user, 2026-11-29, t-1836): on every turn whose message carries substance (intent,
+  audience, key message, facts, figures, decisions, constraints), the agent records it, skipping
+  purely visual requests; intent, audience and key message live in `/brief.md` (`type: Brief`).
+  The base's limits and approval rules still apply.
 
 ### Received knowledge (prompt injection)
 
