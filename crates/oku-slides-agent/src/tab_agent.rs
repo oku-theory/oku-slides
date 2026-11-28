@@ -329,26 +329,25 @@ impl TabAgent {
         let agent = self.agent_label(&live, &id);
         let prompting = || self.link.prompting(live.generation, &id);
         let images = live.caps.image;
-        match crate::turn::run(&self.ctx, &live.cx, rx, n, id.clone(), instruction, fresh, images, agent, prompting)
-            .await
-        {
-            Ok((mut pending, usage)) => {
+        let (mut pending, outcome) =
+            crate::turn::run(&self.ctx, &live.cx, rx, n, id.clone(), instruction, fresh, images, agent, prompting)
+                .await;
+        match outcome {
+            Ok(usage) => {
                 crate::usage_board::record_turn(&self.ctx, &self.link, live.generation, &id, usage.as_ref()).await;
                 // The one drain point of the turn's after-turn list: its reply is out. A tool's new
                 // conversation joins the turn's own `Pending`, as the user's does.
                 let (hub, after, tab) = (&self.ctx.hub, self.ctx.after.as_ref(), self.ctx.tab.tab());
                 pending.new_conversation |=
                     crate::after_turn::drain_after_reply(hub, after, tab, n, !pending.cut).await;
-                if pending.new_conversation {
-                    self.new_conversation().await;
-                }
-                pending.prompt.map(Command::Prompt)
             }
-            Err(e) => {
-                self.request_failed(n, &live, e).await;
-                None
-            }
+            // What the user sent during the failed turn still plays (t-1823).
+            Err(e) => self.request_failed(n, &live, e).await,
         }
+        if pending.new_conversation {
+            self.new_conversation().await;
+        }
+        pending.prompt.map(Command::Prompt)
     }
 
     /// The session known for the agent the link runs now; `Starting` shows unless it is live.

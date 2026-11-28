@@ -28,10 +28,25 @@ pub(crate) struct Pending {
     pub cut: bool,
 }
 
+/// The blocks only a session's first turn carries: the core, the tab kind's paragraph, then the
+/// widget text outside a theme tab and the kind's design text.
+fn first_turn_blocks(kind: DocumentKind) -> agent_client_protocol::Result<Vec<ContentBlock>> {
+    let mut blocks = vec![ContentBlock::Text(TextContent::new(INSTRUCTIONS))];
+    blocks.push(ContentBlock::Text(TextContent::new(kind_paragraph(kind)?)));
+    // A theme tab writes no widget.
+    if kind != DocumentKind::Theme {
+        blocks.push(ContentBlock::Text(TextContent::new(WIDGETS)));
+    }
+    if let Some(design) = design_for(kind) {
+        blocks.push(ContentBlock::Text(TextContent::new(design)));
+    }
+    Ok(blocks)
+}
+
 /// Plays turn `turn` of `instruction`.
 ///
-/// Returns what happened during the turn (handled next) and the reply's token usage, `None` when
-/// the agent sent none.
+/// Returns what happened during the turn, handled next even when the turn failed (t-1823), and
+/// the reply's token usage, `None` when the agent sent none.
 ///
 /// The prompt: the instructions (the session's first turn: the core, the tab kind's
 /// paragraph, then the widget text outside a theme tab), the import's (a fine-tuning
@@ -54,7 +69,7 @@ pub(crate) async fn run(
     see_images: bool,
     agent: Option<String>,
     prompting: impl FnOnce(),
-) -> agent_client_protocol::Result<(Pending, Option<Usage>)> {
+) -> (Pending, agent_client_protocol::Result<Option<Usage>>) {
     let Instruction { text, ui, tune, attachments, .. } = instruction;
     let tab = ctx.tab.clone();
     let text_for_begin = text.clone();
@@ -102,14 +117,9 @@ pub(crate) async fn run(
     tracing::debug!(tab = %ctx.tab.tab(), kind = ctx.kind.as_str(), turn, "agent turn starts");
     let mut blocks = Vec::with_capacity(9);
     if first {
-        blocks.push(ContentBlock::Text(TextContent::new(INSTRUCTIONS)));
-        blocks.push(ContentBlock::Text(TextContent::new(kind_paragraph(ctx.kind)?)));
-        // A theme tab writes no widget.
-        if ctx.kind != DocumentKind::Theme {
-            blocks.push(ContentBlock::Text(TextContent::new(WIDGETS)));
-        }
-        if let Some(design) = design_for(ctx.kind) {
-            blocks.push(ContentBlock::Text(TextContent::new(design)));
+        match first_turn_blocks(ctx.kind) {
+            Ok(first) => blocks.extend(first),
+            Err(e) => return (Pending::default(), Err(e)),
         }
     }
     if tune {
@@ -159,13 +169,16 @@ pub(crate) async fn run(
     };
     pending.cut = cancel_sent;
     ctx.end_turn(turn).await;
-    if response.is_err() {
-        forget_sent_blocks(ctx).await;
-    }
-    let response = response?;
+    let response = match response {
+        Ok(response) => response,
+        Err(e) => {
+            forget_sent_blocks(ctx).await;
+            return (pending, Err(e));
+        }
+    };
     ctx.emit(AgentEvent::TurnEnded { turn, stop: as_text(&response.stop_reason) });
     ctx.emit(AgentEvent::idle());
-    Ok((pending, response.usage))
+    (pending, Ok(response.usage))
 }
 
 /// The paragraph of the tab kind; a refusal for a kind that starts no agent.

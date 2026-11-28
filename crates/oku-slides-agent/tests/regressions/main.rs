@@ -14,3 +14,4 @@ mod issue_1413_agent_config_persists;
 mod issue_1413_cwd_outside_deck;
 mod issue_1522_spoken_answers_kept;
 mod issue_1779_stale_cancel_ignored;
+mod issue_1823_prompt_kept_when_the_turn_fails;

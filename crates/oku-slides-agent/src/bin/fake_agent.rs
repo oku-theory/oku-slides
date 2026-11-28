@@ -172,6 +172,7 @@ struct Turn {
     chunks: Vec<String>,
     #[serde(default)]
     wait_cancel: bool,
+    /// Exit the process instead of replying (after the cancel with `wait_cancel`).
     #[serde(default)]
     crash: bool,
     /// Délai avant de répondre au tour, après le plan et avant les appels MCP.
@@ -654,7 +655,7 @@ async fn main() -> agent_client_protocol::Result<()> {
                     s3.log_turn_end(&req.session_id, "error");
                     return responder.respond_with_internal_error(message);
                 }
-                if turn.crash && turn.mcp.is_empty() {
+                if turn.crash && turn.mcp.is_empty() && !turn.wait_cancel {
                     std::process::exit(3);
                 }
                 let state = s3.clone();
