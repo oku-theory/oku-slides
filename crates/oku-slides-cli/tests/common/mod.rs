@@ -1,7 +1,7 @@
 //! Outillage des tests de la CLI : dossier de travail, lancement, serveur, requêtes HTTP, fixtures d'import zippées.
 #![allow(
     dead_code,
-    reason = "cli.rs et regressions/ n'utilisent pas les mêmes aides ; `expect` échouerait dans l'un des deux"
+    reason = "each test binary (cli.rs, serve.rs, regressions/…) uses a different subset of helpers; `expect` would fail in some"
 )]
 
 use std::fmt::Write as _;
