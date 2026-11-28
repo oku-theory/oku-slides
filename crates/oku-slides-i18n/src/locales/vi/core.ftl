@@ -301,6 +301,11 @@ issue-knowledge-invalid = tệp tri thức { $path } không hợp lệ: { $reaso
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = tệp tri thức { $path } liên kết tới { $target }, không có trong gói{ $reason ->
+        [not-image] {" "}(không phải hình ảnh)
+        [asset-missing] {" "}(tài nguyên không có trong deck)
+       *[missing] {""}
+    }
 op-invalid-chart = Biểu đồ { $subject }: { $reason }
 op-invalid-table = Bảng { $subject }: { $reason }
 

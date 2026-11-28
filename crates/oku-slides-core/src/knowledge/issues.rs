@@ -81,6 +81,17 @@ impl Issue {
         let message = Message::new("issue-knowledge-entries-dropped").arg("cause", cause.key()).arg("count", count);
         Self { slide: None, element: None, message }
     }
+
+    /// A link of the knowledge file `path` to `target`, a bundle path its export does not hold,
+    /// for `reason`, a Fluent select value: `missing`, `not-image` or `asset-missing`.
+    #[must_use]
+    pub fn knowledge_link_broken(path: &str, target: &str, reason: &str) -> Self {
+        let message = Message::new("issue-knowledge-link-broken")
+            .arg("path", peer_text(path))
+            .arg("target", peer_text(target))
+            .arg("reason", reason);
+        Self { slide: None, element: None, message }
+    }
 }
 
 #[cfg(test)]

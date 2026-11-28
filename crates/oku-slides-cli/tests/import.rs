@@ -246,7 +246,7 @@ fn library_files(dir: &Path) -> Vec<PathBuf> {
 fn open_hifi(dir: &Path, pdf: &Path) -> Output {
     let out = run(oku_slides(dir, "en").arg("open").arg(pdf).arg("--out").arg(dir.join("open")));
     assert_success("open", &out, &[]);
-    assert_that!(stderr(&out)).does_not_contain("issue:");
+    assert_that!(stderr(&out)).does_not_contain("issue issue-");
     out
 }
 

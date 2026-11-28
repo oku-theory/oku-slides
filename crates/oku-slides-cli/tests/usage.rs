@@ -125,8 +125,8 @@ fn usage_logs_no_widget_issue_of_the_deck() {
     let a = deck_with_usage(&dir, "d", &[line(1, "2026-10-30T10:00:00Z", 12, None)]);
     let out = run(oku_slides(&dir, "en").arg("usage").arg(&a).arg("--json"));
     assert_that!(out.status.success()).is_true();
-    let prefix = Localizer::new(Some("en")).tr_with("cli-deck-issue", &[("issue", "".into())]);
-    assert_that!(String::from_utf8_lossy(&out.stderr).contains(prefix.trim_end())).is_false();
+    // `issue <code>: …`, the English line of any coded issue.
+    assert_that!(String::from_utf8_lossy(&out.stderr).into_owned()).does_not_contain("issue issue-");
 }
 
 #[test]

@@ -47,6 +47,7 @@ fn check_fixture_reports_the_missing_asset_in_each_language() {
     assert_that!(stderr(&fr)).contains("asset manquant : sha256:0000");
     let en = run(oku_slides(&dir, "en").args(["check", FIXTURE]));
     assert_that!(stderr(&en)).contains("missing asset: sha256:0000");
+    assert_that!(stderr(&en)).contains("issue-missing-asset");
 }
 
 #[test]

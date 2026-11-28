@@ -315,6 +315,11 @@ issue-knowledge-invalid = kennisbestand { $path } is ongeldig: { $reason ->
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = kennisbestand { $path } linkt naar { $target }, dat niet in de bundel zit{ $reason ->
+        [not-image] {" "}(geen afbeelding)
+        [asset-missing] {" "}(bron ontbreekt in het deck)
+       *[missing] {""}
+    }
 op-invalid-chart = Grafiek { $subject }: { $reason }
 op-invalid-table = Tabel { $subject }: { $reason }
 

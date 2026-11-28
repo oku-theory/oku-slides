@@ -7,6 +7,7 @@
 mod bench;
 mod guard;
 mod import;
+mod knowledge_cmd;
 mod library;
 mod out;
 mod pack_render;
@@ -22,7 +23,9 @@ use std::time::Instant;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use color_eyre::eyre::{Result, WrapErr, eyre};
 
-use oku_slides_core::{Deck, Issue, PackFiles, PackVersion, SourceBundle, SourceLimits, WidgetRegistry, validate};
+use oku_slides_core::{
+    Deck, Issue, PackFiles, PackVersion, SourceBundle, SourceLimits, WidgetRegistry, normalize, validate,
+};
 use oku_slides_i18n::{Localize, Localizer};
 use oku_slides_platform::Platform;
 use oku_slides_render::{Fonts, PackSet};
@@ -33,6 +36,7 @@ use oku_slides_session::{
 
 use crate::bench::ms;
 use crate::import::{ImportArgs, ImportMode, ReferenceMode};
+use crate::knowledge_cmd::{export_knowledge, knowledge_warnings};
 use crate::library::deck_pack_versions;
 use crate::out::Out;
 use crate::usage_cmd::{CliBy, UsageArgs};
@@ -188,9 +192,16 @@ fn command(l: &Localizer) -> clap::Command {
 }
 
 fn read_deck(storage: &Storage, l: &Localizer, path: &Path) -> Result<Deck> {
-    let shown = || path.display().to_string();
-    let bytes = storage.read(path).wrap_err_with(|| l.tr_with("cli-reading", &[("path", shown().into())]))?;
-    serde_json::from_slice(&bytes).wrap_err_with(|| l.tr_with("cli-invalid-deck", &[("path", shown().into())]))
+    parse_deck(l, path, &read_bytes(storage, l, path)?)
+}
+
+fn read_bytes(storage: &Storage, l: &Localizer, path: &Path) -> Result<Vec<u8>> {
+    storage.read(path).wrap_err_with(|| l.tr_with("cli-reading", &[("path", path.display().to_string().into())]))
+}
+
+fn parse_deck(l: &Localizer, path: &Path, bytes: &[u8]) -> Result<Deck> {
+    serde_json::from_slice(bytes)
+        .wrap_err_with(|| l.tr_with("cli-invalid-deck", &[("path", path.display().to_string().into())]))
 }
 
 /// Le deck de `bundle` adopte Papier s'il n'a pas de thème, puis refait la fermeture de son thème si elle manque.
@@ -212,16 +223,17 @@ fn use_theme(themes: &ThemeLibrary, bundle: &mut SourceBundle, wanted: &str, l: 
     Ok(())
 }
 
-/// Charge un deck depuis un JSON ou un .oku-slides.pdf ; `limits` borne les
-/// sources lues dans le PDF. Rend aussi les widgets du pack qu'il embarque :
-/// le deck est relu et validé avec eux, pas avec la seule base `base`.
+/// Loads a deck from a JSON or a .oku-slides.pdf; `limits` bounds the sources read from the PDF.
+/// Also returns the widgets of the pack it embeds: the deck is read again and validated with
+/// them, not with the base `base` alone.
+/// The boolean is true when no issue was logged.
 fn load_bundle(
     platform: &Platform,
     l: &Localizer,
     path: &Path,
     limits: SourceLimits,
     base: &Arc<WidgetRegistry>,
-) -> Result<(SourceBundle, ProbedWidgets)> {
+) -> Result<(SourceBundle, ProbedWidgets, bool)> {
     // The deck's data bases go into the store of the CLI's data folder, like the app's.
     let store = platform.bases().wrap_err_with(|| l.tr("session-bases-unavailable"))?;
     let read = |registry| {
@@ -248,8 +260,8 @@ fn load_bundle(
             issues.push(issue);
         }
     }
-    log_issues(l, &issues);
-    Ok((opened.sources, widgets))
+    let clean = log_issues(l, &issues);
+    Ok((opened.sources, widgets, clean))
 }
 
 /// Signale les problèmes du deck ; vrai s'il n'y en a pas.
@@ -259,9 +271,10 @@ fn report_issues(l: &Localizer, deck: &Deck, registry: &WidgetRegistry, assets: 
 }
 
 /// Journalise `issues` ; vrai s'il n'y en a pas.
-fn log_issues(l: &Localizer, issues: &[Issue]) -> bool {
+pub(crate) fn log_issues(l: &Localizer, issues: &[Issue]) -> bool {
     for issue in issues {
-        tracing::warn!("{}", l.tr_with("cli-deck-issue", &[("issue", issue.localize(l).into())]));
+        let (code, text) = (issue.message.id(), issue.localize(l));
+        tracing::warn!("{}", l.tr_with("cli-deck-issue", &[("code", code.into()), ("issue", text.into())]));
     }
     issues.is_empty()
 }
@@ -355,24 +368,40 @@ fn main() -> Result<()> {
     }
 }
 
-/// `check`: validates the JSON deck `deck` against the widgets of its packs.
-fn check(platform: &Platform, out: &mut Out<'_>, app_fonts: &Fonts, limits: SourceLimits, deck: &Path) -> Result<()> {
+/// `check`: validates the JSON deck or `.oku-slides.pdf` `deck` against the widgets of its packs,
+/// then reports its knowledge: the repairs made on read, as issues, and the broken links, as warnings.
+fn check(platform: &Platform, out: &mut Out<'_>, app_fonts: &Fonts, limits: SourceLimits, path: &Path) -> Result<()> {
     let (storage, l) = (&platform.storage, out.localizer());
     let base = registry(app_fonts)?;
-    let deck_dir = deck.parent().map(Path::to_path_buf).unwrap_or_default();
-    let deck = read_deck(storage, l, deck)?;
-    let library = PackLibrary::user(platform);
-    // A missing pack does not stop the check: it is reported and its widgets are unknown.
-    let packs = deck_pack(storage, &library, l, (&deck_dir, limits.total_bytes), &deck).unwrap_or_else(|e| {
-        tracing::warn!("{e}");
-        BTreeMap::new()
-    });
-    let (bundle, widgets) =
-        sources_with_packs(platform, None, &library, &base, deck, packs).map_err(|e| eyre!(e.localize(l)))?;
+    // The magic alone tells a PDF: it is read once, by `load_bundle`, never here too.
+    let head = storage
+        .read_head(path, 4)
+        .wrap_err_with(|| l.tr_with("cli-reading", &[("path", path.display().to_string().into())]))?;
+    let (bundle, widgets, clean) = if head.starts_with(b"%PDF") {
+        // The read already validated the deck and repaired its knowledge, and logged both.
+        load_bundle(platform, l, path, limits, &base)?
+    } else {
+        let deck = read_deck(storage, l, path)?;
+        let deck_dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
+        // The same repairs as on read, reported before `SourceBundle::new` makes them silently.
+        let repaired = log_issues(l, &normalize(deck.knowledge.clone()).1);
+        let library = PackLibrary::user(platform);
+        // A missing pack does not stop the check: it is reported and its widgets are unknown.
+        let packs = deck_pack(storage, &library, l, (&deck_dir, limits.total_bytes), &deck).unwrap_or_else(|e| {
+            tracing::warn!("{e}");
+            BTreeMap::new()
+        });
+        let (bundle, widgets) =
+            sources_with_packs(platform, None, &library, &base, deck, packs).map_err(|e| eyre!(e.localize(l)))?;
+        let valid = report_issues(l, bundle.deck(), &widgets.registry, &BTreeMap::new());
+        (bundle, widgets, repaired & valid)
+    };
     let results = pack_render::results(platform, &bundle, &widgets)?;
     let deck = bundle.deck();
-    // Both report: a failed query is an issue of the deck.
-    if report_issues(l, deck, &widgets.registry, &BTreeMap::new()) & log_issues(l, &results.issues(deck)) {
+    // All report: a failed query is an issue of the deck.
+    let valid = clean & log_issues(l, &results.issues(deck));
+    knowledge_warnings(l, &bundle)?;
+    if valid {
         out.line("cli-deck-valid", &[("slides", deck.slides.len().into())])?;
     }
     Ok(())
@@ -390,7 +419,7 @@ fn render(
     theme: Option<&str>,
 ) -> Result<()> {
     let (storage, l) = (&platform.storage, out.localizer());
-    let (mut bundle, widgets) = load_bundle(platform, l, input, limits, &registry(app_fonts)?)?;
+    let (mut bundle, widgets, _) = load_bundle(platform, l, input, limits, &registry(app_fonts)?)?;
     let themes = ThemeLibrary::user(platform);
     adopt_theme(&themes, &mut bundle, l)?;
     if let Some(wanted) = theme {
@@ -425,7 +454,7 @@ fn render(
 
 /// Extracts the contents of `bundle` into `dir` (`open --out`).
 ///
-/// The deck, assets, fonts and packs are written there.
+/// The deck, assets, fonts, packs and knowledge base are written there.
 fn extract_bundle(storage: &Storage, out: &mut Out<'_>, bundle: &SourceBundle, dir: &Path) -> Result<()> {
     let deck = bundle.deck();
     storage.write(&dir.join("deck.json"), deck.to_json()?)?;
@@ -444,6 +473,7 @@ fn extract_bundle(storage: &Storage, out: &mut Out<'_>, bundle: &SourceBundle, d
             storage.write(&at.join(kind.files_dir()).join(name.file_name()), source.as_bytes())?;
         }
     }
+    export_knowledge(storage, out, bundle, dir)?;
     out.line("cli-extracted", &[("dir", dir.display().to_string().into())])?;
     Ok(())
 }
@@ -534,7 +564,7 @@ fn run(cli: Cli, platform: &Platform, out: &mut Out<'_>) -> Result<()> {
             )?;
         }
         Cmd::Open { input, out: extract } => {
-            let (bundle, _) = load_bundle(platform, l, &input, limits, &registry(&app_fonts)?)?;
+            let (bundle, _, _) = load_bundle(platform, l, &input, limits, &registry(&app_fonts)?)?;
             let deck = bundle.deck();
             out.line(
                 "cli-opened",

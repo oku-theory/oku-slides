@@ -51,6 +51,19 @@ pub fn sniff(bytes: &[u8]) -> &'static str {
     }
 }
 
+/// The file extensions of a raster type Typst draws (png, jpeg, gif, webp), the usual one first;
+/// none for any other type. A knowledge base cites, and its export writes, an image only under one.
+#[must_use]
+pub fn raster_extensions(mime: &str) -> &'static [&'static str] {
+    match mime {
+        "image/png" => &["png"],
+        "image/jpeg" => &["jpg", "jpeg"],
+        "image/gif" => &["gif"],
+        "image/webp" => &["webp"],
+        _ => &[],
+    }
+}
+
 /// The extensions whose kind is binary: magic bytes that disagree make a `TypeMismatch`.
 const BINARY_EXTENSIONS: [&str; 8] = ["pdf", "docx", "pptx", "xlsx", "ods", "doc", "ppt", "xls"];
 /// The extensions whose kind is text: a binary magic under one of them makes a `TypeMismatch`.

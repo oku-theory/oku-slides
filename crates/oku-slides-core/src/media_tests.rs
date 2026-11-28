@@ -1,7 +1,7 @@
 use rstest::rstest;
 use speculoos::prelude::*;
 
-use super::{OCTET_STREAM, SVG, SniffRefusal, dimensions, sniff, sniff_document};
+use super::{OCTET_STREAM, SVG, SniffRefusal, dimensions, raster_extensions, sniff, sniff_document};
 use crate::knowledge::DocumentType;
 
 /// En-tête EMF : `EMR_HEADER` (type 1) et la signature ` EMF` à l'octet 40.
@@ -178,4 +178,16 @@ fn sniff_pdf_marker_past_the_first_kib_is_not_a_pdf() {
     let mut bytes = vec![0xFF; 1100];
     bytes.extend_from_slice(b"\n%PDF-1.7\n");
     assert_that!(sniff_document(&bytes, "report.pdf")).is_equal_to(Err(SniffRefusal::TypeMismatch));
+}
+
+#[rstest]
+#[case::png("image/png", &["png"])]
+#[case::jpeg("image/jpeg", &["jpg", "jpeg"])]
+#[case::gif("image/gif", &["gif"])]
+#[case::webp("image/webp", &["webp"])]
+#[case::svg(SVG, &[])]
+#[case::bmp("image/bmp", &[])]
+#[case::unknown(OCTET_STREAM, &[])]
+fn raster_extensions_name_only_the_rasters(#[case] mime: &str, #[case] expected: &[&str]) {
+    assert_that!(raster_extensions(mime)).is_equal_to(expected);
 }

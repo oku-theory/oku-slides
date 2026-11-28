@@ -810,3 +810,20 @@ fn sources_undo_redo_merge_restore_bump_generation_on_knowledge_change(#[case] h
     assert_that!(b.replica().deck().0).is_equal_to(b.deck());
     assert_that!(b.knowledge_generation()).is_not_equal_to(generation);
 }
+
+#[test]
+fn source_bundle_okf_bundle_holds_the_deck_texts_and_cited_assets() {
+    let mut deck = roadmap();
+    let mut b = SourceBundle::new(deck.clone(), crate::test_registry::shared()).unwrap();
+    let png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+    let id = b.add_asset(png.clone());
+    let image = format!("/references/assets/{}.png", id.strip_prefix("sha256:").unwrap());
+    let file = crate::KnowledgeFile { path: "/a.md".to_owned(), text: format!("![x]({image})") };
+    deck.knowledge.insert(format!("{:032x}", 0), file.clone());
+    b.apply(deck, "cite", None).unwrap();
+    let bundle = b.okf_bundle().unwrap();
+    let at = |path: &str| bundle.files.get(&crate::KnowledgePath::parse(path).unwrap()).cloned();
+    assert_that!(at("/a.md")).is_equal_to(Some(file.text.into_bytes()));
+    assert_that!(at(&image)).is_equal_to(Some(png));
+    assert_that!(at("/index.md")).is_equal_to(Some(crate::ROOT_INDEX.as_bytes().to_vec()));
+}

@@ -29,6 +29,7 @@ use sha2::{Digest, Sha256};
 use snafu::{ResultExt, ensure};
 
 use crate::error::{ReplicaSnafu, SourcesError, TooDeepSnafu};
+use crate::knowledge::OkfBundle;
 use crate::locate::MAX_SLOT_DEPTH;
 use crate::model::Deck;
 use crate::ops::Moved;
@@ -303,6 +304,14 @@ impl SourceBundle {
     #[must_use]
     pub fn deck(&self) -> &Deck {
         &self.deck
+    }
+
+    /// The deck's knowledge as an OKF bundle, citing images among the bundle's assets.
+    ///
+    /// # Errors
+    /// As [`okf_bundle`](crate::knowledge::okf_bundle): a path that does not parse is a bug.
+    pub fn okf_bundle(&self) -> Result<OkfBundle, SourcesError> {
+        crate::knowledge::okf_bundle(&self.deck.knowledge, &self.assets)
     }
 
     /// The knowledge bundle's generation: equal values mean an unchanged bundle.

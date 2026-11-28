@@ -301,6 +301,11 @@ issue-knowledge-invalid = ไฟล์ความรู้ { $path } ไม่�
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = ไฟล์ความรู้ { $path } ลิงก์ไปยัง { $target } ซึ่งไม่อยู่ในชุดไฟล์{ $reason ->
+        [not-image] {" "}(ไม่ใช่รูปภาพ)
+        [asset-missing] {" "}(ไม่มีแอสเซ็ตในเด็ค)
+       *[missing] {""}
+    }
 op-invalid-chart = แผนภูมิ { $subject }: { $reason }
 op-invalid-table = ตาราง { $subject }: { $reason }
 

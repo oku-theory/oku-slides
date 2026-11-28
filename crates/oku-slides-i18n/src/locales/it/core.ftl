@@ -318,6 +318,11 @@ issue-knowledge-invalid = file di conoscenza { $path } non valido: { $reason ->
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = il file di conoscenza { $path } rimanda a { $target }, che non è nel pacchetto{ $reason ->
+        [not-image] {" "}(non è un'immagine)
+        [asset-missing] {" "}(risorsa assente dal deck)
+       *[missing] {""}
+    }
 op-invalid-chart = Grafico { $subject }: { $reason }
 op-invalid-table = Tabella { $subject }: { $reason }
 

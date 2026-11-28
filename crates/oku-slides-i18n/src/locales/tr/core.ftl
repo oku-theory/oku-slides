@@ -302,6 +302,11 @@ issue-knowledge-invalid = bilgi dosyası { $path } geçersiz: { $reason ->
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = bilgi dosyası { $path }, pakette olmayan { $target } hedefine bağlantı veriyor{ $reason ->
+        [not-image] {" "}(görsel değil)
+        [asset-missing] {" "}(varlık destede yok)
+       *[missing] {""}
+    }
 op-invalid-chart = { $subject } grafiği: { $reason }
 op-invalid-table = { $subject } tablosu: { $reason }
 

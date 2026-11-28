@@ -119,6 +119,11 @@ impl KnowledgePath {
         self.file_name() == "log.md"
     }
 
+    /// `/index.md`, the bundle's root index.
+    pub(super) fn root_index() -> Self {
+        Self("/index.md".to_owned())
+    }
+
     /// `/recovered/<id>.md`, where a file whose path is invalid goes: always a valid path,
     /// since a file id is 32 characters of `[0-9a-f]`.
     pub(super) fn recovered(id: &FileId) -> Self {

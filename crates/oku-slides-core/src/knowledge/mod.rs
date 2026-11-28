@@ -1,23 +1,29 @@
 //! The deck knowledge bundle: Open Knowledge Format files kept in the deck.
 
 mod assets;
+mod export;
 mod extract;
 mod frontmatter;
 mod header;
 mod issues;
 pub mod limits;
+mod links;
 mod normalize;
 mod path;
 mod sanitize;
 mod stamp;
+#[cfg(test)]
+mod test_support;
 
 pub use assets::{ASSETS_DIR, cited_images};
+pub use export::{LeftOut, OKF_VERSION, OkfBundle, ROOT_INDEX, okf_bundle};
 pub use extract::{
     Cut, CutKind, DocumentType, ExtractLimits, ExtractRefusal, Extracted, ExtractedImage, MAX_TITLE_CHARS, RASTERS,
 };
 pub use frontmatter::{Frontmatter, check_text, frontmatter, scalar_mapping, split};
 pub use header::{KnowledgeHeader, KnowledgeSource, body, knowledge_header};
 pub use issues::DropCause;
+pub use links::broken_links;
 pub(crate) use normalize::repair;
 pub use normalize::{knowledge_over_limits, normalize};
 pub use path::{KnowledgePath, is_file_id, knowledge_file_id};

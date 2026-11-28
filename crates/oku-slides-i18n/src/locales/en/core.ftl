@@ -318,6 +318,11 @@ issue-knowledge-invalid = knowledge file { $path } is invalid: { $reason ->
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = knowledge file { $path } links to { $target }, which is not in the bundle{ $reason ->
+        [not-image] {" "}(not an image)
+        [asset-missing] {" "}(asset missing from the deck)
+       *[missing] {""}
+    }
 op-invalid-chart = Chart { $subject }: { $reason }
 op-invalid-table = Table { $subject }: { $reason }
 

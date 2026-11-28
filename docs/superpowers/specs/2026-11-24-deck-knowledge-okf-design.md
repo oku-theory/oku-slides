@@ -556,7 +556,7 @@ agent; it is never shown in the slides themselves.
 - Receipt entries for knowledge writes, and documents shown in sent turns (lot 3 and lot 4
   deferrals): a new sub-task under t-1728, created in Task 9, named "Knowledge: receipts for
   writes, documents in sent turns".
-- Lot 6: export and CLI.
+- Lot 6: export and CLI (done, see « Plan decisions (lot 6 builder) »).
 
 #### Corrections after the task reviews
 
@@ -602,6 +602,51 @@ These replace what the plan said; the text above already reads this way.
   an `http:` link as a broken link (`span.md-link-broken`, title `ui-markdown-link-blocked`)
   rather than a dead click; the main windows still open it.
 
+### Plan decisions (lot 6 builder, recorded from the plan)
+
+Plan: `docs/superpowers/plans/2026-11-28-deck-knowledge-okf-lot6-export-cli.md`.
+
+- **OKF 0.3 confirmed.** OKF `SPEC.md` was still « Version 0.3 » on 2026-11-28. Core holds
+  `OKF_VERSION = "0.3"` once.
+- **Every file is exported, approved or not.** Approval guards the agent's context, not the
+  user's own files. The texts are already in the PDF, and approvals are local to one machine's
+  data folder: filtering by them would make one PDF export differently on two machines. The CLI
+  never reads approvals and marks no file as awaiting.
+- **Shape.** Core computes `OkfBundle { files, left_out }` (`SourceBundle::okf_bundle`), and the
+  CLI writes it through `Storage` under `<out>/knowledge/`. A deck without knowledge writes no
+  folder.
+  - Texts are written byte for byte.
+  - With no `/index.md`, `---\nokf_version: "0.3"\n---\n` is added. An agent-written root index
+    is kept verbatim, even without `okf_version`.
+  - Each image cited by `cited_images` is written at its cited `/references/assets/<hex>.<ext>`.
+    Links already name that path, so nothing is rewritten.
+  - An image is written only when the asset is present, sniffs as a raster (`RASTERS`), and its
+    cited extension is one of that raster's (`media::raster_extensions`): PNG bytes cited as
+    `.html` or `.md` are left out. Otherwise it is left out and reported as a broken link with
+    a reason (final review).
+- **Path safety.** Paths are re-parsed on export, and a failure is `SourcesErrorKind::BadName`,
+  never a fallback. The rules leave no `..`, no dot-file, no backslash and no upper case, and
+  texts (`.md`) never share a path with assets. A path that is another one's folder (`/a.md`
+  and `/a.md/b.md`) is `BadName` before anything is written. Nothing is written outside
+  `knowledge/`.
+- **Deterministic.** The files are a `BTreeMap` written in path order. Names come from the
+  bundle, and the generated index is a constant. An export over an existing folder overwrites
+  and deletes nothing, like `deck.json` and `assets/`.
+- **Broken links** (`issue-knowledge-link-broken`, reason `missing`, `not-image` or
+  `asset-missing`).
+  - Link and image targets are classified like the UI's `resolveLink`: schemes and inert targets
+    are never broken.
+  - A resolved path is broken when it names no exported file. Unlike the tab, a link to a written
+    asset is not broken.
+  - These are warnings only (OKF §6): they never fail `open --out` and never withhold
+    `cli-deck-valid`.
+- **`check`.**
+  - It also accepts `.oku-slides.pdf`, recognized by `%PDF` in a 4-byte head read: knowledge
+    repairs on read happen there. A JSON deck reports `normalize` on its raw knowledge before the silent repair.
+  - Every issue line carries its Fluent message id as a stable code
+    (`issue { $code }: { $issue }`).
+  - The exit status is unchanged.
+
 ## Testing
 
 - Core: op validation (paths, frontmatter, limits), replica round trip, merge of concurrent
@@ -615,6 +660,10 @@ These replace what the plan said; the text above already reads this way.
   tests); one e2e (lot 5, t-1761): attach a PDF in the deck chat with the fake agent importing it, open the
   knowledge tab, read the extracted file.
 - Localized errors tested on their keys plus a non-English locale.
+- Export and CLI (lot 6): `okf_bundle` (texts, generated index, rasters under their own
+  extension, left-out reasons, path clashes, determinism), `broken_links` (UI parity, inert
+  targets, folder links), and CLI tests of `open --out` (tree, twice-equal, forged paths
+  regression `issue_1828`) and `check` (JSON and PDF, coded warnings, French locale).
 
 ## Left to the builder
 

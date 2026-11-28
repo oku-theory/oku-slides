@@ -315,6 +315,11 @@ issue-knowledge-invalid = Wissensdatei { $path } ist ungültig: { $reason ->
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = Wissensdatei { $path } verweist auf { $target }, das nicht im Bündel ist{ $reason ->
+        [not-image] {" "}(kein Bild)
+        [asset-missing] {" "}(Ressource fehlt im Deck)
+       *[missing] {""}
+    }
 op-invalid-chart = Diagramm { $subject }: { $reason }
 op-invalid-table = Tabelle { $subject }: { $reason }
 

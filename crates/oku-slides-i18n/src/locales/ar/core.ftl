@@ -328,6 +328,11 @@ issue-knowledge-invalid = ملف المعرفة { $path } غير صالح: { $re
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = ملف المعرفة { $path } يرتبط بـ { $target }، وهو غير موجود في الحزمة{ $reason ->
+        [not-image] {" "}(ليس صورة)
+        [asset-missing] {" "}(المورد غير موجود في العرض)
+       *[missing] {""}
+    }
 op-invalid-chart = المخطط { $subject }: { $reason }
 op-invalid-table = الجدول { $subject }: { $reason }
 

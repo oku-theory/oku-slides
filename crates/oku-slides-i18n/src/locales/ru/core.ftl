@@ -330,6 +330,11 @@ issue-knowledge-invalid = файл знаний { $path } недопустим: 
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = файл знаний { $path } ссылается на { $target }, которого нет в пакете{ $reason ->
+        [not-image] {" "}(не изображение)
+        [asset-missing] {" "}(ресурс отсутствует в деке)
+       *[missing] {""}
+    }
 op-invalid-chart = Диаграмма { $subject }: { $reason }
 op-invalid-table = Таблица { $subject }: { $reason }
 

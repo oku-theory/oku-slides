@@ -302,6 +302,11 @@ issue-knowledge-invalid = জ্ঞান ফাইল { $path } অবৈধ: {
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = জ্ঞান ফাইল { $path } { $target }-এ লিঙ্ক করে, যা বান্ডলে নেই{ $reason ->
+        [not-image] {" "}(ছবি নয়)
+        [asset-missing] {" "}(অ্যাসেট ডেকে নেই)
+       *[missing] {""}
+    }
 op-invalid-chart = চার্ট { $subject }: { $reason }
 op-invalid-table = টেবিল { $subject }: { $reason }
 

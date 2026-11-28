@@ -24,17 +24,23 @@ const EXT_MAX: usize = 10;
 /// (no opening `---` line, or no closing one) the whole text is scanned.
 #[must_use]
 pub fn cited_images(path: &str, text: &str) -> BTreeMap<String, String> {
-    let body = split(text).map_or(text, |(_, body)| body);
-    let dir = path.rsplit_once('/').map_or("", |(dir, _)| dir);
     let mut images = BTreeMap::new();
-    for event in Parser::new(body) {
-        if let Event::Start(Tag::Image { dest_url, .. }) = event
-            && let Some((id, path)) = asset_id_of(dir, &dest_url)
-        {
-            images.entry(id).or_insert(path);
-        }
+    for (id, path) in image_citations(path, text) {
+        images.entry(id).or_insert(path);
     }
     images
+}
+
+/// Every citation of an asset among the images of `text`, at bundle path `path`, in document
+/// order: its asset id and the bundle path cited, which may differ by extension for one id.
+/// The frontmatter is skipped as in [`cited_images`].
+pub(super) fn image_citations<'a>(path: &'a str, text: &'a str) -> impl Iterator<Item = (String, String)> + 'a {
+    let body = split(text).map_or(text, |(_, body)| body);
+    let dir = path.rsplit_once('/').map_or("", |(dir, _)| dir);
+    Parser::new(body).filter_map(move |event| match event {
+        Event::Start(Tag::Image { dest_url, .. }) => asset_id_of(dir, &dest_url),
+        _ => None,
+    })
 }
 
 /// The asset `url` names once resolved against `dir`, if it is one, and its bundle path.

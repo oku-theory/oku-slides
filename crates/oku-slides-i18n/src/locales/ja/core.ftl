@@ -301,6 +301,11 @@ issue-knowledge-invalid = ナレッジファイル { $path } は無効です: { 
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = ナレッジファイル { $path } のリンク先 { $target } はバンドルにありません{ $reason ->
+        [not-image] （画像ではありません）
+        [asset-missing] （アセットがデッキにありません）
+       *[missing] {""}
+    }
 op-invalid-chart = グラフ { $subject }：{ $reason }
 op-invalid-table = テーブル { $subject }：{ $reason }
 

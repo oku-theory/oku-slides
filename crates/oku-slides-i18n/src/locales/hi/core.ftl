@@ -303,6 +303,11 @@ issue-knowledge-invalid = ज्ञान फ़ाइल { $path } अमान
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = ज्ञान फ़ाइल { $path } { $target } से लिंक करती है, जो बंडल में नहीं है{ $reason ->
+        [not-image] {" "}(छवि नहीं)
+        [asset-missing] {" "}(एसेट डेक में नहीं है)
+       *[missing] {""}
+    }
 op-invalid-chart = चार्ट { $subject }: { $reason }
 op-invalid-table = तालिका { $subject }: { $reason }
 

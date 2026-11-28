@@ -301,6 +301,11 @@ issue-knowledge-invalid = 知識檔案 { $path } 無效：{ $reason ->
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = 知識檔案 { $path } 連結到 { $target }，但它不在套件中{ $reason ->
+        [not-image] （不是圖片）
+        [asset-missing] （簡報中缺少該資源）
+       *[missing] {""}
+    }
 op-invalid-chart = 圖表 { $subject }：{ $reason }
 op-invalid-table = 表格 { $subject }：{ $reason }
 

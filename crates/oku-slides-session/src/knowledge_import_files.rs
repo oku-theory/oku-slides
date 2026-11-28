@@ -14,6 +14,7 @@ use oku_slides_core::knowledge::limits::PATH_MAX_BYTES;
 use oku_slides_core::knowledge::{
     ASSETS_DIR, DocumentType, KnowledgePath, json_string, scalar_mapping, unstamped_without_keys,
 };
+use oku_slides_core::media::raster_extensions;
 
 use crate::knowledge_write::{AGENT_LABEL_MAX, stamp_by};
 
@@ -351,13 +352,7 @@ fn stamp_max() -> usize {
 /// The bundle path of the image asset `id` (`sha256:<hex>`) of type `mime`; `None` for a type
 /// the knowledge base does not cite.
 pub(crate) fn image_link(id: &str, mime: &str) -> Option<String> {
-    let ext = match mime {
-        "image/png" => "png",
-        "image/jpeg" => "jpg",
-        "image/gif" => "gif",
-        "image/webp" => "webp",
-        _ => return None,
-    };
+    let ext = raster_extensions(mime).first()?;
     let hex = id.strip_prefix("sha256:")?;
     Some(format!("{ASSETS_DIR}{hex}.{ext}"))
 }

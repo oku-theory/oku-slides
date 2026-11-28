@@ -301,6 +301,11 @@ issue-knowledge-invalid = 지식 파일 { $path }이(가) 유효하지 않습니
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = 지식 파일 { $path }이(가) 번들에 없는 { $target }에 연결합니다{ $reason ->
+        [not-image] {" "}(이미지가 아님)
+        [asset-missing] {" "}(덱에 에셋이 없음)
+       *[missing] {""}
+    }
 op-invalid-chart = 차트 { $subject }: { $reason }
 op-invalid-table = 표 { $subject }: { $reason }
 

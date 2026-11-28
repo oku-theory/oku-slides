@@ -330,6 +330,11 @@ issue-knowledge-invalid = plik wiedzy { $path } jest nieprawidłowy: { $reason -
         [knowledge-frontmatter-bad-timestamp] { knowledge-frontmatter-bad-timestamp }
        *[knowledge-frontmatter-not-allowed] { knowledge-frontmatter-not-allowed }
     }
+issue-knowledge-link-broken = plik wiedzy { $path } odsyła do { $target }, którego nie ma w pakiecie{ $reason ->
+        [not-image] {" "}(to nie obraz)
+        [asset-missing] {" "}(brak zasobu w decku)
+       *[missing] {""}
+    }
 op-invalid-chart = Wykres { $subject }: { $reason }
 op-invalid-table = Tabela { $subject }: { $reason }
 
