@@ -6,6 +6,7 @@ import { isAgentWindow } from "./agent/target";
 import { followLocale, loadMessages, onLocaleChange } from "./i18n";
 import { applyDefaultScheme } from "./appearance";
 import { applyLens } from "./lens";
+import { guardFileDrops } from "./fileDrops";
 import { currentScheme, followScheme, loadScheme } from "./scheme";
 import "./styles.css";
 import "./import.css";
@@ -20,6 +21,8 @@ import "./glass.css";
 // chaque fenêtre suit le schéma et la langue choisis dans une autre.
 followScheme();
 followLocale();
+// A file dropped outside the draft must not replace the app with the file.
+guardFileDrops(window);
 Promise.all([
   loadMessages().catch((e) => console.error("messages de l'interface", e)),
   loadScheme().catch((e) => console.error("schéma de l'interface", e)),

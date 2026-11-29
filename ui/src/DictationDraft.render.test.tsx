@@ -1,6 +1,6 @@
 // Rendu du brouillon de consigne dans un DOM happy-dom.
 
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import "./test/dom";
 import type { Attachment } from "./api";
@@ -255,6 +255,66 @@ describe("brouillon de dictée", () => {
     const { area, discarded } = await mount("  ", { typing: 1 });
     await act(async () => key(area(), { key: "Escape" }));
     expect(discarded()).toBe(1);
+  });
+
+  // Focus leaving `from` for `to`, the window focused or not (the file picker's dialog).
+  async function focusOut(from: Element, to: Element | null, windowFocused = true) {
+    const hasFocus = spyOn(document, "hasFocus").mockReturnValue(windowFocused);
+    try {
+      const e = new FocusEvent("focusout", { bubbles: true, relatedTarget: to });
+      await act(async () => from.dispatchEvent(e));
+    } finally {
+      hasFocus.mockRestore();
+    }
+  }
+  const button = (host: HTMLElement, selector: string) => {
+    const found = host.querySelector(selector);
+    if (!(found instanceof HTMLButtonElement)) throw new Error(`no button ${selector}`);
+    return found;
+  };
+
+  test("DictationDraft empty left for its picker button stays open", async () => {
+    const { host, area, discarded } = await mount("", { typing: 1 });
+    await focusOut(area(), button(host, ".draft-pick"));
+    expect([discarded(), host.querySelector("textarea") !== null]).toEqual([0, true]);
+  });
+
+  test("DictationDraft button press keeps the field's focus", async () => {
+    const { host } = await mount("", { typing: 1 });
+    const pressed = [".draft-pick", ".draft-discard"].map((selector) => {
+      const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+      button(host, selector).dispatchEvent(down);
+      return down.defaultPrevented;
+    });
+    expect(pressed).toEqual([true, true]);
+  });
+
+  test("DictationDraft field press keeps its default", async () => {
+    const { area } = await mount("", { typing: 1 });
+    const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    area().dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(false);
+  });
+
+  test("DictationDraft empty left for another window stays open", async () => {
+    const { host, area, discarded } = await mount("", { typing: 1 });
+    await focusOut(area(), null, false);
+    expect([discarded(), host.querySelector("textarea") !== null]).toEqual([0, true]);
+  });
+
+  test("DictationDraft empty left from a button by Tab closes", async () => {
+    const { host, discarded } = await mount("", { typing: 1 });
+    await focusOut(button(host, ".draft-pick"), document.body);
+    expect(discarded()).toBe(1);
+  });
+
+  test("DictationDraft empty with an attachment left stays open", async () => {
+    const attachments: Attachment[] = [
+      { type: "image", id: "sha256:aa", mime: "image/png", width: 4, height: 3 },
+    ];
+    const { area, discarded } = await mount("", { typing: 1, attachments });
+    await act(async () => area().blur());
+    expect(discarded()).toBe(0);
   });
 
   test("DictationDraft écrit puis quitté reste ouvert", async () => {

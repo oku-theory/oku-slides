@@ -79,7 +79,9 @@ fn open(app: &AppHandle, label: &str, at: Option<(f64, f64)>) -> tauri::Result<W
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
         .title("Oku Slides")
         .inner_size(SIZE.0, SIZE.1)
-        .min_inner_size(MIN_SIZE.0, MIN_SIZE.1);
+        .min_inner_size(MIN_SIZE.0, MIN_SIZE.1)
+        // OS file drops reach the page (the draft attaches them), not the native handler.
+        .disable_drag_drop_handler();
     // Hors macOS, la position est physique : posée une fois la fenêtre
     // créée (le constructeur n'en prend qu'une logique), avant de la montrer.
     let physical = at.filter(|_| !POINTS);

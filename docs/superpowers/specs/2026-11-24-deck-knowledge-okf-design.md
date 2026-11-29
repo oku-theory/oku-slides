@@ -109,10 +109,10 @@ agent; it is never shown in the slides themselves.
 
 - `attachments` grows from images to documents: PDF, DOCX, PPTX, XLSX/ODS, `.md`, `.txt` (XLS refused as legacy), sniffed by content,
   stored per tab in memory as images are, bounded by new `[paste] max_document_mib` and
-  `max_draft_documents`. Pasting a file, picking it with the draft's file button or, in a
-  browser, dropping it in the deck chat attaches it (the app's webview takes OS file drops,
-  t-819); the prompt lists each by id, name, type and size (not its content). A sent turn shows
-  only its images until lot 5's receipts.
+  `max_draft_documents`. Pasting a file, picking it with the draft's file button or dropping it
+  in the deck chat attaches it (the app's windows leave OS file drops to the page, t-1846); the
+  prompt lists each by id, name, type and size (not its content). A sent turn shows only its
+  images until lot 5's receipts.
 - `knowledge_import { attachment, path? }` (MCP) extracts it **in the render worker** (untrusted
   bytes, sandboxed, time and memory bounded): a new `ExtractDocument` request returning
   Markdown and images. PDF: text in reading order per page, page breaks as headings, embedded

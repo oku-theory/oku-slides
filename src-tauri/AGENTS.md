@@ -21,6 +21,7 @@
 - Never block the Tauri main thread; run work through commands::blocking or spawn_blocking, or use try_lock. (plan:2026-09-26-onglets-fenetres)
 - Register the single-instance plugin first, since the second instance stops inside its setup. (plan:2026-09-26-onglets-fenetres)
 - Load tauri-plugin-single-instance on Linux only when a D-Bus session bus exists; it panics otherwise. (spec:2026-09-26-onglets-fenetres-design)
+- Build every app window with disable_drag_drop_handler, so OS file drops reach the page (the draft attaches them); tab drags never use webview drop events. (t-1846)
 - Read the tab drop cursor on the host via tao, never from webview screenX or screenY. (spec:2026-09-26-onglets-fenetres-design, t-165)
 - Expect no cursor or window positions on Wayland; a tab dropped there must open a new window. (t-160, t-179)
 - Structure-changing workspace requests return the synced view, not their reply; query via read-only requests. (plan:2026-09-27-sources-loro-fusion)

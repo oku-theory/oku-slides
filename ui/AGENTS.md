@@ -40,7 +40,7 @@
 - In CodeMirror, call EditorView.requestMeasure when the hidden code editor shows again, and set the cursor colour explicitly (black is invisible on dark themes). (plan:2026-10-03-widgets-onglets, t-460, t-1157)
 - Do not rely on tsc -b to typecheck test files; ui/tsconfig.json excludes them and bun test only strips types, so they are never typechecked. (plan:2026-10-08-widget-tableau)
 - Never free an A2UI surface in an effect cleanup; it cannot know whether the next message list extends the old one. (plan:2026-10-03-agent-a2ui, t-291)
-- In the Tauri webview OS file drops never reach the page (t-819): implement drags with pointer events and draggable={false} images, and take draft attachments from the picker button or paste, pre-checked against Snapshot.attach_limits (names cut to 255 characters) with the host as the authority. (t-819, t-1758, t-1760)
+- Implement in-app drags with pointer events and draggable={false} images, never HTML5 drag; OS file drops reach the page (t-1846), taken only by the draft and refused elsewhere by guardFileDrops so they never navigate the window. Pre-check draft attachments (picker, paste, drop) against Snapshot.attach_limits (names cut to 255 characters), the host being the authority. (t-819, t-1758, t-1760, t-1846)
 
 ## Testing
 

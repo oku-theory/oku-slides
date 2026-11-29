@@ -75,7 +75,9 @@ fn open(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
         .title(title)
         .inner_size(SIZE.0, SIZE.1)
-        .min_inner_size(MIN_SIZE.0, MIN_SIZE.1);
+        .min_inner_size(MIN_SIZE.0, MIN_SIZE.1)
+        // OS file drops reach the page (the draft attaches them), not the native handler.
+        .disable_drag_drop_handler();
     // Comme les fenêtres de l'espace de travail : la page pose sa barre de saisie (`.titlebar`).
     windows::overlay_title_bar(builder).build()
 }

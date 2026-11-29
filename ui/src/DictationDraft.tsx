@@ -52,6 +52,7 @@ export function DictationDraft({
   const area = useRef<HTMLTextAreaElement>(null);
   const note = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const card = useRef<HTMLElement>(null);
   const [editing, setEditing] = useState(false);
   // After each dictation the focus comes back to the draft: ⌘↩ right away.
   useEffect(() => {
@@ -74,9 +75,9 @@ export function DictationDraft({
 
   if (text === null) return null;
   const said = text.trim();
-  // Leaving a draft still empty closes it: there is nothing to keep.
+  // Leaving a draft still empty, with no attachment, closes it: there is nothing to keep.
   const leave = () => {
-    if (said === "") onDiscard();
+    if (said === "" && attachments.length === 0) onDiscard();
     else setEditing(false);
   };
   // A shortcut word ("theme") always goes in deck mode: the host opens it with no agent or turn.
@@ -87,6 +88,7 @@ export function DictationDraft({
   };
   return (
     <section
+      ref={card}
       className="draft card prompt"
       aria-label={t("ui-draft")}
       onPaste={(e) => {
@@ -95,8 +97,7 @@ export function DictationDraft({
         e.preventDefault();
         onAttachFiles(files);
       }}
-      // Files dropped from the system, in the browser. In the Tauri app the webview takes OS file
-      // drops (t-819): the picker button and paste are the way in there.
+      // Files dropped from the system (the app's windows leave OS drops to the page, t-1846).
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();
@@ -107,6 +108,18 @@ export function DictationDraft({
         if (files.length === 0) return;
         e.preventDefault();
         onAttachFiles(files);
+      }}
+      // Focus leaving the card, from its field or a button reached by Tab, leaves the draft. Focus
+      // moving within it or to another window (the file picker's dialog) does not: an empty draft
+      // would close before the picked file arrives.
+      onBlur={(e) => {
+        if (!editing || !document.hasFocus() || card.current?.contains(e.relatedTarget)) return;
+        leave();
+      }}
+      // A pressed button keeps the field's focus: WebKit does not focus a clicked button, so the
+      // field would blur with no target and an empty draft would close under the press.
+      onMouseDown={(e) => {
+        if (e.target instanceof Element && e.target.closest("button")) e.preventDefault();
       }}
       onKeyDown={(e) => {
         if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
@@ -123,7 +136,6 @@ export function DictationDraft({
           value={text}
           rows={3}
           onChange={(e) => onChange(e.target.value)}
-          onBlur={leave}
           onKeyDown={(e) => {
             if (e.key !== "Escape") return;
             e.stopPropagation();
