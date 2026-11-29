@@ -10,6 +10,7 @@ cli-extracted = استُخرج إلى { $dir }
 cli-knowledge-extracted = المعرفة: { $files } ملفات، { $images } صور في { $dir }
 cli-stripped = { $path }: نسخة بلا مصادر
 cli-pdf-modified = عدّلت أداة أخرى ملف PDF بعد Oku Slides
+cli-tag-bases-unsaved = { $path }: حُفظ الملف دون بيانات النسخ الموسومة { $tags }: قراءتها عند هذه الوسوم ستفشل في هذا الملف
 cli-iterations = يجب أن تكون قيمة --iterations أكبر من 0
 cli-no-block = لا يحتوي العرض التقديمي على كتلة لتعديلها
 cli-blob-missing = لم يُعثر على كتلة المصادر

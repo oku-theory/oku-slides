@@ -78,6 +78,9 @@ data-query-tag-unreadable = die Version des Tags „{ $tag }“ fehlt in dieser 
 data-query-no-previous = PREVIOUS bezeichnet kein Tag: versehen Sie eine Version des Decks mit einem Tag und bearbeiten Sie es dann
 data-query-nested-version = „{ $data }“ liest eine Tabelle in einer Version: sie lässt sich nicht ihrerseits bei einem Tag lesen
 data-query-base-missing = Die Zeilen von „{ $data }“ beim Tag „{ $tag }“ fehlen in dieser Kopie des Decks
+data-query-cycle-at-tag = „{ $data }“ liest sich beim Tag „{ $tag }“ über seine Abfragen selbst zurück
+data-query-invalid-at-tag = Die Abfrage von „{ $data }“ beim Tag „{ $tag }“ ist ungültig: { $reason }
+data-query-ambiguous-at-tag = Mehrere Daten heißen beim Tag „{ $tag }“ „{ $name }“, daher ist unklar, welche dort gelesen werden
 data-query-too-large = { $what ->
     [rows] das Abfrageergebnis hat mehr als { $max } { $max ->
         [one] Zeile

@@ -168,3 +168,17 @@ fn message_of_an_error_is_its_key_and_localizes_as_the_error() {
         assert_that!(error.message().localize(&fr)).is_equal_to(error.localize(&fr));
     }
 }
+
+#[test]
+fn query_invalid_at_tag_names_the_data_the_tag_and_why_in_french() {
+    let fr = Localizer::new(Some("fr"));
+    let reason: DataError = QueryParseSnafu { line: 2_u64, column: 14_u64 }.build().into();
+    let why = reason.localize(&fr);
+    let error = DataError::query_invalid_at_tag("Ventes", "T1", reason);
+    let text = error.localize(&fr);
+    assert_that!(error.message().id()).is_equal_to("data-query-invalid-at-tag");
+    assert_that!(text.as_str()).contains("Ventes");
+    assert_that!(text.as_str()).contains("T1");
+    assert_that!(text.as_str()).contains(why.as_str());
+    assert_that!(text.as_str()).starts_with("La requête");
+}

@@ -31,7 +31,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use oku_slides_core::{Deck, DeckReplica, Issue, SourceBundle, TagFrontier, ViewRef, plan_views};
+use oku_slides_core::{Deck, DeckReplica, Issue, SourceBundle, Tag, TagFrontier, TagId, ViewRef, plan_views};
 use oku_slides_data::sql::{EngineQuery, parse_query};
 use oku_slides_data::{BaseId, Data, DataError, DataErrorKind, DataId, Source, Table};
 use oku_slides_i18n::{Localize, Message};
@@ -39,8 +39,8 @@ use oku_slides_platform::bases::BaseStore;
 use oku_slides_render::{RenderErrorKind, Results, with_results};
 use oku_slides_render_worker::{DataResult, DataWorker, QueryOut};
 
-use self::keys::Plan;
-pub(crate) use self::keys::{Input, Keyed, Reads, keyed_in};
+pub(crate) use self::keys::{AtTagDeck, Input, Keyed, Reads, keyed_in, unkeyed};
+use self::keys::{Plan, Planned};
 use crate::Session;
 use crate::tag_read::{Fault, TagDecks};
 
@@ -105,6 +105,46 @@ pub enum QueryStatus<'a> {
 /// A query data computed now (`None`) or at a tag's frontier.
 type Target = (Option<TagFrontier>, DataId);
 
+/// The decks replayed at a tag, and the plan of the deck's last revision.
+#[derive(Default)]
+struct Plans {
+    decks: TagDecks,
+    kept: Option<Kept>,
+    /// The plans built, for tests.
+    #[cfg(test)]
+    built: usize,
+}
+
+impl std::fmt::Debug for Plans {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Plans").field("decks", &self.decks).field("kept", &self.kept.is_some()).finish_non_exhaustive()
+    }
+}
+
+/// A plan, and what it was built from: the replica's version, the bases known, the deck's
+/// tags and data (each the same `Arc`, so a copy of the deck finds it and an edit does not).
+///
+/// These are all `keys::plan` reads: a new input it reads joins them, or a kept plan goes
+/// stale. A fault in the plan is kept with it, a replay at a frontier being deterministic.
+struct Kept {
+    frontier: TagFrontier,
+    bases: BTreeSet<BaseId>,
+    tags: BTreeMap<TagId, Tag>,
+    data: BTreeMap<DataId, Arc<Data>>,
+    planned: Arc<Planned>,
+}
+
+impl Kept {
+    /// Whether this plan is the plan of `deck` over `sources`, the replica at `frontier`.
+    fn plans(&self, deck: &Deck, sources: &SourceBundle, frontier: &TagFrontier) -> bool {
+        self.frontier == *frontier
+            && self.bases == sources.bases
+            && self.tags == deck.tags
+            && self.data.len() == deck.data.len()
+            && self.data.iter().zip(&deck.data).all(|((a, x), (b, y))| a == b && Arc::ptr_eq(x, y))
+    }
+}
+
 /// The session's query results.
 #[derive(Debug)]
 pub(crate) struct Derived {
@@ -115,8 +155,8 @@ pub(crate) struct Derived {
     in_flight: Arc<Mutex<BTreeSet<Target>>>,
     /// The runs each data lost to its worker for a key, cleared once it lands otherwise.
     lost: BTreeMap<Target, (ResultKey, u8)>,
-    /// The decks replayed at a tag a query reads.
-    tag_decks: Mutex<TagDecks>,
+    /// The decks replayed at a tag a query reads, and the last plan built.
+    plans: Mutex<Plans>,
     store: BaseStore,
 }
 
@@ -128,7 +168,7 @@ impl Derived {
             at_tags: BTreeMap::new(),
             in_flight: Arc::default(),
             lost: BTreeMap::new(),
-            tag_decks: Mutex::default(),
+            plans: Mutex::default(),
             store,
         }
     }
@@ -143,14 +183,35 @@ impl Derived {
 
     /// The plan of `deck`, whose history and known bases `sources` holds: a read at a tag over
     /// a base it does not know fails.
+    ///
+    /// The plan of the last revision is kept: a deck with the same data and tags over the same
+    /// replica version and bases reuses it.
     fn plan<'d>(&self, deck: &'d Deck, sources: &SourceBundle) -> Plan<'d> {
-        let mut decks = self.tag_decks.lock().unwrap_or_else(PoisonError::into_inner);
-        keys::plan(deck, sources.replica(), &mut decks, &sources.bases)
+        let mut plans = self.plans.lock().unwrap_or_else(PoisonError::into_inner);
+        let frontier = sources.replica().tag_frontier();
+        if let Some(kept) = &plans.kept
+            && kept.plans(deck, sources, &frontier)
+        {
+            return Plan::new(deck, Arc::clone(&kept.planned));
+        }
+        #[cfg(test)]
+        {
+            plans.built += 1;
+        }
+        let planned = Arc::new(keys::plan(deck, sources.replica(), &mut plans.decks, &sources.bases));
+        plans.kept = Some(Kept {
+            frontier,
+            bases: sources.bases.clone(),
+            tags: deck.tags.clone(),
+            data: deck.data.clone(),
+            planned: Arc::clone(&planned),
+        });
+        Plan::new(deck, planned)
     }
 
     /// The deck at the tag `tag` of the deck, replayed from `replica` unless kept.
-    pub(crate) fn tag_deck(&self, replica: &DeckReplica, tag: &oku_slides_core::Tag) -> Result<Arc<Deck>, Fault> {
-        self.tag_decks.lock().unwrap_or_else(PoisonError::into_inner).deck(replica, tag)
+    pub(crate) fn tag_deck(&self, replica: &DeckReplica, tag: &Tag) -> Result<Arc<Deck>, Fault> {
+        self.plans.lock().unwrap_or_else(PoisonError::into_inner).decks.read(replica, tag)
     }
 
     fn state(&self, at: Option<&TagFrontier>, id: &DataId) -> Option<&QueryState> {
@@ -192,7 +253,13 @@ impl Derived {
     /// How many tag decks were replayed.
     #[cfg(test)]
     pub(crate) fn replays(&self) -> usize {
-        self.tag_decks.lock().unwrap_or_else(PoisonError::into_inner).replays
+        self.plans.lock().unwrap_or_else(PoisonError::into_inner).decks.replays
+    }
+
+    /// How many plans were built.
+    #[cfg(test)]
+    pub(crate) fn plans_built(&self) -> usize {
+        self.plans.lock().unwrap_or_else(PoisonError::into_inner).built
     }
 
     /// The ready result of `id` at `at` for `key`, as a table.
@@ -410,10 +477,10 @@ impl Derived {
     pub(crate) fn failed_issues(&self, deck: &Deck, sources: &SourceBundle) -> Vec<Issue> {
         self.plan(deck, sources)
             .current
-            .into_iter()
-            .filter_map(|(id, keyed)| match self.states.get(&id)? {
-                QueryState::Failed { key, error } if Some(*key) == keyed.map(|k| k.key) => {
-                    Some(failed(&deck.data.get(&id)?.name, error))
+            .iter()
+            .filter_map(|(id, keyed)| match self.states.get(id)? {
+                QueryState::Failed { key, error } if Some(*key) == keyed.as_ref().map(|k| k.key) => {
+                    Some(failed(&deck.data.get(id)?.name, error))
                 }
                 _ => None,
             })
@@ -432,16 +499,16 @@ impl Derived {
                 (id, QueryStatus::Failed(message))
             })
             .collect();
-        for (id, keyed) in self.plan(deck, sources).current {
-            let current = keyed.map(|k| k.key);
-            let status = match self.states.get(&id) {
+        for (id, keyed) in &self.plan(deck, sources).current {
+            let current = keyed.as_ref().map(|k| k.key);
+            let status = match self.states.get(id) {
                 Some(QueryState::Ready { key, table, .. }) if Some(*key) == current => QueryStatus::Ready(table),
                 Some(QueryState::Failed { key, error }) if Some(*key) == current => {
                     QueryStatus::Failed(error.message())
                 }
                 _ => QueryStatus::Pending,
             };
-            out.insert(id, status);
+            out.insert(id.clone(), status);
         }
         out
     }
@@ -451,10 +518,10 @@ impl Derived {
     pub(crate) fn results(&self, deck: &Deck, sources: &SourceBundle) -> Results {
         self.plan(deck, sources)
             .current
-            .into_iter()
+            .iter()
             .map(|(id, keyed)| {
-                let table = keyed.and_then(|k| self.table(None, &id, k.key)).cloned();
-                (id, table)
+                let table = keyed.as_ref().and_then(|k| self.table(None, id, k.key)).cloned();
+                (id.clone(), table)
             })
             .collect()
     }

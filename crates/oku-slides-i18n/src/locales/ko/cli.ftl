@@ -10,6 +10,7 @@ cli-extracted = { $dir }에 추출함
 cli-knowledge-extracted = 지식: { $dir }에 파일 { $files }개, 이미지 { $images }개
 cli-stripped = { $path }: 소스 없는 사본
 cli-pdf-modified = 이 PDF는 Oku Slides 이후 다른 도구에서 수정되었습니다
+cli-tag-bases-unsaved = { $path }: 태그된 버전 { $tags }의 데이터 없이 저장했습니다: 이 파일에서는 해당 태그에서 읽기가 실패합니다
 cli-iterations = --iterations는 0보다 커야 합니다
 cli-no-block = 프레젠테이션에 편집할 블록이 없습니다
 cli-blob-missing = 소스 블롭을 찾을 수 없습니다

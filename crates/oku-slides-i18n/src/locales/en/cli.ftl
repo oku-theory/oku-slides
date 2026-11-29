@@ -10,6 +10,7 @@ cli-extracted = extracted to { $dir }
 cli-knowledge-extracted = knowledge: { $files } files, { $images } images in { $dir }
 cli-stripped = { $path }: copy without sources
 cli-pdf-modified = the PDF was changed by another tool after Oku Slides
+cli-tag-bases-unsaved = { $path }: saved without the data of the tagged versions { $tags }: reading them at those tags will fail in this file
 cli-iterations = --iterations must be > 0
 cli-no-block = the deck has no block to edit
 cli-blob-missing = sources blob not found

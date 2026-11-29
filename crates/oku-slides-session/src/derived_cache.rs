@@ -15,7 +15,6 @@ use oku_slides_platform::bases::BaseStore;
 use oku_slides_render::Results;
 use oku_slides_render_worker::QueryOut;
 
-use super::keys::Order;
 use super::{Derived, QueryState, ResultKey};
 use crate::Session;
 use crate::data_link::DataLink;
@@ -30,12 +29,14 @@ impl Derived {
     /// reads at a tag compute there.
     fn planned(&self, deck: &Deck, sources: &SourceBundle) -> Vec<(Option<TagFrontier>, DataId, ResultKey)> {
         let plan = self.plan(deck, sources);
-        let keyed = |at: Option<TagFrontier>, order: Order| {
-            order.into_iter().filter_map(move |(id, keyed)| Some((at.clone(), id, keyed?.key)))
-        };
-        let mut planned: Vec<_> = keyed(None, plan.current).collect();
-        for (frontier, (_, order)) in plan.tags {
-            planned.extend(keyed(Some(frontier), order));
+        let current = plan.current.iter().map(|query| (None, query));
+        let tags =
+            plan.tags.iter().flat_map(|(frontier, (_, order))| order.iter().map(move |query| (Some(frontier), query)));
+        let mut planned = Vec::new();
+        for (at, (id, keyed)) in current.chain(tags) {
+            if let Some(keyed) = keyed {
+                planned.push((at.cloned(), id.clone(), keyed.key));
+            }
         }
         planned
     }

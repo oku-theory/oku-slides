@@ -6,15 +6,16 @@
 //! ([`oku_slides_core::DeckReplica::previous_tag`]), computed once per [`Versions`].
 //!
 //! A deck replayed at a frontier never changes: each is replayed once, kept while a tag has
-//! its frontier and a query reads it. Replays are synchronous, as all session work: the host
-//! runs it off the async runtime, and no lock is held across an await.
+//! its frontier and a query reads it, or while it is the last one a data was read at.
+//! Replays are synchronous, as all session work: the host runs it off the async runtime, and
+//! no lock is held across an await.
 
 use std::cell::OnceCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use oku_slides_core::{Deck, DeckReplica, OpError, Tag, TagFrontier, TagId, TagLookup};
-use oku_slides_data::sql::{VersionRef, VersionedInput};
+use oku_slides_data::sql::{VersionRef, VersionedInput, parse_query};
 use oku_slides_data::{DataError, DataId};
 use snafu::{IntoError, ResultExt};
 
@@ -43,6 +44,12 @@ pub(crate) enum Fault {
     InputFailed(String),
     /// The data named `data` reads at the tag `tag` a base this copy of the deck lacks.
     BaseMissing { data: String, tag: String },
+    /// The query data named `data` is on a cycle at the tag `tag`.
+    CycleAtTag { data: String, tag: String },
+    /// The query `sql` of the data named `data` does not parse at the tag `tag`.
+    InvalidAtTag { data: String, tag: String, sql: String },
+    /// Several data are named `name` at the tag `tag`.
+    AmbiguousAtTag { name: String, tag: String },
 }
 
 impl Fault {
@@ -57,6 +64,9 @@ impl Fault {
             Fault::Nested(data) => vec!["nested", data],
             Fault::InputFailed(data) => vec!["input-failed", data],
             Fault::BaseMissing { data, tag } => vec!["base-missing", data, tag],
+            Fault::CycleAtTag { data, tag } => vec!["cycle-at-tag", data, tag],
+            Fault::InvalidAtTag { data, tag, sql } => vec!["invalid-at-tag", data, tag, sql],
+            Fault::AmbiguousAtTag { name, tag } => vec!["ambiguous-at-tag", name, tag],
         }
     }
 
@@ -71,6 +81,18 @@ impl Fault {
             Fault::Nested(data) => DataError::query_nested_version(data),
             Fault::InputFailed(data) => DataError::query_input_failed(data),
             Fault::BaseMissing { data, tag } => DataError::query_base_missing(data, tag),
+            Fault::CycleAtTag { data, tag } => DataError::query_cycle_at_tag(data, tag),
+            // The fault keeps the SQL, not the parse error: a fault is compared and keyed, an error
+            // neither. Parsing is deterministic, so SQL that once failed fails again.
+            Fault::InvalidAtTag { data, tag, sql } => {
+                if let Err(reason) = parse_query(sql) {
+                    DataError::query_invalid_at_tag(data, tag, reason)
+                } else {
+                    tracing::error!(data = %data, tag = %tag, "query invalid at a tag parses again");
+                    DataError::query_input_failed(data)
+                }
+            }
+            Fault::AmbiguousAtTag { name, tag } => DataError::query_ambiguous_at_tag(name, tag),
         }
     }
 }
@@ -79,6 +101,10 @@ impl Fault {
 #[derive(Debug, Default)]
 pub(crate) struct TagDecks {
     decks: BTreeMap<TagFrontier, Arc<Deck>>,
+    /// The frontiers the deck's queries read at.
+    planned: BTreeSet<TagFrontier>,
+    /// The frontier a data was last read at ([`TagDecks::read`]), kept though no query reads it.
+    recent: Option<TagFrontier>,
     /// The replays run, for tests.
     #[cfg(test)]
     pub(crate) replays: usize,
@@ -87,12 +113,34 @@ pub(crate) struct TagDecks {
 impl TagDecks {
     /// Forgets the decks of frontiers no tag of `deck` has any more.
     pub(crate) fn sync(&mut self, deck: &Deck) {
-        self.decks.retain(|frontier, _| deck.tags.values().any(|tag| tag.frontier == *frontier));
+        let tagged = |frontier: &TagFrontier| deck.tags.values().any(|tag| tag.frontier == *frontier);
+        self.decks.retain(|frontier, _| tagged(frontier));
+        self.planned.retain(|frontier| tagged(frontier));
+        self.recent = self.recent.take().filter(|frontier| tagged(frontier));
     }
 
-    /// Forgets the decks of frontiers `read` does not hold.
+    /// Forgets the decks of frontiers `read` does not hold, but the last one a data was read at.
     pub(crate) fn keep_only<T>(&mut self, read: &BTreeMap<TagFrontier, T>) {
-        self.decks.retain(|frontier, _| read.contains_key(frontier));
+        self.planned = read.keys().cloned().collect();
+        let recent = self.recent.as_ref();
+        self.decks.retain(|frontier, _| read.contains_key(frontier) || recent == Some(frontier));
+    }
+
+    /// The deck at `tag` a data is read at, as [`TagDecks::deck`]: kept until another is read,
+    /// so reads alternating with edits replay it once.
+    ///
+    /// # Errors
+    ///
+    /// As [`TagDecks::deck`].
+    pub(crate) fn read(&mut self, replica: &DeckReplica, tag: &Tag) -> Result<Arc<Deck>, Fault> {
+        let deck = self.deck(replica, tag)?;
+        if let Some(old) = self.recent.replace(tag.frontier.clone())
+            && old != tag.frontier
+            && !self.planned.contains(&old)
+        {
+            self.decks.remove(&old);
+        }
+        Ok(deck)
     }
 
     /// The deck at `tag`, replayed from `replica` unless kept.
@@ -224,4 +272,4 @@ pub(crate) fn refused(fault: &Fault) -> crate::SessionError {
 
 #[cfg(test)]
 #[path = "tag_read_tests.rs"]
-mod tag_read_tests;
+pub(crate) mod tag_read_tests;

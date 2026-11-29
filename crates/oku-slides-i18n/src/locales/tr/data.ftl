@@ -53,6 +53,9 @@ data-query-tag-unreadable = “{ $tag }” etiketinin sürümü destenin bu kopy
 data-query-no-previous = PREVIOUS hiçbir etiketi göstermiyor: destenin bir sürümünü etiketleyin, sonra düzenleyin
 data-query-nested-version = “{ $data }” bir tabloyu bir sürümde okuyor: kendisi de bir etikette okunamaz
 data-query-base-missing = “{ $data }” verisinin “{ $tag }” etiketindeki satırları destenin bu kopyasında yok
+data-query-cycle-at-tag = “{ $data }”, “{ $tag }” etiketinde sorguları üzerinden kendini yeniden okuyor
+data-query-invalid-at-tag = “{ $data }” verisinin “{ $tag }” etiketindeki sorgusu geçersiz: { $reason }
+data-query-ambiguous-at-tag = “{ $tag }” etiketinde birden çok veri “{ $name }” adını taşıyor, bu yüzden orada hangisinin okunduğu belirsiz
 data-query-too-large = { $what ->
     [rows] sorgu sonucu { $max } satırlık sınırı aşıyor; sonuç asla kesilmez
     [columns] sorgu sonucu { $max } sütunluk sınırı aşıyor; sonuç asla kesilmez

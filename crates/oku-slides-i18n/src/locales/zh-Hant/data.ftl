@@ -53,6 +53,9 @@ data-query-tag-unreadable = 簡報的此副本中缺少標籤「{ $tag }」的�
 data-query-no-previous = PREVIOUS 未指向任何標籤：請為簡報的某個版本加上標籤，然後再編輯
 data-query-nested-version = 「{ $data }」按版本讀取表格：不能再於標籤處讀取它
 data-query-base-missing = 標籤「{ $tag }」時「{ $data }」的列不在此簡報副本中
+data-query-cycle-at-tag = 在標籤「{ $tag }」處，「{ $data }」透過其查詢讀回自身
+data-query-invalid-at-tag = 標籤「{ $tag }」處「{ $data }」的查詢無效：{ $reason }
+data-query-ambiguous-at-tag = 在標籤「{ $tag }」處有多個資料名為「{ $name }」，無法確定讀取哪一個
 data-query-too-large = { $what ->
     [rows] 查詢結果超過列數上限（{ $max }列）；結果絕不截斷
     [columns] 查詢結果超過欄數上限（{ $max }欄）；結果絕不截斷

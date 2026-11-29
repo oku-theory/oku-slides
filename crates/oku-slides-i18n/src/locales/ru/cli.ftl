@@ -10,6 +10,7 @@ cli-extracted = извлечено в { $dir }
 cli-knowledge-extracted = знания: { $files } файлов, { $images } изображений в { $dir }
 cli-stripped = { $path }: копия без исходников
 cli-pdf-modified = PDF был изменён другой программой после Oku Slides
+cli-tag-bases-unsaved = { $path }: сохранено без данных отмеченных версий { $tags }: чтение по этим меткам в этом файле не удастся
 cli-iterations = --iterations должно быть > 0
 cli-no-block = в презентации нет блока для редактирования
 cli-blob-missing = блок исходников не найден

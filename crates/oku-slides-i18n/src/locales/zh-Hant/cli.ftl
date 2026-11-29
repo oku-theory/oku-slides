@@ -10,6 +10,7 @@ cli-extracted = 已擷取至 { $dir }
 cli-knowledge-extracted = 知識庫：在 { $dir } 中寫入 { $files }個檔案、{ $images }張圖片
 cli-stripped = { $path }：不含原始檔的副本
 cli-pdf-modified = 此 PDF 在 Oku Slides 之後曾被其他工具修改
+cli-tag-bases-unsaved = { $path }：已儲存，但不含已標記版本 { $tags } 的資料：在此檔案中按這些標籤讀取將會失敗
 cli-iterations = --iterations 必須大於 0
 cli-no-block = 簡報中沒有可編輯的區塊
 cli-blob-missing = 找不到原始檔資料塊

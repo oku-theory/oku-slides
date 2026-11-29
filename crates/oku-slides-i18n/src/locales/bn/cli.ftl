@@ -10,6 +10,7 @@ cli-extracted = { $dir }-এ বের করা হয়েছে
 cli-knowledge-extracted = জ্ঞান: { $dir }-এ { $files }টি ফাইল, { $images }টি ছবি
 cli-stripped = { $path }: উৎস ছাড়া কপি
 cli-pdf-modified = Oku Slides-এর পরে অন্য একটি টুল PDF পরিবর্তন করেছে
+cli-tag-bases-unsaved = { $path }: ট্যাগ করা সংস্করণ { $tags }-এর ডেটা ছাড়াই সংরক্ষিত হয়েছে: এই ফাইলে ওই ট্যাগগুলিতে সেগুলি পড়া ব্যর্থ হবে
 cli-iterations = --iterations অবশ্যই 0-এর বেশি হতে হবে
 cli-no-block = প্রেজেন্টেশনে সম্পাদনা করার মতো কোনো ব্লক নেই
 cli-blob-missing = উৎস ব্লব পাওয়া যায়নি

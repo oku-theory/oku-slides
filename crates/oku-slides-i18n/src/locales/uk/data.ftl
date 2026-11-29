@@ -87,6 +87,9 @@ data-query-tag-unreadable = у цій копії дека немає версі�
 data-query-no-previous = PREVIOUS не вказує на жодну мітку: позначте версію дека, потім змініть його
 data-query-nested-version = «{ $data }» читає таблицю у версії: її не можна своєю чергою читати на мітці
 data-query-base-missing = Рядків «{ $data }» на момент мітки «{ $tag }» немає в цій копії презентації
+data-query-cycle-at-tag = «{ $data }» на мітці «{ $tag }» читає саме себе через свої запити
+data-query-invalid-at-tag = Запит «{ $data }» на мітці «{ $tag }» недійсний: { $reason }
+data-query-ambiguous-at-tag = На мітці «{ $tag }» кілька даних мають назву «{ $name }», тож незрозуміло, які з них читаються
 data-query-too-large = { $what ->
     [rows] результат запиту перевищує межу — { $max } { $max ->
         [one] рядок

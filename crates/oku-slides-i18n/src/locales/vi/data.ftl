@@ -53,6 +53,9 @@ data-query-tag-unreadable = bản sao deck này thiếu phiên bản của thẻ
 data-query-no-previous = PREVIOUS không chỉ đến thẻ nào: hãy gắn thẻ một phiên bản của deck rồi chỉnh sửa nó
 data-query-nested-version = “{ $data }” đọc một bảng theo phiên bản: không thể đọc nó tiếp tại một thẻ
 data-query-base-missing = Các hàng của “{ $data }” tại thẻ “{ $tag }” không có trong bản sao này của bộ trình chiếu
+data-query-cycle-at-tag = “{ $data }” tự đọc lại chính nó qua các truy vấn của nó tại thẻ “{ $tag }”
+data-query-invalid-at-tag = Truy vấn của “{ $data }” tại thẻ “{ $tag }” không hợp lệ: { $reason }
+data-query-ambiguous-at-tag = Có nhiều dữ liệu tên “{ $name }” tại thẻ “{ $tag }”, nên không rõ dữ liệu nào được đọc ở đó
 data-query-too-large = { $what ->
     [rows] kết quả truy vấn vượt giới hạn { $max } hàng; kết quả không bao giờ bị cắt
     [columns] kết quả truy vấn vượt giới hạn { $max } cột; kết quả không bao giờ bị cắt

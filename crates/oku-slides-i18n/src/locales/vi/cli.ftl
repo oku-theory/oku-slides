@@ -10,6 +10,7 @@ cli-extracted = đã trích xuất vào { $dir }
 cli-knowledge-extracted = kiến thức: { $files } tệp, { $images } hình ảnh trong { $dir }
 cli-stripped = { $path }: bản sao không có nguồn
 cli-pdf-modified = PDF đã bị công cụ khác sửa đổi sau Oku Slides
+cli-tag-bases-unsaved = { $path }: đã lưu mà không có dữ liệu của các phiên bản được gắn thẻ { $tags }: đọc chúng tại các thẻ đó sẽ thất bại trong tệp này
 cli-iterations = --iterations phải > 0
 cli-no-block = bản trình bày không có khối nào để chỉnh sửa
 cli-blob-missing = không tìm thấy blob nguồn

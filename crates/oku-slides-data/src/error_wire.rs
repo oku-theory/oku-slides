@@ -48,6 +48,9 @@ enum Wire {
     QueryNoPrevious,
     QueryNestedVersion { data: String },
     QueryBaseMissing { data: String, tag: String },
+    QueryCycleAtTag { data: String, tag: String },
+    QueryInvalidAtTag { data: String, tag: String, reason: Box<Wire> },
+    QueryAmbiguousAtTag { name: String, tag: String },
 }
 
 impl From<&DataError> for Wire {
@@ -102,6 +105,17 @@ impl From<&DataError> for Wire {
             DataInner::QueryBaseMissing { data, tag, .. } => {
                 Self::QueryBaseMissing { data: data.clone(), tag: tag.clone() }
             }
+            DataInner::QueryCycleAtTag { data, tag, .. } => {
+                Self::QueryCycleAtTag { data: data.clone(), tag: tag.clone() }
+            }
+            DataInner::QueryInvalidAtTag { data, tag, reason, .. } => Self::QueryInvalidAtTag {
+                data: data.clone(),
+                tag: tag.clone(),
+                reason: Box::new(Self::from(&**reason)),
+            },
+            DataInner::QueryAmbiguousAtTag { name, tag, .. } => {
+                Self::QueryAmbiguousAtTag { name: name.clone(), tag: tag.clone() }
+            }
         }
     }
 }
@@ -111,12 +125,13 @@ impl From<Wire> for DataError {
         use crate::error::{
             BaseInvalidSnafu, BaseRowCellsSnafu, CellTypeSnafu, ColumnTypeSnafu, ColumnsInvalidSnafu, IdInvalidSnafu,
             IdMissingSnafu, IdTakenSnafu, InlineQuerySnafu, InvalidNameSnafu, NeedsBaseSnafu, NoColumnSnafu,
-            NoRowSnafu, NonFiniteSnafu, QueryBaseMissingSnafu, QueryColumnTypeSnafu, QueryConstructSnafu,
-            QueryDuplicateColumnSnafu, QueryFloatOperandSnafu, QueryInputFailedSnafu, QueryMissingAtTagSnafu,
-            QueryNestedVersionSnafu, QueryNoPreviousSnafu, QueryParseSnafu, QueryRewriteSnafu, QueryRunSnafu,
-            QueryTagAmbiguousSnafu, QueryTagUnknownSnafu, QueryTagUnreadableSnafu, QueryTimeoutSnafu,
-            QueryTooDeepSnafu, QueryTooLargeSnafu, QueryTooLongSnafu, QueryUnknownFunctionSnafu, QueryVersionArgSnafu,
-            QueryVersionCteSnafu, RowWidthSnafu, SourceMismatchSnafu, TooLargeSnafu,
+            NoRowSnafu, NonFiniteSnafu, QueryAmbiguousAtTagSnafu, QueryBaseMissingSnafu, QueryColumnTypeSnafu,
+            QueryConstructSnafu, QueryCycleAtTagSnafu, QueryDuplicateColumnSnafu, QueryFloatOperandSnafu,
+            QueryInputFailedSnafu, QueryInvalidAtTagSnafu, QueryMissingAtTagSnafu, QueryNestedVersionSnafu,
+            QueryNoPreviousSnafu, QueryParseSnafu, QueryRewriteSnafu, QueryRunSnafu, QueryTagAmbiguousSnafu,
+            QueryTagUnknownSnafu, QueryTagUnreadableSnafu, QueryTimeoutSnafu, QueryTooDeepSnafu, QueryTooLargeSnafu,
+            QueryTooLongSnafu, QueryUnknownFunctionSnafu, QueryVersionArgSnafu, QueryVersionCteSnafu, RowWidthSnafu,
+            SourceMismatchSnafu, TooLargeSnafu,
         };
         let inner = match w {
             Wire::CellType { column, ty } => CellTypeSnafu { column, ty }.build(),
@@ -158,6 +173,11 @@ impl From<Wire> for DataError {
             Wire::QueryNoPrevious => QueryNoPreviousSnafu.build(),
             Wire::QueryNestedVersion { data } => QueryNestedVersionSnafu { data }.build(),
             Wire::QueryBaseMissing { data, tag } => QueryBaseMissingSnafu { data, tag }.build(),
+            Wire::QueryCycleAtTag { data, tag } => QueryCycleAtTagSnafu { data, tag }.build(),
+            Wire::QueryInvalidAtTag { data, tag, reason } => {
+                QueryInvalidAtTagSnafu { data, tag, reason: Box::new(DataError::from(*reason)) }.build()
+            }
+            Wire::QueryAmbiguousAtTag { name, tag } => QueryAmbiguousAtTagSnafu { name, tag }.build(),
         };
         DataError(inner)
     }

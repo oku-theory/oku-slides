@@ -102,6 +102,12 @@ pub enum DataErrorKind {
     QueryNestedVersion,
     /// The stored rows a data had at a tag are not in this copy; the message names both.
     QueryBaseMissing,
+    /// A query data read at a tag reads itself back there; the message names both.
+    QueryCycleAtTag,
+    /// A query data read at a tag does not parse there; the message names both, and why.
+    QueryInvalidAtTag,
+    /// A name a query reads at a tag is several data's there; the message names both.
+    QueryAmbiguousAtTag,
 }
 
 /// The bound a growing edit would pass (`$what` of `data-too-large`).
@@ -212,6 +218,12 @@ pub(crate) enum DataInner {
     QueryNestedVersion { data: String, backtrace: Backtrace },
     #[snafu(display("the base of {data} at the tag {tag} is not in this copy"))]
     QueryBaseMissing { data: String, tag: String, backtrace: Backtrace },
+    #[snafu(display("the query data {data} reads itself back at the tag {tag}"))]
+    QueryCycleAtTag { data: String, tag: String, backtrace: Backtrace },
+    #[snafu(display("the query of {data} is invalid at the tag {tag}: {reason}"))]
+    QueryInvalidAtTag { data: String, tag: String, reason: Box<DataError>, backtrace: Backtrace },
+    #[snafu(display("several data are named {name} at the tag {tag}"))]
+    QueryAmbiguousAtTag { name: String, tag: String, backtrace: Backtrace },
 }
 
 impl DataError {
@@ -258,6 +270,9 @@ impl DataError {
             DataInner::QueryNoPrevious { .. } => DataErrorKind::QueryNoPrevious,
             DataInner::QueryNestedVersion { .. } => DataErrorKind::QueryNestedVersion,
             DataInner::QueryBaseMissing { .. } => DataErrorKind::QueryBaseMissing,
+            DataInner::QueryCycleAtTag { .. } => DataErrorKind::QueryCycleAtTag,
+            DataInner::QueryInvalidAtTag { .. } => DataErrorKind::QueryInvalidAtTag,
+            DataInner::QueryAmbiguousAtTag { .. } => DataErrorKind::QueryAmbiguousAtTag,
         }
     }
 
@@ -372,6 +387,27 @@ impl DataError {
         QueryBaseMissingSnafu { data: data.into(), tag: tag.into() }.build().into()
     }
 
+    /// The query data named `data`, read at the tag `tag`, reads itself back there through its
+    /// queries (`data-query-cycle-at-tag`).
+    #[must_use]
+    pub fn query_cycle_at_tag(data: impl Into<String>, tag: impl Into<String>) -> DataError {
+        QueryCycleAtTagSnafu { data: data.into(), tag: tag.into() }.build().into()
+    }
+
+    /// The query of the data named `data`, read at the tag `tag`, is invalid there, as
+    /// `reason` says (`data-query-invalid-at-tag`).
+    #[must_use]
+    pub fn query_invalid_at_tag(data: impl Into<String>, tag: impl Into<String>, reason: DataError) -> DataError {
+        QueryInvalidAtTagSnafu { data: data.into(), tag: tag.into(), reason: Box::new(reason) }.build().into()
+    }
+
+    /// The name `name` a query reads at the tag `tag` is several data's there
+    /// (`data-query-ambiguous-at-tag`).
+    #[must_use]
+    pub fn query_ambiguous_at_tag(name: impl Into<String>, tag: impl Into<String>) -> DataError {
+        QueryAmbiguousAtTagSnafu { name: name.into(), tag: tag.into() }.build().into()
+    }
+
     /// A column projection empty, repeated or malformed (`data-columns-invalid`).
     #[must_use]
     pub fn columns_invalid() -> DataError {
@@ -455,6 +491,16 @@ impl DataError {
             DataInner::QueryNestedVersion { data, .. } => m("data-query-nested-version").arg("data", quoted(data)),
             DataInner::QueryBaseMissing { data, tag, .. } => {
                 m("data-query-base-missing").arg("data", quoted(data)).arg("tag", quoted(tag))
+            }
+            DataInner::QueryCycleAtTag { data, tag, .. } => {
+                m("data-query-cycle-at-tag").arg("data", quoted(data)).arg("tag", quoted(tag))
+            }
+            DataInner::QueryInvalidAtTag { data, tag, reason, .. } => m("data-query-invalid-at-tag")
+                .arg("data", quoted(data))
+                .arg("tag", quoted(tag))
+                .arg("reason", reason.message()),
+            DataInner::QueryAmbiguousAtTag { name, tag, .. } => {
+                m("data-query-ambiguous-at-tag").arg("name", quoted(name)).arg("tag", quoted(tag))
             }
         }
     }

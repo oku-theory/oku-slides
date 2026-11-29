@@ -78,6 +78,9 @@ data-query-tag-unreadable = the version of the tag “{ $tag }” is missing fro
 data-query-no-previous = PREVIOUS names no tag: tag a version of the deck, then edit it
 data-query-nested-version = “{ $data }” reads a table at a version: it cannot be read at a tag in turn
 data-query-base-missing = The rows of “{ $data }” at the tag “{ $tag }” are not in this copy of the deck
+data-query-cycle-at-tag = “{ $data }” reads itself back through its queries at the tag “{ $tag }”
+data-query-invalid-at-tag = The query of “{ $data }” at the tag “{ $tag }” is invalid: { $reason }
+data-query-ambiguous-at-tag = Several data are named “{ $name }” at the tag “{ $tag }”, so which one is read there is unclear
 data-query-too-large = { $what ->
     [rows] the query result has more than { $max } { $max ->
         [one] row

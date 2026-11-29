@@ -10,6 +10,7 @@ cli-extracted = wyodrębniono do { $dir }
 cli-knowledge-extracted = wiedza: { $files } plików, { $images } obrazów w { $dir }
 cli-stripped = { $path }: kopia bez źródeł
 cli-pdf-modified = plik PDF został zmieniony innym narzędziem po zapisaniu w Oku Slides
+cli-tag-bases-unsaved = { $path }: zapisano bez danych oznaczonych wersji { $tags }: odczyt przy tych znacznikach nie powiedzie się w tym pliku
 cli-iterations = --iterations musi być > 0
 cli-no-block = prezentacja nie ma bloku do edycji
 cli-blob-missing = nie znaleziono bloba źródeł

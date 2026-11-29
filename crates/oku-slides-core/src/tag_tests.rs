@@ -81,3 +81,24 @@ fn tag_json_date_out_of_range_in_utc_is_refused(#[case] date: &str) {
     let json = format!(r#"{{"name":"v1","date":"{date}","frontier":"0a0b"}}"#);
     assert_that!(serde_json::from_str::<Tag>(&json).is_err()).is_true();
 }
+
+#[test]
+fn tags_pinning_names_only_the_tags_holding_one_of_the_bases() {
+    let base =
+        |c: char| BaseId::try_from(format!("sha256:{}", c.to_string().repeat(64))).unwrap_or_else(|e| panic!("{e}"));
+    let tag = |name: &str, bases: &[char]| Tag {
+        name: name.to_owned(),
+        date: datetime!(2026-11-28 10:00 UTC),
+        frontier: TagFrontier::new(vec![1]).unwrap_or_else(|| panic!("frontier")),
+        bases: bases.iter().map(|c| base(*c)).collect(),
+    };
+    let mut deck =
+        Deck::from_json(r#"{"slides":[{"id":"s","kind":"essentiel/content"}]}"#).unwrap_or_else(|e| panic!("{e}"));
+    for (id, t) in [("t1", tag("T1", &['a'])), ("t2", tag("T2", &['b'])), ("t3", tag("T3", &['a', 'c']))] {
+        deck.tags.insert(TagId::try_from(id.to_owned()).unwrap_or_else(|e| panic!("{e}")), t);
+    }
+
+    let names = deck.tags_pinning(&BTreeSet::from([base('a')]));
+
+    assert_that!(names).is_equal_to(vec!["T1", "T3"]);
+}

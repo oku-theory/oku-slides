@@ -53,6 +53,9 @@ data-query-tag-unreadable = 이 덱 사본에 태그 “{ $tag }”의 버전이
 data-query-no-previous = PREVIOUS가 가리키는 태그가 없습니다. 덱의 버전에 태그를 붙인 뒤 편집하세요
 data-query-nested-version = “{ $data }”은(는) 버전으로 테이블을 읽습니다. 다시 태그 시점으로 읽을 수 없습니다
 data-query-base-missing = 태그 “{ $tag }” 시점의 “{ $data }” 행이 이 덱 사본에 없습니다
+data-query-cycle-at-tag = 태그 “{ $tag }” 시점에서 “{ $data }”은(는) 쿼리를 통해 자기 자신을 다시 읽습니다
+data-query-invalid-at-tag = 태그 “{ $tag }” 시점의 “{ $data }” 쿼리가 유효하지 않습니다: { $reason }
+data-query-ambiguous-at-tag = 태그 “{ $tag }” 시점에 “{ $name }” 이름의 데이터가 여러 개라 어느 것을 읽는지 불분명합니다
 data-query-too-large = { $what ->
     [rows] 쿼리 결과가 행 한도({ $max }개)를 넘습니다. 결과는 잘리지 않습니다
     [columns] 쿼리 결과가 열 한도({ $max }개)를 넘습니다. 결과는 잘리지 않습니다

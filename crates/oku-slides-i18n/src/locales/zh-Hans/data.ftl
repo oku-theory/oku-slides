@@ -53,6 +53,9 @@ data-query-tag-unreadable = 演示文稿的此副本中缺少标签“{ $tag }�
 data-query-no-previous = PREVIOUS 未指向任何标签：请为演示文稿的某个版本加标签，然后再编辑
 data-query-nested-version = “{ $data }”按版本读取表：不能再在标签处读取它
 data-query-base-missing = 标签“{ $tag }”时“{ $data }”的行不在此演示文稿副本中
+data-query-cycle-at-tag = 在标签“{ $tag }”处，“{ $data }”通过其查询读回自身
+data-query-invalid-at-tag = 标签“{ $tag }”处“{ $data }”的查询无效：{ $reason }
+data-query-ambiguous-at-tag = 在标签“{ $tag }”处有多个数据名为“{ $name }”，无法确定读取哪一个
 data-query-too-large = { $what ->
     [rows] 查询结果超过行数上限（{ $max }行）；结果从不截断
     [columns] 查询结果超过列数上限（{ $max }列）；结果从不截断

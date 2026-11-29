@@ -10,6 +10,7 @@ cli-extracted = { $dir } konumuna çıkarıldı
 cli-knowledge-extracted = bilgi: { $dir } içinde { $files } dosya, { $images } görsel
 cli-stripped = { $path }: kaynaksız kopya
 cli-pdf-modified = PDF, Oku Slides'dan sonra başka bir araçla değiştirilmiş
+cli-tag-bases-unsaved = { $path }: etiketli sürümlerin ({ $tags }) verileri olmadan kaydedildi: bu dosyada o etiketlerde okuma başarısız olacak
 cli-iterations = --iterations > 0 olmalı
 cli-no-block = sunuda düzenlenecek blok yok
 cli-blob-missing = kaynak blob'u bulunamadı

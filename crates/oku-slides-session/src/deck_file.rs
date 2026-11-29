@@ -199,7 +199,7 @@ impl Session {
     /// Écrit en `.oku-slides.pdf` (`path` déjà normalisé, voir `save_path`) :
     /// PDF + blob des sources, écriture atomique.
     pub(crate) fn write_to(&mut self, path: PathBuf) -> Result<()> {
-        let hash = self.write_file(&path)?;
+        let hash = self.write_file(&path, WriteCause::Save)?;
         self.doc.path = Some(path);
         self.doc.dirty = false;
         self.doc.usage_unsaved = false;
@@ -208,9 +208,9 @@ impl Session {
     }
 
     /// Écrit le document (PDF et sources) dans `path` ; son empreinte.
-    pub(crate) fn write_file(&mut self, path: &Path) -> Result<String> {
+    pub(crate) fn write_file(&mut self, path: &Path, cause: WriteCause) -> Result<String> {
         let pdf = self.with_compiled(RemoteCompiled::pdf)?;
-        self.write_pdf(path, &pdf)
+        self.write_pdf(path, &pdf, cause)
     }
 
     /// Writes `pdf` with the document's sources embedded to `path`; its hash.
@@ -218,8 +218,10 @@ impl Session {
     /// `pdf` is a fresh render, or the file's own bytes when only the
     /// sources changed. `[usage] store_in_deck` off writes no ledger.
     /// The cached query results are the current ready ones. A tag base the file leaves out
-    /// shows `session-tag-bases-unsaved`, naming the tags pinning one.
-    pub(crate) fn write_pdf(&mut self, path: &Path, pdf: &[u8]) -> Result<String> {
+    /// shows `session-tag-bases-unsaved`, naming the tags pinning one: on each write the user
+    /// asked for, and on a write in the background only when the set left out differs from the
+    /// document's file's last write (none yet after opening, so the first one reports).
+    pub(crate) fn write_pdf(&mut self, path: &Path, pdf: &[u8], cause: WriteCause) -> Result<String> {
         self.fill_cached_results();
         let (zip, left_out) = self
             .doc
@@ -231,16 +233,31 @@ impl Session {
         let hash = oku_slides_core::asset_id(&out);
         self.storage.write_atomic(path, out).context(WriteSnafu { path })?;
         tracing::info!(path = %path.display(), bytes, "{}", self.localizer.tr("log-document-saved"));
-        let tags: Vec<&str> = (self.deck().tags.values())
-            .filter(|tag| !tag.bases.is_disjoint(&left_out))
-            .map(|tag| tag.name.as_str())
-            .collect();
-        if !tags.is_empty() {
-            let text = self.localizer.tr_with("session-tag-bases-unsaved", &[("tags", tags.join(", ").into())]);
-            self.set_notice(text);
+        if cause != WriteCause::Background || left_out != self.doc.tag_bases_left_out {
+            let tags = self.deck().tags_pinning(&left_out);
+            if !tags.is_empty() {
+                let text = self.localizer.tr_with("session-tag-bases-unsaved", &[("tags", tags.join(", ").into())]);
+                self.set_notice(text);
+            }
+        }
+        if cause != WriteCause::Copy {
+            self.doc.tag_bases_left_out = left_out;
         }
         Ok(hash)
     }
+}
+
+/// Why a document file is written.
+///
+/// A write in the background repeats no notice the document's file already had.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum WriteCause {
+    /// The user saves the document's file.
+    Save,
+    /// The user writes a copy elsewhere: the document's file is unchanged.
+    Copy,
+    /// The document's file is rewritten in the background, such as the agent usage flush.
+    Background,
 }
 
 #[cfg(test)]

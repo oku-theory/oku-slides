@@ -53,6 +53,9 @@ data-query-tag-unreadable = نسخة الوسم «{ $tag }» غير موجودة
 data-query-no-previous = لا يشير PREVIOUS إلى أي وسم: ضع وسمًا على نسخة من العرض ثم عدّله
 data-query-nested-version = «{ $data }» تقرأ جدولًا في نسخة: لا يمكن قراءتها بدورها عند وسم
 data-query-base-missing = صفوف «{ $data }» عند الوسم «{ $tag }» غير موجودة في هذه النسخة من العرض
+data-query-cycle-at-tag = «{ $data }» تقرأ نفسها مجددًا عبر استعلاماتها عند الوسم «{ $tag }»
+data-query-invalid-at-tag = استعلام «{ $data }» عند الوسم «{ $tag }» غير صالح: { $reason }
+data-query-ambiguous-at-tag = عدة بيانات تحمل الاسم «{ $name }» عند الوسم «{ $tag }»، فلا يُعرف أيها يُقرأ هناك
 data-query-too-large = { $what ->
     [rows] تجاوزت نتيجة الاستعلام حدّ الصفوف (الحد: { $max })؛ ولا تُقتطع أبدًا
     [columns] تجاوزت نتيجة الاستعلام حدّ الأعمدة (الحد: { $max })؛ ولا تُقتطع أبدًا

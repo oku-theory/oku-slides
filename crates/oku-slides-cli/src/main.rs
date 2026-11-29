@@ -328,19 +328,33 @@ fn write_rendered(
     bundle: &SourceBundle,
     output: &Path,
 ) -> Result<Written> {
-    let zip = sources_zip(platform, bundle)?;
+    let (zip, warning) = sources_zip(platform, bundle, output)?;
     let written = oku_slides_pdf::embed_sources(pdf, &zip)?;
     let pdf = written.len();
     platform.storage.write_atomic(output, written)?;
+    if let Some(warning) = warning {
+        tracing::warn!("{warning}");
+    }
     Ok(Written { pages, pdf, sources: zip.len() })
 }
 
-/// The sources zip of `bundle`, written as an app save writes it.
+/// The sources zip of `bundle`, written as an app save writes it into `output`, and the
+/// warning to give once it is written when a base a tag pins is left out.
 ///
 /// `[usage] store_in_deck` off leaves the agent usage ledger out.
-fn sources_zip(platform: &Platform, bundle: &SourceBundle) -> Result<Vec<u8>> {
+fn sources_zip(platform: &Platform, bundle: &SourceBundle, output: &Path) -> Result<(Vec<u8>, Option<String>)> {
     let store = platform.bases().wrap_err_with(|| platform.localizer.tr("session-bases-unavailable"))?;
-    Ok(bundle.to_zip_bases(platform.settings.usage.store_in_deck, Some(&StoreFiles::new(&store)))?)
+    let (zip, left_out) =
+        bundle.to_zip_pinned(platform.settings.usage.store_in_deck, Some(&StoreFiles::new(&store)))?;
+    Ok((zip, left_out_warning(&platform.localizer, &bundle.deck().tags_pinning(&left_out), output)))
+}
+
+/// The `cli-tag-bases-unsaved` warning for the file `output`, naming `tags`; `None` without tags.
+fn left_out_warning(l: &Localizer, tags: &[&str], output: &Path) -> Option<String> {
+    (!tags.is_empty()).then(|| {
+        let path = output.display().to_string();
+        l.tr_with("cli-tag-bases-unsaved", &[("path", path.into()), ("tags", tags.join(", ").into())])
+    })
 }
 
 /// Registre de base des widgets, compilé depuis Typst une fois par processus

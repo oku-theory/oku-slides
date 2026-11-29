@@ -56,6 +56,12 @@ use crate::{DataError, DataErrorKind};
 #[case::query_no_previous(DataError::query_no_previous(), DataErrorKind::QueryNoPrevious)]
 #[case::query_nested_version(DataError::query_nested_version("top"), DataErrorKind::QueryNestedVersion)]
 #[case::query_base_missing(DataError::query_base_missing("ventes", "T1"), DataErrorKind::QueryBaseMissing)]
+#[case::query_cycle_at_tag(DataError::query_cycle_at_tag("top", "T1"), DataErrorKind::QueryCycleAtTag)]
+#[case::query_invalid_at_tag(
+    DataError::query_invalid_at_tag("top", "T1", crate::error::QueryParseSnafu { line: 2_u64, column: 7_u64 }.build().into()),
+    DataErrorKind::QueryInvalidAtTag
+)]
+#[case::query_ambiguous_at_tag(DataError::query_ambiguous_at_tag("Ventes", "T1"), DataErrorKind::QueryAmbiguousAtTag)]
 fn data_error_round_trips_through_json(#[case] error: DataError, #[case] kind: DataErrorKind) {
     let fr = Localizer::new(Some("fr"));
     let json = serde_json::to_string(&error).unwrap();

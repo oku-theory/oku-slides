@@ -214,6 +214,13 @@ impl Deck {
         self.tags.values().flat_map(|tag| tag.bases.iter().cloned()).collect()
     }
 
+    /// The names of the tags pinning one of `bases`, in tag id order.
+    #[must_use]
+    pub fn tags_pinning(&self, bases: &BTreeSet<BaseId>) -> Vec<&str> {
+        let pins = |tag: &&Tag| !tag.bases.is_disjoint(bases);
+        self.tags.values().filter(pins).map(|tag| tag.name.as_str()).collect()
+    }
+
     /// The tag named `name`, case ignored.
     ///
     /// # Errors
@@ -254,12 +261,24 @@ impl Deck {
 }
 
 /// The causally latest of `tags`, ties by date then id (see [`Deck::previous_tag`]).
+///
+/// One pass keeps the tags no tag seen so far includes: `before` is a strict partial order
+/// (an unreadable frontier is before no other, and none before it), so a tag dropped stays
+/// included in a kept one, tags of equal frontiers are all kept, and a linear history compares
+/// each tag about twice.
 fn latest<'a>(
     tags: &[(&'a TagId, &'a Tag)],
     before: &impl Fn(&TagFrontier, &TagFrontier) -> bool,
 ) -> Option<(&'a TagId, &'a Tag)> {
-    let included = |tag: &Tag| tags.iter().any(|(_, other)| before(&tag.frontier, &other.frontier));
-    tags.iter().filter(|(_, tag)| !included(tag)).max_by_key(|(id, tag)| (tag.date, *id)).copied()
+    let mut maxima: Vec<(&'a TagId, &'a Tag)> = Vec::new();
+    for &(id, tag) in tags {
+        if maxima.iter().any(|(_, kept)| before(&tag.frontier, &kept.frontier)) {
+            continue;
+        }
+        maxima.retain(|(_, kept)| !before(&kept.frontier, &tag.frontier));
+        maxima.push((id, tag));
+    }
+    maxima.into_iter().max_by_key(|(id, tag)| (tag.date, *id))
 }
 
 #[cfg(test)]

@@ -87,6 +87,9 @@ data-query-tag-unreadable = w tej kopii decku brakuje wersji znacznika „{ $tag
 data-query-no-previous = PREVIOUS nie wskazuje żadnego znacznika: oznacz wersję decku, a potem ją edytuj
 data-query-nested-version = „{ $data }” czyta tabelę w wersji: nie można jej z kolei czytać w znaczniku
 data-query-base-missing = Wierszy „{ $data }” ze znacznika „{ $tag }” nie ma w tej kopii prezentacji
+data-query-cycle-at-tag = „{ $data }” odczytuje samo siebie przez swoje zapytania w znaczniku „{ $tag }”
+data-query-invalid-at-tag = Zapytanie „{ $data }” w znaczniku „{ $tag }” jest nieprawidłowe: { $reason }
+data-query-ambiguous-at-tag = Kilka danych nazywa się „{ $name }” w znaczniku „{ $tag }”, więc nie wiadomo, które są tam czytane
 data-query-too-large = { $what ->
     [rows] wynik zapytania przekracza limit: { $max } { $max ->
         [one] wiersz

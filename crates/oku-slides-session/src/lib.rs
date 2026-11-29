@@ -29,6 +29,7 @@ use oku_slides_core::{
     Deck, DeckParams, Element, Namespace, PackPin, Paragraph, ParamValue, Slide, SourceBundle, SourceLimits,
     WidgetRegistry, kinds, qualify,
 };
+use oku_slides_data::BaseId;
 pub use oku_slides_i18n::{Localize, Localizer};
 pub use oku_slides_platform::Platform;
 pub use oku_slides_platform::config::Settings;
@@ -289,6 +290,8 @@ struct Document {
     usage_write_tried: bool,
     /// The full ledger's refusal is already logged: logged once per document.
     usage_full_warned: bool,
+    /// The tag bases the last write left out: a write in the background reports only another set.
+    tag_bases_left_out: BTreeSet<BaseId>,
 }
 
 impl Document {
@@ -308,6 +311,7 @@ impl Document {
             usage_unsaved: false,
             usage_write_tried: false,
             usage_full_warned: false,
+            tag_bases_left_out: BTreeSet::new(),
         }
     }
 }

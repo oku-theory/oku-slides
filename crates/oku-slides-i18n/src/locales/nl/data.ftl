@@ -78,6 +78,9 @@ data-query-tag-unreadable = de versie van het label ‘{ $tag }’ ontbreekt in 
 data-query-no-previous = PREVIOUS wijst geen label aan: label een versie van het deck en bewerk het daarna
 data-query-nested-version = ‘{ $data }’ leest een tabel in een versie: die is op zijn beurt niet bij een label te lezen
 data-query-base-missing = De rijen van ‘{ $data }’ bij het label ‘{ $tag }’ ontbreken in deze kopie van de presentatie
+data-query-cycle-at-tag = ‘{ $data }’ leest zichzelf via zijn query’s terug bij het label ‘{ $tag }’
+data-query-invalid-at-tag = De query van ‘{ $data }’ bij het label ‘{ $tag }’ is ongeldig: { $reason }
+data-query-ambiguous-at-tag = Meerdere gegevens heten ‘{ $name }’ bij het label ‘{ $tag }’, dus het is onduidelijk welke daar wordt gelezen
 data-query-too-large = { $what ->
     [rows] het queryresultaat heeft meer dan { $max } { $max ->
         [one] rij

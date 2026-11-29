@@ -7,6 +7,7 @@
 use oku_slides_core::{Inserted, UsageLedger, UsageRecord};
 use oku_slides_platform::storage::StorageErrorKind;
 
+use crate::deck_file::WriteCause;
 use crate::{Document, Mode, Session};
 
 impl Session {
@@ -104,7 +105,7 @@ impl Session {
             tracing::warn!(path = %path.display(), "agent usage dropped: the file changed on disk");
             return;
         }
-        match self.write_pdf(&path, &pdf) {
+        match self.write_pdf(&path, &pdf, WriteCause::Background) {
             Ok(hash) => {
                 self.doc.saved_hash = Some(hash);
                 self.doc.usage_unsaved = false;

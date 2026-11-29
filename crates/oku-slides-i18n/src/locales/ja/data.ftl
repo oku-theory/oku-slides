@@ -53,6 +53,9 @@ data-query-tag-unreadable = タグ「{ $tag }」のバージョンがこのデ�
 data-query-no-previous = PREVIOUS が指すタグがありません。デッキのバージョンにタグを付けてから編集してください
 data-query-nested-version = 「{ $data }」はバージョン指定でテーブルを読みます。さらにタグの時点で読むことはできません
 data-query-base-missing = タグ「{ $tag }」時点の「{ $data }」の行は、このデッキのコピーにありません
+data-query-cycle-at-tag = タグ「{ $tag }」の時点で、「{ $data }」はクエリを通じて自分自身を読み戻します
+data-query-invalid-at-tag = タグ「{ $tag }」の時点の「{ $data }」のクエリは無効です: { $reason }
+data-query-ambiguous-at-tag = タグ「{ $tag }」の時点で「{ $name }」という名前のデータが複数あるため、どれを読むか不明です
 data-query-too-large = { $what ->
     [rows] クエリ結果が行数の上限（{ $max }行）を超えています。結果は切り詰められません
     [columns] クエリ結果が列数の上限（{ $max }列）を超えています。結果は切り詰められません

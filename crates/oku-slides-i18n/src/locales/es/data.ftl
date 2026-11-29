@@ -78,6 +78,9 @@ data-query-tag-unreadable = la versión de la etiqueta «{ $tag }» falta en est
 data-query-no-previous = PREVIOUS no designa ninguna etiqueta: etiquete una versión del deck y luego modifíquelo
 data-query-nested-version = «{ $data }» lee una tabla en una versión: no puede leerse a su vez en una etiqueta
 data-query-base-missing = Las filas de «{ $data }» en la etiqueta «{ $tag }» no están en esta copia de la presentación
+data-query-cycle-at-tag = «{ $data }» se vuelve a leer a sí mismo a través de sus consultas en la etiqueta «{ $tag }»
+data-query-invalid-at-tag = La consulta de «{ $data }» en la etiqueta «{ $tag }» no es válida: { $reason }
+data-query-ambiguous-at-tag = Varios datos se llaman «{ $name }» en la etiqueta «{ $tag }», así que no se sabe cuál se lee ahí
 data-query-too-large = { $what ->
     [rows] el resultado de la consulta supera { $max } { $max ->
         [one] fila

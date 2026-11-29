@@ -10,6 +10,7 @@ cli-extracted = { $dir } に展開しました
 cli-knowledge-extracted = ナレッジ：{ $dir } に { $files }ファイル、{ $images }画像
 cli-stripped = { $path }：ソースなしのコピー
 cli-pdf-modified = この PDF は Oku Slides の後に別のツールで変更されています
+cli-tag-bases-unsaved = { $path }：タグ付きバージョン { $tags } のデータなしで保存しました：このファイルではそれらのタグでの読み取りに失敗します
 cli-iterations = --iterations は 0 より大きくする必要があります
 cli-no-block = プレゼンテーションに編集できるブロックがありません
 cli-blob-missing = ソースの blob が見つかりません

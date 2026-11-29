@@ -1,11 +1,12 @@
 use std::io::Cursor;
+use std::path::Path;
 use std::sync::Arc;
 
 use oku_slides_core::{Deck, SourceBundle, USAGE_FILE, UsageRecord, WidgetRegistry};
 use rstest::rstest;
 use speculoos::prelude::*;
 
-use super::{Platform, sources_zip};
+use super::{Platform, left_out_warning, sources_zip};
 
 /// A platform on a fresh data dir (kept alive) whose `[usage] store_in_deck` is `store`.
 fn platform(store: bool) -> (tempfile::TempDir, Platform) {
@@ -40,6 +41,26 @@ fn has_usage_entry(zipped: &[u8]) -> bool {
 #[case::off(false, false)]
 fn sources_zip_store_in_deck_decides_the_ledger_entry(#[case] store: bool, #[case] entry: bool) {
     let (_data, platform) = platform(store);
-    let zipped = sources_zip(&platform, &bundle_with_usage()).unwrap();
+    let (zipped, warning) = sources_zip(&platform, &bundle_with_usage(), Path::new("deck.oku-slides.pdf")).unwrap();
     assert_that!(has_usage_entry(&zipped)).is_equal_to(entry);
+    assert_that!(warning).is_none();
+}
+
+#[test]
+fn left_out_warning_names_the_file_and_the_tags_in_french() {
+    let l = oku_slides_i18n::Localizer::new(Some("fr"));
+
+    let warning = left_out_warning(&l, &["T1", "T2"], Path::new("deck.oku-slides.pdf"));
+
+    let expected =
+        l.tr_with("cli-tag-bases-unsaved", &[("path", "deck.oku-slides.pdf".into()), ("tags", "T1, T2".into())]);
+    assert_that!(expected.as_str()).contains("enregistré sans les données");
+    assert_that!(warning).is_equal_to(Some(expected));
+}
+
+#[test]
+fn left_out_warning_without_tags_is_none() {
+    let l = oku_slides_i18n::Localizer::new(Some("fr"));
+
+    assert_that!(left_out_warning(&l, &[], Path::new("deck.oku-slides.pdf"))).is_none();
 }

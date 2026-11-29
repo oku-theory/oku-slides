@@ -11,9 +11,9 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
-use oku_slides_core::{Deck, DeckReplica, TagFrontier};
+use oku_slides_core::{Deck, DeckReplica, QueryFault, TagFrontier};
 use oku_slides_data::sql::{VersionedInput, parse_query};
-use oku_slides_data::{BaseId, Data, DataId, Table};
+use oku_slides_data::{BaseId, DataId, Table};
 use oku_slides_render_worker::engine_version;
 use sha2::{Digest, Sha256};
 
@@ -52,14 +52,32 @@ pub(crate) struct Keyed {
 pub(crate) type Order = Vec<(DataId, Option<Keyed>)>;
 
 /// The queries of a deck, and those its reads at a tag need computed there.
-pub(super) struct Plan<'d> {
-    deck: &'d Deck,
+pub(super) struct Planned {
     pub(super) current: Order,
     /// By tag frontier: the deck replayed there, and the queries needed in it, in order.
     pub(super) tags: BTreeMap<TagFrontier, (Arc<Deck>, Order)>,
 }
 
-impl Plan<'_> {
+/// A deck's [`Planned`] queries, built once per revision of the deck and shared.
+pub(super) struct Plan<'d> {
+    deck: &'d Deck,
+    planned: Arc<Planned>,
+}
+
+impl std::ops::Deref for Plan<'_> {
+    type Target = Planned;
+
+    fn deref(&self) -> &Planned {
+        &self.planned
+    }
+}
+
+impl<'d> Plan<'d> {
+    /// The plan `planned` of `deck`.
+    pub(super) fn new(deck: &'d Deck, planned: Arc<Planned>) -> Self {
+        Self { deck, planned }
+    }
+
     /// The deck queries at `at` are computed in.
     pub(super) fn deck(&self, at: Option<&TagFrontier>) -> Option<&Deck> {
         match at {
@@ -80,16 +98,13 @@ impl Plan<'_> {
 
 /// The plan of `deck`, whose history `replica` holds and which knows the bases `known`; tag
 /// decks replayed through `decks`.
-pub(super) fn plan<'d>(
-    deck: &'d Deck,
-    replica: &DeckReplica,
-    decks: &mut TagDecks,
-    known: &BTreeSet<BaseId>,
-) -> Plan<'d> {
+pub(super) fn plan(deck: &Deck, replica: &DeckReplica, decks: &mut TagDecks, known: &BTreeSet<BaseId>) -> Planned {
     decks.sync(deck);
     let versions = Versions::new(deck, replica);
     let mut full: BTreeMap<TagFrontier, (Arc<Deck>, Order)> = BTreeMap::new();
     let mut needed: BTreeSet<(TagFrontier, DataId)> = BTreeSet::new();
+    // Computed once per tag deck, on its first unkeyed read.
+    let mut broken_at: BTreeMap<TagFrontier, BTreeMap<DataId, QueryFault>> = BTreeMap::new();
     let mut at_tag = |input: &VersionedInput| -> Result<Option<(Input, ResultKey)>, Fault> {
         let (tag, id) = match versions.resolve(input) {
             Ok(resolved) => resolved,
@@ -119,8 +134,11 @@ pub(super) fn plan<'d>(
                     needed.insert((tag.frontier.clone(), id.clone()));
                     keyed.key
                 }
-                _ if reads_versions(data) => return Err(Fault::Nested(name())),
-                _ => return Err(Fault::InputFailed(name())),
+                _ => {
+                    let broken = broken_at.entry(tag.frontier.clone()).or_insert_with(|| tag_deck.query_order().broken);
+                    let at = AtTagDeck { deck: tag_deck, order, broken, tag: &tag.name };
+                    return Err(unkeyed(&at, &id, deck));
+                }
             },
         };
         let key = digest(&[tag.frontier.as_bytes(), id.as_str().as_bytes(), &key.0]);
@@ -147,12 +165,100 @@ pub(super) fn plan<'d>(
         let order: Order = order.into_iter().filter(|(id, _)| want.contains(id)).collect();
         tags.insert(frontier, (tag_deck, order));
     }
-    Plan { deck, current, tags }
+    Planned { current, tags }
 }
 
-/// Whether the query data `data` reads a version.
-fn reads_versions(data: &Data) -> bool {
-    data.sql().and_then(|sql| parse_query(sql).ok()).is_some_and(|q| !q.versioned_inputs().is_empty())
+/// A deck at a tag as [`unkeyed`] reads it: its keys and broken queries.
+pub(crate) struct AtTagDeck<'a> {
+    /// The session's deck replayed at the tag.
+    pub(crate) deck: &'a Deck,
+    /// Its queries keyed by [`keyed_in`].
+    pub(crate) order: &'a Order,
+    /// Its broken queries, from [`Deck::query_order`].
+    pub(crate) broken: &'a BTreeMap<DataId, QueryFault>,
+    /// The tag's name.
+    pub(crate) tag: &'a str,
+}
+
+/// Why the query data `id` has no key at the tag `at`.
+///
+/// A query broken there says how; one reading a version is nested; else the first input (in
+/// name order) leaving it unkeyed says why, a query input following the same rule. Data are
+/// named as `now`, the session's deck, names them, else as the tag's deck does; a name neither
+/// has stays as the query writes it, lowercased.
+pub(crate) fn unkeyed(at: &AtTagDeck<'_>, id: &DataId, now: &Deck) -> Fault {
+    let AtTagDeck { deck, order, broken, tag } = *at;
+    let mut names: HashMap<String, Vec<&DataId>> = HashMap::new();
+    for (data_id, data) in &deck.data {
+        names.entry(data.name.to_ascii_lowercase()).or_default().push(data_id);
+    }
+    let keyed: BTreeSet<&DataId> = order.iter().filter(|(_, k)| k.is_some()).map(|(q, _)| q).collect();
+    let mut seen = BTreeSet::new();
+    let mut id = id.clone();
+    loop {
+        let name = named(deck, &id, now);
+        if !seen.insert(id.clone()) {
+            tracing::error!(data = %name, tag, "query inputs loop at a tag outside the cycles found");
+            return Fault::InputFailed(name);
+        }
+        let Some(sql) = deck.data.get(&id).and_then(|d| d.sql()) else {
+            tracing::error!(data = %name, tag, "unkeyed data at a tag is no query there");
+            return Fault::InputFailed(name);
+        };
+        let tag = tag.to_owned();
+        match broken.get(&id) {
+            Some(QueryFault::MissingInput(input)) => {
+                return Fault::MissingAtTag { data: cased(input, deck, now), tag };
+            }
+            Some(QueryFault::Cycle) => return Fault::CycleAtTag { data: name, tag },
+            Some(QueryFault::Invalid(_)) => return Fault::InvalidAtTag { data: name, tag, sql: sql.to_owned() },
+            Some(QueryFault::UnknownTag(_) | QueryFault::AmbiguousTag(_) | QueryFault::NoPrevious) => {
+                return Fault::Nested(name);
+            }
+            // `QueryFault` is non-exhaustive: a variant added later lands here until named above.
+            Some(other) => {
+                tracing::error!(data = %name, tag, fault = ?other, "query broken at a tag for an unknown fault");
+                return Fault::InputFailed(name);
+            }
+            None => {}
+        }
+        // Not broken, the query parses: `query_order` breaks the others as invalid.
+        let Ok(query) = parse_query(sql) else {
+            return Fault::InvalidAtTag { data: name, tag, sql: sql.to_owned() };
+        };
+        if !query.versioned_inputs().is_empty() {
+            return Fault::Nested(name);
+        }
+        let mut next = None;
+        for input in query.inputs() {
+            match names.get(&input).map(Vec::as_slice).unwrap_or_default() {
+                [] => return Fault::MissingAtTag { data: cased(&input, deck, now), tag },
+                [only] if deck.data.get(*only).is_some_and(|d| d.sql().is_some()) && !keyed.contains(only) => {
+                    next = Some((*only).clone());
+                    break;
+                }
+                [_] => {}
+                [_, ..] => return Fault::AmbiguousAtTag { name: cased(&input, deck, now), tag },
+            }
+        }
+        let Some(input) = next else {
+            tracing::error!(data = %name, tag, "query unkeyed at a tag for no known fault");
+            return Fault::InputFailed(name);
+        };
+        id = input;
+    }
+}
+
+/// The name of the data `id` of `deck` as `now` names it, else as `deck` does.
+fn named(deck: &Deck, id: &DataId, now: &Deck) -> String {
+    let data = now.data.get(id).or_else(|| deck.data.get(id));
+    data.map_or_else(|| id.as_str().to_owned(), |d| d.name.clone())
+}
+
+/// The name `input` (lowercased) as a data of `now` writes it, else one of `deck`, else as is.
+fn cased(input: &str, deck: &Deck, now: &Deck) -> String {
+    let mut data = now.data.values().chain(deck.data.values());
+    data.find(|d| d.name.eq_ignore_ascii_case(input)).map_or_else(|| input.to_owned(), |d| d.name.clone())
 }
 
 /// Whether the base `table` reads, if any, is among `known`.
@@ -276,3 +382,7 @@ fn digest(fields: &[&[u8]]) -> ResultKey {
     }
     ResultKey(hasher.finalize().into())
 }
+
+#[cfg(test)]
+#[path = "derived_keys_tests.rs"]
+mod derived_keys_tests;

@@ -53,6 +53,9 @@ data-query-tag-unreadable = ডেকের এই কপিতে ট্যা�
 data-query-no-previous = PREVIOUS কোনো ট্যাগ নির্দেশ করে না: ডেকের একটি সংস্করণ ট্যাগ করুন, তারপর সম্পাদনা করুন
 data-query-nested-version = “{ $data }” একটি সংস্করণে টেবিল পড়ে: একে আবার কোনো ট্যাগে পড়া যায় না
 data-query-base-missing = ট্যাগ “{ $tag }”-এর সময়ের “{ $data }”-এর সারিগুলো ডেকের এই কপিতে নেই
+data-query-cycle-at-tag = ট্যাগ “{ $tag }”-এ “{ $data }” তার কোয়েরির মাধ্যমে নিজেকেই আবার পড়ে
+data-query-invalid-at-tag = ট্যাগ “{ $tag }”-এ “{ $data }”-এর কোয়েরি অবৈধ: { $reason }
+data-query-ambiguous-at-tag = ট্যাগ “{ $tag }”-এ একাধিক ডেটার নাম “{ $name }”, তাই সেখানে কোনটি পড়া হয় তা অস্পষ্ট
 data-query-too-large = { $what ->
     [rows] কোয়েরির ফলাফল সারির সীমা ছাড়িয়েছে (সীমা: { $max }); ফলাফল কখনো ছাঁটা হয় না
     [columns] কোয়েরির ফলাফল কলামের সীমা ছাড়িয়েছে (সীমা: { $max }); ফলাফল কখনো ছাঁটা হয় না

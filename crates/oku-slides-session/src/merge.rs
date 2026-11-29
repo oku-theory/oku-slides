@@ -14,7 +14,7 @@ use crate::error::{
 };
 use oku_slides_platform::storage::StorageErrorKind;
 
-use crate::deck_file::{free_path, safe_stem};
+use crate::deck_file::{WriteCause, free_path, safe_stem};
 use crate::files::{EXTENSION, IssuesAt, log_issues, parse_document, read_document};
 use crate::sources_budget::merge_bytes;
 use crate::{Mode, Result, Session};
@@ -274,7 +274,7 @@ impl Session {
         ensure!(!self.is_pack_tab(), InPackTabSnafu);
         self.ensure_editable()?;
         let path = self.save_path(Some(path))?;
-        self.write_file(&path).map(|_| ())
+        self.write_file(&path, WriteCause::Copy).map(|_| ())
     }
 
     /// Saves without checking the disk (CLI, "Overwrite" choice).

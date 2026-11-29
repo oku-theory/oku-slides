@@ -487,3 +487,29 @@ fn dependent_views_lists_list_views() {
     }))
     .is_equal_to(Some(vec!["c1".to_owned(), "c2".to_owned()]));
 }
+
+#[test]
+fn plan_is_built_once_per_deck_revision() {
+    let (mut s, _dir) = with_query(TOP);
+    s.settle_queries();
+    let built = s.derived.plans_built();
+
+    for _ in 0..3 {
+        assert_that!(s.query_statuses().len()).is_equal_to(1);
+        assert_that!(s.query_results(s.deck()).len()).is_equal_to(1);
+        assert_that!(s.query_issues()).is_empty();
+        assert_that!(s.query_jobs()).is_empty();
+    }
+    assert_that!(s.derived.plans_built()).is_equal_to(built);
+
+    // An edit plans its new revision; the reads after it reuse that plan.
+    apply(&mut s, vec![set_b(1, 7.0)]);
+    s.settle_queries();
+    let edited = s.derived.plans_built();
+    assert_that!(edited).is_greater_than(built);
+    for _ in 0..3 {
+        assert_that!(s.query_statuses().len()).is_equal_to(1);
+        assert_that!(s.query_issues()).is_empty();
+    }
+    assert_that!(s.derived.plans_built()).is_equal_to(edited);
+}

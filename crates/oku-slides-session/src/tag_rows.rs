@@ -18,7 +18,7 @@ use oku_slides_render_worker::DataWorker;
 use snafu::{IntoError, ResultExt};
 
 use crate::data_read::RowsRead;
-use crate::derived::{Input, Reads, keyed_in, release, result_data, run_query};
+use crate::derived::{AtTagDeck, Input, Reads, keyed_in, release, result_data, run_query, unkeyed};
 use crate::error::PrepareSnafu;
 use crate::tag_read::{Fault, refused};
 use crate::{Result, Session};
@@ -254,6 +254,13 @@ impl Session {
             now.map_or_else(|| id.as_str().to_owned(), |d| d.name.clone())
         };
         let order = keyed_in(&deck, Reads::Tagged { tag: &tag.name, known: &self.doc.sources.bases });
+        let faults = std::cell::OnceCell::new();
+        let at = || AtTagDeck {
+            deck: &deck,
+            order: &order,
+            broken: faults.get_or_init(|| deck.query_order().broken),
+            tag: &tag.name,
+        };
         // Inputs come first in compute order: walked backwards, a reader adds its query inputs.
         let mut want = BTreeSet::from([id.clone()]);
         for (query, keyed) in order.iter().rev() {
@@ -271,7 +278,7 @@ impl Session {
         let mut steps: Vec<Step> = Vec::new();
         for (query, keyed) in order.iter().filter(|(query, _)| want.contains(query)) {
             let Some(data) = deck.data.get(query) else { continue };
-            let keyed = keyed.as_ref().ok_or_else(|| refused(&Fault::InputFailed(named(query))))?;
+            let keyed = keyed.as_ref().ok_or_else(|| refused(&unkeyed(&at(), query, self.deck())))?;
             if let Some(fault) = &keyed.fault {
                 return Err(refused(fault));
             }
@@ -300,27 +307,21 @@ impl Session {
         // The target is last in compute order; absent, it is broken at the tag.
         match steps.pop() {
             Some(target) if target.id == *id => Ok(AtTag::Compute(Compute { inputs: steps, target })),
-            _ => Err(broken(&deck, id, data, name, &tag.name)),
+            _ => Err(broken(&at(), id, name, self.deck())),
         }
     }
 }
 
-/// Why the query data `id` (`data`, named `name` now) is not in the compute order of `deck`,
-/// the deck at the tag `tag`.
-fn broken(deck: &Deck, id: &DataId, data: &Data, name: &str, tag: &str) -> crate::SessionError {
-    if let Some(Err(error)) = data.sql().map(parse_query) {
+/// Why the query data `id`, named `name` now, has no compute step at the tag `at`.
+///
+/// Its own invalid query or cycle fails the read as at the deck's head; any other fault as
+/// [`unkeyed`] says; `now` is the session's deck.
+fn broken(at: &AtTagDeck<'_>, id: &DataId, name: &str, now: &Deck) -> crate::SessionError {
+    if let Some(Err(error)) = at.deck.data.get(id).and_then(|d| d.sql()).map(parse_query) {
         return PrepareSnafu.into_error(OpError::from(error)).into();
     }
-    match deck.query_order().broken.remove(id) {
-        Some(QueryFault::MissingInput(input)) => refused(&Fault::MissingAtTag { data: input, tag: tag.to_owned() }),
+    match at.broken.get(id) {
         Some(QueryFault::Cycle) => PrepareSnafu.into_error(OpError::data_cycle(name)).into(),
-        // At a tag, any read at a version is nested, whether or not that deck's tags resolve it.
-        Some(QueryFault::UnknownTag(_) | QueryFault::AmbiguousTag(_) | QueryFault::NoPrevious) => {
-            refused(&Fault::Nested(name.to_owned()))
-        }
-        other => {
-            tracing::error!(data = %name, fault = ?other, "query out of the compute order at a tag for no known fault");
-            refused(&Fault::InputFailed(name.to_owned()))
-        }
+        _ => refused(&unkeyed(at, id, now)),
     }
 }

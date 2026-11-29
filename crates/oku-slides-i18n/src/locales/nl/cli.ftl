@@ -10,6 +10,7 @@ cli-extracted = uitgepakt naar { $dir }
 cli-knowledge-extracted = kennis: { $files } bestanden, { $images } afbeeldingen in { $dir }
 cli-stripped = { $path }: kopie zonder bronnen
 cli-pdf-modified = de pdf is na Oku Slides door een ander programma gewijzigd
+cli-tag-bases-unsaved = { $path }: opgeslagen zonder de gegevens van de gelabelde versies { $tags }: ze bij die labels lezen mislukt in dit bestand
 cli-iterations = --iterations moet > 0 zijn
 cli-no-block = de presentatie heeft geen blok om te bewerken
 cli-blob-missing = bronnenblob niet gevonden

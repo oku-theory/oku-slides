@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use snafu::{OptionExt, ResultExt, ensure};
 use uuid::Uuid;
 
-use oku_slides_core::{Deck, Namespace, PackFiles, PackPin, PackVersion, SourceBundle};
+use oku_slides_core::{Deck, DeckReplica, Namespace, PackFiles, PackPin, PackVersion, SourceBundle, SourcesError};
 
 use crate::agent::bounds::label;
 use crate::deck_closure::combined_pins;
@@ -275,7 +275,8 @@ impl Session {
 
     /// Refuses merging `theirs` when it would move a linked pack's pin.
     ///
-    /// The merge is tried on copies of both documents; nothing changes here.
+    /// The merge is tried on a copy of this deck's replica, into which `theirs`'s replica merges;
+    /// nothing changes here.
     ///
     /// # Errors
     ///
@@ -284,24 +285,19 @@ impl Session {
         if self.deck_links.is_empty() {
             return Ok(());
         }
-        // The trial copies go through the store: a deck with a base has no zip without it.
-        let files = self.bases.files();
-        let copy = |s: &SourceBundle| {
-            let zip = s.to_zip_bases(true, Some(&files)).context(SourcesSnafu)?;
-            let (bundle, _) =
-                SourceBundle::from_zip_bases(&zip, self.source_limits, self.registry.clone(), Some(&files))
-                    .context(SourcesSnafu)?;
-            Ok::<_, crate::SessionError>(bundle)
-        };
-        let mut trial = copy(&self.doc.sources)?;
-        trial.merge(copy(theirs)?).map_err(crate::error::merge_error)?;
-        let merged = trial.deck();
+        // The trial copy is the replica alone: no base is read, so none is left out.
+        let snapshot = self.doc.sources.replica().snapshot().map_err(SourcesError::from).context(SourcesSnafu)?;
+        let (mut trial, _) = DeckReplica::from_snapshot(&snapshot, self.source_limits.replica(), self.registry.clone())
+            .map_err(SourcesError::from)
+            .context(SourcesSnafu)?;
+        trial.merge(theirs.replica()).map_err(|e| crate::error::merge_error(e.into()))?;
+        let (merged, _) = trial.deck();
         for link in self.deck_links.values() {
-            if pins_of(merged, link.pack) != pins_of(self.doc.sources.deck(), link.pack) {
+            if pins_of(&merged, link.pack) != pins_of(self.doc.sources.deck(), link.pack) {
                 return Err(self.linked_refusal(link));
             }
         }
-        self.refuse_linked_pins(&combined_pins(merged))
+        self.refuse_linked_pins(&combined_pins(&merged))
     }
 
     /// Each linked pack's pins in both kinds, deck mode only.

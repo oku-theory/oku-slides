@@ -291,3 +291,135 @@ fn every_t1803_key_formats_in_all_locales() {
         assert_that!(text.contains("ventes") && text.contains("T1")).is_true();
     }
 }
+
+/// A saved deck whose tag `T1` pins a base lost from the store, its notice cleared.
+fn saved_leaving_t1_out() -> (Session, tempfile::TempDir, Lost) {
+    let (mut s, dir, pinned, _) = pinned_and_current();
+    let lost = Lost::new(&s, &pinned);
+    lost.remove();
+    s.localizer = std::sync::Arc::new(Localizer::new(Some("fr")));
+    save(&mut s, dir.path(), "tagged");
+    assert_that!(s.doc.notice.is_some()).is_true();
+    s.doc.notice = None;
+    (s, dir, lost)
+}
+
+/// A base `T1` pins, which the store can lose and get back.
+struct Lost {
+    path: std::path::PathBuf,
+    bytes: Vec<u8>,
+}
+
+impl Lost {
+    fn new(s: &Session, base: &BaseId) -> Self {
+        let path = s.bases.store().path(base);
+        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{e}"));
+        Self { path, bytes }
+    }
+
+    fn remove(&self) {
+        std::fs::remove_file(&self.path).unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    fn restore(&self) {
+        std::fs::write(&self.path, &self.bytes).unwrap_or_else(|e| panic!("{e}"));
+    }
+}
+
+/// Records agent turn `turn`, then rewrites the document's file with it in the background.
+fn flush_usage(s: &mut Session, turn: u128) {
+    assert_that!(s.record_usage(crate::deck_usage::deck_usage_tests::record(turn))).is_true();
+    s.save_pending_usage();
+    assert_that!(s.doc.usage_unsaved).is_false();
+}
+
+/// The notice naming `T1`, in French.
+fn t1_notice() -> String {
+    let notice = Localizer::new(Some("fr")).tr_with("session-tag-bases-unsaved", &[("tags", "T1".into())]);
+    assert_that!(notice.as_str()).contains("T1");
+    assert_that!(notice.as_str()).does_not_contain("tagged versions");
+    notice
+}
+
+#[test]
+fn usage_flush_leaving_the_same_tag_base_out_says_nothing() {
+    let (mut s, _dir, _) = saved_leaving_t1_out();
+
+    flush_usage(&mut s, 1);
+
+    assert_that!(s.doc.notice.clone()).is_none();
+}
+
+#[test]
+fn usage_flush_after_the_base_came_back_then_went_again_says_so() {
+    let (mut s, _dir, lost) = saved_leaving_t1_out();
+    lost.restore();
+    flush_usage(&mut s, 2);
+    assert_that!(s.doc.notice.clone()).is_none();
+    lost.remove();
+
+    flush_usage(&mut s, 3);
+
+    assert_that!(s.doc.notice.clone()).is_equal_to(Some(t1_notice()));
+}
+
+#[test]
+fn first_usage_flush_after_opening_leaving_a_tag_base_out_says_so() {
+    let (s, _dir, _) = saved_leaving_t1_out();
+    let path = s.doc.path.clone().unwrap_or_else(|| panic!("saved"));
+    drop(s);
+    // Another data folder: its store lacks the base the file left out.
+    let (mut s, _data) = reopened(&path);
+    s.localizer = std::sync::Arc::new(Localizer::new(Some("fr")));
+    s.doc.notice = None;
+
+    flush_usage(&mut s, 4);
+
+    assert_that!(s.doc.notice.clone()).is_equal_to(Some(t1_notice()));
+}
+
+#[test]
+fn copy_leaving_nothing_out_keeps_what_the_file_left_out() {
+    let (mut s, dir, lost) = saved_leaving_t1_out();
+    lost.restore();
+    ok_copy(&mut s, &dir.path().join("copie.oku-slides.pdf"));
+    assert_that!(s.doc.notice.clone()).is_none();
+    lost.remove();
+
+    flush_usage(&mut s, 5);
+
+    assert_that!(s.doc.notice.clone()).is_none();
+}
+
+fn ok_copy(s: &mut Session, path: &Path) {
+    s.save_copy(path).unwrap_or_else(|e| panic!("copy: {}", e.one_line()));
+}
+
+#[test]
+fn save_leaving_the_same_tag_base_out_says_so_again() {
+    let (mut s, dir, _) = saved_leaving_t1_out();
+
+    save(&mut s, dir.path(), "tagged");
+
+    assert_that!(s.doc.notice.clone()).is_equal_to(Some(t1_notice()));
+}
+
+#[test]
+fn linked_merge_trial_with_a_tag_base_lost_leaves_nothing_out() {
+    use crate::test_support_packs::{LINKED_TAB, deck_layouts_pack, ok};
+    let (mut s, dir, pinned, _) = pinned_and_current();
+    let layouts = deck_layouts_pack(&mut s);
+    save(&mut s, dir.path(), "owner");
+    drop(ok(s.link_deck_pack(LINKED_TAB, "Mise en page", layouts.id), "link"));
+    std::fs::remove_file(s.bases.store().path(&pinned)).unwrap_or_else(|e| panic!("{e}"));
+    let (notice, left_out) = (s.doc.notice.clone(), s.doc.tag_bases_left_out.clone());
+
+    let mut tried = None;
+    let log = crate::test_support::logged(|| tried = Some(s.refuse_linked_merge(&s.doc.sources)));
+
+    assert_that!(tried.map(|r| r.map_err(|e| e.one_line()))).is_equal_to(Some(Ok(())));
+    // The zip writer's log of a base it leaves out (`sources_zip.rs`).
+    assert_that!(log).does_not_contain("pinned base not saved");
+    assert_that!(s.doc.notice.clone()).is_equal_to(notice);
+    assert_that!(s.doc.tag_bases_left_out.clone()).is_equal_to(left_out);
+}

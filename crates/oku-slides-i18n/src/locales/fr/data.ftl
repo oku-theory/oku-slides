@@ -78,6 +78,9 @@ data-query-tag-unreadable = la version de l’étiquette « { $tag } » manque d
 data-query-no-previous = PREVIOUS ne désigne aucune étiquette : étiquetez une version du deck, puis modifiez-le
 data-query-nested-version = « { $data } » lit une table à une version : elle ne se lit pas à son tour à une étiquette
 data-query-base-missing = Les lignes de « { $data } » à l’étiquette « { $tag } » manquent dans cette copie du deck
+data-query-cycle-at-tag = « { $data } » se relit par ses requêtes à l’étiquette « { $tag } »
+data-query-invalid-at-tag = La requête de « { $data } » à l’étiquette « { $tag } » est invalide : { $reason }
+data-query-ambiguous-at-tag = Plusieurs données s’appellent « { $name } » à l’étiquette « { $tag } » : on ne sait pas laquelle y est lue
 data-query-too-large = { $what ->
     [rows] le résultat de la requête dépasse { $max } { $max ->
         [one] ligne

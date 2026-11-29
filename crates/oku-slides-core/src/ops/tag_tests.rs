@@ -364,3 +364,87 @@ fn previous_tag_skips_latest_when_nothing_changed_since() {
     assert_that!(only.previous_tag(before, changed_since)).is_none();
     assert_that!(Deck { tags: BTreeMap::new(), ..only }.previous_tag(before, |_| true)).is_none();
 }
+
+#[test]
+fn previous_tag_on_a_linear_history_compares_linearly() {
+    let mut deck = deck();
+    deck.tags.clear();
+    let n: u8 = 60;
+    for i in 1..=n {
+        deck.tags.insert(tid(&format!("t{i:02}")), tag(&format!("T{i}"), NOW, frontier(i)));
+    }
+    let compared = std::cell::Cell::new(0_usize);
+    let before = |x: &TagFrontier, y: &TagFrontier| {
+        compared.set(compared.get() + 1);
+        x.as_bytes()[0] < y.as_bytes()[0]
+    };
+
+    // Nothing changed since the latest: both it and the one before are looked for.
+    assert_that!(deck.previous_tag(before, |_| false)).is_equal_to(Some(&tid(&format!("t{:02}", n - 1))));
+    assert_that!(compared.get()).is_less_than_or_equal_to(4 * usize::from(n));
+}
+
+/// Frontier bytes of a history forked at 1 into 2 and 3, merged at 4, and 5 concurrent with all
+/// but 1: `x` strictly before `y`, transitively.
+fn forked_before(x: &TagFrontier, y: &TagFrontier) -> bool {
+    matches!((x.as_bytes()[0], y.as_bytes()[0]), (1, 2..=5) | (2 | 3, 4))
+}
+
+/// `previous_tag` by its definition: the tags no tag includes, then date, then id.
+fn previous_by_definition(deck: &Deck, changed_since: impl Fn(&TagFrontier) -> bool) -> Option<TagId> {
+    let latest = |tags: &[(&TagId, &Tag)]| {
+        tags.iter()
+            .filter(|(_, t)| !tags.iter().any(|(_, o)| forked_before(&t.frontier, &o.frontier)))
+            .max_by_key(|(id, t)| (t.date, *id))
+            .map(|(id, t)| ((*id).clone(), (*t).clone()))
+    };
+    let all: Vec<_> = deck.tags.iter().collect();
+    let (t0, tag) = latest(&all)?;
+    if changed_since(&tag.frontier) {
+        return Some(t0);
+    }
+    let rest: Vec<_> = all.into_iter().filter(|(id, _)| **id != t0).collect();
+    latest(&rest).map(|(id, _)| id)
+}
+
+/// Every order of `items`.
+fn permutations(items: &[u8]) -> Vec<Vec<u8>> {
+    if items.len() <= 1 {
+        return vec![items.to_vec()];
+    }
+    (0..items.len())
+        .flat_map(|i| {
+            let mut rest = items.to_vec();
+            let first = rest.remove(i);
+            permutations(&rest).into_iter().map(move |mut p| {
+                p.insert(0, first);
+                p
+            })
+        })
+        .collect()
+}
+
+#[test]
+fn previous_tag_on_a_forked_history_does_not_depend_on_tag_order() {
+    // Two tags share the merge's frontier and date: the id breaks their tie.
+    let tags = [
+        (1, datetime!(2026-11-28 12:00 UTC)),
+        (2, datetime!(2026-11-28 11:00 UTC)),
+        (3, datetime!(2026-11-28 11:30 UTC)),
+        (4, datetime!(2026-11-28 10:00 UTC)),
+        (4, datetime!(2026-11-28 10:00 UTC)),
+        (5, datetime!(2026-11-28 09:00 UTC)),
+    ];
+    // The ids, hence the order tags are seen in, run over every permutation.
+    for ids in permutations(&[0, 1, 2, 3, 4, 5]) {
+        let mut deck = deck();
+        deck.tags.clear();
+        for (&(byte, date), id) in tags.iter().zip(&ids) {
+            deck.tags.insert(tid(&format!("t{id}")), tag(&format!("T{id}"), date, frontier(byte)));
+        }
+        for changed in [true, false] {
+            let expected = previous_by_definition(&deck, |_| changed);
+            assert_that!(deck.previous_tag(forked_before, |_| changed).cloned()).is_equal_to(expected);
+        }
+    }
+}

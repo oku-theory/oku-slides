@@ -53,6 +53,9 @@ data-query-tag-unreadable = สำเนาเด็คนี้ไม่มี�
 data-query-no-previous = PREVIOUS ไม่ได้ชี้ไปยังแท็กใด: ติดแท็กเวอร์ชันหนึ่งของเด็ค แล้วจึงแก้ไข
 data-query-nested-version = “{ $data }” อ่านตารางตามเวอร์ชัน: จึงอ่านซ้อนอีกชั้น ณ แท็กไม่ได้
 data-query-base-missing = แถวของ “{ $data }” ณ แท็ก “{ $tag }” ไม่มีอยู่ในสำเนาเด็คนี้
+data-query-cycle-at-tag = “{ $data }” อ่านตัวเองย้อนกลับผ่านคิวรีของตน ณ แท็ก “{ $tag }”
+data-query-invalid-at-tag = คิวรีของ “{ $data }” ณ แท็ก “{ $tag }” ไม่ถูกต้อง: { $reason }
+data-query-ambiguous-at-tag = มีข้อมูลหลายรายการชื่อ “{ $name }” ณ แท็ก “{ $tag }” จึงไม่ชัดเจนว่าอ่านรายการใด
 data-query-too-large = { $what ->
     [rows] ผลลัพธ์ของคิวรีเกินขีดจำกัดแถว { $max } รายการ ผลลัพธ์จะไม่ถูกตัดทอน
     [columns] ผลลัพธ์ของคิวรีเกินขีดจำกัดคอลัมน์ { $max } รายการ ผลลัพธ์จะไม่ถูกตัดทอน

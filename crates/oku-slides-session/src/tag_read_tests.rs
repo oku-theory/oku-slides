@@ -11,11 +11,11 @@ use crate::Session;
 use crate::derived::QueryState;
 use crate::derived::derived_tests::{TOP, apply, id, ready, rows, set_b, with_query};
 
-fn tag(name: &str) -> Value {
+pub(crate) fn tag(name: &str) -> Value {
     json!({ "op": "tag_version", "name": name })
 }
 
-fn add_query(data: &str, name: &str, sql: &str) -> Value {
+pub(crate) fn add_query(data: &str, name: &str, sql: &str) -> Value {
     json!({ "op": "add_data", "id": data, "name": name, "sql": sql })
 }
 
@@ -26,7 +26,7 @@ fn add_manual(data: &str, name: &str) -> Value {
 }
 
 /// The error `data` failed with, once computed.
-fn failed<'s>(s: &'s Session, data: &str) -> &'s DataError {
+pub(crate) fn failed<'s>(s: &'s Session, data: &str) -> &'s DataError {
     match s.query_state(&id(data)) {
         Some(QueryState::Failed { error, .. }) => error,
         other => panic!("{data} not failed: {other:?}"),
@@ -34,7 +34,7 @@ fn failed<'s>(s: &'s Session, data: &str) -> &'s DataError {
 }
 
 /// `error` is of `kind` with the message `key`, and its French text quotes each of `quoted`.
-fn assert_error_fr(error: &DataError, kind: DataErrorKind, key: &str, quoted: &[&str]) {
+pub(crate) fn assert_error_fr(error: &DataError, kind: DataErrorKind, key: &str, quoted: &[&str]) {
     let fr = Localizer::new(Some("fr"));
     assert_that!(error.kind()).is_equal_to(kind);
     assert_that!(error.message().id()).is_equal_to(key);
@@ -240,7 +240,14 @@ fn data_read_at_tag_returns_tagged_rows() {
 }
 
 /// The read of `data` at the tag `tag` fails as `expected`, of `kind`, quoting each of `quoted`.
-fn assert_read_fails(s: &Session, tag: &str, data: &str, kind: DataErrorKind, expected: &DataError, quoted: &[&str]) {
+pub(crate) fn assert_read_fails(
+    s: &Session,
+    tag: &str,
+    data: &str,
+    kind: DataErrorKind,
+    expected: &DataError,
+    quoted: &[&str],
+) {
     let at = VersionRef::Tag(tag.to_owned());
     let read = s.data_rows_at(&at, data, 2, 0..10, 100).unwrap_or_else(|| panic!("no data {data}"));
     let Err(err) = read.and_then(crate::tag_rows::TagRead::run) else { panic!("{data} read at {tag}") };
@@ -486,7 +493,7 @@ fn preview_at_tag_of_an_unknown_name_is_refused() {
 }
 
 /// `s`'s deck with the query of data `data` set to `sql`, unchecked, as a merge may leave it.
-fn set_sql_unchecked(s: &mut Session, data: &str, sql: &str) {
+pub(crate) fn set_sql_unchecked(s: &mut Session, data: &str, sql: &str) {
     let mut deck = s.deck().clone();
     let mut edited = (*deck.data[&id(data)]).clone();
     edited.source = Source::Query { sql: sql.to_owned() };
@@ -538,4 +545,59 @@ fn data_read_at_tag_of_a_query_the_engine_fails_is_a_run_error() {
     let fr = err.localize(&Localizer::new(Some("fr")));
     assert_that!(fr).is_not_equal_to(err.localize(&Localizer::new(Some("en"))));
     assert_that!(fr.is_empty()).is_false();
+}
+
+#[test]
+fn data_read_at_tag_keeps_its_deck_across_an_edit() {
+    let (mut s, _dir) = with_query(TOP);
+    apply(&mut s, vec![tag("T1")]);
+    s.settle_queries();
+    let at = VersionRef::Tag("T1".to_owned());
+    let read = |s: &Session| {
+        let read = s.data_rows_at(&at, "m", 2, 0..10, 100).unwrap_or_else(|| panic!("no data m"));
+        read.and_then(crate::tag_rows::TagRead::run).unwrap_or_else(|e| panic!("{e}"));
+    };
+
+    // Reads at `T1` alternate with edits the plan follows: `T1` is replayed once.
+    for i in 0..3 {
+        read(&s);
+        apply(&mut s, vec![set_b(1, f64::from(i))]);
+        s.settle_queries();
+    }
+    assert_that!(s.derived.replays()).is_equal_to(1);
+}
+
+#[test]
+fn plan_follows_a_tag_added_with_the_data_unchanged() {
+    let (mut s, _dir) = with_query(TOP);
+    // Ops refuse a read at a tag no tag has; a merge may leave one.
+    set_sql_unchecked(&mut s, "q", "SELECT a FROM ventes AT (VERSION => 'T2')");
+    let _ = s.query_statuses();
+    let built = s.derived.plans_built();
+
+    apply(&mut s, vec![tag("T2")]);
+    s.settle_queries();
+    // Every row of `ventes`, as tagged.
+    assert_that!(rows(&s, "q")).is_equal_to(3);
+    assert_that!(s.derived.plans_built()).is_greater_than(built);
+}
+
+#[test]
+fn data_read_at_tags_in_turn_replays_each_change_of_tag() {
+    let (mut s, _dir) = with_query(TOP);
+    apply(&mut s, vec![tag("T1")]);
+    apply(&mut s, vec![set_b(1, 5.0)]);
+    apply(&mut s, vec![tag("T2")]);
+    s.settle_queries();
+    let read = |s: &Session, name: &str| {
+        let at = VersionRef::Tag(name.to_owned());
+        let read = s.data_rows_at(&at, "m", 2, 0..10, 100).unwrap_or_else(|| panic!("no data m"));
+        read.and_then(crate::tag_rows::TagRead::run).unwrap_or_else(|e| panic!("{e}"));
+    };
+
+    // No query reads a tag: only the deck read last is kept.
+    for name in ["T1", "T1", "T2", "T2", "T1"] {
+        read(&s, name);
+    }
+    assert_that!(s.derived.replays()).is_equal_to(3);
 }
