@@ -1,6 +1,6 @@
 use speculoos::prelude::*;
 
-use super::{check_base_path, open_base};
+use super::check_base_path;
 
 fn bases() -> (tempfile::TempDir, std::path::PathBuf) {
     let dir = tempfile::tempdir().unwrap();
@@ -29,6 +29,8 @@ fn worker_refuses_base_path_outside_its_dir() {
 #[cfg(unix)]
 #[test]
 fn open_base_through_symlink_is_refused() {
+    use super::open_base;
+
     let (_guard, dir) = bases();
     let target = dir.join("real.parquet");
     std::fs::write(&target, b"PAR1").unwrap();
