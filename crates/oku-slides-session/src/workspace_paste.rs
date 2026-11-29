@@ -62,3 +62,7 @@ mod workspace_paste_tests;
 #[cfg(test)]
 #[path = "workspace_paste_query_tests.rs"]
 mod workspace_paste_query_tests;
+
+#[cfg(test)]
+#[path = "workspace_paste_list_tests.rs"]
+mod workspace_paste_list_tests;

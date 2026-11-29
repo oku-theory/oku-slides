@@ -27,6 +27,8 @@
 //! - [`Capabilities`]: what a pack or theme version holds, read from its files alone ([`CapabilityKind`]).
 //! - [`PackKind`]: the kind of a pack (element `widgets`, slide `layouts`); [`LayoutProfile`]: preset of a layout for import.
 //! - [`encode_link_url`]: a link destination written into Markdown.
+//! - [`ListBinding`]: a flat list param bound to a data ([`list_fields`], [`list_bind_choices`]).
+//! - [`paragraphs_to_markdown`], [`markdown_to_paragraphs`]: rich text as editing markdown, both ways ([`RichFault`]).
 //! - [`kinds`]: the kinds of the built-in `base` and `essentiel` packs, the only place they are written.
 //! - [`media`]: actual type of a media file ([`media::sniff`]) and raster dimensions read from its header.
 //! - [`num`]: bounded, named conversions between floats and integers ([`num::round_u32`]…).
@@ -45,6 +47,8 @@ pub mod kinds;
 pub mod knowledge;
 mod layout_profile;
 mod link;
+mod list_binding;
+mod list_view;
 mod localized_text;
 pub mod locate;
 pub mod media;
@@ -60,9 +64,11 @@ mod pack_kind;
 mod pack_order;
 pub mod params;
 mod prepare;
+mod prepare_list;
 mod prepare_view;
 mod query_order;
 pub mod replica;
+mod rich_markdown;
 mod shape_path;
 pub mod sources;
 mod sources_bases;
@@ -101,6 +107,8 @@ pub use knowledge::{
 };
 pub use layout_profile::{Arrangement, LayoutProfile, SlideRole};
 pub use link::encode_link_url;
+pub use list_binding::{ListBinding, list_bind_choices, list_fields};
+pub use list_view::{ListCell, ResolvedList, ResolvedLists, ViewKey, fill_lists, list_cell, view_binding};
 pub use localized_text::LocalizedText;
 pub use locate::{Located, MAX_SLOT_DEPTH, Walk, slot_depth};
 pub use model::*;
@@ -127,6 +135,7 @@ pub use replica::{
     DeckRead, DeckReplica, HistoryPreview, KnowledgeSync, MergeReport, ReplicaLimits, SlideChanges, Version,
     slide_changes,
 };
+pub use rich_markdown::{RichFault, markdown_to_paragraphs, paragraphs_to_markdown};
 pub use shape_path::{PathCommand, SHAPE_PATH_COORD_MAX, SHAPE_PATH_MAX, ShapePath};
 pub use sources::{SourceBundle, SourceLimits, asset_id};
 pub use sources_bases::{BaseFiles, BaseFilesError};
@@ -141,8 +150,8 @@ pub use usage::{
 pub use usage_report::{
     By, CostTotal, Range, UsageRangeError, UsageRangeErrorKind, UsageReport, UsageRow, aggregate, parse_day,
 };
-pub use validate::{Issue, asset_refs, element_asset_refs, knowledge_asset_refs, validate};
-pub use views::{MAX_RESOLVED_BYTES, MAX_RESOLVED_CELLS, PlanOutcome, ViewPlan, plan_views};
+pub use validate::{Issue, asset_refs, element_asset_refs, knowledge_asset_refs, param_asset_refs, validate};
+pub use views::{MAX_RESOLVED_BYTES, MAX_RESOLVED_CELLS, PlanOutcome, ViewKind, ViewPlan, plan_views};
 pub use widget::{
     Category, Grow, HostType, PARAM_NAME_MAX, ParamSchema, ParamType, SCHEMA_LIST_MAX, SlotMode,
     WIDGET_DESCRIPTION_MAX, WIDGET_LABEL_MAX, WidgetRegistry, WidgetSchema, is_text,

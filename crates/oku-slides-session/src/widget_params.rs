@@ -30,7 +30,12 @@ impl Session {
         let Some(schema) = self.valid_schema(&file)? else {
             let title = l.tr_with("session-widget-params", &[("name", file.as_str().into())]);
             let spec = ShowParams { title, slide: String::new(), fields: Vec::new() };
-            return Ok(Some(HostParams { spec, keys: Vec::new(), notes: vec![l.tr("session-widget-invalid-file")] }));
+            return Ok(Some(HostParams {
+                spec,
+                keys: Vec::new(),
+                lists: Vec::new(),
+                notes: vec![l.tr("session-widget-invalid-file")],
+            }));
         };
         let shown = preview_params(&schema, &self.preview_inputs(None, &file, &schema, &Map::new())?, l);
         Ok(Some(HostParams::from_schema(&schema, &shown, "", "session-widget-params", false, l)))

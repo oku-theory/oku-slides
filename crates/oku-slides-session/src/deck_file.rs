@@ -124,6 +124,8 @@ impl Session {
         // L'avis des thèmes écartés posé sur le deck vierge, pas encore vu, suit le document (reprise d'onglet).
         let carried = self.carried_themes_notice();
         self.doc = doc;
+        // Another deck: the base cells its lists read come with its renders.
+        self.list_cache.clear();
         self.seed_cached_results();
         self.sync_bases();
         if let Some(text) = carried {

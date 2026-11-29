@@ -368,3 +368,124 @@ async fn widget_sources_of_a_pack_not_pinned_by_the_deck_is_refused() {
     let bad = call(&c, "widget_sources", json!({ "pack": "Pas Valide" })).await;
     assert_that!(bad.is_error).is_equal_to(Some(true));
 }
+
+/// Test pack widget with a flat list: a timeline (`fixtures/widgets/frise-test.typ`).
+const FRISE: &str = include_str!("../../../fixtures/widgets/frise-test.typ");
+
+/// Adds to the deck the timeline `fr` (empty `etapes` list) and the plan `pl` (nested list).
+async fn with_frise_and_plan(c: &std::sync::Arc<oku_slides_mcp::McpCaller>) {
+    call(c, "set_widget", json!({ "name": "frise", "source": FRISE })).await;
+    call(c, "set_widget", json!({ "name": "plan", "source": PLAN })).await;
+    let add = |id: &str, kind: &str| {
+        json!({ "op": "add_element", "slot": { "owner": { "slide": "s-constat" }, "param": "blocks" },
+            "element": { "id": id, "kind": kind, "params": {} } })
+    };
+    let r = call(c, "apply", json!({ "ops": [add("fr", "deck/frise"), add("pl", "deck/plan")] })).await;
+    assert_that!(r.is_error).is_not_equal_to(Some(true));
+}
+
+/// An `apply` setting `element`'s `etapes` to the JSON `value`.
+fn set_etapes(element: &str, value: &Value) -> Value {
+    json!({ "ops": [{ "op": "set_param", "target": { "slide": "s-constat", "element": element },
+        "param": "etapes", "value": value }] })
+}
+
+/// The reply of `data_list`, as JSON.
+async fn data_listed(c: &std::sync::Arc<oku_slides_mcp::McpCaller>) -> Value {
+    json_of(&call(c, "data_list", json!({})).await)
+}
+
+/// The entry of the data named `name` in the `data_list` reply `v`.
+fn data_named(v: &Value, name: &str) -> Value {
+    let all = v["data"].as_array().cloned().unwrap_or_default();
+    all.into_iter().find(|d| d["name"] == name).unwrap_or(Value::Null)
+}
+
+const TWO_STEPS: &str = r#"[{"id":"a","date":"2019","texte":"Création"},{"id":"b","date":"2021","texte":"Client"}]"#;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_set_param_inline_list_creates_data() {
+    let h = start().await;
+    let c = client(h.server.url(), Some(h.server.authorization())).await.unwrap();
+    with_frise_and_plan(&c).await;
+    let items: Value = serde_json::from_str(TWO_STEPS).unwrap();
+    let r = call(&c, "apply", set_etapes("fr", &items)).await;
+    assert_that!(r.is_error).is_not_equal_to(Some(true));
+    let entry = data_named(&data_listed(&c).await, "etapes");
+    assert_that!(entry["rows"].as_u64()).is_equal_to(Some(2));
+    assert_that!(entry["users"][0]["element"].as_str()).is_equal_to(Some("fr"));
+    let undone = h.session.lock().unwrap_or_else(std::sync::PoisonError::into_inner).undo();
+    assert_that!(undone.is_ok()).is_true();
+    assert_that!(data_named(&data_listed(&c).await, "etapes")).is_equal_to(Value::Null);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn data_list_names_list_views() {
+    let h = start().await;
+    let c = client(h.server.url(), Some(h.server.authorization())).await.unwrap();
+    with_frise_and_plan(&c).await;
+    call(&c, "apply", set_etapes("fr", &serde_json::from_str(TWO_STEPS).unwrap())).await;
+    let entry = data_named(&data_listed(&c).await, "etapes");
+    let columns: Vec<(&str, &str)> = entry["columns"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|c| Some((c["name"].as_str()?, c["id"].as_str()?)))
+        .collect();
+    let user = &entry["users"][0];
+    assert_that!(user["param"].as_str()).is_equal_to(Some("etapes"));
+    assert_that!(user["kind"].as_str()).is_equal_to(Some("list"));
+    // Each field names the data column of its own name: the exact map, not a vacuous match.
+    let ids: std::collections::BTreeMap<&str, &str> = columns.into_iter().collect();
+    assert_that!(ids.keys().copied().collect::<Vec<_>>()).is_equal_to(vec!["date", "texte"]);
+    let expected = json!({ "date": ids["date"], "texte": ids["texte"] });
+    assert_that!(user["fields"].clone()).is_equal_to(expected);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_set_param_inline_list_on_nested_param_stays_inline() {
+    let h = start().await;
+    let c = client(h.server.url(), Some(h.server.authorization())).await.unwrap();
+    with_frise_and_plan(&c).await;
+    let steps = json!([{ "id": "e1", "titre": "Cadrer", "taches": [{ "id": "t1", "texte": "Objectifs" }] }]);
+    let r = call(&c, "apply", set_etapes("pl", &steps)).await;
+    assert_that!(r.is_error).is_not_equal_to(Some(true));
+    assert_that!(data_listed(&c).await["data"].as_array().map(Vec::len)).is_equal_to(Some(0));
+    assert_that!(task_ids(&h, "e1")).is_equal_to(vec!["t1".to_owned()]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_bind_list_by_name() {
+    let h = start().await;
+    let c = client(h.server.url(), Some(h.server.authorization())).await.unwrap();
+    with_frise_and_plan(&c).await;
+    let table = json!({ "columns": [{ "id": "k1", "name": "date" }, { "id": "k2", "name": "texte" }],
+        "rows": [{ "id": "r1", "cells": ["2024", "Lancement"] }] });
+    let ops = json!([
+        { "op": "add_data", "id": "d9", "name": "jalons", "table": table },
+        { "op": "bind_data", "target": { "slide": "s-constat", "element": "fr" }, "param": "etapes", "data": "d9" }
+    ]);
+    let r = call(&c, "apply", json!({ "ops": ops })).await;
+    assert_that!(r.is_error).is_not_equal_to(Some(true));
+    let entry = data_named(&data_listed(&c).await, "jalons");
+    assert_that!(entry["users"][0]["fields"]).is_equal_to(json!({ "date": "k1", "texte": "k2" }));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_bind_nested_list_fails_with_localized_error() {
+    let h = start().await;
+    let c = client(h.server.url(), Some(h.server.authorization())).await.unwrap();
+    with_frise_and_plan(&c).await;
+    let table = json!({ "columns": [{ "id": "k1", "name": "titre" }], "rows": [{ "id": "r1", "cells": ["Cadrer"] }] });
+    let ops = json!([
+        { "op": "add_data", "id": "d9", "name": "jalons", "table": table },
+        { "op": "bind_data", "target": { "slide": "s-constat", "element": "pl" }, "param": "etapes", "data": "d9" }
+    ]);
+    let r = call(&c, "apply", json!({ "ops": ops })).await;
+    assert_that!(r.is_error).is_equal_to(Some(true));
+    let text = text_of(&r);
+    let fr = h.localizer.tr_with("op-data-list-nested", &[("column", "taches".into())]);
+    assert_that!(text.contains(&fr)).is_true();
+    assert_that!(fr.contains("liste imbriquée")).is_true();
+    assert_that!(data_listed(&c).await["data"].as_array().map(Vec::len)).is_equal_to(Some(0));
+}

@@ -254,7 +254,16 @@ op-data-in-use = Deze gegevens worden getoond door { $views }{ $more ->
    *[other] {" "}en { $more } andere weergaven
 }; verwijder ze of koppel ze eerst aan andere gegevens
 op-data-column-missing = Gegevens ‘{ $data }’ hebben geen kolom ‘{ $column }’
-op-data-not-view = Parameter ‘{ $param }’ kan geen gegevens tonen: alleen een grafiek- of tabeloptie kan dat
+op-data-not-view = Parameter ‘{ $param }’ kan geen gegevens tonen: alleen een grafiek- of tabeloptie of een lijst kan dat
+op-data-list-nested = Kolom ‘{ $column }’ van de lijst is zelf een lijst: een lijst met een geneste lijst kan geen gegevens tonen en wordt ter plekke bewerkt
+op-data-list-column = De gegevens hebben geen kolom ‘{ $column }’ van een passend type (verwacht: { $expected ->
+    [text-or-date] tekst of datums
+    [bool] waar/onwaar
+    [number] getallen
+   *[text] tekst
+})
+op-data-list-inline = Lijst ‘{ $param }’ bevat geen inline items: koppel haar aan gegevens en bewerk haar dan met edit_list
+op-data-list-too-large = De inline lijst overschrijdt { $max } items
 op-data-truncated = Gegevens ‘{ $data }’ zijn bij het lezen ingekort en alleen-lezen; vervang de hele tabel om ze te bewerken
 op-data-rebind = Element { $subject } toont al andere gegevens; gebruik bind_data om ze te wijzigen
 op-data-internal = Een batch kan de basis of de overlay van een tabel niet instellen
@@ -274,6 +283,11 @@ op-data-read-by-queries = Deze gegevens worden gelezen door de query’s { $quer
 }; bewerk of verwijder die eerst
 op-data-rename-captured = De query van ‘{ $reader }’ noemt al een van zijn eigen tabellen ‘{ $name }’; hernoem die tabel in de query (set_query) of kies een andere naam
 op-data-name-ambiguous = Meerdere gegevens heten ‘{ $name }’ en query’s lezen die naam zonder dat duidelijk is welke; pas eerst die query’s aan (set_query)
+rich-markdown-invalid = Ongeldige opgemaakte tekst: { $reason ->
+    [link] een linkadres wordt gecodeerd geschreven (%20, %28, %29, %5C, %3C)
+    [highlight] een markeerkleur is een getal van 0 tot 255
+   *[size] de tekst is te lang
+}
 issue-tag-malformed = onleesbaar label { $tag }, apart gezet
 issue-tag-unreadable = label { $tag } wijst een versie aan die deze kopie van het deck niet heeft
 issue-tag-duplicate = meerdere labels heten ‘{ $tag }’
@@ -384,4 +398,8 @@ issue-render-budget = { $element } wordt niet getekend: de weergaven van het dec
 issue-data-missing = { $element } noemt de gegevens ‘{ $data }’, die niet in het deck staan
 issue-view-column-missing = { $element } leest de kolom ‘{ $column }’, die niet in zijn gegevens staat
 issue-view-unreadable = { $element } wordt niet getekend: de opties zijn niet leesbaar
+issue-list-cut = { $element } toont slechts een deel van zijn gegevens als lijst (rijen: { $shown } van { $rows })
+issue-list-cell-invalid = { $element } laat het veld ‘{ $column }’ van rij { $row } weg: de cel past niet bij dat veld
+issue-list-pending = { $element } wacht tot zijn gegevens gelezen zijn: de items verschijnen na de volgende weergave
+issue-list-inline-kept = Lijst ‘{ $param }’ kon niet in gegevens worden omgezet: ze houdt haar eigen items, alleen-lezen weergegeven
 op-replica-full = De geschiedenis van de presentatie nadert { $max } MiB, het maximum om haar te heropenen: verwijder inhoud voordat je meer toevoegt.

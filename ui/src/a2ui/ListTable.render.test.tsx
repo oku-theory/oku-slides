@@ -19,8 +19,23 @@ type Change = { op: string } & Record<string, unknown>;
 
 const TEXT = (key: string) => ({ key, label: key, kind: "text", options: [] });
 
-/** Un `ListTable` lié à `/f0`, comme le construit la session ; son action envoie `change`. */
-function table(o: { rows: unknown[]; min?: number; max?: number; columns?: unknown[]; markdown?: unknown }) {
+const { t } = await import("../i18n");
+
+/** The header of a list bound to `steps`, shared by two views, which can switch to `other`. */
+const DATA = {
+  name: "steps",
+  views: ["fr on slide 1", "fr2 on slide 2"],
+  view_count: 2,
+  choices: [{ id: "d7", name: "steps" }, { id: "d8", name: "other", label: "Other" }],
+  read_only: false,
+  bind_action: { event: { name: "bind", context: { field: 0, key: "etapes", data: { path: "/f0-change" } } } },
+};
+
+/**
+ * Un `ListTable` lié à `/f0`, comme le construit la session ; son action envoie `change`.
+ * `data`: its data header; a read-only one comes without the list action, as the session sends it.
+ */
+function table(o: { rows: unknown[]; min?: number; max?: number; columns?: unknown[]; markdown?: unknown; data?: typeof DATA }) {
   const root = {
     id: "root",
     component: "ListTable",
@@ -33,7 +48,10 @@ function table(o: { rows: unknown[]; min?: number; max?: number; columns?: unkno
     ...(o.max === undefined ? {} : { max: o.max }),
     item_label: "étape",
     palette: [],
-    action: { event: { name: "param", context: { field: 0, change: { path: "/f0-change" }, key: "etapes" } } },
+    ...(o.data?.read_only
+      ? {}
+      : { action: { event: { name: "param", context: { field: 0, change: { path: "/f0-change" }, key: "etapes" } } } }),
+    ...(o.data ? { data: o.data } : {}),
   };
   return messagesOf([root], { f0: o.rows, "f0-change": null, "f0-markdown": o.markdown ?? {} });
 }
@@ -597,6 +615,78 @@ describe("ListTable", () => {
       expect(widths()).toEqual(["80px", "80px"]);
       await at(handle, "pointerup", 50);
       expect(observers.filter((o) => o.targets.some((t) => t.classList.contains("lt")))).toEqual([]);
+    });
+  });
+
+  describe("data header", () => {
+    const rows = [{ id: "r1", date: "2019", texte: "Création" }, { id: "r2", date: "2021", texte: "Client" }];
+
+    test("ListTable shows the data name and shared views", async () => {
+      const { host, errors } = await mount(table({ rows, data: DATA }));
+      expect(errors).toEqual([]);
+      const header = host.querySelector("[data-list-data]") as HTMLElement;
+      expect(header.querySelector("[data-list-data-name]")?.textContent).toBe("steps");
+      const shared = header.querySelector("[data-list-shared]") as HTMLElement;
+      expect(shared.textContent).toContain(t("ui-list-data-shared", { count: 2 }));
+      expect([...shared.querySelectorAll("li")].map((li) => li.textContent)).toEqual(DATA.views);
+      const bind = header.querySelector("[data-list-bind] select") as HTMLSelectElement;
+      expect(bind.value).toBe("d7");
+      expect([...bind.options].map((o) => o.textContent)).toEqual(["steps", "Other"]);
+      expect(bind.disabled).toBe(false);
+    });
+
+    test("ListTable with its data alone has no shared line and a disabled picker", async () => {
+      const { host } = await mount(table({ rows, data: { ...DATA, views: ["fr on slide 1"], view_count: 1, choices: [DATA.choices[0]] } }));
+      expect(host.querySelector("[data-list-shared]")).toBeNull();
+      expect((host.querySelector("[data-list-bind] select") as HTMLSelectElement).disabled).toBe(true);
+    });
+
+    test("ListTable bind picker emits bind", async () => {
+      const { host, actions } = await mount(table({ rows, data: DATA }));
+      const bind = host.querySelector("[data-list-bind] select") as HTMLSelectElement;
+      await act(async () => {
+        bind.value = "d8";
+        bind.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      expect(actions.map((a) => [a.name, a.context])).toEqual([["bind", { field: 0, key: "etapes", data: "d8" }]]);
+    });
+
+    test("ListTable over a query offers no edit", async () => {
+      const { host } = await mount(table({ rows, data: { ...DATA, read_only: true } }));
+      expect(host.querySelector("[data-list-read-only]")?.textContent).toBe(t("ui-list-data-read-only"));
+      expect(host.querySelectorAll("[data-list-handle], [data-list-remove], [data-list-add]")).toHaveLength(0);
+      expect(host.querySelectorAll("tbody input, tbody select, tbody button")).toHaveLength(0);
+      expect(cell(host, 1, "texte").textContent).toBe("Client");
+    });
+
+    test("ListTable shared by more views than it lists shows their true count", async () => {
+      const views = Array.from({ length: 64 }, (_, i) => `fr${i} on slide ${i + 1}`);
+      const { host } = await mount(table({ rows, data: { ...DATA, views, view_count: 70 } }));
+      const shared = host.querySelector("[data-list-shared]") as HTMLElement;
+      expect(shared.textContent).toContain(t("ui-list-data-shared", { count: 70 }));
+      expect(shared.querySelectorAll("li")).toHaveLength(64);
+    });
+
+    test("ListTable over a query keeps its picker: rebinding edits the element", async () => {
+      const { host, actions } = await mount(table({ rows, data: { ...DATA, read_only: true } }));
+      const bind = host.querySelector("[data-list-bind] select") as HTMLSelectElement;
+      expect(bind.disabled).toBe(false);
+      await act(async () => {
+        bind.value = "d8";
+        bind.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      expect(actions.map((a) => a.name)).toEqual(["bind"]);
+    });
+
+    test("ListTable renders a markup-like data name as text", async () => {
+      const name = '<img src=x onerror="alert(1)">';
+      const view = "javascript:alert(1)";
+      const data = { ...DATA, name, views: [view, "fr2"], choices: [{ id: "d7", name }, DATA.choices[1]] };
+      const { host } = await mount(table({ rows, data }));
+      expect(host.querySelector("img")).toBeNull();
+      expect(host.querySelector("a")).toBeNull();
+      expect(host.querySelector("[data-list-data-name]")?.textContent).toBe(name);
+      expect(host.querySelector("[data-list-shared] li")?.textContent).toBe(view);
     });
   });
 });

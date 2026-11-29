@@ -64,6 +64,25 @@ pub(crate) const LISTE: &str = r#"{
     }]
 }"#;
 
+/// The `jalons` element widget of the tests: [`LISTE`]'s columns plus a nested list `sous`,
+/// so its `etapes` stays inline (a flat list is lifted to deck data).
+pub(crate) const JALONS: &str = r#"{
+    "name": "jalons",
+    "category": "element",
+    "params": [{
+        "name": "etapes",
+        "type": "list",
+        "item": [
+            { "name": "date", "type": "plain" },
+            { "name": "texte", "type": "plain", "default": "Nouvelle étape" },
+            { "name": "note", "type": "rich" },
+            { "name": "fait", "type": "flag" },
+            { "name": "sous", "type": "list", "item": [{ "name": "t", "type": "plain" }] }
+        ],
+        "default": [{ "date": "2019" }]
+    }]
+}"#;
+
 /// Le widget d'élément `bornes` des tests : une liste bornée (1 à 2 items) et une liste à colonne `asset`.
 pub(crate) const BORNES: &str = r#"{
     "name": "bornes",
@@ -119,13 +138,13 @@ pub(crate) const PLAN: &str = r#"{
     }]
 }"#;
 
-/// Le registre intégré, plus les widgets d'élément [`LISTE`], [`BORNES`], [`MESURES`] et [`PLAN`]
+/// Le registre intégré, plus les widgets d'élément [`LISTE`], [`JALONS`], [`BORNES`], [`MESURES`] et [`PLAN`]
 /// (pack `test-el`) et le widget de slide [`CHRONO`] (pack de layouts `test`).
 pub(crate) fn with_list() -> std::sync::Arc<WidgetRegistry> {
     let parse = |w: &str| -> serde_json::Value { serde_json::from_str(w).unwrap_or_else(|e| panic!("{w} : {e}")) };
     let mut probe = probe();
     let packs = probe["packs"].as_array_mut().unwrap_or_else(|| panic!("sonde : packs attendu"));
-    let elements: Vec<_> = [LISTE, BORNES, MESURES, PLAN].map(parse).into();
+    let elements: Vec<_> = [LISTE, JALONS, BORNES, MESURES, PLAN].map(parse).into();
     packs.push(serde_json::json!({ "namespace": "test-el", "kind": "widgets", "widgets": elements }));
     packs.push(serde_json::json!({ "namespace": "test", "kind": "layouts", "widgets": [parse(CHRONO)] }));
     std::sync::Arc::new(WidgetRegistry::from_probe(probe).unwrap_or_else(|e| panic!("sonde : {e}")))

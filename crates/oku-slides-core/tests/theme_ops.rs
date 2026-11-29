@@ -74,7 +74,7 @@ fn set_theme_without_themes_reads_as_an_empty_map() {
 }
 
 #[test]
-fn deck_version_twelve_reads_and_thirteen_is_refused() {
-    assert_that!(Deck::from_json(r#"{"version": 12, "slides": []}"#).map(|d| d.version).ok()).is_equal_to(Some(12));
-    assert_that!(Deck::from_json(r#"{"version": 13, "slides": []}"#).is_err()).is_true();
+fn deck_version_thirteen_reads_and_fourteen_is_refused() {
+    assert_that!(Deck::from_json(r#"{"version": 13, "slides": []}"#).map(|d| d.version).ok()).is_equal_to(Some(13));
+    assert_that!(Deck::from_json(r#"{"version": 14, "slides": []}"#).is_err()).is_true();
 }

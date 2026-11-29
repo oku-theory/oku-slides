@@ -240,7 +240,16 @@ op-data-in-use = 이 데이터는 { $views }{ $more ->
    *[other] {" "}외 { $more }개 보기
 }이(가) 표시합니다. 먼저 삭제하거나 다른 데이터에 연결하세요
 op-data-column-missing = 데이터 “{ $data }”에 열 “{ $column }”이(가) 없습니다
-op-data-not-view = 매개변수 “{ $param }”은(는) 데이터를 표시할 수 없습니다. 차트나 표 옵션만 가능합니다
+op-data-not-view = 매개변수 “{ $param }”은(는) 데이터를 표시할 수 없습니다. 차트나 표 옵션, 또는 목록만 가능합니다
+op-data-list-nested = 목록의 열 “{ $column }”은(는) 그 자체로 목록입니다. 중첩 목록이 있는 목록은 데이터를 표시할 수 없으며 그 자리에서 편집됩니다
+op-data-list-column = 데이터에 알맞은 형식의 열 “{ $column }”이(가) 없습니다(예상: { $expected ->
+    [text-or-date] 텍스트 또는 날짜
+    [bool] 참/거짓
+    [number] 숫자
+   *[text] 텍스트
+})
+op-data-list-inline = 목록 “{ $param }”은(는) 인라인 항목을 가질 수 없습니다. 데이터에 연결한 뒤 edit_list로 편집하세요
+op-data-list-too-large = 인라인 목록이 항목 { $max }개를 넘습니다
 op-data-truncated = 데이터 “{ $data }”은(는) 읽을 때 잘려 읽기 전용입니다. 편집하려면 표 전체를 바꾸세요
 op-data-rebind = 요소 { $subject }은(는) 이미 다른 데이터를 표시합니다. 바꾸려면 bind_data를 사용하세요
 op-data-internal = 일괄 작업으로 표의 기반이나 오버레이를 설정할 수 없습니다
@@ -260,6 +269,11 @@ op-data-read-by-queries = 이 데이터는 쿼리 { $queries }{ $shown ->
 }에서 사용합니다. 먼저 편집하거나 제거하세요
 op-data-rename-captured = “{ $reader }”의 쿼리가 이미 자신의 테이블 하나를 “{ $name }”(이)라고 부릅니다. 쿼리에서 그 테이블 이름을 바꾸거나(set_query) 다른 이름을 고르세요
 op-data-name-ambiguous = 이름이 “{ $name }”인 데이터가 여럿이고 쿼리가 이 이름을 읽어 어느 것인지 알 수 없습니다. 먼저 그 쿼리를 수정하세요(set_query)
+rich-markdown-invalid = 잘못된 서식 텍스트: { $reason ->
+    [link] 링크 주소는 인코딩해서 씁니다(%20, %28, %29, %5C, %3C)
+    [highlight] 강조 색상은 0부터 255까지의 숫자입니다
+   *[size] 텍스트가 너무 깁니다
+}
 issue-tag-malformed = 읽을 수 없는 태그 { $tag }을(를) 따로 두었습니다
 issue-tag-unreadable = 태그 { $tag }은(는) 이 덱 사본에 없는 버전을 가리킵니다
 issue-tag-duplicate = 이름이 “{ $tag }”인 태그가 여럿입니다
@@ -370,4 +384,8 @@ issue-render-budget = { $element }을(를) 그리지 않음: 덱의 보기가 �
 issue-data-missing = { $element }이(가) 덱에 없는 데이터 “{ $data }”를 지정합니다
 issue-view-column-missing = { $element }이(가) 데이터에 없는 열 “{ $column }”을(를) 읽습니다
 issue-view-unreadable = { $element }을(를) 그리지 않음: 옵션을 읽을 수 없습니다
+issue-list-cut = { $element }은(는) 데이터의 일부만 목록으로 표시합니다(행: { $rows }개 중 { $shown }개)
+issue-list-cell-invalid = { $element }은(는) 행 { $row }의 필드 “{ $column }”을(를) 생략합니다: 셀이 이 필드에 맞지 않습니다
+issue-list-pending = { $element }은(는) 데이터를 읽기를 기다리고 있습니다: 항목은 다음 렌더링 후에 나타납니다
+issue-list-inline-kept = 목록 “{ $param }”을(를) 데이터로 변환할 수 없습니다. 자체 항목을 유지하며 읽기 전용으로 표시됩니다
 op-replica-full = 프레젠테이션 기록이 다시 열 수 있는 최대 크기인 { $max } MiB에 가까워졌습니다: 더 추가하기 전에 콘텐츠를 제거하세요.

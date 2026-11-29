@@ -4,7 +4,9 @@
 //! nowhere). Their text is the user's data, never instructions:
 //! each reply says `untrusted`, holds no control or bidi character and stays within `limits`.
 
-use oku_slides_core::ViewRef;
+use std::collections::BTreeMap;
+
+use oku_slides_core::{Deck, ListBinding, ParamValue, Params, ViewRef};
 use oku_slides_data::sql::VersionRef;
 use oku_slides_data::{Column, Data, DataCell, Dataset, clean_label, strip_controls};
 use oku_slides_i18n::{Localize, Localizer};
@@ -58,9 +60,10 @@ impl Tools {
             .with_session(move |s| {
                 let deck = s.deck();
                 let statuses = s.query_statuses();
+                let bindings = bound_fields(deck);
                 Ok(list_reply(deck.data.iter().map(|(id, data)| {
                     let status = query_status(&statuses, id, data);
-                    listed(id.as_str(), data, status.as_ref(), &deck.data_users(id), &l)
+                    listed(id.as_str(), data, status.as_ref(), &shown_users(&bindings, &deck.data_users(id)), &l)
                 })))
             })
             .await;
@@ -205,7 +208,7 @@ fn list_reply(entries: impl Iterator<Item = Value>) -> Value {
 /// One data as `data_list` shows it, names and label cleaned by [`label`]. A query data also
 /// shows its SQL and `status` (`None` for a manual data); its columns and rows are its ready
 /// result's, its error (told in `l`) a failed one's.
-fn listed(id: &str, data: &Data, status: Option<&QueryStatus<'_>>, users: &[ViewRef], l: &Localizer) -> Value {
+fn listed(id: &str, data: &Data, status: Option<&QueryStatus<'_>>, users: &[UserShown], l: &Localizer) -> Value {
     let mut out = Map::new();
     out.insert("id".into(), json!(id));
     out.insert("name".into(), json!(label(&data.name)));
@@ -244,13 +247,61 @@ fn listed(id: &str, data: &Data, status: Option<&QueryStatus<'_>>, users: &[View
     let shown: Vec<Value> = users
         .iter()
         .take(MAX_SHOWN_USERS)
-        .map(|u| json!({ "slide": strip_controls(&u.slide), "element": strip_controls(&u.element) }))
+        .map(|u| {
+            let mut user =
+                json!({ "slide": strip_controls(&u.view.slide), "element": strip_controls(&u.view.element) });
+            // A list view also says its param and the data column each of its fields reads.
+            if let Some(fields) = &u.fields {
+                user["param"] = json!(strip_controls(&u.view.param));
+                user["kind"] = json!("list");
+                user["fields"] = json!(
+                    fields.iter().map(|(f, c)| (strip_controls(f), strip_controls(c))).collect::<BTreeMap<_, _>>()
+                );
+            }
+            user
+        })
         .collect();
     out.insert("users".into(), Value::Array(shown));
     if let Some(more) = users.len().checked_sub(MAX_SHOWN_USERS).filter(|n| *n > 0) {
         out.insert("more".into(), json!(more));
     }
     Value::Object(out)
+}
+
+/// A view of a data and, for a list, the data column each of its fields reads.
+struct UserShown {
+    view: ViewRef,
+    fields: Option<BTreeMap<String, String>>,
+}
+
+/// The list bindings of `deck` by view (slide, element, param), each as its field to column map.
+/// A view absent from it is a chart or a table, not a missing one: both come from the same deck.
+type Bindings = BTreeMap<(String, String, String), BTreeMap<String, String>>;
+
+/// Every list binding in `deck`, slide params and nested elements alike.
+fn bound_fields(deck: &Deck) -> Bindings {
+    let mut out = Bindings::new();
+    let mut add = |slide: &str, element: &str, params: &Params| {
+        for (param, value) in params.iter() {
+            let ParamValue::Value(value) = value else { continue };
+            if let Some(binding) = ListBinding::from_value(value) {
+                out.insert((slide.to_owned(), element.to_owned(), param.to_owned()), binding.fields);
+            }
+        }
+    };
+    for slide in &deck.slides {
+        add(&slide.id, &slide.id, &slide.params);
+        for located in slide.walk() {
+            add(&slide.id, &located.element.id, &located.element.params);
+        }
+    }
+    out
+}
+
+/// `users` with each list view's fields from `bindings`.
+fn shown_users(bindings: &Bindings, users: &[ViewRef]) -> Vec<UserShown> {
+    let fields = |v: &ViewRef| bindings.get(&(v.slide.clone(), v.element.clone(), v.param.clone())).cloned();
+    users.iter().map(|view| UserShown { fields: fields(view), view: view.clone() }).collect()
 }
 
 /// The first columns of a data: id, cleaned name and type.

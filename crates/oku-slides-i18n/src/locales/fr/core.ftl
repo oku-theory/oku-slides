@@ -257,7 +257,16 @@ op-data-in-use = Cette donnée est affichée par { $views }{ $more ->
    *[other] {" "}et { $more } autres vues
 }{" "}; supprimez-les ou liez-les d’abord à une autre donnée
 op-data-column-missing = La donnée « { $data } » n’a pas de colonne « { $column } »
-op-data-not-view = Le paramètre « { $param } » ne peut pas afficher de données : seule une option de graphique ou de tableau le peut
+op-data-not-view = Le paramètre « { $param } » ne peut pas afficher de données : seule une option de graphique ou de tableau, ou une liste, le peut
+op-data-list-nested = La colonne « { $column } » de la liste est elle-même une liste : une liste avec une liste imbriquée ne peut pas afficher de données et reste modifiée sur place
+op-data-list-column = La donnée n’a pas de colonne « { $column } » d’un type adapté (attendu : { $expected ->
+    [text-or-date] texte ou dates
+    [bool] vrai ou faux
+    [number] nombres
+   *[text] texte
+})
+op-data-list-inline = La liste « { $param } » ne porte pas d'items en ligne : liez-la à une donnée, puis modifiez-la avec edit_list
+op-data-list-too-large = La liste en ligne dépasse { $max } items
 op-data-truncated = La donnée « { $data } » a été tronquée à la lecture et reste en lecture seule ; remplacer tout son tableau pour la modifier
 op-data-rebind = L’élément { $subject } affiche déjà d’autres données ; utiliser bind_data pour les changer
 op-data-internal = Un lot ne peut pas définir la base ni la surcouche d’un tableau
@@ -277,6 +286,11 @@ op-data-read-by-queries = Cette donnée est lue par les requêtes { $queries }{ 
 }{" "}; modifiez-les ou supprimez-les d’abord
 op-data-rename-captured = La requête de « { $reader } » nomme déjà l’une de ses propres tables « { $name } » ; renommez cette table dans sa requête (set_query) ou choisissez un autre nom
 op-data-name-ambiguous = Plusieurs données s’appellent « { $name } » et des requêtes lisent ce nom, sans qu’on sache laquelle ; modifiez d’abord ces requêtes (set_query)
+rich-markdown-invalid = Texte riche invalide : { $reason ->
+    [link] une adresse de lien s’écrit encodée (%20, %28, %29, %5C, %3C)
+    [highlight] la couleur d’une pastille est un nombre de 0 à 255
+   *[size] le texte est trop long
+}
 issue-tag-malformed = étiquette { $tag } illisible, mise de côté
 issue-tag-unreadable = l’étiquette { $tag } désigne une version que cette copie du deck n’a pas
 issue-tag-duplicate = plusieurs étiquettes s’appellent « { $tag } »
@@ -387,4 +401,8 @@ issue-render-budget = { $element } n’est pas dessiné : les vues du deck lisen
 issue-data-missing = { $element } nomme les données « { $data } », absentes du deck
 issue-view-column-missing = { $element } lit la colonne « { $column } », absente de ses données
 issue-view-unreadable = { $element } n’est pas dessiné : ses options sont illisibles
+issue-list-cut = { $element } ne liste qu’une partie de ses données (lignes : { $shown } sur { $rows })
+issue-list-cell-invalid = { $element } omet le champ « { $column } » de la ligne { $row } : sa cellule ne convient pas à ce champ
+issue-list-pending = { $element } attend la lecture de ses données : ses items apparaîtront au prochain rendu
+issue-list-inline-kept = La liste « { $param } » n'a pas pu être convertie en données : elle garde ses propres items, affichés en lecture seule
 op-replica-full = L'historique du deck approche { $max } Mio, le maximum qu'il peut rouvrir : retirez du contenu avant d'en ajouter.

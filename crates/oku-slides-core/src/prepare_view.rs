@@ -41,6 +41,9 @@ pub(crate) struct Lifter<'a> {
 
 impl Lifter<'_> {
     /// Strips the inline data `op` writes; returns the `PutViewData` ops to put before it.
+    ///
+    /// Inline flat lists are lifted too, and the `edit_list` of a flat list becomes an
+    /// `edit_data` (see `prepare_list`).
     pub(crate) fn lift(&mut self, op: &mut Op, scratch: &Deck, ids: &mut IdGen<'_>) -> Result<Vec<Op>, OpError> {
         merge_patch_as_param(op, scratch)?;
         let mut puts = Vec::new();
@@ -48,50 +51,60 @@ impl Lifter<'_> {
             Op::SetParam { target, param, value } => {
                 if let Some(host) = host_of(self.registry, scratch, target, param) {
                     self.site(scratch, ids, &mut puts, target, param, host, value)?;
+                } else {
+                    self.set_list(scratch, ids, &mut puts, target, param, value)?;
+                }
+            }
+            Op::EditList { target, param, change } => {
+                if let Some(rewritten) = self.edit_list(scratch, ids, &mut puts, target, param, change)? {
+                    *op = rewritten;
                 }
             }
             Op::ReplaceElement { slide, element } => {
-                self.tree(scratch, ids, &mut puts, slide, Some(&element.id), &element.kind, &mut element.params)?;
+                let at = Target { slide: slide.clone(), element: Some(element.id.clone()) };
+                self.tree(scratch, ids, &mut puts, &at, &element.kind, &mut element.params, false)?;
             }
-            Op::AddElement { slot, element, .. } => {
-                let slide = slot.owner.slide.clone();
-                self.tree(scratch, ids, &mut puts, &slide, Some(&element.id), &element.kind, &mut element.params)?;
+            Op::AddElement { slot, element, defaults, .. } => {
+                let at = Target { slide: slot.owner.slide.clone(), element: Some(element.id.clone()) };
+                self.tree(scratch, ids, &mut puts, &at, &element.kind, &mut element.params, *defaults)?;
             }
-            Op::AddSlide { slide, .. } => {
-                let id = slide.id.clone();
-                self.tree(scratch, ids, &mut puts, &id, None, &slide.kind, &mut slide.params)?;
+            Op::AddSlide { slide, defaults, .. } => {
+                let at = Target { slide: slide.id.clone(), element: None };
+                self.tree(scratch, ids, &mut puts, &at, &slide.kind, &mut slide.params, *defaults)?;
             }
             _ => {}
         }
         Ok(puts)
     }
 
-    /// The host params of an element or slide, then its slot children, in tree order.
+    /// The host and flat list params of an element or slide, then its slot children, in tree
+    /// order; with `defaults`, an absent list takes its schema default.
     #[expect(clippy::too_many_arguments, reason = "the walk state of one tree")]
     fn tree(
         &mut self,
         scratch: &Deck,
         ids: &mut IdGen<'_>,
         puts: &mut Vec<Op>,
-        slide: &str,
-        element: Option<&str>,
+        target: &Target,
         kind: &str,
         params: &mut Params,
+        defaults: bool,
     ) -> Result<(), OpError> {
-        let target = Target { slide: slide.to_owned(), element: element.map(str::to_owned) };
         let hosts: Vec<(String, HostType)> = self.registry.get(kind).map_or_else(Vec::new, |schema| {
             schema.params.iter().filter_map(|p| p.ty.host().map(|h| (p.name.clone(), h))).collect()
         });
         for (param, host) in hosts {
             let Some(ParamValue::Value(v)) = params.get(&param) else { continue };
             let mut value = v.clone();
-            if self.site(scratch, ids, puts, &target, &param, host, &mut value)? {
+            if self.site(scratch, ids, puts, target, &param, host, &mut value)? {
                 params.set(param, ParamValue::Value(value));
             }
         }
+        self.lists(scratch, ids, puts, target, kind, params, defaults)?;
         for (_, children) in params.slots_mut() {
             for child in children {
-                self.tree(scratch, ids, puts, slide, Some(&child.id), &child.kind, &mut child.params)?;
+                let at = Target { slide: target.slide.clone(), element: Some(child.id.clone()) };
+                self.tree(scratch, ids, puts, &at, &child.kind, &mut child.params, defaults)?;
             }
         }
         Ok(())
@@ -135,26 +148,9 @@ impl Lifter<'_> {
             }
             HostType::Path => return Ok(false),
         };
-        let owner = target.element.as_deref().unwrap_or(&target.slide);
         let lifted = oku_slides_data::NewTable::from_dataset(&dataset);
         let mut table = lifted.table;
-        let own = own_inline(scratch, target, param, owner);
-        let keep = own.as_ref().and_then(|id| scratch.data.get(id)).and_then(|d| d.table());
-        let in_batch = own.as_ref().and_then(|id| self.given_tables.get(id));
-        table.fill_ids(keep, in_batch.unwrap_or(&GivenIds::default()), ids);
-        let id = if let Some(id) = own {
-            id
-        } else {
-            let (given, drawn) = (self.given, self.drawn);
-            let fresh = ids(&|c: &str| given.contains(c) || drawn.contains(c) || scratch.data.contains_key(c));
-            DataId::try_from(fresh)?
-        };
-        let text = title.as_deref().unwrap_or(param);
-        let first = self.suffixes.get(text).copied().unwrap_or(2);
-        let names = &*self.names;
-        let (name, suffix) = default_name(text, first, |n| names.contains(&n.to_lowercase()));
-        self.suffixes.insert(text.to_owned(), suffix + 1);
-        self.names.insert(name.to_lowercase());
+        let (id, name) = self.draw(scratch, ids, target, param, title.as_deref().unwrap_or(param), &mut table)?;
         self.warn(target, "data-non-finite", lifted.non_finite);
         self.warn(target, "data-row-cut", lifted.cut_rows);
         *value = stripped(option, chart, &id, &table)?;
@@ -169,6 +165,40 @@ impl Lifter<'_> {
         };
         puts.push(put);
         Ok(true)
+    }
+
+    /// Fills `table`'s ids and draws the data id and name of the view `param` of `target`.
+    ///
+    /// The view's own inline data keeps its id, and its columns and rows theirs; any other
+    /// gets a fresh id and a default name made of `text`.
+    #[expect(clippy::too_many_arguments, reason = "the scratch deck, id drawing and the view it names")]
+    pub(crate) fn draw(
+        &mut self,
+        scratch: &Deck,
+        ids: &mut IdGen<'_>,
+        target: &Target,
+        param: &str,
+        text: &str,
+        table: &mut NewTable,
+    ) -> Result<(DataId, String), OpError> {
+        let owner = target.element.as_deref().unwrap_or(&target.slide);
+        let own = own_inline(scratch, target, param, owner);
+        let keep = own.as_ref().and_then(|id| scratch.data.get(id)).and_then(|d| d.table());
+        let in_batch = own.as_ref().and_then(|id| self.given_tables.get(id));
+        table.fill_ids(keep, in_batch.unwrap_or(&GivenIds::default()), ids);
+        let id = if let Some(id) = own {
+            id
+        } else {
+            let (given, drawn) = (self.given, self.drawn);
+            let fresh = ids(&|c: &str| given.contains(c) || drawn.contains(c) || scratch.data.contains_key(c));
+            DataId::try_from(fresh)?
+        };
+        let first = self.suffixes.get(text).copied().unwrap_or(2);
+        let names = &*self.names;
+        let (name, suffix) = default_name(text, first, |n| names.contains(&n.to_lowercase()));
+        self.suffixes.insert(text.to_owned(), suffix + 1);
+        self.names.insert(name.to_lowercase());
+        Ok((id, name))
     }
 
     fn warn(&mut self, target: &Target, key: &'static str, count: usize) {

@@ -49,6 +49,14 @@ pub enum TableOp {
         /// Row id.
         row: String,
     },
+    /// Moves a row, keeping its id and cells.
+    MoveRow {
+        /// Row id.
+        row: String,
+        /// Row it follows once moved; first if left out.
+        #[serde(default)]
+        after: Option<String>,
+    },
     /// Inserts a column, typed from its cells.
     InsertColumn {
         /// Id of the new column; drawn if left out.
@@ -130,7 +138,10 @@ impl TableOp {
             TableOp::SetCell { .. } => 1,
             TableOp::InsertRow { cells, .. } | TableOp::InsertColumn { cells, .. } => cells.len(),
             TableOp::Replace { table } => table.cell_count(),
-            TableOp::RenameColumn { .. } | TableOp::RemoveRow { .. } | TableOp::RemoveColumn { .. } => 0,
+            TableOp::RenameColumn { .. }
+            | TableOp::RemoveRow { .. }
+            | TableOp::MoveRow { .. }
+            | TableOp::RemoveColumn { .. } => 0,
         }
     }
 }
@@ -158,6 +169,7 @@ impl Table {
                 self.remove_row_cells(row);
                 Ok(())
             }
+            TableOp::MoveRow { row, after } => self.move_row(row, after.as_deref()),
             TableOp::InsertColumn { id, after, name, cells } => {
                 self.insert_column(id.as_deref(), after.as_deref(), name, cells)
             }
@@ -218,6 +230,23 @@ impl Table {
         for (column, cell) in written {
             self.cells.insert(key(id, column), cell.clone());
         }
+        Ok(())
+    }
+
+    /// Moves the row `row` after `after` (first when `None`); after itself, it stays.
+    fn move_row(&mut self, row: &str, after: Option<&str>) -> Result<(), DataError> {
+        let from = self.row_index(row)?;
+        let anchor = after.map(|after| self.row_index(after)).transpose()?;
+        if anchor == Some(from) {
+            return Ok(());
+        }
+        let id = self.rows.remove(from);
+        let at = match anchor {
+            Some(anchor) if anchor > from => anchor,
+            Some(anchor) => anchor + 1,
+            None => 0,
+        };
+        self.rows.insert(at, id);
         Ok(())
     }
 

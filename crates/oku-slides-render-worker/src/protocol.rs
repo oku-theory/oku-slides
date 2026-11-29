@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 /// Version du protocole : à changer à toute modification de [`Request`], de
 /// [`Response`] ou des trames. L'hôte refuse un travailleur d'une autre version.
-pub(crate) const PROTOCOL_VERSION: u32 = 10;
+pub(crate) const PROTOCOL_VERSION: u32 = 11;
 
 /// Identifiant d'un emplacement (un rendu du travailleur).
 pub(crate) type SlotId = u32;
@@ -217,6 +217,8 @@ pub(crate) struct CompiledHeader {
     pub(crate) tokens: Option<serde_json::Value>,
     pub(crate) warnings: Vec<oku_slides_render::Diagnostic>,
     pub(crate) chart_palette: Vec<String>,
+    /// The base cells the list views of this generation read.
+    pub(crate) base_cells: Vec<oku_slides_render::BaseCells>,
 }
 
 /// Ce qu'a vu le travailleur en créant le canari de `Hello`.

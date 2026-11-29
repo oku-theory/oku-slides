@@ -11,6 +11,7 @@ use serde_json::Value;
 
 use super::{Target, declared, target_mut, target_ref, widget};
 use crate::error::{DataFault, OpError, ParamTypeSnafu, Shape};
+use crate::list_binding::{ListBinding, list_fields};
 use crate::model::Deck;
 use crate::params::ParamValue;
 use crate::widget::{HostType, ParamType, WidgetRegistry};
@@ -81,7 +82,8 @@ pub(super) fn put_view_data(
 
 /// Points an existing view bound to another data at `id`, so the next op keeps its ref.
 ///
-/// A view the batch has not added yet is left to the op that adds it, which names `id`.
+/// A view the batch has not added yet is left to the op that adds it, which names `id`. A
+/// list is bound by name to the columns of `id`'s table.
 fn point_at(
     deck: &mut Deck,
     registry: &WidgetRegistry,
@@ -92,6 +94,19 @@ fn point_at(
     let Ok((kind, params, _)) = target_ref(deck, target) else { return Ok(()) };
     match &declared(widget(registry, kind)?, param)?.ty {
         ParamType::Host { host: HostType::Chart | HostType::Table } => {}
+        ParamType::List { item, .. } => {
+            let Some(bound) = params.value(param).and_then(ListBinding::from_value) else { return Ok(()) };
+            if bound.data == *id {
+                return Ok(());
+            }
+            let Some(table) = deck.data.get(id).and_then(|d| d.table()) else {
+                return Err(DataFault::Internal.into());
+            };
+            let binding = ListBinding { data: id.clone(), fields: list_fields(item, &table.columns)? };
+            let (_, params) = target_mut(deck, target)?;
+            params.set(param, ParamValue::Value(binding.to_value()));
+            return Ok(());
+        }
         _ => return Err(ParamTypeSnafu { param, expected: Shape::ChartOrTableOption.required() }.build().into()),
     }
     let Some(Value::Object(mut option)) = params.value(param).cloned() else { return Ok(()) };

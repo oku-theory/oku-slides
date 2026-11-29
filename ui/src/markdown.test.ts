@@ -32,7 +32,7 @@ const plain = (c: Case) => c.paragraphs.every((p) => !p.list && !p.heading && p.
 describe("escapeInline sur la fixture partagée avec Rust (escape_inline)", () => {
   for (const c of cases.filter(plain)) {
     test(`${c.name} s'échappe comme côté Rust`, () => {
-      // `paragraphs_to_text` échappe aussi un préfixe de liste : la ligne d'escape_inline seule, sans lui.
+      // `paragraphs_to_markdown` also escapes a list prefix: compare escape_inline's line alone, without it.
       const lines = c.markdown.split("\n").map((l) => l.replace(/^\\- /, "- ").replace(/^(\d+)\\\. /, "$1. ").replace(/^\\(#{1,6} )/, "$1"));
       expect(c.paragraphs.map((p) => escapeInline(p.runs[0].t))).toEqual(lines);
     });

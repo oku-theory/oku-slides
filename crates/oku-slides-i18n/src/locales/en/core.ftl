@@ -257,7 +257,16 @@ op-data-in-use = This data is shown by { $views }{ $more ->
    *[other] {" "}and { $more } more views
 }; remove them or bind them to another data first
 op-data-column-missing = Data “{ $data }” has no column “{ $column }”
-op-data-not-view = Parameter “{ $param }” cannot show data: only a chart or table option can
+op-data-not-view = Parameter “{ $param }” cannot show data: only a chart or table option, or a list, can
+op-data-list-nested = Column “{ $column }” of the list is itself a list: a list with a nested list cannot show data and stays edited in place
+op-data-list-column = The data has no column “{ $column }” of a suitable type (expected: { $expected ->
+    [text-or-date] text or dates
+    [bool] true or false
+    [number] numbers
+   *[text] text
+})
+op-data-list-inline = List “{ $param }” holds no inline items: bind it to data, then edit it with edit_list
+op-data-list-too-large = The inline list is over { $max } items
 op-data-truncated = Data “{ $data }” was truncated on read and is read-only; replace its whole table to edit it
 op-data-rebind = Element { $subject } already shows other data; use bind_data to change them
 op-data-internal = A batch cannot set a table's base or overlay
@@ -277,6 +286,11 @@ op-data-read-by-queries = This data is read by the queries { $queries }{ $shown 
 }; edit or remove them first
 op-data-rename-captured = The query of “{ $reader }” already names one of its own tables “{ $name }”; rename that table in its query (set_query) or choose another name
 op-data-name-ambiguous = Several data are named “{ $name }” and queries read that name, so which one they read is unclear; edit those queries first (set_query)
+rich-markdown-invalid = Invalid rich text: { $reason ->
+    [link] a link address must be written encoded (%20, %28, %29, %5C, %3C)
+    [highlight] a highlight color is a number from 0 to 255
+   *[size] the text is too long
+}
 issue-tag-malformed = unreadable tag { $tag }, set aside
 issue-tag-unreadable = tag { $tag } names a version this copy of the deck does not have
 issue-tag-duplicate = several tags are named “{ $tag }”
@@ -387,4 +401,8 @@ issue-render-budget = { $element } is not drawn: the deck's views read more data
 issue-data-missing = { $element } names the data “{ $data }”, which is not in the deck
 issue-view-column-missing = { $element } reads the column “{ $column }”, which its data does not have
 issue-view-unreadable = { $element } is not drawn: its options cannot be read
+issue-list-cut = { $element } lists only part of its data (rows: { $shown } of { $rows })
+issue-list-cell-invalid = { $element } leaves out the field “{ $column }” of row { $row }: its cell does not fit that field
+issue-list-pending = { $element } waits for its data to be read: its items appear after the next render
+issue-list-inline-kept = List “{ $param }” could not be turned into data: it keeps its own items, shown read-only
 op-replica-full = The deck's history is nearly { $max } MiB, the most it can reopen: remove content before adding more.

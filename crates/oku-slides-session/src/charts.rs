@@ -1,12 +1,13 @@
-//! Charts and tables of an opened deck: inline data lifted into deck data by `prepare_ops` in core.
+//! Charts, tables and flat lists of an opened deck: inline data lifted into deck data by
+//! `prepare_ops` in core.
 //!
 //! A chart is a `host(chart)` param of a registry widget.
 //! `Session::set_chart_kind` redraws a chart as another type.
 
 use oku_slides_chart::{ChartLabels, ChartOption};
 use oku_slides_core::{
-    Deck, Element, HostType, Issue, Op, OpError, Origin, ParamValue, Params, SourceBundle, Target, WidgetRegistry,
-    WidgetSchema, apply_all, brings_inline, strip_inline,
+    Deck, Element, HostType, Issue, ListSpec, Op, OpError, Origin, ParamValue, Params, SourceBundle, Target, ViewKind,
+    WidgetRegistry, WidgetSchema, apply_all, brings_inline, strip_inline,
 };
 use oku_slides_data::DataId;
 use oku_slides_data::limits::MAX_TEXT_BYTES;
@@ -46,15 +47,19 @@ impl Session {
     }
 }
 
-/// Lifts the inline data of every chart and table of an opened deck into deck data, one view
-/// at a time; returns what could not be lifted.
+/// Lifts the inline data of every chart, table and flat list of an opened deck into deck data,
+/// one view at a time; returns what could not be lifted.
 ///
 /// A deck stores no inline data (ADR-0015), and the replica drops them: a view whose data do
 /// not lift (a ref next to them, inconsistent options) is stripped of them, reported as
-/// `issue-data-inline-dropped`, so the deck stays equal to its replica.
+/// `issue-data-inline-dropped`, so the deck stays equal to its replica. A flat list is lifted
+/// as prepare lifts it (a data named after the param, then the binding); one that does not
+/// lift (an invalid item id, a column its schema no longer has, a mistyped value, out of its
+/// bounds) keeps its inline items, which the replica stores: it renders, read-only, and
+/// [`inline_lists`] warns of it.
 fn lift_inline_data(deck: &mut Deck, labels: &ChartLabels, registry: &WidgetRegistry) -> Vec<Issue> {
     for op in inline_view_ops(deck, registry) {
-        // What does not lift keeps its inline data, stripped and reported below.
+        // What does not lift keeps its inline data: charts and tables are stripped below.
         let Ok(prepared) = prepare(deck, registry, labels, vec![op], Origin::Host, None) else { continue };
         let mut next = deck.clone();
         if apply_all(&mut next, prepared.ops, registry).is_ok() {
@@ -68,7 +73,8 @@ fn lift_inline_data(deck: &mut Deck, labels: &ChartLabels, registry: &WidgetRegi
     dropped
 }
 
-/// A `set_param` per chart or table param of `deck` with inline data, re-setting it for `prepare_ops`.
+/// A `set_param` per chart or table param of `deck` with inline data, and per flat list param
+/// with inline items, re-setting it for `prepare_ops`.
 fn inline_view_ops(deck: &Deck, registry: &WidgetRegistry) -> Vec<Op> {
     let mut ops = Vec::new();
     let mut push = |target: Target, kind: &str, params: &Params| {
@@ -76,6 +82,13 @@ fn inline_view_ops(deck: &Deck, registry: &WidgetRegistry) -> Vec<Op> {
             let Some(ParamValue::Value(v)) = params.get(name) else { continue };
             if brings_inline(v) {
                 ops.push(Op::SetParam { target: target.clone(), param: name.to_owned(), value: v.clone() });
+            }
+        }
+        for name in flat_lists(registry, kind) {
+            let Some(ParamValue::List(items)) = params.get(name) else { continue };
+            // An item that does not serialize is left inline, warned of by `inline_lists`.
+            if let Ok(value) = serde_json::to_value(items) {
+                ops.push(Op::SetParam { target: target.clone(), param: name.to_owned(), value });
             }
         }
     };
@@ -89,7 +102,7 @@ fn inline_view_ops(deck: &Deck, registry: &WidgetRegistry) -> Vec<Op> {
     ops
 }
 
-/// Strips the inline data left in the view params of `params` and of their slot children.
+/// Strips the inline data left in the view params of `params`, then those of its slot children.
 fn strip_params(
     registry: &WidgetRegistry,
     kind: &str,
@@ -111,17 +124,43 @@ fn strip_params(
     }
     if stripped {
         let owner = element.unwrap_or(slide).to_owned();
-        dropped.push(Issue {
-            slide: Some(slide.to_owned()),
-            element: element.map(str::to_owned),
-            message: Message::new("issue-data-inline-dropped").arg("element", owner),
-        });
+        let message = Message::new("issue-data-inline-dropped").arg("element", owner);
+        dropped.push(Issue { slide: Some(slide.to_owned()), element: element.map(str::to_owned), message });
     }
     for (_, children) in params.slots_mut() {
         for Element { id, kind, params, .. } in children.iter_mut() {
             strip_params(registry, kind, params, slide, Some(id), dropped);
         }
     }
+}
+
+/// `issue-list-inline-kept` for each flat list param of `deck` still holding inline items: one
+/// the open lift refused, or one a pack made flat since. It renders, read-only
+/// (`op-data-list-inline`), until bound to data.
+pub(crate) fn inline_lists(deck: &Deck, registry: &WidgetRegistry) -> Vec<Issue> {
+    let mut issues = Vec::new();
+    let mut push = |slide: &str, element: Option<&str>, kind: &str, params: &Params| {
+        for name in flat_lists(registry, kind) {
+            if matches!(params.get(name), Some(ParamValue::List(items)) if !items.is_empty()) {
+                let message = Message::new("issue-list-inline-kept").arg("param", name);
+                issues.push(Issue { slide: Some(slide.to_owned()), element: element.map(str::to_owned), message });
+            }
+        }
+    };
+    for slide in &deck.slides {
+        push(&slide.id, None, &slide.kind, &slide.params);
+        for located in slide.walk() {
+            push(&slide.id, Some(&located.element.id), &located.element.kind, &located.element.params);
+        }
+    }
+    issues
+}
+
+/// The flat list params of widget `kind`: views on deck data, never inline.
+fn flat_lists<'r>(registry: &'r WidgetRegistry, kind: &str) -> impl Iterator<Item = &'r str> {
+    registry.get(kind).into_iter().flat_map(|schema: &WidgetSchema| {
+        schema.params.iter().filter(|p| ListSpec::of(&p.name, &p.ty).is_some_and(|s| s.flat())).map(|p| p.name.as_str())
+    })
 }
 
 /// The chart and table params of widget `kind`.
@@ -158,7 +197,7 @@ impl Session {
         let deck = self.doc.sources.deck();
         let located = deck.slide(&slide).context(NoSlideSnafu { id: &slide })?.locate(element);
         let mut chart = located.map(|l| l.element.clone()).context(NoChartSnafu { id: element })?;
-        let target = self.data_target(&slide, element).filter(|t| t.host == HostType::Chart);
+        let target = self.data_target(&slide, element).filter(|t| t.kind == ViewKind::Chart);
         let target = target.context(NoChartSnafu { id: element })?;
         // Text is never cut: a converted dataset may be written back.
         let mut read = self.view_dataset(&target, MAX_TEXT_BYTES)?;
@@ -208,3 +247,7 @@ fn mapped_columns(read: &oku_slides_data::Dataset, converted: &oku_slides_data::
     }
     Some(out)
 }
+
+#[cfg(test)]
+#[path = "charts_tests.rs"]
+mod charts_tests;

@@ -269,7 +269,16 @@ op-data-in-use = Te dane pokazują { $views }{ $more ->
    *[other] {" "}i { $more } innego widoku
 }; najpierw je usuń lub powiąż z innymi danymi
 op-data-column-missing = Dane „{ $data }” nie mają kolumny „{ $column }”
-op-data-not-view = Parametr „{ $param }” nie może pokazywać danych: potrafi to tylko opcja wykresu lub tabeli
+op-data-not-view = Parametr „{ $param }” nie może pokazywać danych: potrafi to tylko opcja wykresu lub tabeli albo lista
+op-data-list-nested = Kolumna „{ $column }” listy sama jest listą: lista z listą zagnieżdżoną nie może pokazywać danych i jest edytowana na miejscu
+op-data-list-column = Dane nie mają kolumny „{ $column }” odpowiedniego typu (oczekiwano: { $expected ->
+    [text-or-date] tekst lub daty
+    [bool] prawda/fałsz
+    [number] liczby
+   *[text] tekst
+})
+op-data-list-inline = Lista „{ $param }” nie przechowuje elementów w treści: powiąż ją z danymi, a potem edytuj przez edit_list
+op-data-list-too-large = Lista w treści przekracza { $max } elementów
 op-data-truncated = Dane „{ $data }” zostały obcięte przy odczycie i są tylko do odczytu; aby je edytować, zastąp całą tabelę
 op-data-rebind = Element { $subject } pokazuje już inne dane; użyj bind_data, aby je zmienić
 op-data-internal = Partia nie może ustawić bazy ani nakładki tabeli
@@ -289,6 +298,11 @@ op-data-read-by-queries = Te dane odczytują zapytania { $queries }{ $shown ->
 }; najpierw je edytuj lub usuń
 op-data-rename-captured = Zapytanie danych „{ $reader }” już nazywa jedną ze swoich tabel „{ $name }”; zmień nazwę tej tabeli w zapytaniu (set_query) lub wybierz inną nazwę
 op-data-name-ambiguous = Kilka danych nosi nazwę „{ $name }”, a zapytania czytają tę nazwę i nie wiadomo, które; najpierw zmień te zapytania (set_query)
+rich-markdown-invalid = Nieprawidłowy tekst sformatowany: { $reason ->
+    [link] adres linku zapisuje się w postaci zakodowanej (%20, %28, %29, %5C, %3C)
+    [highlight] kolor wyróżnienia to liczba od 0 do 255
+   *[size] tekst jest za długi
+}
 issue-tag-malformed = nieczytelny tag { $tag }, odłożony
 issue-tag-unreadable = tag { $tag } wskazuje wersję, której ta kopia decku nie ma
 issue-tag-duplicate = kilka tagów nosi nazwę „{ $tag }”
@@ -399,4 +413,8 @@ issue-render-budget = { $element } nie jest rysowany: widoki prezentacji czytaj�
 issue-data-missing = { $element } wskazuje dane „{ $data }”, których nie ma w prezentacji
 issue-view-column-missing = { $element } czyta kolumnę „{ $column }”, której nie ma w jego danych
 issue-view-unreadable = { $element } nie jest rysowany: nie można odczytać jego opcji
+issue-list-cut = { $element } wyświetla na liście tylko część swoich danych (wiersze: { $shown } z { $rows })
+issue-list-cell-invalid = { $element } pomija pole „{ $column }” w wierszu { $row }: jego komórka nie pasuje do tego pola
+issue-list-pending = { $element } czeka na odczyt swoich danych: elementy pojawią się po następnym renderowaniu
+issue-list-inline-kept = Nie udało się przekształcić listy „{ $param }” w dane: zachowuje własne elementy, wyświetlane tylko do odczytu
 op-replica-full = Historia prezentacji zbliża się do { $max } MiB, maksimum pozwalającego ją ponownie otworzyć: usuń zawartość, zanim dodasz więcej.

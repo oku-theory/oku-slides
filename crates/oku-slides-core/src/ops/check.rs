@@ -30,6 +30,9 @@ pub(super) fn check_params(
             }
             _ => return Err(ParamTypeSnafu { param: name, expected: expected(&p.ty) }.build().into()),
         }
+        if let Some(spec) = ListSpec::of(name, &p.ty) {
+            spec.refuse_inline(value)?;
+        }
         if let (Some(spec), ParamValue::List(items)) = (ListSpec::of(name, &p.ty), value) {
             spec.sizes_fit(items)?;
         }

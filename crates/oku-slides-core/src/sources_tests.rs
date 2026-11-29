@@ -25,7 +25,7 @@ fn zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
     buf.into_inner()
 }
 
-const MANIFEST: &[u8] = br#"{"format":"oku-slides-sources","version":17}"#;
+const MANIFEST: &[u8] = br#"{"format":"oku-slides-sources","version":18}"#;
 /// L'ancien `deck.json` (sources v1) : ignoré depuis les sources v2.
 const DECK_JSON: &[u8] = br#"{"slides":[]}"#;
 
@@ -97,7 +97,8 @@ fn from_zip_with_sources_version_4_returns_not_sources() {
 /// dépassés ; 8 : arbre par slide ; 9 : marques non datées ; 10 : un seul pack de
 /// modèles (`packs/`) ; 11 : sans `deck.layouts` (replica au format 5) ; 12 : thème
 /// en `ThemeRef`, sans `deck.themes` (replica au format 6) ; 13 and 14: replicas at format 7
-/// and 8, whose charts and tables hold their data inline (t-1690).
+/// and 8, whose charts and tables hold their data inline (t-1690); 15 and 16: older
+/// replica formats.
 #[rstest::rstest]
 #[case(6)]
 #[case(7)]
@@ -108,6 +109,8 @@ fn from_zip_with_sources_version_4_returns_not_sources() {
 #[case(12)]
 #[case(13)]
 #[case(14)]
+#[case(15)]
+#[case(16)]
 fn sources_older_version_zip_is_refused(#[case] version: u32) {
     let manifest = format!(r#"{{"format":"oku-slides-sources","version":{version}}}"#);
     let err = SourceBundle::from_zip(
@@ -119,9 +122,10 @@ fn sources_older_version_zip_is_refused(#[case] version: u32) {
     assert_that!(err.kind()).is_equal_to(SourcesErrorKind::NotSources);
 }
 
+/// A sources 17 zip holds a format 11 replica, whose flat lists may be inline: refused.
 #[test]
-fn sources_version_16_refused() {
-    let manifest = br#"{"format":"oku-slides-sources","version":16}"#;
+fn old_sources_version_17_is_refused() {
+    let manifest = br#"{"format":"oku-slides-sources","version":17}"#;
     let err = SourceBundle::from_zip(
         &zip(&[("manifest.json", manifest), ("deck.loro", &deck_loro())]),
         MAX,
@@ -133,8 +137,8 @@ fn sources_version_16_refused() {
 }
 
 #[test]
-fn from_zip_with_sources_version_18_returns_unsupported_version() {
-    let manifest = br#"{"format":"oku-slides-sources","version":18}"#;
+fn from_zip_with_sources_version_19_returns_unsupported_version() {
+    let manifest = br#"{"format":"oku-slides-sources","version":19}"#;
     let err = SourceBundle::from_zip(
         &zip(&[("manifest.json", manifest), ("deck.loro", &deck_loro())]),
         MAX,
@@ -145,13 +149,13 @@ fn from_zip_with_sources_version_18_returns_unsupported_version() {
 }
 
 #[test]
-fn to_zip_writes_sources_version_17() {
+fn to_zip_writes_sources_version_18() {
     let zip = SourceBundle::new(roadmap(), crate::test_registry::shared()).unwrap().to_zip().unwrap();
     let mut za = zip::ZipArchive::new(Cursor::new(zip)).unwrap();
     let mut manifest = String::new();
     std::io::Read::read_to_string(&mut za.by_name("manifest.json").unwrap(), &mut manifest).unwrap();
     let manifest: serde_json::Value = serde_json::from_str(&manifest).unwrap();
-    assert_that!(manifest["version"]).is_equal_to(serde_json::json!(17));
+    assert_that!(manifest["version"]).is_equal_to(serde_json::json!(18));
 }
 
 #[test]

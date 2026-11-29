@@ -678,6 +678,13 @@ Choices the phase 1b plan (`2026-11-28-data-entities-phase1b.md`) made within th
   whose cells are not cached yet is pending (issue, no items), never an older value.
 - Formats: replica, deck, sources, render-worker protocol and A2UI catalog each bump once;
   phase 3 bumps the same ones, so whichever plan runs second bumps from what `main` carries.
+  Landed on top of `main`: deck 13, replica 12, sources 18 and catalog v8 (`main` took v7); the
+  worker protocol stays 11.
+- A concurrent move against a remove of the same row: the move wins and the row comes back
+  whole, cells kept (Loro 1.17.1 semantics).
+- A query list shows read-only in the panel; its canvas fields and handles stay hidden. A list
+  bound to missing data shows the note `session-element-param-data-missing`. The data header
+  carries `view_count`.
 - Restricting link schemes in rich text stays out of scope (rich params and cells alike).
 
 ## Plan calls (phase 3 plan, 2026-11-28)

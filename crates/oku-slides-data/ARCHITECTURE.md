@@ -16,7 +16,7 @@ shared with the chart, core and session crates, and the number rules. Depends on
   column ids, orphan overlay cells dropped; applied on parse). Clones share structure.
 - `cell_patch.rs`: `CellPatch`, the overlay cells set and removed between two versions of a data
   (what the host sends the render worker after a cell edit; `None` when anything else changed).
-- `table_op.rs`: `TableOp` (set cell, rename, insert/remove row and column, replace) and
+- `table_op.rs`: `TableOp` (set cell, rename, insert/remove row and column, move row, replace) and
   `Table::apply`, all or nothing; ids come from the op, drawn beforehand by `fill_ids`
   away from the row and column ids the batch gives (`GivenIds`).
 - `new_table.rs`: `NewTable`/`NewColumn`/`NewRow`, the full-table input; `from_dataset`,

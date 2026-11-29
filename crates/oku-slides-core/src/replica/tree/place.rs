@@ -14,7 +14,7 @@ use crate::error::{LoroSnafu, ReplicaInner, TreeOrderSnafu};
 ///
 /// Patience, O(k log k) ; à longueur égale, la sous-suite qui finit au plus
 /// petit rang.
-pub(super) fn lis(ranks: &[usize]) -> Vec<bool> {
+pub(in crate::replica) fn lis(ranks: &[usize]) -> Vec<bool> {
     // `tails[l]` : position de la plus petite fin d'une sous-suite de longueur `l + 1`.
     let mut tails: Vec<usize> = Vec::new();
     let mut prev: Vec<Option<usize>> = vec![None; ranks.len()];

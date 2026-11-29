@@ -11,7 +11,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use oku_slides_a2ui::{Action, ComponentKind, DataChoice, DataRef, Dynamic, QueryView, SeriesSwatch};
-use oku_slides_core::{Deck, HostType, Op, OpError, PlanOutcome, ViewPlan, WidgetRegistry, bind_choices, plan_views};
+use oku_slides_core::{Deck, Op, OpError, PlanOutcome, ViewKind, ViewPlan, WidgetRegistry, bind_choices, plan_views};
 use oku_slides_data::limits::MAX_TEXT_BYTES;
 use oku_slides_data::{Data, DataCell, DataError, DataId, Dataset, Table};
 use oku_slides_render::with_results;
@@ -33,7 +33,8 @@ pub(crate) const STACK_GROUP: &str = "total";
 /// Rows the pane shows, from the first (Task 7 pages them).
 pub(crate) const PANE_ROWS: usize = 99;
 
-/// A chart or table param of an element, as the deck holds it.
+/// A view param of an element, as the deck holds it: a chart or table, or (for the views a
+/// column change follows) a bound list.
 #[derive(Debug, Clone)]
 pub(crate) struct DataTarget {
     /// The slide that holds the element.
@@ -42,8 +43,8 @@ pub(crate) struct DataTarget {
     pub element: String,
     /// The element's host param.
     pub param: String,
-    /// Chart or table.
-    pub host: HostType,
+    /// Chart, table or list.
+    pub kind: ViewKind,
     /// Its value in the deck.
     pub value: Value,
 }
@@ -152,8 +153,8 @@ impl PaneRead {
                 return None;
             }
         };
-        let data = match self.target.host {
-            HostType::Table => table_grid(&self.target.value, &dataset, self.data, self.choices, self.query),
+        let data = match self.target.kind {
+            ViewKind::Table => table_grid(&self.target.value, &dataset, self.data, self.choices, self.query),
             _ => chart_grid(&self.target.value, &dataset, &self.palette, self.data, self.choices, self.query),
         };
         Some(data_surface(HOST_DATA, self.title, data))
@@ -174,8 +175,8 @@ impl Session {
             return None;
         }
         let target = self.data_target(slide, element)?;
-        let title = match target.host {
-            HostType::Table => "session-data-table",
+        let title = match target.kind {
+            ViewKind::Table => "session-data-table",
             _ => "session-data-chart",
         };
         let title = self.localizer.tr(title);
@@ -225,14 +226,14 @@ impl Session {
         let deck = self.doc.sources.deck();
         let located = deck.slide(slide)?.locate(element)?;
         let schema = self.registry.get(&located.element.kind)?;
-        [HostType::Chart, HostType::Table].into_iter().find_map(|host| {
-            let param = schema.host_param(host)?.name.clone();
+        [ViewKind::Chart, ViewKind::Table].into_iter().find_map(|kind| {
+            let param = schema.host_param(kind.host()?)?.name.clone();
             match located.element.params.get(&param) {
                 Some(oku_slides_core::ParamValue::Value(v)) => Some(DataTarget {
                     slide: slide.to_owned(),
                     element: element.to_owned(),
                     param,
-                    host,
+                    kind,
                     value: v.clone(),
                 }),
                 _ => None,
@@ -459,7 +460,11 @@ fn binding(deck: &Deck, target: &DataTarget) -> Option<(DataRef, Vec<DataChoice>
         return None;
     };
     let users = deck.data_users(id).len();
-    let choices = bind_choices(deck, target.host, &target.value)
+    let Some(host) = target.kind.host() else {
+        tracing::debug!(element = %target.element, "no data pane: a list view has none");
+        return None;
+    };
+    let choices = bind_choices(deck, host, &target.value)
         .into_iter()
         .filter_map(|id| deck.data.get(&id).map(|d| (id, d)))
         .map(|(id, d)| DataChoice { id: id.as_str().to_owned(), name: d.name.clone(), label: d.label.clone() })

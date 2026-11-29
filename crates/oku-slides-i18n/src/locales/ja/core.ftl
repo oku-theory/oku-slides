@@ -240,7 +240,16 @@ op-data-in-use = このデータは { $views }{ $more ->
    *[other] {" "}ほか { $more }件のビュー
 }{" "}が表示しています。先にそれらを削除するか、別のデータに紐付けてください
 op-data-column-missing = データ「{ $data }」に列「{ $column }」はありません
-op-data-not-view = パラメーター「{ $param }」はデータを表示できません。表示できるのはグラフまたは表のオプションだけです
+op-data-not-view = パラメーター「{ $param }」はデータを表示できません。表示できるのはグラフまたは表のオプション、またはリストだけです
+op-data-list-nested = リストの列「{ $column }」自体がリストです。入れ子のリストを持つリストはデータを表示できず、その場で編集されます
+op-data-list-column = データに適切な型の列「{ $column }」がありません（期待される型: { $expected ->
+    [text-or-date] テキストまたは日付
+    [bool] 真偽
+    [number] 数値
+   *[text] テキスト
+}）
+op-data-list-inline = リスト「{ $param }」はインライン項目を持てません。データに紐付けてから edit_list で編集してください
+op-data-list-too-large = インラインリストが { $max }項目を超えています
 op-data-truncated = データ「{ $data }」は読み込み時に切り詰められ、読み取り専用です。編集するには表全体を置き換えてください
 op-data-rebind = 要素 { $subject } はすでに別のデータを表示しています。変更するには bind_data を使ってください
 op-data-internal = バッチでは表のベースやオーバーレイを設定できません
@@ -260,6 +269,11 @@ op-data-read-by-queries = このデータはクエリ { $queries }{ $shown ->
 }が使用しています。先にそれらを編集または削除してください
 op-data-rename-captured = 「{ $reader }」のクエリは、すでに自身のテーブルの一つを「{ $name }」と呼んでいます。クエリ内でそのテーブル名を変えるか（set_query）、別の名前を選んでください
 op-data-name-ambiguous = 「{ $name }」という名前のデータが複数あり、クエリがこの名前を読むため、どれを読むか不明です。先にそれらのクエリを編集してください（set_query）
+rich-markdown-invalid = 無効なリッチテキスト：{ $reason ->
+    [link] リンクのアドレスはエンコードして書きます（%20、%28、%29、%5C、%3C）
+    [highlight] ハイライトの色は 0 から 255 の数値です
+   *[size] テキストが長すぎます
+}
 issue-tag-malformed = 読み取れないタグ { $tag } を除外しました
 issue-tag-unreadable = タグ { $tag } は、このデッキのコピーにないバージョンを指しています
 issue-tag-duplicate = 「{ $tag }」という名前のタグが複数あります
@@ -370,4 +384,8 @@ issue-render-budget = { $element }は描画されません：デッキのビュ�
 issue-data-missing = { $element }はデータ「{ $data }」を指定していますが、デッキにありません
 issue-view-column-missing = { $element }は列「{ $column }」を読み込みますが、そのデータにはありません
 issue-view-unreadable = { $element }は描画されません：オプションを読み取れません
+issue-list-cut = { $element }はデータの一部のみを一覧表示します（行：{ $rows }件中{ $shown }件）
+issue-list-cell-invalid = { $element }は行{ $row }のフィールド「{ $column }」を省きます：セルがこのフィールドに合いません
+issue-list-pending = { $element }はデータの読み込みを待っています：項目は次の描画後に表示されます
+issue-list-inline-kept = リスト「{ $param }」をデータに変換できませんでした。独自の項目を保持し、読み取り専用で表示します
 op-replica-full = プレゼンテーションの履歴が再び開ける上限の { $max } MiB に近づいています：追加する前に内容を削除してください。

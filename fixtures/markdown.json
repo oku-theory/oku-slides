@@ -1,5 +1,5 @@
 {
-  "_comment": "Aller-retour paragraphes ↔ markdown d'édition : paragraphs_to_text (Rust) écrit `markdown`, textToParagraphs (TS) le relit en `paragraphs`. `lossy` : perte documentée des bords, relue en `reread`.",
+  "_comment": "Editing markdown round trip: paragraphs_to_markdown (Rust) writes `markdown`, markdown_to_paragraphs (Rust) and textToParagraphs (TS) read it back as `paragraphs`. `lossy`: documented edge loss, read back as `reread`.",
   "cases": [
     {
       "name": "texte simple",
@@ -347,7 +347,11 @@
       "paragraphs": [{ "runs": [{ "t": "# pas un titre" }] }, { "runs": [{ "t": "###### pas non plus" }] },
         { "runs": [{ "t": "#mot" }] }, { "runs": [{ "t": "####### sept" }] }] },
     { "name": "titre dont le texte commence comme une puce", "markdown": "# \\- x",
-      "paragraphs": [{ "runs": [{ "t": "- x" }], "heading": 1 }] }
+      "paragraphs": [{ "runs": [{ "t": "- x" }], "heading": 1 }] },
+    { "name": "emphasis_flanking_punctuation", "markdown": "«*a*», (**b**) et Ⓐ*c*Ⓑ",
+      "paragraphs": [{ "runs": [{ "t": "«" }, { "t": "a", "italic": true }, { "t": "», (" }, { "t": "b", "bold": true }, { "t": ") et Ⓐ" }, { "t": "c", "italic": true }, { "t": "Ⓑ" }] }] },
+    { "name": "highlight_in_link_text", "markdown": "[==a==](https://a.b){2}",
+      "paragraphs": [{ "runs": [{ "t": "a", "highlight": 1, "link": "https://a.b" }, { "t": "{2}" }] }] }
   ],
   "lossy": [
     {
@@ -375,13 +379,13 @@
       "reread": [{ "runs": [{ "t": "-" }, { "t": "a", "italic": true }] }]
     },
     {
-      "name": "adresse commençant par un chevron",
+      "name": "link_leading_lt",
       "paragraphs": [{ "runs": [{ "t": "a", "link": "<x" }] }],
       "markdown": "[a](%3Cx)",
       "reread": [{ "runs": [{ "t": "a", "link": "%3Cx" }] }]
     },
     {
-      "name": "adresse finissant par une barre oblique inverse",
+      "name": "link_backslash",
       "paragraphs": [{ "runs": [{ "t": "a", "link": "x\\" }] }],
       "markdown": "[a](x%5C)",
       "reread": [{ "runs": [{ "t": "a", "link": "x%5C" }] }]

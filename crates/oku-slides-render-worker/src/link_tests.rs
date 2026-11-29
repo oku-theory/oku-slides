@@ -312,6 +312,13 @@ fn worker_hello_with_protocol_6_is_refused() {
     assert_that!(e.kind()).is_equal_to(RenderErrorKind::Protocol);
 }
 
+/// Version 11 brings the base cells of list views in `Compiled` (t-1813).
+#[test]
+fn worker_hello_with_protocol_10_is_refused() {
+    let e = check_hello(&Response::Hello { version: 10, canary: None }, None).unwrap_err();
+    assert_that!(e.kind()).is_equal_to(RenderErrorKind::Protocol);
+}
+
 #[rstest::rstest]
 #[case::no_canary_asked(None, None, true)]
 #[case::denied(Some("/c"), Some(Canary::Denied), true)]

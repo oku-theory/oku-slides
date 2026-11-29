@@ -5,6 +5,8 @@ use std::fmt;
 use oku_slides_data::quoted;
 use oku_slides_i18n::{FluentValue, Localizer};
 
+use crate::list_binding::FieldKind;
+
 /// Why a data op, or an option edit naming a data, is refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum DataFault {
@@ -16,8 +18,16 @@ pub(crate) enum DataFault {
     ColumnInUse { column: String, views: Vec<String> },
     /// The new data of a view lacks a column the view reads.
     ColumnMissing { column: String, data: String },
-    /// The param is a list, not a chart or table view.
+    /// The param is neither a chart or table option nor a list.
     NotView { param: String },
+    /// The list has the nested list column `column`: it stays inline, never a view.
+    ListNested { column: String },
+    /// The data has no column named `column` of a type that `kind` reads.
+    ListColumn { column: String, kind: FieldKind },
+    /// A flat list param given inline items: only a data holds them.
+    ListInline { param: String },
+    /// An inline list over `max` items.
+    ListTooLarge { max: usize },
     /// The data was cut when the deck was read: only a `replace` restores it.
     Truncated { data: String },
     /// An option edit would point an existing view at another data.
@@ -66,8 +76,16 @@ pub enum DataFaultKind {
     ColumnInUse,
     /// Column a view reads absent from the new data.
     ColumnMissing,
-    /// Param that is not a chart or table view.
+    /// Param that is not a chart, table or list view.
     NotView,
+    /// List param with a nested list column.
+    ListNested,
+    /// Schema column of a list without a data column of its name and type.
+    ListColumn,
+    /// Flat list param given inline items.
+    ListInline,
+    /// Inline list over its item or cell bounds.
+    ListTooLarge,
     /// Data cut on reading.
     Truncated,
     /// View pointed at another data by an option edit.
@@ -110,6 +128,10 @@ impl DataFault {
             DataFault::ColumnInUse { .. } => DataFaultKind::ColumnInUse,
             DataFault::ColumnMissing { .. } => DataFaultKind::ColumnMissing,
             DataFault::NotView { .. } => DataFaultKind::NotView,
+            DataFault::ListNested { .. } => DataFaultKind::ListNested,
+            DataFault::ListColumn { .. } => DataFaultKind::ListColumn,
+            DataFault::ListInline { .. } => DataFaultKind::ListInline,
+            DataFault::ListTooLarge { .. } => DataFaultKind::ListTooLarge,
             DataFault::Truncated { .. } => DataFaultKind::Truncated,
             DataFault::Rebind { .. } => DataFaultKind::Rebind,
             DataFault::Internal => DataFaultKind::Internal,
@@ -142,13 +164,18 @@ impl DataFault {
             }
             DataFault::RenameCaptured { reader, .. } => Some(reader),
             DataFault::QueryUnknownTag { tag } | DataFault::QueryAmbiguousTag { tag } => Some(tag),
-            DataFault::ColumnInUse { column, .. } | DataFault::ColumnMissing { column, .. } => Some(column),
-            DataFault::NotView { param } => Some(param),
+            DataFault::ColumnInUse { column, .. }
+            | DataFault::ColumnMissing { column, .. }
+            | DataFault::ListColumn { column, .. }
+            | DataFault::ListNested { column } => Some(column),
+            DataFault::NotView { param } | DataFault::ListInline { param } => Some(param),
             DataFault::Rebind { subject } | DataFault::Inline { subject } => Some(subject),
             DataFault::InUse { views, queries, .. } => views.first().or(queries.first()).map(String::as_str),
-            DataFault::Internal | DataFault::BatchTooLarge { .. } | DataFault::Source | DataFault::QueryNoPrevious => {
-                None
-            }
+            DataFault::Internal
+            | DataFault::BatchTooLarge { .. }
+            | DataFault::ListTooLarge { .. }
+            | DataFault::Source
+            | DataFault::QueryNoPrevious => None,
         }
     }
 
@@ -165,6 +192,12 @@ impl DataFault {
                 l.tr_with("op-data-column-missing", &[("column", q(column)), ("data", q(data))])
             }
             DataFault::NotView { param } => l.tr_with("op-data-not-view", &[("param", q(param))]),
+            DataFault::ListNested { column } => l.tr_with("op-data-list-nested", &[("column", q(column))]),
+            DataFault::ListColumn { column, kind } => {
+                l.tr_with("op-data-list-column", &[("column", q(column)), ("expected", kind.as_str().into())])
+            }
+            DataFault::ListInline { param } => l.tr_with("op-data-list-inline", &[("param", q(param))]),
+            DataFault::ListTooLarge { max } => l.tr_with("op-data-list-too-large", &[("max", (*max).into())]),
             DataFault::Truncated { data } => l.tr_with("op-data-truncated", &[("data", q(data))]),
             DataFault::Derived { data } => l.tr_with("op-data-derived", &[("data", q(data))]),
             DataFault::Cycle { data } => l.tr_with("op-data-cycle", &[("data", q(data))]),
@@ -207,7 +240,13 @@ impl fmt::Display for DataFault {
             DataFault::NameTaken { name } => write!(f, "a data is already named {name}"),
             DataFault::ColumnInUse { column, views } => write!(f, "column {column} is used by {}", views.join(", ")),
             DataFault::ColumnMissing { column, data } => write!(f, "data {data} has no column {column}"),
-            DataFault::NotView { param } => write!(f, "{param} is not a chart or table"),
+            DataFault::NotView { param } => write!(f, "{param} is not a chart, table or list"),
+            DataFault::ListNested { column } => write!(f, "list column {column} is a nested list: it stays inline"),
+            DataFault::ListColumn { column, kind } => {
+                write!(f, "the data has no {} column named {column}", kind.as_str())
+            }
+            DataFault::ListInline { param } => write!(f, "list {param} holds inline items: bind it to a data"),
+            DataFault::ListTooLarge { max } => write!(f, "inline list over {max} items"),
             DataFault::Truncated { data } => write!(f, "data {data} was truncated: replace it"),
             DataFault::Derived { data } => write!(f, "data {data} is derived from a query: edit its query"),
             DataFault::Cycle { data } => write!(f, "the query of {data} would read it back"),

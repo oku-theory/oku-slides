@@ -144,6 +144,13 @@ ui-list-add = Añadir { $item }
 ui-list-remove = Quitar { $item }
 ui-list-move = Mover { $item }
 ui-list-full = La lista está llena ({ $max })
+ui-list-data-header = Datos de la lista
+ui-list-data-shared = Compartidos por { $count ->
+    [one] { $count } vista
+   *[other] { $count } vistas
+}
+ui-list-data-bind = Datos
+ui-list-data-read-only = De una consulta: solo lectura
 ui-undo-list-move = Mover { $item }
 ui-agent-color-other = Otro color
 ui-agent-thread = Agente

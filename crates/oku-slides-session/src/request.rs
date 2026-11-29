@@ -192,6 +192,17 @@ pub enum Request {
         /// The change to the list.
         change: oku_slides_core::ListOp,
     },
+    /// Binds the list param `key` of `element` to the deck data `data` (one undo step).
+    ElementBind {
+        /// Id of the slide that holds the element.
+        slide: String,
+        /// Id of the element.
+        element: String,
+        /// Name of the list param.
+        key: String,
+        /// Id of the data.
+        data: String,
+    },
     /// Change le type d'un graphique ; ses données sont converties. Annulable.
     ChartKind {
         /// Label of the undo step.
@@ -605,6 +616,9 @@ impl Session {
             Request::ElementList { slide, element, key, change } => {
                 self.element_list(&slide, &element, &key, change)?;
             }
+            Request::ElementBind { slide, element, key, data } => {
+                self.element_bind(&slide, &element, &key, &data)?;
+            }
             Request::ChartKind { label, slide, element, kind } => self.set_chart_kind(&label, slide, &element, kind)?,
             Request::ShowAs { label, slide, element, view } => self.show_as(&label, slide, &element, view)?,
             Request::Undo => self.undo()?,
@@ -682,6 +696,7 @@ impl Session {
                     | Request::DataAction { .. }
                     | Request::ElementParam { .. }
                     | Request::ElementList { .. }
+                    | Request::ElementBind { .. }
                     | Request::UsePackVersion { .. }
                     | Request::UsePackCopy { .. }
                     | Request::UseThemeVersion { .. }

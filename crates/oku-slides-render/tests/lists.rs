@@ -166,3 +166,44 @@ fn list_rich_cell_with_unsafe_link_renders_no_pdf_link_but_a_safe_one_does() {
     assert_that!(contains(&pdf_of("javascript:alert(1)"), b"javascript:")).is_false();
     assert_that!(contains(&pdf_of("https://example.com/oku"), b"https://example.com/oku")).is_true();
 }
+
+/// A deck of one `content` slide holding the frise `f` whose `etapes` are `etapes`, with `data`.
+fn frise_deck(etapes: &serde_json::Value, data: &serde_json::Value) -> oku_slides_core::Deck {
+    let deck = json!({
+        "version": oku_slides_core::DECK_VERSION, "params": { "title": "T" }, "data": data,
+        "slides": [{ "id": "s", "kind": oku_slides_core::kinds::essentiel::CONTENT, "params": { "blocks": [
+            { "id": "f", "kind": "test/frise", "params": { "etapes": etapes } }
+        ] } }]
+    });
+    oku_slides_core::Deck::from_json(&deck.to_string()).unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// → a frise bound to deck data renders as the inline frise of the same rows: same SVG, same
+/// item ids (t-1813).
+#[test]
+fn frise_bound_list_renders_like_inline() {
+    let data = json!({ "d": { "name": "étapes", "kind": "manual", "table": {
+        "generation": "g",
+        "columns": [{ "id": "an", "name": "Année", "type": "text" }, { "id": "tx", "name": "Texte", "type": "text" }],
+        "rows": ["r1", "r2"],
+        "cells": { "r1/an": "2019", "r1/tx": "Création", "r2/an": "2021", "r2/tx": "Premier client" }
+    } } });
+    let bound = json!({ "data": "d", "fields": { "date": "an", "texte": "tx" } });
+    let inline = json!([
+        { "id": "r1", "date": "2019", "texte": "Création" },
+        { "id": "r2", "date": "2021", "texte": "Premier client" }
+    ]);
+    let set = PackSet::new(vec![frise_pack()]).unwrap_or_else(|e| panic!("{e}"));
+    let render = |deck: oku_slides_core::Deck| {
+        let mut r = common::renderer_with(&set);
+        r.render(&deck, &std::collections::BTreeMap::new()).unwrap_or_else(|e| panic!("{e}"))
+    };
+    let (from_data, from_inline) = (render(frise_deck(&bound, &data)), render(frise_deck(&inline, &json!({}))));
+    let ids = |c: &oku_slides_render::Compiled| {
+        c.layout().items.iter().filter(|i| i.owner == "f").map(|i| i.item.clone()).collect::<Vec<_>>()
+    };
+    assert_that!(ids(&from_data)).is_equal_to(vec!["r1".to_owned(), "r2".to_owned()]);
+    assert_that!(ids(&from_data)).is_equal_to(ids(&from_inline));
+    let svg = |c: &oku_slides_render::Compiled| c.svg(0).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(svg(&from_data)).is_equal_to(svg(&from_inline));
+}

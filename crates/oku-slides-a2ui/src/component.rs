@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use crate::action::{Action, Dynamic};
 use crate::data::{DataChoice, DataRef, DataRow, QueryView, SeriesSwatch, TagRow};
-use crate::list::ListColumn;
+use crate::list::{ListColumn, ListData};
 use crate::props::{ButtonIcon, ChoiceOption, DiffSegment, PromptImage, SlideRef, TextVariant, TimelineStep, Tone};
 
 /// A component: its identifier and what it is. `root` is the root.
@@ -231,6 +231,9 @@ pub enum ComponentKind {
         /// Sent after `change` is written.
         #[serde(skip_serializing_if = "Option::is_none")]
         action: Option<Action>,
+        /// The data the list shows, as a header; absent: an unbound list.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        data: Option<ListData>,
     },
     /// Thumbnail of a slide rendered by the session (SVG), clickable.
     SlideThumb {
@@ -522,9 +525,9 @@ impl ComponentKind {
             | Self::ColorField { action, .. }
             | Self::Select { action, .. }
             | Self::Switch { action, .. }
-            | Self::ListTable { action, .. }
             | Self::SlideThumb { action, .. }
             | Self::ThemeChoice { action, .. } => action.iter().collect(),
+            Self::ListTable { action, data, .. } => action.iter().chain(data.iter().map(|d| &d.bind_action)).collect(),
             // No `_`: a new component must state here whether it sends an action (`render` validation depends on it).
             Self::Column { .. }
             | Self::Row { .. }
@@ -572,6 +575,7 @@ impl ComponentKind {
             Self::Switch { label, help, value, .. } => Self::Switch { label, help, value, action: None },
             Self::ListTable {
                 action: _,
+                data: _,
                 label,
                 help,
                 rows,
@@ -594,6 +598,7 @@ impl ComponentKind {
                 item_label,
                 palette,
                 action: None,
+                data: None,
             },
             Self::SlideThumb { svg, label, .. } => Self::SlideThumb { svg, label, action: None },
             Self::ThemeChoice { svg, name, slide, swatches, active, .. } => {

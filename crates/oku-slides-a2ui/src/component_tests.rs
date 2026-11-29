@@ -2,8 +2,8 @@ use serde_json::{Value, json};
 use speculoos::prelude::*;
 
 use crate::{
-    Action, ButtonIcon, ChoiceOption, ColumnKind, Component, ComponentKind, DiffKind, DiffSegment, Dynamic, ListColumn,
-    ServerMessage, SlideRef, StepStatus, TextVariant, TimelineStep,
+    Action, ButtonIcon, ChoiceOption, ColumnKind, Component, ComponentKind, DataChoice, DiffKind, DiffSegment, Dynamic,
+    ListColumn, ListData, ServerMessage, SlideRef, StepStatus, TextVariant, TimelineStep,
 };
 
 fn to_json(msg: &ServerMessage) -> Option<Value> {
@@ -426,6 +426,7 @@ fn list_table_carries_its_columns_and_leaves_out_missing_bounds() {
             item_label: None,
             palette: vec![],
             action: None,
+            data: None,
         },
     );
     assert_that!(serde_json::to_value(&c).unwrap()).is_equal_to(json!({
@@ -433,6 +434,76 @@ fn list_table_carries_its_columns_and_leaves_out_missing_bounds() {
         "change": { "path": "/f0-change" }, "markdown": { "path": "/f0-markdown" }, "min": 0, "palette": [],
         "columns": [{ "key": "date", "label": "Date", "kind": "text", "options": [] }]
     }));
+}
+
+/// A `ListTable` of one text column, with `data` as its header.
+fn list_table(data: Option<ListData>) -> ComponentKind {
+    ComponentKind::ListTable {
+        label: Dynamic::Literal("Étapes".into()),
+        help: None,
+        rows: Dynamic::path("/f0"),
+        change: Dynamic::path("/f0-change"),
+        markdown: Dynamic::path("/f0-markdown"),
+        columns: vec![ListColumn {
+            key: "date".into(),
+            label: "Date".into(),
+            kind: ColumnKind::Text,
+            options: vec![],
+            list: None,
+        }],
+        min: 0,
+        max: None,
+        item_label: None,
+        palette: vec![],
+        action: Some(Action::named("list")),
+        data,
+    }
+}
+
+fn steps_data() -> ListData {
+    ListData {
+        name: "steps".into(),
+        views: vec!["fr on slide 1".into(), "fr2 on slide 2".into()],
+        view_count: 2,
+        choices: vec![DataChoice { id: "d7".into(), name: "steps".into(), label: None }],
+        read_only: false,
+        bind_action: Action::named("bind"),
+    }
+}
+
+#[test]
+fn list_table_carries_its_data_header() {
+    let json = component_json(list_table(Some(steps_data()))).unwrap_or_default();
+    assert_that!(json["data"]).is_equal_to(json!({
+        "name": "steps", "views": ["fr on slide 1", "fr2 on slide 2"], "view_count": 2,
+        "choices": [{ "id": "d7", "name": "steps" }], "read_only": false,
+        "bind_action": { "event": { "name": "bind" } }
+    }));
+}
+
+#[test]
+fn list_table_without_data_leaves_the_header_out() {
+    let json = component_json(list_table(None)).unwrap_or_default();
+    assert_that!(json.get("data")).is_none();
+}
+
+#[test]
+fn list_table_sends_its_bind_action_too() {
+    let kind = list_table(Some(steps_data()));
+    assert_that!(kind.actions()).is_equal_to(vec![&Action::named("list"), &Action::named("bind")]);
+}
+
+#[test]
+fn frozen_list_table_drops_its_data_header() {
+    let frozen = list_table(Some(steps_data())).without_action();
+    assert_that!(frozen.as_ref().map(ComponentKind::actions)).is_equal_to(Some(Vec::new()));
+}
+
+#[test]
+fn list_data_refuses_an_unknown_key() {
+    let raw = json!({ "name": "s", "views": [], "view_count": 0, "choices": [], "read_only": true,
+        "bind_action": { "event": { "name": "bind" } }, "extra": 1 });
+    assert_that!(serde_json::from_value::<ListData>(raw).is_err()).is_true();
 }
 
 fn notice() -> Component {

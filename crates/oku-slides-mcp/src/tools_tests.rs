@@ -171,6 +171,15 @@ fn apply_description_names_widgets_only_for_a_deck_or_pack_tab() {
     assert_that!(d.as_str()).does_not_contain("see widgets");
 }
 
+/// The agent learns that a list can be bound, that a nested list cannot, and that rich cells are markdown.
+#[rstest]
+#[case::flat_list("makes a chart, a table or a flat list show a deck data")]
+#[case::nested("a list holding a nested list is refused")]
+#[case::rich("a rich cell holds markdown")]
+fn apply_description_states_the_list_binding_rules(#[case] clause: &str) {
+    assert_that!(tool_description("apply").as_str()).contains(clause);
+}
+
 /// The agent learns each data op and its arguments from the prose, not only the schema's enum.
 #[rstest]
 #[case::add_data("add_data {id?, name, label?, table")]

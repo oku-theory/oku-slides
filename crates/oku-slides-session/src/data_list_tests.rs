@@ -504,6 +504,29 @@ fn column_edit_with_a_view_it_cannot_follow_is_refused(#[case] change: Value) {
 #[path = "data_list_query_tests.rs"]
 mod data_list_query_tests;
 
+/// The `etapes` binding of the frise `fr` on `s-constat`.
+fn frise_binding(s: &Session) -> Value {
+    let deck = s.deck();
+    let located = deck.slide("s-constat").and_then(|slide| slide.locate("fr"));
+    match located.and_then(|l| l.element.params.get("etapes")) {
+        Some(oku_slides_core::ParamValue::Value(v)) => v.clone(),
+        other => panic!("no binding: {other:?}"),
+    }
+}
+
+/// A list view stores column ids: a column edit of its data, from the data sheet, succeeds
+/// and leaves the binding as it was.
+#[rstest]
+#[case::rename(json!({ "op": "rename_column", "column": "c1", "name": "jour" }))]
+#[case::insert(json!({ "op": "insert_column", "after": "c1", "name": "lieu", "cells": {} }))]
+#[case::remove_unmapped(json!({ "op": "remove_column", "column": "c3" }))]
+fn column_rename_does_not_patch_list_view(#[case] change: Value) {
+    let mut s = crate::lib_tests_support::session_with_bound_frise();
+    let before = frise_binding(&s);
+    act(&mut s, cells("d7", change)).unwrap_or_else(|e| panic!("column edit: {}", e.one_line()));
+    assert_that!(frise_binding(&s)).is_equal_to(before);
+}
+
 /// The tag rows of the `deck-data` surface of `s`.
 fn tag_rows(s: &Session) -> Vec<oku_slides_a2ui::TagRow> {
     let surface = s.data_list_surface().unwrap_or_else(|| panic!("no data list"));

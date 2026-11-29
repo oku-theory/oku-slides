@@ -16,7 +16,7 @@ use time::OffsetDateTime;
 
 use crate::error::{DataFault, OpError, TagFault};
 use crate::model::Deck;
-use crate::ops::{Op, TagStamp};
+use crate::ops::{Op, TagStamp, Target, target_params};
 use crate::prepare_view::Lifter;
 use crate::tag::{TagFrontier, TagId};
 use crate::validate::Issue;
@@ -149,40 +149,70 @@ pub fn prepare_ops(ops: Vec<Op>, ctx: &mut PrepareCtx<'_, '_>) -> Result<Prepare
     let mut suffixes = HashMap::new();
     let mut warnings = Vec::new();
     for mut op in ops {
-        if live {
-            fill_ids(&mut op, &scratch, &given, &mut drawn, ctx.ids)?;
-            stamp(&mut op, &scratch, ctx)?;
-            let puts = Lifter {
-                registry: ctx.registry,
-                labels: ctx.labels,
-                given: &given.data,
-                drawn: &drawn,
-                given_tables: &given.tables,
-                names: &mut names,
-                suffixes: &mut suffixes,
-                warnings: &mut warnings,
-            }
+        if !live {
+            out.push(op);
+            continue;
+        }
+        fill_ids(&mut op, &scratch, &given, &mut drawn, ctx.ids)?;
+        stamp(&mut op, &scratch, ctx)?;
+        let (registry, labels) = (ctx.registry, ctx.labels);
+        let puts = lifter(registry, labels, &given, &drawn, &mut names, &mut suffixes, &mut warnings)
             .lift(&mut op, &scratch, ctx.ids)?;
-            for put in puts {
-                if let Op::PutViewData { id, .. } = &put {
-                    drawn.insert(id.as_str().to_owned());
-                }
-                live = live && put.clone().apply(&mut scratch, ctx.registry).is_ok();
-                out.push(put);
-            }
-            let renames = matches!(op, Op::RemoveData { .. } | Op::RenameData { .. });
-            if let Op::AddData { name, .. } = &op {
-                names.insert(name.to_lowercase());
-            }
-            live = live && op.clone().apply(&mut scratch, ctx.registry).is_ok();
-            // A removed or renamed data frees its name: the names are those of the deck again.
-            if live && renames {
-                names = scratch.data.values().map(|d| d.name.to_lowercase()).collect();
-            }
+        let kind_seeds = seeds_kind(&op, &scratch);
+        for put in puts {
+            live = live && put_scratch(&put, &mut scratch, &mut drawn, ctx.registry);
+            out.push(put);
+        }
+        let renames = matches!(op, Op::RemoveData { .. } | Op::RenameData { .. });
+        if let Op::AddData { name, .. } = &op {
+            names.insert(name.to_lowercase());
+        }
+        live = live && op.clone().apply(&mut scratch, ctx.registry).is_ok();
+        // A removed or renamed data frees its name: the names are those of the deck again.
+        if live && renames {
+            names = scratch.data.values().map(|d| d.name.to_lowercase()).collect();
         }
         out.push(op);
+        // `set_kind` to a widget with list defaults seeds them, as data, right after.
+        if let Some(target) = kind_seeds.filter(|_| live) {
+            let seeds = lifter(registry, labels, &given, &drawn, &mut names, &mut suffixes, &mut warnings)
+                .seed_kind(&scratch, ctx.ids, &target)?;
+            for seed in seeds {
+                live = live && put_scratch(&seed, &mut scratch, &mut drawn, ctx.registry);
+                out.push(seed);
+            }
+        }
     }
     Ok(Prepared { ops: out, warnings })
+}
+
+/// The lifter of one op, borrowing the batch state.
+#[expect(clippy::too_many_arguments, reason = "the batch state a lifter borrows")]
+fn lifter<'a>(
+    registry: &'a WidgetRegistry,
+    labels: &'a ChartLabels,
+    given: &'a Given,
+    drawn: &'a BTreeSet<String>,
+    names: &'a mut BTreeSet<String>,
+    suffixes: &'a mut HashMap<String, usize>,
+    warnings: &'a mut Vec<Issue>,
+) -> Lifter<'a> {
+    Lifter { registry, labels, given: &given.data, drawn, given_tables: &given.tables, names, suffixes, warnings }
+}
+
+/// The target of a `set_kind` that changes its widget, whose absent lists take their default.
+fn seeds_kind(op: &Op, scratch: &Deck) -> Option<Target> {
+    let Op::SetKind { target, kind } = op else { return None };
+    target_params(scratch, target).is_some_and(|(k, _)| k != kind).then(|| target.clone())
+}
+
+/// Applies an op `prepare_ops` made to the scratch deck, recording the data id it draws;
+/// whether the scratch deck took it.
+fn put_scratch(op: &Op, scratch: &mut Deck, drawn: &mut BTreeSet<String>, registry: &WidgetRegistry) -> bool {
+    if let Op::PutViewData { id, .. } = op {
+        drawn.insert(id.as_str().to_owned());
+    }
+    op.clone().apply(scratch, registry).is_ok()
 }
 
 /// Fills the ids `op` leaves out, as `scratch` stands before it.

@@ -96,13 +96,3 @@ export function liftGroup(group: A2uiMessage[], current: (pointer: string) => un
   const u = dataUpdate(first);
   return { ...first, updateDataModel: { ...u, path: pointer, value: root } } as unknown as A2uiMessage;
 }
-
-/**
- * `m` relevé à sa clé racine d'après `current`, la valeur au pointeur racine (`/steps`).
- *
- * Rendu tel quel si ce n'est pas une écriture imbriquée, si son chemin ne mène pas à un objet
- * ou une liste, ou passe par un segment refusé.
- */
-export function liftPatch(m: A2uiMessage, current: (pointer: string) => unknown): A2uiMessage {
-  return liftGroup([m], current) ?? m;
-}

@@ -13,7 +13,7 @@
 //!
 //! Reading is in `data_read`; it repairs keys the way [`keyed`] does here.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use loro::{Container, Frontiers, LoroMap, LoroMovableList, LoroValue, ValueOrContainer};
@@ -22,7 +22,7 @@ use snafu::ResultExt;
 
 use super::schema::{CELLS, COLUMNS, ROWS};
 use super::tree::is_marked;
-use super::write::{Res, Writer, item_id, json_to_loro, list_at, map_at, set_value};
+use super::write::{Moves, Res, Writer, item_id, json_to_loro, list_at, map_at, set_value};
 use crate::error::{DataKindSwitchSnafu, DeckJsonSnafu, LoroSnafu};
 use crate::model::Deck;
 
@@ -287,7 +287,7 @@ fn sync_columns(list: &LoroMovableList, columns: &[Column]) -> Res {
         }
         _ => Ok(()),
     };
-    Writer::reorder(list, &current, &wanted, &insert, &mut visit)
+    Writer::reorder(list, &current, &wanted, &insert, &mut visit, Moves::Greedy)
 }
 
 /// Brings the row list to `table.rows`.
@@ -311,26 +311,42 @@ fn sync_rows(list: &LoroMovableList, table: &Table) -> Res {
         current.push(id);
     }
     let insert = |at: usize, id: &str| list.insert(at, id).context(LoroSnafu);
-    Writer::reorder(list, &current, &wanted, &insert, &mut |_| Ok(()))
+    Writer::reorder(list, &current, &wanted, &insert, &mut |_| Ok(()), Moves::Fewest)
 }
 
 /// Writes the overlay entries that differ from `old`.
+///
+/// A removed row keeps its entries, unread while it is out of `rows`: a peer's concurrent
+/// move brings the row back, and it must come back whole. A row added under an id that
+/// still has such entries starts empty. Compaction's new layer drops them.
 fn diff_cells(map: &LoroMap, old: &Table, table: &Table) -> Res {
+    let added: BTreeSet<&str> = table.rows.iter().filter(|r| !old.rows.contains(r)).collect();
+    if !added.is_empty() {
+        let stale: Vec<String> =
+            map.keys().map(|k| k.to_string()).filter(|k| row_of(k).is_some_and(|r| added.contains(r))).collect();
+        for key in stale {
+            map.delete(&key).context(LoroSnafu)?;
+        }
+    }
     for item in old.cells.diff(&table.cells) {
         match item {
             imbl::ordmap::DiffItem::Add(key, cell) | imbl::ordmap::DiffItem::Update { new: (key, cell), .. } => {
                 map.insert(&cell_key(key), cell_value(cell)).context(LoroSnafu)?;
             }
+            imbl::ordmap::DiffItem::Remove(key, _) if !table.rows.contains(&key.row) => {}
             imbl::ordmap::DiffItem::Remove(key, _) => map.delete(&cell_key(key)).context(LoroSnafu)?,
         }
     }
     Ok(())
 }
 
-/// Brings the overlay map `map` to `table.cells`, comparing with the doc.
+/// Brings the overlay map `map` to `table.cells`, comparing with the doc; entries of rows
+/// out of `rows` are kept, as in [`diff_cells`].
 fn sync_cells(map: &LoroMap, table: &Table) -> Res {
     let wanted: BTreeMap<String, &DataCell> = table.cells.iter().map(|(k, v)| (cell_key(k), v)).collect();
-    let stale: Vec<String> = map.keys().map(|k| k.to_string()).filter(|k| !wanted.contains_key(k)).collect();
+    let removed_row = |k: &str| row_of(k).is_some_and(|r| valid_id(r) && !table.rows.contains(r));
+    let stale: Vec<String> =
+        map.keys().map(|k| k.to_string()).filter(|k| !wanted.contains_key(k) && !removed_row(k)).collect();
     for key in stale {
         map.delete(&key).context(LoroSnafu)?;
     }
@@ -338,6 +354,11 @@ fn sync_cells(map: &LoroMap, table: &Table) -> Res {
         set_value(map, &key, cell_value(cell))?;
     }
     Ok(())
+}
+
+/// The row part of the overlay key `key`, as [`cell_key`] writes it.
+fn row_of(key: &str) -> Option<&str> {
+    key.split_once('/').map(|(row, _)| row)
 }
 
 #[cfg(test)]

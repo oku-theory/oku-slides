@@ -22,8 +22,8 @@ const snapshot = (o: Snap = {}): Snapshot =>
     slides: [{ id: "s1", hash: "h1" }],
   }) as unknown as Snapshot;
 const element = (id: string, kind: string): Element => ({ id, kind }) as Element;
-const action = (context: Record<string, unknown>): A2uiClientAction =>
-  ({ name: "param", surfaceId: HOST_ELEMENT, sourceComponentId: "f0", timestamp: new Date(0).toISOString(), context }) as unknown as A2uiClientAction;
+const action = (context: Record<string, unknown>, name = "param"): A2uiClientAction =>
+  ({ name, surfaceId: HOST_ELEMENT, sourceComponentId: "f0", timestamp: new Date(0).toISOString(), context }) as unknown as A2uiClientAction;
 
 interface Props { snap: Snapshot; selected: Element | undefined }
 let unmount: (() => Promise<void>) | null = null;
@@ -37,10 +37,12 @@ function fake() {
   const reads: [string, string][] = [];
   const params: [string, string, string, unknown][] = [];
   const lists: [string, string, string, unknown][] = [];
+  const binds: [string, string, string, string][] = [];
   stub(fake, "elementPanel", async (slide: string, el: string) => (reads.push([slide, el]), surface()));
   stub(fake, "elementParam", async (slide: string, el: string, key: string, value: unknown) => (params.push([slide, el, key, value]), snapshot()));
   stub(fake, "elementList", async (slide: string, el: string, key: string, change: unknown) => (lists.push([slide, el, key, change]), snapshot()));
-  return { fake, reads, params, lists };
+  stub(fake, "elementBind", async (slide: string, el: string, key: string, data: string) => (binds.push([slide, el, key, data]), snapshot()));
+  return { fake, reads, params, lists, binds };
 }
 
 async function mountElement(api: TabApi, first: Props) {
@@ -104,6 +106,14 @@ describe("useElementSettings", () => {
     m.out.h!.onAction(m.out.h!.surface!, action({ key: "items", change }));
     await wait(10);
     expect([f.lists, f.params.length]).toEqual([[["s1", "l", "items", change]], 0]);
+  });
+
+  test("useElementSettings bind sends elementBind", async () => {
+    const f = fake();
+    const m = await mountElement(f.fake, { snap: snapshot(), selected: element("l", "base/list") });
+    expect(m.out.h!.onAction(m.out.h!.surface!, action({ key: "items", data: "d8" }, "bind"))).toBe(true);
+    await wait(10);
+    expect([f.binds, f.lists.length, f.params.length]).toEqual([[["s1", "l", "items", "d8"]], 0, 0]);
   });
 
   test("useElementSettings rereads after undo", async () => {

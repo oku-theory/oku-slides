@@ -8,7 +8,7 @@ use oku_slides_core::{ListPath, ListSpec, ParamSchema, ParamType, Params, Slide,
 use oku_slides_render::ItemBox;
 use serde::Serialize;
 
-use crate::fields::OwnerKind;
+use crate::fields::{OwnerKind, owner_of};
 
 /// An item on the page, and its list.
 #[derive(Debug, Serialize)]
@@ -74,31 +74,40 @@ impl<'a> Shape<'a> {
     }
 }
 
+/// The params of the object `owner` of `slide` (the slide or one of its elements).
+fn params_of<'s>(slide: &'s Slide, owner: &str) -> Option<&'s Params> {
+    if owner == slide.id { Some(&slide.params) } else { slide.locate(owner).map(|l| &l.element.params) }
+}
+
 /// Items des boîtes `boxes` qui appartiennent à `slide`, dans l'ordre des boîtes.
+///
+/// Items are read in `read`, the slide with its bound lists filled (`list_read`); `slide` is the
+/// slide as stored. An item of a list `fixed` says offers no edit (owner, list param: over a
+/// query data, or pending) is omitted.
 pub(crate) fn item_views<'a>(
+    read: &Slide,
     slide: &'a Slide,
     registry: &'a WidgetRegistry,
     boxes: &'a [ItemBox],
+    fixed: &dyn Fn(&str, &str) -> bool,
 ) -> Vec<ItemView<'a>> {
     boxes
         .iter()
         .filter_map(|b| {
-            let (owner_kind, kind, params) = if b.owner == slide.id {
-                (OwnerKind::Slide, slide.kind.as_str(), &slide.params)
-            } else {
-                let e = slide.locate(&b.owner)?.element;
-                (OwnerKind::Element, e.kind.as_str(), &e.params)
-            };
+            let (owner_kind, kind) = owner_of(slide, &b.owner)?;
             let path = ListPath::parse(&b.list)?;
+            if fixed(&b.owner, path.param) {
+                return None;
+            }
             let p = path.schema(&registry.get(kind)?.params)?;
             let shape = Shape::of(p)?;
-            let items = path.items(params)?;
+            let items = path.items(params_of(read, &b.owner)?)?;
             let index = items.iter().position(|i| i.id == b.item)?;
             Some(ItemView {
                 owner: &b.owner,
                 owner_kind,
                 list: &b.list,
-                item: &items[index].id,
+                item: &b.item,
                 index,
                 len: items.len(),
                 min: shape.spec.min,
@@ -114,48 +123,57 @@ pub(crate) fn item_views<'a>(
 }
 
 /// Les listes de `slide` et de ses éléments, dans l'ordre de lecture.
-pub(crate) fn list_views<'a>(slide: &'a Slide, registry: &'a WidgetRegistry) -> Vec<ListView<'a>> {
-    let slide_owner = std::iter::once((slide.id.as_str(), OwnerKind::Slide, slide.kind.as_str(), &slide.params));
-    let elements =
-        slide.walk().map(|l| (l.element.id.as_str(), OwnerKind::Element, l.element.kind.as_str(), &l.element.params));
-    slide_owner
-        .chain(elements)
-        .flat_map(|(owner, owner_kind, kind, params): (&'a str, OwnerKind, &'a str, &'a Params)| {
-            let schema = registry.get(kind).into_iter().flat_map(|w| w.params.iter());
-            schema.flat_map(move |p| {
-                let top = Shape::of(p).map(|shape| ListView {
-                    owner,
-                    owner_kind,
-                    list: Cow::Borrowed(p.name.as_str()),
-                    len: params.list(&p.name).map_or(0, <[_]>::len),
-                    min: shape.spec.min,
-                    max: shape.spec.max_items(),
-                    item_label: shape.item_label,
-                });
-                // Listes imbriquées : une par item et par colonne `list`, même vide.
-                let columns = match &p.ty {
-                    ParamType::List { item, .. } => item.as_slice(),
-                    _ => &[],
-                };
-                let items = params.list(&p.name).unwrap_or_default();
-                let nested = items.iter().flat_map(move |it| {
-                    columns.iter().filter_map(move |c| {
-                        let shape = Shape::of(c)?;
-                        Some(ListView {
-                            owner,
-                            owner_kind,
-                            list: Cow::Owned(format!("{}/{}/{}", p.name, it.id, c.name)),
-                            len: it.values.list(&c.name).map_or(0, <[_]>::len),
-                            min: shape.spec.min,
-                            max: shape.spec.max_items(),
-                            item_label: shape.item_label,
-                        })
-                    })
-                });
-                top.into_iter().chain(nested)
-            })
-        })
-        .collect()
+///
+/// Lengths and nested lists are read in `read`, the slide with its bound lists filled; a list
+/// `fixed` says offers no edit (over a query data, or pending) is omitted.
+pub(crate) fn list_views<'a>(
+    read: &Slide,
+    slide: &'a Slide,
+    registry: &'a WidgetRegistry,
+    fixed: &dyn Fn(&str, &str) -> bool,
+) -> Vec<ListView<'a>> {
+    let slide_owner = std::iter::once((slide.id.as_str(), OwnerKind::Slide, slide.kind.as_str()));
+    let elements = slide.walk().map(|l| (l.element.id.as_str(), OwnerKind::Element, l.element.kind.as_str()));
+    let mut views = Vec::new();
+    for (owner, owner_kind, kind) in slide_owner.chain(elements) {
+        let Some(params) = params_of(read, owner) else { continue };
+        for p in registry.get(kind).into_iter().flat_map(|w| w.params.iter()) {
+            let Some(shape) = Shape::of(p) else { continue };
+            if fixed(owner, &p.name) {
+                continue;
+            }
+            let items = params.list(&p.name).unwrap_or_default();
+            views.push(ListView {
+                owner,
+                owner_kind,
+                list: Cow::Borrowed(p.name.as_str()),
+                len: items.len(),
+                min: shape.spec.min,
+                max: shape.spec.max_items(),
+                item_label: shape.item_label,
+            });
+            // Listes imbriquées : une par item et par colonne `list`, même vide.
+            let columns = match &p.ty {
+                ParamType::List { item, .. } => item.as_slice(),
+                _ => &[],
+            };
+            for it in items {
+                for c in columns {
+                    let Some(shape) = Shape::of(c) else { continue };
+                    views.push(ListView {
+                        owner,
+                        owner_kind,
+                        list: Cow::Owned(format!("{}/{}/{}", p.name, it.id, c.name)),
+                        len: it.values.list(&c.name).map_or(0, <[_]>::len),
+                        min: shape.spec.min,
+                        max: shape.spec.max_items(),
+                        item_label: shape.item_label,
+                    });
+                }
+            }
+        }
+    }
+    views
 }
 
 #[cfg(test)]

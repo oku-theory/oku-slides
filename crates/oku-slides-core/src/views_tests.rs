@@ -197,6 +197,7 @@ fn plan_projected_column_removed_by_a_peer_reports_without_panic() {
     std::sync::Arc::make_mut(data).table_mut().unwrap().columns.pop();
     let (plans, issues) = plan_views(&deck, &registry());
     assert_that!(plans[0].outcome).is_equal_to(PlanOutcome::MissingColumn("c1".into()));
+    assert_that!(plans[0].missing).is_empty();
     let expected = Message::new("issue-view-column-missing").arg("element", "g").arg("column", "c1");
     assert_that!(issues.iter().map(|i| i.message.clone()).collect::<Vec<_>>()).is_equal_to(vec![expected]);
 }
@@ -316,4 +317,185 @@ fn data_row_cut_has_distinct_plural_forms(#[case] locale: &str, #[case] counts: 
         assert_that!(form(21)).is_equal_to(one);
         assert_that!(form(22)).is_equal_to(few);
     }
+}
+
+/// A deck holding data `d` (`data`) and the element `l` of `kind`, its list param `param`
+/// holding `binding`, as `bind_data` or a merge leaves it.
+fn list_deck(data: NewTable, kind: &str, param: &str, binding: Value) -> Deck {
+    let registry = crate::test_registry::with_list();
+    let mut deck = Deck::from_json(r#"{"slides":[{"id":"s","kind":"essentiel/content"}]}"#).unwrap();
+    let element = serde_json::from_value(json!({ "id": "l", "kind": kind })).unwrap();
+    let slot = SlotRef { owner: Target { slide: "s".into(), element: None }, param: "blocks".into() };
+    let ops = vec![
+        Op::AddData { id: Some(did("d")), name: "d".into(), label: None, table: Some(data), sql: None },
+        Op::AddElement { slot, index: None, defaults: false, element },
+    ];
+    apply_all(&mut deck, ops, &registry).unwrap();
+    let (_, blocks) = deck.slides[0].params.slots_mut().next().unwrap();
+    blocks[0].params.set(param, ParamValue::Value(binding));
+    deck
+}
+
+/// The `bornee` list (one `plain` column `t`, `max: 2`) of `test-el/bornes` bound to `c0` of `rows` rows.
+fn bounded(rows: usize) -> Deck {
+    let binding = json!({ "data": "d", "fields": { "t": "c0" } });
+    list_deck(table(rows, 1, Some("x")), "test-el/bornes", "bornee", binding)
+}
+
+fn list_plans(deck: &Deck) -> (Vec<ViewPlan>, Vec<Issue>) {
+    plan_views(deck, &crate::test_registry::with_list())
+}
+
+#[test]
+fn list_view_plans_mapped_columns_in_schema_order() {
+    // `test-el/liste` reads `date`, `texte`, `note`, `fait`, in that order.
+    let binding = json!({ "data": "d", "fields": { "fait": "c1", "texte": "c0", "date": "c2", "note": "c3" } });
+    let deck = list_deck(table(3, 4, Some("x")), "test-el/liste", "etapes", binding);
+    let (plans, issues) = list_plans(&deck);
+    assert_that!(plans.len()).is_equal_to(1);
+    assert_that!(plans[0].kind).is_equal_to(ViewKind::List);
+    assert_that!(plans[0].columns).is_equal_to(vec![
+        "c2".to_owned(),
+        "c0".to_owned(),
+        "c3".to_owned(),
+        "c1".to_owned(),
+    ]);
+    assert_that!(plans[0].rows.clone()).is_equal_to(0..3);
+    assert_that!(plans[0].outcome).is_equal_to(PlanOutcome::Resolve { cut: false });
+    assert_that!(issues).is_empty();
+}
+
+#[test]
+fn list_view_over_large_data_is_cut_to_max() {
+    let (plans, issues) = list_plans(&bounded(10_000));
+    assert_that!(plans[0].rows.clone()).is_equal_to(0..2);
+    assert_that!(plans[0].cells).is_equal_to(2);
+    assert_that!(plans[0].outcome).is_equal_to(PlanOutcome::Resolve { cut: true });
+    assert_that!(keys(&issues)).is_equal_to(vec!["issue-list-cut"]);
+    let expected = Message::new("issue-list-cut").arg("element", "l").arg("shown", 2).arg("rows", 10_000);
+    assert_that!(issues[0].message).is_equal_to(expected);
+}
+
+#[test]
+fn list_view_at_max_is_not_cut() {
+    let (plans, issues) = list_plans(&bounded(2));
+    assert_that!(plans[0].rows.clone()).is_equal_to(0..2);
+    assert_that!(plans[0].outcome).is_equal_to(PlanOutcome::Resolve { cut: false });
+    assert_that!(issues).is_empty();
+}
+
+#[test]
+fn list_view_without_schema_max_cuts_at_list_items_max() {
+    let binding = json!({ "data": "d", "fields": { "date": "c0", "texte": "c1", "note": "c2", "fait": "c3" } });
+    let deck = list_deck(table(crate::LIST_ITEMS_MAX + 44, 4, Some("x")), "test-el/liste", "etapes", binding);
+    let (plans, issues) = list_plans(&deck);
+    assert_that!(plans[0].rows.clone()).is_equal_to(0..crate::LIST_ITEMS_MAX);
+    assert_that!(plans[0].cells).is_equal_to(crate::LIST_ITEMS_MAX * 4);
+    assert_that!(plans[0].outcome).is_equal_to(PlanOutcome::Resolve { cut: true });
+    assert_that!(keys(&issues)).is_equal_to(vec!["issue-list-cut"]);
+}
+
+/// The list `l` comes first and reads 2 cells; the charts then read 2 × 100,000 cells: the
+/// second passes the budget by the list's cells.
+#[test]
+fn list_view_counts_in_render_budget() {
+    let rows = MAX_RESOLVED_CELLS / 4;
+    let mut deck = bounded(rows);
+    let ops = vec![
+        Op::AddData { id: Some(did("e")), name: "e".into(), label: None, table: Some(table(rows, 2, None)), sql: None },
+        Op::AddData { id: Some(did("f")), name: "f".into(), label: None, table: Some(table(rows, 2, None)), sql: None },
+        view("a", "base/chart", chart("e")),
+        view("b", "base/chart", chart("f")),
+    ];
+    apply_all(&mut deck, ops, &crate::test_registry::with_list()).unwrap();
+    let (plans, issues) = list_plans(&deck);
+    assert_that!(plans[0].kind).is_equal_to(ViewKind::List);
+    assert_that!(plans[0].cells).is_equal_to(2);
+    assert_that!(plans[0].text_bytes).is_equal_to(2 + 2);
+    assert_that!(plans[1].outcome).is_equal_to(PlanOutcome::Resolve { cut: false });
+    assert_that!(plans[2].outcome).is_equal_to(PlanOutcome::OverBudget);
+    assert_that!(keys(&issues)).is_equal_to(vec!["issue-list-cut", "issue-render-budget"]);
+}
+
+/// A list cell is read whole: it is checked against its param, not cut like a table cell.
+#[test]
+fn list_view_counts_whole_text_cells() {
+    let binding = json!({ "data": "d", "fields": { "t": "c0" } });
+    let deck = list_deck(table(1, 1, Some(&"é".repeat(1500))), "test-el/bornes", "bornee", binding);
+    let (plans, _) = list_plans(&deck);
+    assert_that!(plans[0].text_bytes).is_equal_to(2 + 3000);
+}
+
+#[test]
+fn list_view_missing_data_plans_missing() {
+    let mut deck = bounded(1);
+    deck.data.clear();
+    let (plans, issues) = list_plans(&deck);
+    assert_that!(plans[0].outcome).is_equal_to(PlanOutcome::MissingData);
+    let expected = Message::new("issue-data-missing").arg("element", "l").arg("data", "d");
+    assert_that!(issues.iter().map(|i| i.message.clone()).collect::<Vec<_>>()).is_equal_to(vec![expected]);
+}
+
+#[test]
+fn list_view_missing_column_resolves_present_fields() {
+    let binding = json!({ "data": "d", "fields": { "texte": "c0", "note": "c9" } });
+    let deck = list_deck(table(2, 1, Some("x")), "test-el/liste", "etapes", binding);
+    let (plans, issues) = list_plans(&deck);
+    assert_that!(plans[0].outcome).is_equal_to(PlanOutcome::Resolve { cut: false });
+    assert_that!(plans[0].columns).is_equal_to(vec!["c0".to_owned()]);
+    assert_that!(plans[0].missing).is_equal_to(vec!["c9".to_owned()]);
+    assert_that!(plans[0].rows.clone()).is_equal_to(0..2);
+    assert_that!(plans[0].cells).is_equal_to(2);
+    let expected = Message::new("issue-view-column-missing").arg("element", "l").arg("column", "c9");
+    assert_that!(issues.iter().map(|i| &i.message).collect::<Vec<_>>()).is_equal_to(vec![&expected]);
+}
+
+#[test]
+fn list_view_missing_column_and_cut_raises_both_issues() {
+    let binding = json!({ "data": "d", "fields": { "t": "c9" } });
+    let deck = list_deck(table(5, 1, Some("x")), "test-el/bornes", "bornee", binding);
+    let (plans, issues) = list_plans(&deck);
+    assert_that!(plans[0].outcome).is_equal_to(PlanOutcome::Resolve { cut: true });
+    assert_that!(plans[0].columns).is_empty();
+    assert_that!(keys(&issues)).is_equal_to(vec!["issue-view-column-missing", "issue-list-cut"]);
+}
+
+#[rstest]
+#[case::field_not_text(json!({ "data": "d", "fields": { "t": 3 } }))]
+#[case::unknown_key(json!({ "data": "d", "fields": { "t": "c0" }, "columns": ["c0"] }))]
+#[case::no_fields(json!({ "data": "d" }))]
+fn list_view_unreadable_binding_plans_unreadable(#[case] binding: Value) {
+    let deck = list_deck(table(1, 1, Some("x")), "test-el/bornes", "bornee", binding);
+    let (plans, issues) = list_plans(&deck);
+    assert_that!(plans[0].kind).is_equal_to(ViewKind::List);
+    assert_that!(plans[0].outcome).is_equal_to(PlanOutcome::Unreadable);
+    let expected = Message::new("issue-view-unreadable").arg("element", "l");
+    assert_that!(issues.iter().map(|i| i.message.clone()).collect::<Vec<_>>()).is_equal_to(vec![expected]);
+}
+
+#[test]
+fn list_view_over_query_data_plans_derived() {
+    let mut deck = bounded(1);
+    let query =
+        Op::AddData { id: Some(did("q")), name: "q".into(), label: None, table: None, sql: Some("SELECT 1".into()) };
+    apply_all(&mut deck, vec![query], &crate::test_registry::with_list()).unwrap();
+    let (_, blocks) = deck.slides[0].params.slots_mut().next().unwrap();
+    blocks[0].params.set("bornee", ParamValue::Value(json!({ "data": "q", "fields": { "t": "t" } })));
+    let (plans, issues) = list_plans(&deck);
+    assert_that!(plans[0].outcome).is_equal_to(PlanOutcome::Derived);
+    assert_that!(issues).is_empty();
+}
+
+#[test]
+fn issue_list_cut_formats_in_all_locales() {
+    use oku_slides_i18n::Localizer;
+    let args = vec![("element", "l".into()), ("shown", 8.into()), ("rows", 10_000.into())];
+    for locale in oku_slides_i18n::available() {
+        let l = Localizer::new(Some(locale));
+        assert_that!(l.has("issue-list-cut")).named(locale).is_true();
+        let text = l.tr_with("issue-list-cut", &args);
+        assert_that!(text.contains('{')).named(&format!("{locale}: {text}")).is_false();
+    }
+    let (en, fr) = (Localizer::new(Some("en")), Localizer::new(Some("fr")));
+    assert_that!(fr.tr_with("issue-list-cut", &args)).is_not_equal_to(en.tr_with("issue-list-cut", &args));
 }

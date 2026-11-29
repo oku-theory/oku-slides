@@ -10,6 +10,7 @@
 //!
 //! A query data's views read its result ([`Results`]), a table over the result's base; a
 //! query whose result is pending or failed has none, and its views draw the failure frame.
+//! A bound list param gets its items ([`crate::resolve_lists`]) in place of its binding.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
@@ -17,10 +18,12 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use oku_slides_chart::MAX_TABLE_CELL_CHARS;
-use oku_slides_core::{Deck, PlanOutcome, ViewPlan, WidgetRegistry, plan_views};
-use oku_slides_core::{HostType, ParamValue, Params};
+use oku_slides_core::{Deck, PlanOutcome, ViewKind, ViewPlan, WidgetRegistry, fill_lists, plan_views};
+use oku_slides_core::{ParamValue, Params};
 use oku_slides_data::{Data, DataError, DataId, Dataset, Source, Table};
 use serde_json::Value as Json;
+
+use crate::list_views::{BaseCells, read_lists};
 
 /// Reads a view over a data's base file: only the render worker has one ([`Renderer::set_bases`]).
 ///
@@ -67,26 +70,45 @@ pub fn with_results<'a>(deck: &'a Deck, results: &Results) -> Cow<'a, Deck> {
     Cow::Owned(out)
 }
 
-/// `deck` with every view's dataset resolved and no data; `deck` is left unchanged. A based
-/// data's views read through `bases`; without it they draw a failure frame. A query data's
-/// views read its result in `results` ([`with_results`]).
+/// `deck` with every view's dataset resolved, its bound lists filled, and no data; `deck` is
+/// left unchanged. A based data's views read through `bases`; without it charts and tables
+/// draw a failure frame and lists are pending. A query data's views read its result in
+/// `results` ([`with_results`]). A list's asset field must name an asset `has_asset` knows.
 #[must_use]
-pub fn resolve_views(deck: &Deck, registry: &WidgetRegistry, bases: Option<&dyn BaseRead>, results: &Results) -> Deck {
+pub fn resolve_views(
+    deck: &Deck,
+    registry: &WidgetRegistry,
+    bases: Option<&dyn BaseRead>,
+    results: &Results,
+    has_asset: &dyn Fn(&str) -> bool,
+) -> Deck {
+    resolve(deck, registry, bases, results, has_asset).0
+}
+
+/// [`resolve_views`], and the base cells its lists read.
+pub(crate) fn resolve(
+    deck: &Deck,
+    registry: &WidgetRegistry,
+    bases: Option<&dyn BaseRead>,
+    results: &Results,
+    has_asset: &dyn Fn(&str) -> bool,
+) -> (Deck, Vec<BaseCells>) {
     let derived = with_results(deck, results);
     let (plans, _) = plan_views(&derived, registry);
     let mut datasets: HashMap<(&str, &str, &str), Option<Json>> = HashMap::new();
-    for plan in &plans {
+    for plan in plans.iter().filter(|p| p.kind != ViewKind::List) {
         let key = (plan.view.slide.as_str(), plan.view.element.as_str(), plan.view.param.as_str());
         datasets.insert(key, dataset(&derived, plan, bases));
     }
-    let mut out = deck.clone();
+    let lists = read_lists(&derived, registry, &plans, bases, results, has_asset);
+    let mut out = fill_lists(deck, &lists.lists).into_owned();
     out.data.clear();
     out.truncated.clear();
     for slide in &mut out.slides {
         let id = slide.id.clone();
         visit(&id, &id, &slide.kind, &mut slide.params, registry, &datasets);
     }
-    out
+    (out, lists.base_cells)
 }
 
 /// The dataset a resolving plan reads, as JSON; none for any other outcome.
@@ -138,7 +160,7 @@ fn visit(
 ) {
     if let Some(schema) = registry.get(kind) {
         for p in &schema.params {
-            if !matches!(p.ty.host(), Some(HostType::Chart | HostType::Table)) {
+            if !matches!(ViewKind::of(&p.ty), Some(ViewKind::Chart | ViewKind::Table)) {
                 continue;
             }
             let Some(ParamValue::Value(Json::Object(option))) = params.0.get_mut(&p.name) else { continue };

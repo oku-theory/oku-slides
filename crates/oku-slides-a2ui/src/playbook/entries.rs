@@ -9,7 +9,8 @@ use super::host_entries::{
 use super::{Example, example};
 use crate::action::{Action, Dynamic};
 use crate::component::{Component, ComponentKind as K};
-use crate::list::{ColumnKind, ListColumn, SubColumn, SubList};
+use crate::data::DataChoice;
+use crate::list::{ColumnKind, ListColumn, ListData, SubColumn, SubList};
 use crate::props::{ButtonIcon, ChoiceOption, DiffKind, DiffSegment, TextVariant, Tone};
 
 /// The palette offered for highlighting and colors.
@@ -394,7 +395,7 @@ fn list_table() -> Vec<Example> {
         max: Some(8),
         item_label: Some("task".into()),
     }));
-    let table = |columns: Vec<ListColumn>| K::ListTable {
+    let table = |columns: Vec<ListColumn>, data: Option<ListData>| K::ListTable {
         label: lit("Steps"),
         help: None,
         rows: Dynamic::path("/rows"),
@@ -406,13 +407,25 @@ fn list_table() -> Vec<Example> {
         item_label: Some("step".into()),
         palette: palette(),
         action: Some(Action::named("list")),
+        data,
+    };
+    let steps = ListData {
+        name: "Milestones".into(),
+        views: vec!["Timeline on slide 2".into(), "Timeline on slide 5".into()],
+        view_count: 2,
+        choices: vec![
+            DataChoice { id: "d1".into(), name: "milestones".into(), label: Some("Milestones".into()) },
+            DataChoice { id: "d2".into(), name: "releases".into(), label: None },
+        ],
+        read_only: false,
+        bind_action: Action::named("bind"),
     };
     vec![
         example(
             "flat",
             "A list of items edited in place: text, number and checkbox columns.",
             false,
-            table(flat),
+            table(flat, None),
             vec![],
             json!({ "rows": [{ "id": "r0", "name": "Intro", "count": 3, "done": true }, { "id": "r1", "name": "Plan", "count": 5, "done": false }],
                     "change": null, "markdown": {} }),
@@ -421,12 +434,10 @@ fn list_table() -> Vec<Example> {
             "nested",
             "Rich, select and a one-level nested list column.",
             false,
-            table(vec![
-                column("date", "Date", ColumnKind::Text),
-                column("text", "Text", ColumnKind::Rich),
-                tone,
-                tasks,
-            ]),
+            table(
+                vec![column("date", "Date", ColumnKind::Text), column("text", "Text", ColumnKind::Rich), tone, tasks],
+                None,
+            ),
             vec![],
             json!({
                 "rows": [{ "id": "d0", "date": "2019", "text": [{ "runs": [{ "t": "Founded" }] }], "tone": "a",
@@ -434,6 +445,18 @@ fn list_table() -> Vec<Example> {
                 "change": null,
                 "markdown": { "d0": { "text": "Founded" }, "d0/tasks/t1": { "note": "Review" } },
             }),
+        ),
+        example(
+            "data",
+            "A list bound to a data shared by two views, which the picker can switch.",
+            false,
+            table(
+                vec![column("date", "Date", ColumnKind::Text), column("text", "Text", ColumnKind::Text)],
+                Some(steps),
+            ),
+            vec![],
+            json!({ "rows": [{ "id": "r1", "date": "2019", "text": "Founded" }, { "id": "r2", "date": "2021", "text": "First client" }],
+                    "change": null, "markdown": {} }),
         ),
     ]
 }

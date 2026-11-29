@@ -1,5 +1,6 @@
 // Frise (widget de pack des tests, fixtures/widgets/frise-test.typ) : aucune poignée d'item sur la
 // scène ; une étape se déplace au clavier depuis la slide, puis l'annulation la remet à sa place.
+// Its list is a view on a deck data: its default steps become that data's rows, ids drawn then.
 // Contre `oku-slides serve fixtures/roadmap.json`. Lancer : just e2e
 // (avant 160-widgets.cjs : l'onglet est encore en mode deck ; la frise reste sur s-constat).
 const { chromium } = require('playwright');
@@ -24,7 +25,7 @@ const ids = async (p) => (await items(p)).map((i) => i.item);
   await p.goto(URL);
   await post(p, '/api/workspace', { cmd: 'activate', tab: 't-1' });
   // Le widget `frise` est écrit dans le pack du deck (set_widget en mode deck), puis
-  // l'élément est créé par l'API, avec ses quatre étapes par défaut (d0…d3).
+  // l'élément est créé par l'API, avec ses quatre étapes par défaut, lifted to a deck data.
   const set = await post(p, '/api', { tab: 't-1', req: { cmd: 'set_widget', name: 'frise', source: FRISE } });
   assert.ok(!set?.error, JSON.stringify(set));
   const made = await post(p, '/api', {
@@ -39,7 +40,10 @@ const ids = async (p) => (await items(p)).map((i) => i.item);
   assert.ok(!made.error, JSON.stringify(made));
   await p.reload();
   await p.waitForSelector('.stage img');
-  assert.deepEqual(await ids(p), ['d0', 'd1', 'd2', 'd3'], 'les quatre étapes par défaut sont amorcées');
+  const steps = await ids(p);
+  assert.equal(steps.length, 4, 'les quatre étapes par défaut sont amorcées');
+  const etapes = (await view(p)).slide.params.blocks.find((e) => e.id === 'f').params.etapes;
+  assert.equal(typeof etapes.data, 'string', 'the list is bound to a deck data');
 
   // Aller à s-constat, sélectionner la frise.
   const order = (await post(p, '/api', { tab: 't-1', req: { cmd: 'snapshot' } })).slides.map((s) => s.id);
@@ -62,12 +66,12 @@ const ids = async (p) => (await items(p)).map((i) => i.item);
   // Déplacement au clavier depuis un champ édité : Cmd/Ctrl+Alt+← (axe horizontal) d'un rang.
   // Les champs de la scène suivent l'ordre de la vue.
   const before = await ids(p);
-  const fieldAt = (await view(p)).fields.findIndex((f) => f.field === 'etapes/d3/date');
+  const fieldAt = (await view(p)).fields.findIndex((f) => f.field === `etapes/${steps[3]}/date`);
   assert.ok(fieldAt >= 0);
   await p.locator('.fields .field').nth(fieldAt).dblclick();
   await p.waitForSelector('.editor .cm-editor.cm-focused');
   await p.keyboard.press(`${MOD}+Alt+ArrowLeft`);
-  await until(p, async () => (await ids(p))[2] === 'd3', "avancé d'un rang au clavier");
+  await until(p, async () => (await ids(p))[2] === steps[3], "avancé d'un rang au clavier");
   await p.keyboard.press('Escape');
   await p.waitForSelector('.editor', { state: 'detached' });
 

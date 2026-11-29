@@ -1,7 +1,7 @@
-// Renders a v12 JSON deck (the Oku Slides app's data model).
+// Renders a v13 JSON deck (the Oku Slides app's data model).
 //
 // {
-//   "version": 12,
+//   "version": 13,
 //   "params": { "title": "…", "author": "…", "date": "…" },
 //   "vars":   { "client": "Acme" },
 //   "tokens": { "color": { "accent": "#8a5a1c" } },

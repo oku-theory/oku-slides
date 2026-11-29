@@ -1,18 +1,17 @@
-//! Recherche d'un texte dans les slides du document (bandeau de l'aide).
+//! Searching a text in the document's slides (the help banner).
 //!
-//! Chaque champ texte de chaque slide (titres, paramètres, paragraphes des
-//! éléments) est comparé sans casse ni accents. Les slides dont le titre
-//! correspond viennent d'abord ; chacune rend la ligne trouvée, raccourcie
-//! autour de la correspondance.
+//! Every text field of every slide (titles, params, element paragraphs, bound list items) is
+//! compared ignoring case and accents. Slides whose title matches come first; each gives the
+//! matching line, cut around the match.
 
 use oku_slides_i18n::fold;
 use serde::Serialize;
 
-use oku_slides_core::{FieldOwner, ParamType};
+use oku_slides_core::ParamType;
 
 use crate::Session;
 use crate::fields::slide_text;
-use crate::text::interp;
+use crate::interp::interp;
 
 /// Longueur maximale d'un extrait, en caractères (points de suspension non compris).
 pub(crate) const SEARCH_EXCERPT: usize = 90;
@@ -40,15 +39,15 @@ impl Session {
             return Vec::new();
         }
         let deck = self.deck();
+        // Bound lists are read as their items (`list_read`), as the slide shows them.
+        let read = self.list_read();
         let mut hits: Vec<(bool, SearchHit<'_>)> = Vec::new();
-        for slide in &deck.slides {
+        for (slide, filled) in deck.slides.iter().zip(&read.deck.slides) {
             let title = slide_text(deck, slide, &self.registry, "title").map(|t| interp(t, &deck.vars));
             let in_title = title.as_deref().is_some_and(|t| fold(t).contains(&needle));
-            let lines = slide.text_fields(&self.registry).into_iter().flat_map(|tf| {
-                let params = match tf.owner {
-                    FieldOwner::Slide => &slide.params,
-                    FieldOwner::Element(e) => &e.params,
-                };
+            let lines = filled.text_fields(&self.registry).into_iter().flat_map(|tf| {
+                // An item's field reads in the item, any other in its owner's params.
+                let params = tf.values;
                 let name = tf.param.name.as_str();
                 let lines: Vec<String> = match (tf.param.bind.as_deref(), &tf.param.ty) {
                     (Some(key), _) => deck.params.field(key).map(str::to_owned).into_iter().collect(),

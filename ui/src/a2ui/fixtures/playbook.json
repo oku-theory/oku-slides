@@ -11,7 +11,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Column-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -62,7 +62,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Card-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -104,7 +104,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Card-accent",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -147,7 +147,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Card-danger",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -190,7 +190,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Text-h4",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -228,7 +228,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Text-body",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -266,7 +266,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Text-caption",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -304,7 +304,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Text-note",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -342,7 +342,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Text-bound",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -383,7 +383,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-TextField-bound",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -430,7 +430,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-TextField-with-help",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -478,7 +478,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-RichTextField-bound",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -546,7 +546,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Stepper-bounded",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -595,7 +595,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Row-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -646,7 +646,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Button-suggest",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -691,7 +691,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Button-primary",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -734,7 +734,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Button-danger",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -777,7 +777,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Button-icon",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -820,7 +820,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ChoiceChips-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -880,7 +880,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Slider-stepped",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -930,7 +930,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ColorField-palette",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -982,7 +982,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Select-with-hints",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1045,7 +1045,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Switch-bound",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1092,7 +1092,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Switch-with-help",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1140,7 +1140,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ListTable-flat",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1236,7 +1236,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ListTable-nested",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1380,6 +1380,119 @@
     ]
   },
   {
+    "component": "ListTable",
+    "variant": "data",
+    "note": "A list bound to a data shared by two views, which the picker can switch.",
+    "group": "field",
+    "agent": false,
+    "surface": "playbook-ListTable-data",
+    "messages": [
+      {
+        "version": "v0.9",
+        "createSurface": {
+          "surfaceId": "playbook-ListTable-data",
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
+        }
+      },
+      {
+        "version": "v0.9",
+        "updateComponents": {
+          "surfaceId": "playbook-ListTable-data",
+          "components": [
+            {
+              "id": "root",
+              "component": "ListTable",
+              "label": "Steps",
+              "rows": {
+                "path": "/rows"
+              },
+              "change": {
+                "path": "/change"
+              },
+              "markdown": {
+                "path": "/markdown"
+              },
+              "columns": [
+                {
+                  "key": "date",
+                  "label": "Date",
+                  "kind": "text",
+                  "options": []
+                },
+                {
+                  "key": "text",
+                  "label": "Text",
+                  "kind": "text",
+                  "options": []
+                }
+              ],
+              "min": 1,
+              "max": 10,
+              "item_label": "step",
+              "palette": [
+                "#1f4e79",
+                "#c2573a",
+                "#2f855a"
+              ],
+              "action": {
+                "event": {
+                  "name": "list"
+                }
+              },
+              "data": {
+                "name": "Milestones",
+                "views": [
+                  "Timeline on slide 2",
+                  "Timeline on slide 5"
+                ],
+                "view_count": 2,
+                "choices": [
+                  {
+                    "id": "d1",
+                    "name": "milestones",
+                    "label": "Milestones"
+                  },
+                  {
+                    "id": "d2",
+                    "name": "releases"
+                  }
+                ],
+                "read_only": false,
+                "bind_action": {
+                  "event": {
+                    "name": "bind"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "version": "v0.9",
+        "updateDataModel": {
+          "surfaceId": "playbook-ListTable-data",
+          "value": {
+            "rows": [
+              {
+                "id": "r1",
+                "date": "2019",
+                "text": "Founded"
+              },
+              {
+                "id": "r2",
+                "date": "2021",
+                "text": "First client"
+              }
+            ],
+            "change": null,
+            "markdown": {}
+          }
+        }
+      }
+    ]
+  },
+  {
     "component": "SlideThumb",
     "variant": "default",
     "note": "A slide rendered by the host; a click sends the action.",
@@ -1391,7 +1504,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-SlideThumb-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1434,7 +1547,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ThemeChoice-active",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1486,7 +1599,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ThemeChoice-no-thumbnail",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1537,7 +1650,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-DiffText-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1591,7 +1704,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Prompt-with-image",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1635,7 +1748,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Timeline-expanded",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1697,7 +1810,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Timeline-collapsed",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1759,7 +1872,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Receipt-with-slide",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1805,7 +1918,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Disclosure-collapsed",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1848,7 +1961,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Disclosure-open",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1892,7 +2005,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Badge-neutral",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1929,7 +2042,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Badge-accent",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1967,7 +2080,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Badge-danger",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2005,7 +2118,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Markdown-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2042,7 +2155,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-Notice-with-button",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2098,7 +2211,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ChartData-bar",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2209,7 +2322,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-ChartData-query",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2315,7 +2428,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-TableData-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2401,7 +2514,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-DataList-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2500,7 +2613,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-DataList-refused",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2568,7 +2681,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-DataSheet-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2652,7 +2765,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-DataSheet-query",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2741,7 +2854,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-DataSheet-query-failed",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2817,7 +2930,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-TagList-default",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2891,7 +3004,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "playbook-TagList-empty",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {

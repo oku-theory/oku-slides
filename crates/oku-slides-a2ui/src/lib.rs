@@ -35,7 +35,7 @@ pub use action::{Action, Dynamic, Event};
 pub use button::ButtonBuilder;
 pub use component::{Component, ComponentKind};
 pub use data::{DataChoice, DataRef, DataRow, DataState, DataUser, QueryView, SeriesSwatch, TagRow};
-pub use list::{ColumnKind, ListColumn, SubColumn, SubList, SubListFault};
+pub use list::{ColumnKind, ListColumn, ListData, SubColumn, SubList, SubListFault};
 pub use message::{
     CATALOG_ID, CreateSurface, DeleteSurface, ServerBody, ServerMessage, UpdateComponents, UpdateDataModel, Version,
 };

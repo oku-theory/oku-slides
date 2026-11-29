@@ -77,3 +77,13 @@ fn nested_list_of_wrong_type_renders_no_nested_item() {
     assert_that!(items_of(&layout, "etapes")).has_length(1);
     assert_that!(layout.items.iter().filter(|i| i.list.contains("/taches")).count()).is_equal_to(0);
 }
+
+/// → a nested list is never a list view: the plan widget still renders its inline steps once
+/// the render resolves list views (t-1813).
+#[test]
+fn nested_plan_widget_still_renders_inline() {
+    let layout = render_plan(&steps());
+    let outer: Vec<_> = items_of(&layout, "etapes").iter().map(|i| i.item.as_str()).collect();
+    assert_that!(outer).is_equal_to(vec!["a", "b"]);
+    assert_that!(items_of(&layout, "etapes/a/taches").len()).is_equal_to(2);
+}

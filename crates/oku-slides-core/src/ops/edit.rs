@@ -201,6 +201,9 @@ pub(super) fn set_param(
     let schema = widget(registry, kind)?;
     let p = declared(schema, param)?;
     let converted = param_value(&p.ty, param, value)?;
+    if let (Some(spec), Some(v)) = (list::ListSpec::of(param, &p.ty), &converted) {
+        spec.refuse_inline(v)?;
+    }
     if p.ty == ParamType::Grid
         && converted.is_some()
         && target.element.is_none()

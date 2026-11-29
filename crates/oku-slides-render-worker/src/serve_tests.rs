@@ -374,7 +374,7 @@ fn serve_hello_answers_the_worker_protocol_version() {
 fn protocol_version_matches_constant() {
     let mut h = Harness::new();
     let (resp, _) = h.call(&Request::Hello { version: PROTOCOL_VERSION, canary: None, bases: None }, &[]);
-    assert_that!(PROTOCOL_VERSION).is_equal_to(10);
+    assert_that!(PROTOCOL_VERSION).is_equal_to(11);
     assert_that!(matches!(resp, Response::Hello { version, .. } if version == PROTOCOL_VERSION)).is_true();
 }
 
@@ -718,4 +718,162 @@ fn serve_put_result_with_base_outside_bases_folder_is_refused() {
     let base = Some(elsewhere.path().join("ab.parquet"));
     let (resp, _) = h.call(&Request::PutResult { slot: 1, id: "q".into(), base }, &serde_json::to_vec(&table).unwrap());
     assert_that!(matches!(resp, Response::Error { error: oku_slides_render::WireError::Setup { .. } })).is_true();
+}
+
+/// A based table of the years and texts of two steps (`c0`, `c1`, rows `r0`, `r1`), its base
+/// file copied into `bases`.
+fn based_steps(bases: &std::path::Path) -> (Table, PathBuf) {
+    use oku_slides_data::test_support::{fold, set_cell, sized};
+    let mut table = sized(2, 2);
+    for c in &mut table.columns {
+        c.ty = oku_slides_data::ColumnType::Text;
+    }
+    for (row, year, text) in [("r0", "2019", "Création"), ("r1", "2021", "Premier client")] {
+        set_cell(&mut table, row, "c0", oku_slides_data::DataCell::Text(year.into()));
+        set_cell(&mut table, row, "c1", oku_slides_data::DataCell::Text(text.into()));
+    }
+    let (folded, file) = fold(&table);
+    let hex = folded.base.as_ref().unwrap().id.hex().to_owned();
+    let path = bases.join(format!("{hex}.parquet"));
+    std::fs::copy(file.path(), &path).unwrap();
+    (folded, path)
+}
+
+/// → a render whose list view reads a base answers, in `Compiled`, the base cells it read
+/// (t-1813).
+#[test]
+fn worker_returns_base_cells_of_list_views() {
+    let bases = tempfile::tempdir().unwrap();
+    let mut h = Harness::new();
+    let hello = Request::Hello {
+        version: crate::protocol::PROTOCOL_VERSION,
+        canary: None,
+        bases: Some(bases.path().to_owned()),
+    };
+    assert_that!(matches!(h.call(&hello, &[]).0, Response::Hello { .. })).is_true();
+    h.call(&Request::OpenSlot { slot: 1, fonts: vec![] }, &[]);
+    let frise = include_str!("../../../fixtures/widgets/frise-test.typ");
+    let frise = oku_slides_render::PackWidgets::new(
+        "frise-test",
+        crate::test_packs::ns("test"),
+        PackKind::Widgets,
+        crate::test_packs::files(&[("frise", frise)]),
+    )
+    .unwrap();
+    let set = oku_slides_render::builtin_pack_set().unwrap();
+    let packs = set.packs().iter().chain([&frise]).map(crate::client::wire).collect();
+    assert_that!(matches!(h.call(&Request::SetWidgets { slot: 1, packs }, &[]).0, Response::Ok)).is_true();
+    let defaults = oku_slides_render::builtin_component_defaults().unwrap();
+    let layer = oku_slides_core::tokens::theme_layer(defaults.iter().map(|(ns, d)| (ns, d.clone())), []);
+    h.call(&Request::SetTheme { slot: 1, tokens: Some(layer) }, &[]);
+    let (table, path) = based_steps(bases.path());
+    let hex = table.base.as_ref().unwrap().id.hex().to_owned();
+    let data = oku_slides_data::Data {
+        name: "étapes".into(),
+        label: None,
+        inline: false,
+        source: oku_slides_data::Source::Manual(table),
+    };
+    let put = Request::PutData { slot: 1, id: "d".into(), base: Some(path) };
+    assert_that!(matches!(h.call(&put, &serde_json::to_vec(&data).unwrap()).0, Response::Ok)).is_true();
+    let deck = serde_json::json!({
+        "version": oku_slides_core::DECK_VERSION,
+        "slides": [{ "id": "s", "kind": oku_slides_core::kinds::essentiel::CONTENT, "params": { "blocks": [
+            { "id": "f", "kind": "test/frise", "params": { "etapes": { "data": "d", "fields": { "date": "c0", "texte": "c1" } } } }
+        ] } }]
+    });
+    let deck = oku_slides_core::Deck::from_json(&deck.to_string()).unwrap();
+    let render =
+        Request::Render { slot: 1, deck: Box::new(deck), assets: vec![], data: vec!["d".into()], results: vec![] };
+    let (resp, _) = h.call(&render, &[]);
+    let Response::Compiled(header) = resp else { panic!("{resp:?}") };
+    let [cells] = header.base_cells.as_slice() else { panic!("{:?}", header.base_cells) };
+    assert_that!(cells.base).is_equal_to(hex);
+    let key = |row: &str, column: &str| oku_slides_data::CellKey { row: row.into(), column: column.into() };
+    assert_that!(cells.cells.len()).is_equal_to(4);
+    assert_that!(cells.cells.get(&key("r1", "c1")))
+        .is_equal_to(Some(&oku_slides_data::DataCell::Text("Premier client".into())));
+}
+
+/// A pack widget `test/vignettes`: a list whose items show their `img` asset id as a field.
+const VIGNETTES: &str = r#"#import "/oku-slides/lib.typ": widget, field, list-item, params as p
+#let widget = widget("vignettes", label: "Vignettes",
+  params: (items: p.list(label: "Vignettes", item-label: "vignette", min: 0, max: 8,
+    item: (img: p.asset()), default: ())),
+  (args, ctx) => stack(..args.items.map(e => list-item(ctx, "items", e,
+    c => if e.at("img", default: none) == none [—] else { field(c, "img", text(e.img)) }))))
+"#;
+
+const VIGNETTE_ASSET: &str = "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+
+/// Opens slot 1 with the builtin packs, `test/vignettes` and the default theme, and puts data
+/// `d`: one text column `c0` whose row `r0` names [`VIGNETTE_ASSET`].
+fn vignettes_slot(h: &mut Harness) {
+    h.call(&Request::OpenSlot { slot: 1, fonts: vec![] }, &[]);
+    let pack = oku_slides_render::PackWidgets::new(
+        "vignettes-test",
+        crate::test_packs::ns("test"),
+        PackKind::Widgets,
+        crate::test_packs::files(&[("vignettes", VIGNETTES)]),
+    )
+    .unwrap();
+    let set = oku_slides_render::builtin_pack_set().unwrap();
+    let packs = set.packs().iter().chain([&pack]).map(crate::client::wire).collect();
+    assert_that!(matches!(h.call(&Request::SetWidgets { slot: 1, packs }, &[]).0, Response::Ok)).is_true();
+    let defaults = oku_slides_render::builtin_component_defaults().unwrap();
+    let layer = oku_slides_core::tokens::theme_layer(defaults.iter().map(|(ns, d)| (ns, d.clone())), []);
+    h.call(&Request::SetTheme { slot: 1, tokens: Some(layer) }, &[]);
+    let mut table = oku_slides_data::test_support::sized(1, 1);
+    table.columns[0].ty = oku_slides_data::ColumnType::Text;
+    oku_slides_data::test_support::set_cell(
+        &mut table,
+        "r0",
+        "c0",
+        oku_slides_data::DataCell::Text(VIGNETTE_ASSET.into()),
+    );
+    let data = oku_slides_data::Data {
+        name: "vignettes".into(),
+        label: None,
+        inline: false,
+        source: oku_slides_data::Source::Manual(table),
+    };
+    let put = Request::PutData { slot: 1, id: "d".into(), base: None };
+    assert_that!(matches!(h.call(&put, &serde_json::to_vec(&data).unwrap()).0, Response::Ok)).is_true();
+}
+
+/// Renders, in slot 1, `test/vignettes` bound to data `d`, declaring `assets`.
+fn render_vignettes(h: &mut Harness, assets: &[&str]) -> Response {
+    let deck = serde_json::json!({
+        "version": oku_slides_core::DECK_VERSION,
+        "slides": [{ "id": "s", "kind": oku_slides_core::kinds::essentiel::CONTENT, "params": { "blocks": [
+            { "id": "v", "kind": "test/vignettes", "params": { "items": { "data": "d", "fields": { "img": "c0" } } } }
+        ] } }]
+    });
+    let deck = oku_slides_core::Deck::from_json(&deck.to_string()).unwrap();
+    let assets = assets.iter().map(|a| (*a).to_owned()).collect();
+    let render = Request::Render { slot: 1, deck: Box::new(deck), assets, data: vec!["d".into()], results: vec![] };
+    h.call(&render, &[]).0
+}
+
+/// The bound asset fields a `Compiled` response laid out.
+fn img_fields(resp: &Response) -> Vec<String> {
+    let Response::Compiled(header) = resp else { panic!("{resp:?}") };
+    header.layout.fields.iter().filter(|f| f.field.ends_with("/img")).map(|f| f.field.clone()).collect()
+}
+
+/// → a bound list asset field follows the render's declared assets, never the worker's
+/// asset cache: absent when undeclared though cached, asked for again once evicted, then
+/// rendered (t-1813).
+#[test]
+fn bound_asset_field_follows_the_declared_assets_not_the_cache() {
+    let mut h = Harness::new();
+    vignettes_slot(&mut h);
+    h.call(&Request::PutAsset { id: VIGNETTE_ASSET.into() }, &[1]);
+    assert_that!(img_fields(&render_vignettes(&mut h, &[]))).is_equal_to(Vec::<String>::new());
+    // That render declared nothing: the asset was evicted, so declaring it asks for it.
+    let resp = render_vignettes(&mut h, &[VIGNETTE_ASSET]);
+    let Response::MissingAssets { ids } = resp else { panic!("{resp:?}") };
+    assert_that!(ids).is_equal_to(vec![VIGNETTE_ASSET.to_owned()]);
+    h.call(&Request::PutAsset { id: VIGNETTE_ASSET.into() }, &[1]);
+    assert_that!(img_fields(&render_vignettes(&mut h, &[VIGNETTE_ASSET]))).is_equal_to(vec!["items/r0/img".to_owned()]);
 }

@@ -120,3 +120,13 @@ fn old_replica_format_9_is_refused() {
     let err = DeckReplica::from_snapshot(&r.snapshot().unwrap(), 1 << 26, registry()).unwrap_err();
     assert_that!(err.kind()).is_equal_to(crate::ReplicaErrorKind::UnsupportedVersion);
 }
+
+/// A format 11 snapshot may hold inline flat lists: it is refused, never read as data.
+#[test]
+fn old_replica_format_11_is_refused() {
+    let r = DeckReplica::new(&with_query(), registry()).unwrap();
+    r.doc.get_map(super::super::super::META).insert(super::super::super::FORMAT, 11).unwrap();
+    r.doc.commit();
+    let err = DeckReplica::from_snapshot(&r.snapshot().unwrap(), 1 << 26, registry()).unwrap_err();
+    assert_that!(err.kind()).is_equal_to(crate::ReplicaErrorKind::UnsupportedVersion);
+}

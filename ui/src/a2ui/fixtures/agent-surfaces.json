@@ -13,7 +13,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "ask-1",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -103,7 +103,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "ask-2",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -195,7 +195,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "perm-3",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -299,7 +299,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "ask-4",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -489,7 +489,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "show-5",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -713,7 +713,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "show-6",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -805,7 +805,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "turn-3",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -906,7 +906,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "ask-7",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -962,7 +962,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "ask-8",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1053,7 +1053,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "report-8",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1138,7 +1138,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "report-10",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1232,7 +1232,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "render-9",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1302,7 +1302,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "host-widget",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1541,7 +1541,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "host-element",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1559,7 +1559,8 @@
               "component": "Column",
               "children": [
                 "title",
-                "f0"
+                "f0",
+                "f1"
               ]
             },
             {
@@ -1598,6 +1599,69 @@
                   }
                 }
               }
+            },
+            {
+              "id": "f1",
+              "component": "ListTable",
+              "label": "Étapes",
+              "rows": {
+                "path": "/f1"
+              },
+              "change": {
+                "path": "/f1-change"
+              },
+              "markdown": {
+                "path": "/f1-markdown"
+              },
+              "columns": [
+                {
+                  "key": "date",
+                  "label": "Date",
+                  "kind": "text",
+                  "options": []
+                }
+              ],
+              "min": 0,
+              "palette": [],
+              "action": {
+                "event": {
+                  "name": "param",
+                  "context": {
+                    "change": {
+                      "path": "/f1-change"
+                    },
+                    "field": 1,
+                    "key": "etapes"
+                  }
+                }
+              },
+              "data": {
+                "name": "steps",
+                "views": [
+                  "fr sur la slide 4",
+                  "fr2 sur la slide 5"
+                ],
+                "view_count": 2,
+                "choices": [
+                  {
+                    "id": "d7",
+                    "name": "steps"
+                  }
+                ],
+                "read_only": false,
+                "bind_action": {
+                  "event": {
+                    "name": "bind",
+                    "context": {
+                      "data": {
+                        "path": "/f1-change"
+                      },
+                      "field": 1,
+                      "key": "etapes"
+                    }
+                  }
+                }
+              }
             }
           ]
         }
@@ -1607,7 +1671,15 @@
         "updateDataModel": {
           "surfaceId": "host-element",
           "value": {
-            "f0": "a"
+            "f0": "a",
+            "f1-change": null,
+            "f1-markdown": {},
+            "f1": [
+              {
+                "id": "r1",
+                "date": "2019"
+              }
+            ]
           }
         }
       }
@@ -1623,7 +1695,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "host-theme-picker",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -1713,7 +1785,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "host-packs",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2205,7 +2277,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "host-data",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2321,7 +2393,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "host-data",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2419,7 +2491,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "host-voice",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -2971,7 +3043,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "host-voice",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -3416,7 +3488,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "host-voice",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {
@@ -3840,7 +3912,7 @@
         "version": "v0.9",
         "createSurface": {
           "surfaceId": "host-voice",
-          "catalogId": "urn:oku-slides:a2ui:catalog:v7"
+          "catalogId": "urn:oku-slides:a2ui:catalog:v8"
         }
       },
       {

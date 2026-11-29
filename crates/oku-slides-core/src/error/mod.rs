@@ -91,6 +91,8 @@ pub enum OpErrorKind {
     DataRefused(DataFaultKind),
     /// A knowledge op was refused (see [`KnowledgeReason`]).
     Knowledge,
+    /// A rich markdown text was refused (see [`crate::RichFault`]).
+    RichMarkdown(crate::RichFault),
     /// A tag name is empty, too long or holds a control character.
     TagName,
     /// A tag op refused by the deck: name taken, tag read by queries… (see [`TagFaultKind`]).
@@ -189,6 +191,8 @@ pub(crate) enum OpInner {
     DataRefused { fault: DataFault, backtrace: Backtrace },
     #[snafu(display("knowledge file {path}: {reason}"))]
     Knowledge { path: String, reason: KnowledgeReason, backtrace: Backtrace },
+    #[snafu(display("invalid rich markdown: {fault}"))]
+    RichMarkdown { fault: crate::RichFault, backtrace: Backtrace },
     #[snafu(display("invalid tag name: {name}"))]
     TagName { name: String, backtrace: Backtrace },
     #[snafu(display("{fault}"))]
@@ -198,6 +202,12 @@ pub(crate) enum OpInner {
 impl From<oku_slides_data::DataError> for OpError {
     fn from(source: oku_slides_data::DataError) -> Self {
         DataSnafu.into_error(source).into()
+    }
+}
+
+impl From<crate::RichFault> for OpError {
+    fn from(fault: crate::RichFault) -> Self {
+        RichMarkdownSnafu { fault }.build().into()
     }
 }
 
@@ -316,6 +326,7 @@ impl OpError {
             OpInner::Data { ref source, .. } => OpErrorKind::Data(source.kind()),
             OpInner::DataRefused { ref fault, .. } => OpErrorKind::DataRefused(fault.kind()),
             OpInner::Knowledge { .. } => OpErrorKind::Knowledge,
+            OpInner::RichMarkdown { fault, .. } => OpErrorKind::RichMarkdown(fault),
             OpInner::TagName { .. } => OpErrorKind::TagName,
             OpInner::TagRefused { ref fault, .. } => OpErrorKind::TagRefused(fault.kind()),
         }
@@ -361,7 +372,10 @@ impl OpError {
             OpInner::Knowledge { path, .. } => Some(path),
             OpInner::TagName { name, .. } => Some(name),
             OpInner::TagRefused { fault, .. } => fault.subject(),
-            OpInner::IndexOutOfRange { .. } | OpInner::BaseRequired { .. } | OpInner::Data { .. } => None,
+            OpInner::IndexOutOfRange { .. }
+            | OpInner::BaseRequired { .. }
+            | OpInner::Data { .. }
+            | OpInner::RichMarkdown { .. } => None,
         }
     }
 
@@ -563,6 +577,9 @@ impl Localize for OpError {
             }
             OpInner::Data { source, .. } => return source.localize(l),
             OpInner::DataRefused { fault, .. } => return fault.localize(l),
+            OpInner::RichMarkdown { fault, .. } => {
+                return l.tr_with("rich-markdown-invalid", &[("reason", fault.reason().into())]);
+            }
             OpInner::TagRefused { fault, .. } => return fault.localize(l),
             _ => {}
         }
@@ -586,7 +603,8 @@ impl Localize for OpError {
             | OpErrorKind::Data(_)
             | OpErrorKind::DataRefused(_)
             | OpErrorKind::TagRefused(_)
-            | OpErrorKind::Knowledge => "op-invalid-value",
+            | OpErrorKind::Knowledge
+            | OpErrorKind::RichMarkdown(_) => "op-invalid-value",
             OpErrorKind::InvalidChart => "op-invalid-chart",
             OpErrorKind::InvalidTable => "op-invalid-table",
             OpErrorKind::UnknownWidget => "op-unknown-widget",

@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import type { A2uiMessage } from "@a2ui/web_core/v0_9";
-import { groupByRoot, liftGroup, liftPatch } from "./liftPatch";
+import { groupByRoot, liftGroup } from "./liftPatch";
+
+/** One message lifted alone, kept as is when nothing is lifted. */
+const liftPatch = (m: A2uiMessage, current: (pointer: string) => unknown): A2uiMessage => liftGroup([m], current) ?? m;
 
 const write = (path: string | undefined, value: unknown) =>
   ({ version: "v0.9", updateDataModel: { surfaceId: "s", ...(path === undefined ? {} : { path }), value } }) as unknown as A2uiMessage;

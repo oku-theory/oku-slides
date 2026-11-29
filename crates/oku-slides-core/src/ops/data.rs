@@ -15,11 +15,12 @@ use serde_json::{Map, Value};
 
 use super::query::{put_query, restore};
 use super::{Target, declared, host, target_mut, target_ref, widget};
-use crate::error::{DataFault, OpError, ParamTypeSnafu, Shape};
+use crate::error::{DataFault, OpError};
+use crate::list_binding::{ListBinding, check_item, list_fields};
 use crate::model::Deck;
 use crate::params::ParamValue;
 use crate::query_order::Reads;
-use crate::widget::{HostType, ParamType, WidgetRegistry};
+use crate::widget::{HostType, ParamSchema, ParamType, WidgetRegistry};
 
 /// What a new data holds: a table entered by hand, or a query.
 pub(super) enum NewSource {
@@ -242,7 +243,8 @@ fn whole(deck: &Deck, data: &DataId) -> Result<(), OpError> {
     Ok(())
 }
 
-/// `bind_data`: points a chart or table param at `data`, projected on `columns`.
+/// `bind_data`: points a chart or table param at `data`, projected on `columns`, or binds a
+/// flat list param to it ([`bind_list`]).
 ///
 /// Rebinding to another data without `columns` keeps the columns the view
 /// reads (for a chart, those its series use), which the new data must have. A second view of the data makes it shared.
@@ -258,8 +260,8 @@ pub(super) fn bind_data(
     let (kind, params, _) = target_ref(deck, target)?;
     let host = match &declared(widget(registry, kind)?, param)?.ty {
         ParamType::Host { host: h @ (HostType::Chart | HostType::Table) } => *h,
-        ParamType::List { .. } => return Err(DataFault::NotView { param: param.to_owned() }.into()),
-        _ => return Err(ParamTypeSnafu { param, expected: Shape::ChartOrTableOption.required() }.build().into()),
+        ParamType::List { item, .. } => return bind_list(deck, target, param, item, data, columns.as_deref()),
+        _ => return Err(DataFault::NotView { param: param.to_owned() }.into()),
     };
     let Some(bound) = deck.data.get(data) else {
         return Err(DataFault::Missing { data: data.as_str().to_owned() }.into());
@@ -298,6 +300,48 @@ pub(super) fn bind_data(
     let normalized = host::host_option(host, subject, &Value::Object(option))?;
     let (_, params) = target_mut(deck, target)?;
     params.set(param, ParamValue::Value(normalized));
+    share(deck, data);
+    Ok(())
+}
+
+/// `bind_data` on a list param of columns `item`: the param becomes a [`ListBinding`], each
+/// schema column mapped by name to a data column of a compatible type ([`list_fields`]).
+///
+/// A list with a nested list column stays inline; a list reads no projection. A query data's
+/// columns are its result's, which only the session holds: it checks the bind against the
+/// result before the op runs (`check_query_binds`), so each field names the result column of
+/// its name, which is that column's id.
+fn bind_list(
+    deck: &mut Deck,
+    target: &Target,
+    param: &str,
+    item: &[ParamSchema],
+    data: &DataId,
+    columns: Option<&[String]>,
+) -> Result<(), OpError> {
+    check_item(item)?;
+    if columns.is_some() {
+        return Err(DataError::columns_invalid().into());
+    }
+    let Some(bound) = deck.data.get(data) else {
+        return Err(DataFault::Missing { data: data.as_str().to_owned() }.into());
+    };
+    if deck.truncated.contains(data) {
+        return Err(DataFault::Truncated { data: data.as_str().to_owned() }.into());
+    }
+    let fields = match bound.table() {
+        Some(table) => list_fields(item, &table.columns)?,
+        None => item.iter().map(|c| (c.name.clone(), c.name.clone())).collect(),
+    };
+    let binding = ListBinding { data: data.clone(), fields }.to_value();
+    let (_, params) = target_mut(deck, target)?;
+    params.set(param, ParamValue::Value(binding));
+    share(deck, data);
+    Ok(())
+}
+
+/// Clears the inline flag of `data` once a second view shows it.
+fn share(deck: &mut Deck, data: &DataId) {
     // Only an inline data needs the walk: once shared, it stays shared.
     if deck.data.get(data).is_some_and(|d| d.inline)
         && deck.data_users(data).len() > 1
@@ -305,7 +349,6 @@ pub(super) fn bind_data(
     {
         Arc::make_mut(entry).inline = false;
     }
-    Ok(())
 }
 
 /// The data a view may switch to with `bind_data` without columns, in id order.

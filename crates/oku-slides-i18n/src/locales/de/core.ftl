@@ -254,7 +254,16 @@ op-data-in-use = Diese Daten werden von { $views }{ $more ->
    *[other] {" "}und { $more } weiteren Ansichten
 }{" "}angezeigt; entfernen Sie diese oder binden Sie sie zuerst an andere Daten
 op-data-column-missing = Die Daten „{ $data }“ haben keine Spalte „{ $column }“
-op-data-not-view = Der Parameter „{ $param }“ kann keine Daten anzeigen: nur eine Diagramm- oder Tabellenoption kann das
+op-data-not-view = Der Parameter „{ $param }“ kann keine Daten anzeigen: nur eine Diagramm- oder Tabellenoption oder eine Liste kann das
+op-data-list-nested = Die Spalte „{ $column }“ der Liste ist selbst eine Liste: Eine Liste mit verschachtelter Liste kann keine Daten anzeigen und wird direkt bearbeitet
+op-data-list-column = Die Daten haben keine Spalte „{ $column }“ mit passendem Typ (erwartet: { $expected ->
+    [text-or-date] Text oder Datum
+    [bool] Wahr/Falsch
+    [number] Zahlen
+   *[text] Text
+})
+op-data-list-inline = Die Liste „{ $param }“ enthält keine eingebetteten Einträge: binde sie an Daten und bearbeite sie dann mit edit_list
+op-data-list-too-large = Die eingebettete Liste überschreitet { $max } Einträge
 op-data-truncated = Die Daten „{ $data }“ wurden beim Lesen gekürzt und sind schreibgeschützt; zum Bearbeiten die ganze Tabelle ersetzen
 op-data-rebind = Das Element { $subject } zeigt bereits andere Daten; zum Ändern bind_data verwenden
 op-data-internal = Ein Stapel kann Basis oder Überlagerung einer Tabelle nicht setzen
@@ -274,6 +283,11 @@ op-data-read-by-queries = Diese Daten werden von den Abfragen { $queries } geles
 }; bearbeiten oder entfernen Sie diese zuerst
 op-data-rename-captured = Die Abfrage von „{ $reader }“ nennt bereits eine ihrer eigenen Tabellen „{ $name }“; benennen Sie diese Tabelle in der Abfrage um (set_query) oder wählen Sie einen anderen Namen
 op-data-name-ambiguous = Mehrere Daten heißen „{ $name }“, und Abfragen lesen diesen Namen, ohne dass klar ist, welche; bearbeiten Sie zuerst diese Abfragen (set_query)
+rich-markdown-invalid = Ungültiger formatierter Text: { $reason ->
+    [link] eine Linkadresse wird kodiert geschrieben (%20, %28, %29, %5C, %3C)
+    [highlight] eine Markierungsfarbe ist eine Zahl von 0 bis 255
+   *[size] der Text ist zu lang
+}
 issue-tag-malformed = unlesbares Tag { $tag }, beiseitegelegt
 issue-tag-unreadable = Tag { $tag } bezeichnet eine Version, die diese Kopie des Decks nicht hat
 issue-tag-duplicate = mehrere Tags heißen „{ $tag }“
@@ -384,4 +398,8 @@ issue-render-budget = { $element } wird nicht gezeichnet: die Ansichten des Deck
 issue-data-missing = { $element } nennt die Daten „{ $data }“, die nicht im Deck sind
 issue-view-column-missing = { $element } liest die Spalte „{ $column }“, die seine Daten nicht haben
 issue-view-unreadable = { $element } wird nicht gezeichnet: seine Optionen sind nicht lesbar
+issue-list-cut = { $element } listet nur einen Teil seiner Daten auf (Zeilen: { $shown } von { $rows })
+issue-list-cell-invalid = { $element } lässt das Feld „{ $column }“ der Zeile { $row } aus: seine Zelle passt nicht zu diesem Feld
+issue-list-pending = { $element } wartet darauf, dass seine Daten gelesen werden: die Einträge erscheinen nach dem nächsten Rendern
+issue-list-inline-kept = Die Liste „{ $param }“ konnte nicht in Daten umgewandelt werden: Sie behält ihre eigenen Einträge, schreibgeschützt angezeigt
 op-replica-full = Der Verlauf der Präsentation erreicht fast { $max } MiB, das Maximum zum erneuten Öffnen: Entfernen Sie Inhalte, bevor Sie weitere hinzufügen.

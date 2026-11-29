@@ -829,3 +829,6 @@ mod data_undo_tests;
 
 #[path = "data_query_tests.rs"]
 mod data_query_tests;
+
+#[path = "data_move_tests.rs"]
+mod data_move_tests;

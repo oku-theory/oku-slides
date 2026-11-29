@@ -1,8 +1,9 @@
-//! The views of a deck data: the chart and table params that name it.
+//! The views of a deck data: the chart, table and list params that name it.
 
 use oku_slides_data::DataId;
 use serde_json::Value;
 
+use crate::list_binding::ListBinding;
 use crate::model::Deck;
 use crate::params::{ParamValue, Params};
 
@@ -13,16 +14,18 @@ pub struct ViewRef {
     pub slide: String,
     /// Element that holds the view; the slide id for a slide param.
     pub element: String,
-    /// Chart or table param that names the data.
+    /// Chart, table or list param that names the data.
     pub param: String,
-    /// The view's projection, if it reads only some columns.
+    /// The view's projection, if it reads only some columns; a list binding's mapped column
+    /// ids, an unordered set.
     pub columns: Option<Vec<String>>,
 }
 
 impl Deck {
     /// The views of data `id`, slide by slide, nested elements in document order.
     ///
-    /// A view is any param whose object value has `"data": id`; no widget schema is read.
+    /// A view is any param whose object value has `"data": id`; no widget schema is read. A
+    /// [`ListBinding`] reads its mapped columns; another object, its `columns`, if any.
     ///
     /// The rule is deliberately wider than the widgets' `host(chart)` and `host(table)` params:
     /// only those can hold a ref (the op checks refuse it elsewhere), and a param that matched
@@ -49,10 +52,13 @@ fn push_views(out: &mut Vec<ViewRef>, id: &DataId, slide: &str, element: &str, p
         if v.get("data").and_then(Value::as_str) != Some(id.as_str()) {
             continue;
         }
-        let columns = v
-            .get("columns")
-            .and_then(Value::as_array)
-            .map(|c| c.iter().filter_map(Value::as_str).map(str::to_owned).collect());
+        let columns = match ListBinding::from_value(v) {
+            Some(binding) => Some(binding.fields.into_values().collect()),
+            None => v
+                .get("columns")
+                .and_then(Value::as_array)
+                .map(|c| c.iter().filter_map(Value::as_str).map(str::to_owned).collect()),
+        };
         out.push(ViewRef { slide: slide.to_owned(), element: element.to_owned(), param: param.to_owned(), columns });
     }
 }

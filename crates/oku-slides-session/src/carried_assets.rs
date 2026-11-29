@@ -49,7 +49,7 @@ impl Session {
     /// Un asset cité mais absent du bundle est omis : l'onglet d'arrivée le refusera
     /// comme tout asset inconnu.
     pub fn element_assets(&self, element: &Element) -> Vec<Vec<u8>> {
-        let refs = oku_slides_core::element_asset_refs(element, &self.registry);
+        let refs = oku_slides_core::element_asset_refs(element, self.doc.sources.deck(), &self.registry);
         refs.iter().filter_map(|id| self.doc.sources.assets.get(id).cloned()).collect()
     }
 

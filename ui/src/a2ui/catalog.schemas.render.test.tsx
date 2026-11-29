@@ -48,13 +48,31 @@ describe("catalog v5", () => {
   });
 
   test("ListTable from the Rust session passes its catalog schema", () => {
-    const host = (agentSurfaces as { id: string; messages: { updateComponents?: { components: Record<string, unknown>[] } }[] }[])
-      .find((s) => s.id === "host-widget");
-    const components = host?.messages.flatMap((m) => m.updateComponents?.components ?? []) ?? [];
+    const hosts = (agentSurfaces as { id: string; messages: { updateComponents?: { components: Record<string, unknown>[] } }[] }[])
+      .filter((s) => s.id === "host-widget" || s.id === "host-element");
+    const components = hosts.flatMap((h) => h.messages.flatMap((m) => m.updateComponents?.components ?? []));
     const tables = components.filter((c) => c.component === "ListTable");
-    expect(tables).toHaveLength(1);
-    const { id: _id, component: _component, ...props } = tables[0];
-    expect(catalog.components.get("ListTable")?.schema.safeParse(props).success).toBe(true);
+    // The preview's list, then the element's bound list under its data header.
+    expect(tables.map((c) => "data" in c)).toEqual([false, true]);
+    for (const { id: _id, component: _component, ...props } of tables) {
+      expect(catalog.components.get("ListTable")?.schema.safeParse(props).success).toBe(true);
+    }
+  });
+
+  test("ListTable schema refuses an unknown key in data", () => {
+    const data = {
+      name: "steps", views: [], view_count: 0, choices: [{ id: "d7", name: "steps" }], read_only: false,
+      bind_action: { event: { name: "bind" } },
+    };
+    const table = (d: unknown) => ({
+      label: "l", rows: [], change: "", markdown: "", columns: [], min: 0, palette: [], data: d,
+    });
+    expect(catalog.components.get("ListTable")?.schema.safeParse(table(data)).success).toBe(true);
+    expect(catalog.components.get("ListTable")?.schema.safeParse(table({ ...data, href: "javascript:x" })).success).toBe(false);
+    const dup = [{ id: "d7", name: "a" }, { id: "d7", name: "b" }];
+    expect(catalog.components.get("ListTable")?.schema.safeParse(table({ ...data, choices: dup })).success).toBe(false);
+    const many = Array.from({ length: 257 }, (_, i) => ({ id: `d${i}`, name: `n${i}` }));
+    expect(catalog.components.get("ListTable")?.schema.safeParse(table({ ...data, choices: many })).success).toBe(false);
   });
 
   test("ChartData and TableData from the Rust session pass their schemas", () => {
@@ -107,7 +125,7 @@ describe("catalog v5", () => {
   });
 
   test("v5 surface with a remove icon button is accepted", () => {
-    expect(CATALOG_ID).toBe("urn:oku-slides:a2ui:catalog:v7");
+    expect(CATALOG_ID).toBe("urn:oku-slides:a2ui:catalog:v8");
     expect(
       typesOf([
         { id: "root", component: "Row", children: ["up", "down", "rm"] },
@@ -232,8 +250,8 @@ describe("validation des entrées de l'agent (t-195)", () => {
     const table = (options: unknown[]) => ({
       label: "l", rows: [], change: "", markdown: "", columns: [column(options)], min: 0, palette: [],
     });
-    expect(schemaOf("ListTable")?.safeParse(table(opts("a", "b"))).success).toBe(true);
-    expect(schemaOf("ListTable")?.safeParse(table(opts("a", "a"))).success).toBe(false);
+    expect(catalog.components.get("ListTable")?.schema.safeParse(table(opts("a", "b"))).success).toBe(true);
+    expect(catalog.components.get("ListTable")?.schema.safeParse(table(opts("a", "a"))).success).toBe(false);
   });
 
   test("une colonne de liste imbriquée refuse un second niveau et max sous min", () => {
@@ -242,11 +260,11 @@ describe("validation des entrées de l'agent (t-195)", () => {
       label: "l", rows: [], change: "", markdown: "", min: 0, palette: [],
       columns: [{ key: "k", label: "K", kind: "list", options: [], list }],
     });
-    expect(schemaOf("ListTable")?.safeParse(nested({ columns: [text], min: 0, max: 3 })).success).toBe(true);
-    expect(schemaOf("ListTable")?.safeParse(nested({ columns: [text], min: 4, max: 3 })).success).toBe(false);
+    expect(catalog.components.get("ListTable")?.schema.safeParse(nested({ columns: [text], min: 0, max: 3 })).success).toBe(true);
+    expect(catalog.components.get("ListTable")?.schema.safeParse(nested({ columns: [text], min: 4, max: 3 })).success).toBe(false);
     const deep = { ...text, kind: "list" };
-    expect(schemaOf("ListTable")?.safeParse(nested({ columns: [deep], min: 0 })).success).toBe(false);
+    expect(catalog.components.get("ListTable")?.schema.safeParse(nested({ columns: [deep], min: 0 })).success).toBe(false);
     const withList = { ...text, list: { columns: [], min: 0 } };
-    expect(schemaOf("ListTable")?.safeParse(nested({ columns: [withList], min: 0 })).success).toBe(false);
+    expect(catalog.components.get("ListTable")?.schema.safeParse(nested({ columns: [withList], min: 0 })).success).toBe(false);
   });
 });

@@ -472,3 +472,18 @@ fn a_query_missing_from_the_statuses_is_failed_not_pending_fr() {
     let manual = super::query_status(&none, &id("m"), &s.deck().data[&id("m")]);
     assert_that!(manual.is_none()).is_true();
 }
+
+#[test]
+fn dependent_views_lists_list_views() {
+    let mut s = crate::lib_tests_support::session_with_bound_frise();
+    apply(&mut s, vec![json!({ "op": "add_data", "id": "q", "name": "top", "sql": "SELECT * FROM steps" })]);
+    let views = super::dependent_views(s.deck(), &id("d7"));
+    let shown: Vec<(&str, &str, &str)> =
+        views.iter().map(|v| (v.slide.as_str(), v.element.as_str(), v.param.as_str())).collect();
+    assert_that!(shown).is_equal_to(vec![("s-constat", "fr", "etapes")]);
+    assert_that!(views[0].columns.clone().map(|mut c| {
+        c.sort();
+        c
+    }))
+    .is_equal_to(Some(vec!["c1".to_owned(), "c2".to_owned()]));
+}

@@ -87,7 +87,7 @@ pub struct Snapshot<'a> {
     pub redo_label: Option<String>,
     /// Le tour de l'agent dont l'étape est au sommet de la pile d'annulation : son reçu propose de l'annuler.
     pub undo_turn: Option<u32>,
-    /// Avertissements du rendu, dans la langue de l'utilisateur.
+    /// The render's warnings, then the bound lists' issues (`list_issues`), in the user's language.
     pub warnings: Vec<String>,
     /// Signalé à l'ouverture : le PDF a été modifié par un autre outil, ou
     /// des parties du deck étaient illisibles et ont été mises de côté.

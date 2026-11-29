@@ -1,15 +1,14 @@
-//! t-630 : une adresse de lien commençant par `<` s'écrivait `[a](<x)`, lu par
-//! CommonMark comme une destination entre chevrons non fermée ; une adresse
-//! finissant par `\` s'écrivait `[a](x\)`, où `\)` ne ferme pas la destination.
-//! Le `<` initial et tout `\` sont désormais encodés (`%3C`, `%5C`).
+//! t-630: a link address starting with `<` was written `[a](<x)`, which
+//! CommonMark reads as an unclosed angle destination; an address ending with
+//! `\` was written `[a](x\)`, where `\)` does not close the destination.
+//! The leading `<` and every `\` are now encoded (`%3C`, `%5C`).
 
-use oku_slides_core::{Paragraph, Run};
-use oku_slides_session::paragraphs_to_text;
+use oku_slides_core::{Paragraph, Run, paragraphs_to_markdown};
 use speculoos::prelude::*;
 
 fn linked(url: &str) -> String {
     let run = Run { link: Some(url.into()), ..Run::plain("a") };
-    paragraphs_to_text(&[Paragraph { runs: vec![run], list: None, heading: None }])
+    paragraphs_to_markdown(&[Paragraph { runs: vec![run], list: None, heading: None }])
 }
 
 #[test]

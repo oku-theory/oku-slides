@@ -267,7 +267,16 @@ op-data-in-use = تعرض هذه البيانات { $views }{ $more ->
    *[other] {" "}و{ $more } عروض أخرى
 }؛ احذفها أو اربطها ببيانات أخرى أولًا
 op-data-column-missing = لا تحتوي البيانات «{ $data }» على العمود «{ $column }»
-op-data-not-view = لا يمكن للمعامل «{ $param }» عرض البيانات: وحده خيار مخطط أو جدول يمكنه ذلك
+op-data-not-view = لا يمكن للمعامل «{ $param }» عرض البيانات: وحده خيار مخطط أو جدول، أو قائمة، يمكنه ذلك
+op-data-list-nested = العمود «{ $column }» في القائمة هو نفسه قائمة: لا يمكن لقائمة تحتوي على قائمة متداخلة عرض البيانات وتبقى قابلة للتعديل في مكانها
+op-data-list-column = لا تحتوي البيانات على عمود «{ $column }» من نوع مناسب (المتوقع: { $expected ->
+    [text-or-date] نص أو تواريخ
+    [bool] صواب/خطأ
+    [number] أرقام
+   *[text] نص
+})
+op-data-list-inline = لا تحمل القائمة «{ $param }» عناصر مضمّنة: اربطها ببيانات، ثم عدّلها بـ edit_list
+op-data-list-too-large = تتجاوز القائمة المضمّنة { $max } عنصرًا
 op-data-truncated = اقتُطعت البيانات «{ $data }» عند القراءة وهي للقراءة فقط؛ استبدل جدولها كاملًا لتعديلها
 op-data-rebind = العنصر { $subject } يعرض بيانات أخرى بالفعل؛ استخدم bind_data لتغييرها
 op-data-internal = لا يمكن لدفعة أن تعيّن أساس جدول أو طبقته
@@ -287,6 +296,11 @@ op-data-read-by-queries = تقرأ هذه البيانات الاستعلاما�
 }؛ عدّلها أو أزلها أولًا
 op-data-rename-captured = استعلام «{ $reader }» يسمّي بالفعل أحد جداوله الخاصة «{ $name }»؛ أعد تسمية ذلك الجدول في استعلامه (set_query) أو اختر اسمًا آخر
 op-data-name-ambiguous = عدة بيانات تحمل الاسم «{ $name }» واستعلامات تقرأ هذا الاسم دون أن يُعرف أيّها؛ عدّل هذه الاستعلامات أولًا (set_query)
+rich-markdown-invalid = نص منسق غير صالح: { $reason ->
+    [link] يُكتب عنوان الرابط مُرمَّزًا (%20، %28، %29، %5C، %3C)
+    [highlight] لون التمييز رقم من 0 إلى 255
+   *[size] النص طويل جدًا
+}
 issue-tag-malformed = وسم غير مقروء { $tag }، نُحّي جانبًا
 issue-tag-unreadable = يشير الوسم { $tag } إلى نسخة لا تملكها هذه النسخة من العرض
 issue-tag-duplicate = عدة أوسمة تحمل الاسم «{ $tag }»
@@ -397,4 +411,8 @@ issue-render-budget = لم يُرسم { $element }: طرق عرض العرض ا�
 issue-data-missing = يشير { $element } إلى البيانات «{ $data }» غير الموجودة في العرض التقديمي
 issue-view-column-missing = يقرأ { $element } العمود «{ $column }» غير الموجود في بياناته
 issue-view-unreadable = لم يُرسم { $element }: لا يمكن قراءة خياراته
+issue-list-cut = يعرض { $element } جزءًا فقط من بياناته في القائمة (الصفوف: { $shown } من { $rows })
+issue-list-cell-invalid = يُسقط { $element } الحقل «{ $column }» من الصف { $row }: خليته لا تناسب هذا الحقل
+issue-list-pending = ينتظر { $element } قراءة بياناته: ستظهر عناصره بعد العرض التالي
+issue-list-inline-kept = تعذّر تحويل القائمة «{ $param }» إلى بيانات: تحتفظ بعناصرها الخاصة، وتُعرض للقراءة فقط
 op-replica-full = يقترب سجل العرض من { $max } ميبيبايت، وهو الحد الأقصى لإعادة فتحه: أزل محتوى قبل إضافة المزيد.

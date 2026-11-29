@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use snafu::ResultExt;
 
 use super::schema::{Ctx, Kind, LIST, RICH, SLIDES, column_kind, columns, declared, param_kind};
-use super::tree::{deck_tree_at, elements, tree_at, wanted_slides};
+use super::tree::{deck_tree_at, elements, lis, tree_at, wanted_slides};
 use crate::error::{ContainerOutsideParamsSnafu, LoroSnafu, ReplicaInner, SlidesInParamsSnafu};
 use crate::ops::Moved;
 use crate::widget::{ParamSchema, WidgetRegistry};
@@ -354,17 +354,16 @@ impl Writer<'_> {
             (Some(ValueOrContainer::Container(Container::Map(m))), Some(obj)) => each(&m, obj),
             _ => Ok(()),
         };
-        Self::reorder(list, &current, &wanted, &insert, &mut visit)
+        Self::reorder(list, &current, &wanted, &insert, &mut visit, Moves::Greedy)
     }
 
-    /// Amène l'ordre de `list`, d'identifiants `current`, à `wanted` :
-    /// suppressions, puis insertions (`insert`) et déplacements ; `visit`
-    /// voit chaque position une fois en place. Sert aux items de liste et aux
-    /// identifiants d'un `dataset` ; slides et éléments sont dans l'arbre du
-    /// deck (`tree/deck.rs`).
+    /// Brings the order of `list`, of ids `current`, to `wanted`: removals, then inserts
+    /// (`insert`) and moves; `visit` then sees each position once. Serves list items, columns
+    /// and rows; slides and elements are in the deck tree (`tree/deck.rs`).
     ///
-    /// Appariement par occurrence ([`keyed`]) et positions indexées : linéaire
-    /// quand rien ne change, un passage de la liste par insertion ou déplacement.
+    /// Pairs by occurrence ([`keyed`]). [`Moves::Greedy`] places each position in turn, moving
+    /// whatever belongs there; [`Moves::Fewest`] keeps a longest run of ids already in order in
+    /// place and moves only the others, each right after its predecessor in `wanted`.
     ///
     /// All `mov`s share the application's commit: since Loro 1.17 (loro#1138)
     /// one undo item may carry several of them (t-893, formerly t-263).
@@ -374,31 +373,48 @@ impl Writer<'_> {
         wanted: &[String],
         insert: &dyn Fn(usize, &str) -> Res,
         visit: &mut dyn FnMut(usize) -> Res,
+        moves: Moves,
     ) -> Res {
         let wanted_keys = keyed(wanted);
-        let wanted_set: HashSet<&(String, usize)> = wanted_keys.iter().collect();
+        let rank: HashMap<&(String, usize), usize> = wanted_keys.iter().enumerate().map(|(i, k)| (k, i)).collect();
         let all = keyed(current);
         for i in (0..all.len()).rev() {
-            if !wanted_set.contains(&all[i]) {
+            if !rank.contains_key(&all[i]) {
                 list.delete(i, 1).context(LoroSnafu)?;
             }
         }
-        let mut keys: Vec<(String, usize)> = all.into_iter().filter(|k| wanted_set.contains(k)).collect();
+        let mut keys: Vec<(String, usize)> = all.into_iter().filter(|k| rank.contains_key(k)).collect();
+        let stable: HashSet<(String, usize)> = match moves {
+            Moves::Greedy => HashSet::new(),
+            Moves::Fewest => {
+                let ranks: Vec<usize> = keys.iter().filter_map(|k| rank.get(k).copied()).collect();
+                keys.iter().zip(lis(&ranks)).filter(|(_, keep)| *keep).map(|(k, _)| k.clone()).collect()
+            }
+        };
         let mut pos: HashMap<(String, usize), usize> = keys.iter().cloned().enumerate().map(|(i, k)| (k, i)).collect();
         for (target, key) in wanted_keys.iter().enumerate() {
-            if keys.get(target) != Some(key) {
-                if let Some(from) = pos.get(key).copied() {
-                    list.mov(from, target).context(LoroSnafu)?;
-                    let moved = keys.remove(from);
-                    keys.insert(target, moved);
-                    reindex(&keys, &mut pos, target, from + 1);
-                } else {
-                    insert(target, &key.0)?;
-                    keys.insert(target, key.clone());
-                    reindex(&keys, &mut pos, target, keys.len());
-                }
+            if stable.contains(key) {
+                continue;
             }
-            visit(target)?;
+            let anchor = target.checked_sub(1).and_then(|p| pos.get(&wanted_keys[p]).copied());
+            if let Some(from) = pos.get(key).copied() {
+                let to = match anchor {
+                    Some(a) if a > from => a,
+                    Some(a) => a + 1,
+                    None => 0,
+                };
+                if to != from {
+                    list.mov(from, to).context(LoroSnafu)?;
+                    let entry = keys.remove(from);
+                    keys.insert(to, entry);
+                    reindex(&keys, &mut pos, from.min(to), from.max(to) + 1);
+                }
+            } else {
+                let at = anchor.map_or(0, |a| a + 1);
+                insert(at, &key.0)?;
+                keys.insert(at, key.clone());
+                reindex(&keys, &mut pos, at, keys.len());
+            }
         }
         // Défense en profondeur : l'appariement par occurrence ne devrait
         // jamais laisser de position au-delà de `wanted`, mais des ids vides
@@ -406,8 +422,22 @@ impl Writer<'_> {
         if list.len() > wanted.len() {
             list.delete(wanted.len(), list.len() - wanted.len()).context(LoroSnafu)?;
         }
+        for at in 0..wanted.len() {
+            visit(at)?;
+        }
         Ok(())
     }
+}
+
+/// How [`Writer::reorder`] chooses the entries it moves.
+#[derive(Clone, Copy)]
+pub(super) enum Moves {
+    /// Each position in turn takes its entry: list items and columns, whose merges with
+    /// concurrent removals and undos the regressions pin (`issue_0652`).
+    Greedy,
+    /// Only entries outside a longest in-order run move: data rows, so moving one row is one
+    /// `mov` and a concurrent move of another row keeps both.
+    Fewest,
 }
 
 /// Met à jour les positions de `keys[from..to]`.

@@ -240,7 +240,16 @@ op-data-in-use = Dữ liệu này được hiển thị bởi { $views }{ $more 
    *[other] {" "}và { $more } chế độ xem khác
 }; hãy xóa chúng hoặc liên kết chúng với dữ liệu khác trước
 op-data-column-missing = Dữ liệu “{ $data }” không có cột “{ $column }”
-op-data-not-view = Tham số “{ $param }” không thể hiển thị dữ liệu: chỉ tùy chọn biểu đồ hoặc bảng mới làm được
+op-data-not-view = Tham số “{ $param }” không thể hiển thị dữ liệu: chỉ tùy chọn biểu đồ hoặc bảng, hoặc một danh sách, mới làm được
+op-data-list-nested = Cột “{ $column }” của danh sách cũng là một danh sách: danh sách có danh sách lồng nhau không thể hiển thị dữ liệu và vẫn được sửa tại chỗ
+op-data-list-column = Dữ liệu không có cột “{ $column }” thuộc kiểu phù hợp (cần: { $expected ->
+    [text-or-date] văn bản hoặc ngày
+    [bool] đúng/sai
+    [number] số
+   *[text] văn bản
+})
+op-data-list-inline = Danh sách “{ $param }” không chứa mục nội tuyến: hãy liên kết nó với dữ liệu, rồi sửa bằng edit_list
+op-data-list-too-large = Danh sách nội tuyến vượt quá { $max } mục
 op-data-truncated = Dữ liệu “{ $data }” đã bị cắt khi đọc và chỉ đọc; hãy thay toàn bộ bảng để chỉnh sửa
 op-data-rebind = Phần tử { $subject } đã hiển thị dữ liệu khác; dùng bind_data để thay đổi
 op-data-internal = Một lô không thể đặt phần nền hay lớp phủ của bảng
@@ -260,6 +269,11 @@ op-data-read-by-queries = Dữ liệu này được các truy vấn { $queries }
 }; hãy sửa hoặc xóa chúng trước
 op-data-rename-captured = Truy vấn của “{ $reader }” đã đặt tên “{ $name }” cho một bảng của chính nó; hãy đổi tên bảng đó trong truy vấn (set_query) hoặc chọn tên khác
 op-data-name-ambiguous = Nhiều dữ liệu cùng tên “{ $name }” và có truy vấn đọc tên này nên không rõ là dữ liệu nào; hãy sửa các truy vấn đó trước (set_query)
+rich-markdown-invalid = Văn bản định dạng không hợp lệ: { $reason ->
+    [link] địa chỉ liên kết được viết ở dạng mã hóa (%20, %28, %29, %5C, %3C)
+    [highlight] màu tô sáng là một số từ 0 đến 255
+   *[size] văn bản quá dài
+}
 issue-tag-malformed = thẻ { $tag } không đọc được, đã để riêng
 issue-tag-unreadable = thẻ { $tag } trỏ tới một phiên bản mà bản sao deck này không có
 issue-tag-duplicate = nhiều thẻ cùng tên “{ $tag }”
@@ -370,4 +384,8 @@ issue-render-budget = { $element } không được vẽ: các chế độ xem c�
 issue-data-missing = { $element } nêu dữ liệu “{ $data }”, không có trong bản trình bày
 issue-view-column-missing = { $element } đọc cột “{ $column }”, không có trong dữ liệu của nó
 issue-view-unreadable = { $element } không được vẽ: không đọc được các tùy chọn của nó
+issue-list-cut = { $element } chỉ liệt kê một phần dữ liệu của nó (hàng: { $shown } trên { $rows })
+issue-list-cell-invalid = { $element } bỏ qua trường “{ $column }” của hàng { $row }: ô của nó không hợp với trường này
+issue-list-pending = { $element } đang chờ đọc dữ liệu: các mục sẽ xuất hiện sau lần hiển thị tiếp theo
+issue-list-inline-kept = Không thể chuyển danh sách “{ $param }” thành dữ liệu: danh sách giữ các mục riêng, hiển thị ở chế độ chỉ đọc
 op-replica-full = Lịch sử của bản trình bày gần đạt { $max } MiB, mức tối đa để mở lại: hãy xóa bớt nội dung trước khi thêm.

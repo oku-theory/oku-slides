@@ -144,6 +144,13 @@ ui-list-add = { $item } जोड़ें
 ui-list-remove = { $item } हटाएँ
 ui-list-move = { $item } खिसकाएँ
 ui-list-full = सूची भरी हुई है ({ $max })
+ui-list-data-header = सूची का डेटा
+ui-list-data-shared = { $count ->
+    [one] { $count } दृश्य द्वारा साझा
+   *[other] { $count } दृश्यों द्वारा साझा
+}
+ui-list-data-bind = डेटा
+ui-list-data-read-only = क्वेरी से: केवल पढ़ने के लिए
 ui-undo-list-move = { $item } खिसकाएँ
 ui-agent-color-other = अन्य रंग
 ui-agent-thread = एजेंट

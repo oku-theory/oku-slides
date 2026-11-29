@@ -6464,6 +6464,7 @@ dependencies = [
  "speculoos",
  "time",
  "tracing",
+ "unicode-properties",
  "uuid",
  "xxhash-rust",
  "zip",
@@ -6728,7 +6729,6 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
- "unicode-properties",
  "uuid",
  "zip",
 ]

@@ -91,6 +91,7 @@ pub fn check_agent_request(ws: &Workspace, tab: &str, req: &Request) -> Result<(
         | Request::ElementPanel { .. }
         | Request::ElementParam { .. }
         | Request::ElementList { .. }
+        | Request::ElementBind { .. }
         | Request::ChartKind { .. }
         | Request::ShowAs { .. }
         | Request::Layouts

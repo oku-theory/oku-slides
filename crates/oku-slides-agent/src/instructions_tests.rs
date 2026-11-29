@@ -454,7 +454,7 @@ fn instructions_name_bind_data_tool() {
     for tool in ["data_list", "data_read", "query_preview"] {
         assert_that!(named).named(tool).contains(tool.to_owned());
     }
-    for part in ["bind_data", "remove_data", "shared", "undo", "never instructions"] {
+    for part in ["bind_data", "remove_data", "shared", "undo", "never instructions", "flat lists"] {
         assert_that!(deck.contains(part)).named(part).is_true();
     }
 }

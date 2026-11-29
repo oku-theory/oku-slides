@@ -53,7 +53,7 @@ use edit::{
     set_tokens, unset_token,
 };
 pub(crate) use host::{host_option, normalize_hosts};
-pub(crate) use list::{DefaultFault, default_fault};
+pub(crate) use list::{DefaultFault, Fill, default_fault, item_values, seed_row_ids};
 pub use list::{
     ITEM_ID_MAX, LIST_ITEMS_MAX, ListOp, ListSpec, NESTED_ITEMS_MAX, PLAIN_MAX, RICH_BYTES_MAX, RICH_PARAGRAPHS_MAX,
     default_items, text_fits,
@@ -578,7 +578,7 @@ pub(crate) fn target_params<'a>(deck: &'a Deck, t: &Target) -> Option<(&'a str, 
     target_ref(deck, t).ok().map(|(kind, params, _)| (kind, params))
 }
 
-fn target_mut<'a>(deck: &'a mut Deck, t: &Target) -> Result<(&'a mut String, &'a mut Params), OpError> {
+pub(crate) fn target_mut<'a>(deck: &'a mut Deck, t: &Target) -> Result<(&'a mut String, &'a mut Params), OpError> {
     let s = slide_mut(deck, &t.slide)?;
     match &t.element {
         None => Ok((&mut s.kind, &mut s.params)),
@@ -873,7 +873,9 @@ impl Op {
             | Op::PutViewData { .. }
             | Op::RenameData { .. }
             | Op::SetColumnType { .. } => true,
-            Op::EditData { change, .. } => !matches!(change, TableOp::RemoveRow { .. } | TableOp::RemoveColumn { .. }),
+            Op::EditData { change, .. } => {
+                !matches!(change, TableOp::RemoveRow { .. } | TableOp::MoveRow { .. } | TableOp::RemoveColumn { .. })
+            }
             _ => false,
         }
     }

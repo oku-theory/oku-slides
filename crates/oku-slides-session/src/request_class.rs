@@ -79,6 +79,7 @@ impl Request {
             | Self::DataAction { .. }
             | Self::ElementParam { .. }
             | Self::ElementList { .. }
+            | Self::ElementBind { .. }
             | Self::UsePackVersion { .. }
             | Self::UsePackCopy { .. }
             | Self::UseThemeVersion { .. }
@@ -149,6 +150,7 @@ impl Request {
                 | Self::DataAction { .. }
                 | Self::ElementParam { .. }
                 | Self::ElementList { .. }
+                | Self::ElementBind { .. }
                 | Self::SetExampleValue { .. }
                 | Self::EditExampleList { .. }
                 | Self::UsePackVersion { .. }
@@ -214,6 +216,7 @@ impl Request {
             | Self::DataAction { .. }
             | Self::ElementParam { .. }
             | Self::ElementList { .. }
+            | Self::ElementBind { .. }
             | Self::SavePack { as_new: false }
             | Self::SetGuide { .. }
             | Self::SetWidget { .. }
@@ -324,6 +327,7 @@ impl Request {
             | Self::DataAction { .. }
             | Self::ElementParam { .. }
             | Self::ElementList { .. }
+            | Self::ElementBind { .. }
             | Self::UsePackVersion { .. }
             | Self::UsePackCopy { .. }
             | Self::UseThemeVersion { .. }

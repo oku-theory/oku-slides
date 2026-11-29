@@ -1,12 +1,12 @@
 //! Data refs set by option edits: checked after the op, against the views it found.
 //!
-//! An op carrying chart or table options (`set_param`, `set_chart_option`,
+//! An op carrying chart or table options or list bindings (`set_param`, `set_chart_option`,
 //! `set_table_option`, `replace_element`, `add_element`, `add_slide`,
 //! `edit_list`, `set_kind`) may point a view at a data. After it applies, each
 //! view of the slide it changed must name an existing, whole data and columns
-//! it has; a view that lost its ref gets it back (no unbinding); a view moved
-//! to another data is refused (use `bind_data`). Inline data never get here: the
-//! op's value check refuses them (`host.rs`). On refusal the slide is restored.
+//! it has (of the types a list column reads); a view that lost its ref gets it back (no
+//! unbinding); a view moved to another data is refused (use `bind_data`). Inline data never
+//! get here: the op's value check refuses them (`host.rs`). On refusal the slide is restored.
 
 use std::collections::BTreeMap;
 
@@ -17,13 +17,20 @@ use snafu::ResultExt;
 
 use super::Op;
 use crate::error::{ChartSnafu, DataFault, OpError, TableSnafu};
+use crate::list_binding::{ListBinding, check_fields};
 use crate::model::{Deck, Slide};
 use crate::params::{ParamValue, Params};
-use crate::widget::{HostType, WidgetRegistry};
+use crate::widget::{HostType, ParamSchema, ParamType, WidgetRegistry};
 
-/// A chart or table param as found before or after the op.
+/// What a view param is: a chart or table option, or a list of these columns.
+enum Kind {
+    Host(HostType),
+    List(Vec<ParamSchema>),
+}
+
+/// A chart or table param, or a bound list, as found before or after the op.
 struct View {
-    host: HostType,
+    kind: Kind,
     value: Value,
 }
 
@@ -125,7 +132,7 @@ fn check_slide(deck: &mut Deck, registry: &WidgetRegistry, i: usize, before: &Vi
             (Some(old), Some(new)) if old != new => return Err(DataFault::Rebind { subject: key.0.clone() }.into()),
             (Some(_), None) => {
                 let Some(prev) = prev else { continue };
-                restores.push((key.clone(), with_ref(&view.value, &prev.value)));
+                restores.push((key.clone(), with_ref(view, &prev.value)));
             }
             (_, Some(new)) => check_ref(deck, new, view)?,
             (None, None) => require_data(&key.0, view)?,
@@ -155,6 +162,14 @@ fn check_ref(deck: &Deck, data: &str, view: &View) -> Result<(), OpError> {
     if deck.truncated.contains(id) {
         return Err(DataFault::Truncated { data: data.to_owned() }.into());
     }
+    if let Kind::List(item) = &view.kind {
+        // The value check (`fits`) let only a binding through; a query data's columns are its
+        // result's, which the session checks.
+        return match (ListBinding::from_value(&view.value), d.table()) {
+            (Some(binding), Some(table)) => check_fields(item, &binding.fields, &table.columns),
+            _ => Ok(()),
+        };
+    }
     let mut columns = view.value.get("columns").and_then(Value::as_array).into_iter().flatten().peekable();
     if columns.peek().is_none() {
         return Ok(());
@@ -168,7 +183,11 @@ fn check_ref(deck: &Deck, data: &str, view: &View) -> Result<(), OpError> {
 
 /// Refuses a view without a ref, as the host would.
 fn require_data(subject: &str, view: &View) -> Result<(), OpError> {
-    match view.host {
+    let Kind::Host(host) = view.kind else {
+        // A list value is a binding, naming its data (`fits`): never here.
+        return Err(DataFault::Internal.into());
+    };
+    match host {
         HostType::Chart => {
             let option = parse_option(&view.value).context(ChartSnafu { subject })?;
             Ok(require_data_in_chart(&option).context(ChartSnafu { subject })?)
@@ -181,11 +200,15 @@ fn require_data(subject: &str, view: &View) -> Result<(), OpError> {
     }
 }
 
-/// `value` with the ref and projection of `prev` put back.
-fn with_ref(value: &Value, prev: &Value) -> Value {
-    let mut out = value.clone();
+/// The value of `view` with the ref and projection (or fields) of `prev` put back.
+fn with_ref(view: &View, prev: &Value) -> Value {
+    let mut out = view.value.clone();
+    let fields = match view.kind {
+        Kind::Host(_) => ["data", "columns"],
+        Kind::List(_) => ["data", "fields"],
+    };
     if let Value::Object(option) = &mut out {
-        for field in ["data", "columns"] {
+        for field in fields {
             if let Some(v) = prev.get(field) {
                 option.insert(field.to_owned(), v.clone());
             }
@@ -194,7 +217,7 @@ fn with_ref(value: &Value, prev: &Value) -> Value {
     out
 }
 
-/// The chart and table params of `slide` and its elements.
+/// The chart and table params and bound lists of `slide` and its elements.
 fn views(registry: &WidgetRegistry, slide: &Slide) -> Views {
     let mut out = Views::new();
     push(&mut out, registry, &slide.kind, &slide.id, &slide.params);
@@ -208,9 +231,13 @@ fn views(registry: &WidgetRegistry, slide: &Slide) -> Views {
 fn push(out: &mut Views, registry: &WidgetRegistry, kind: &str, owner: &str, params: &Params) {
     let Some(schema) = registry.get(kind) else { return };
     for p in &schema.params {
-        let Some(host @ (HostType::Chart | HostType::Table)) = p.ty.host() else { continue };
+        let kind = match (&p.ty, p.ty.host()) {
+            (_, Some(host @ (HostType::Chart | HostType::Table))) => Kind::Host(host),
+            (ParamType::List { item, .. }, _) => Kind::List(item.clone()),
+            _ => continue,
+        };
         if let Some(ParamValue::Value(v)) = params.get(&p.name) {
-            out.insert((owner.to_owned(), p.name.clone()), View { host, value: v.clone() });
+            out.insert((owner.to_owned(), p.name.clone()), View { kind, value: v.clone() });
         }
     }
 }

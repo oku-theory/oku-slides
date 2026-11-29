@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use oku_slides_render::{Diagnostic, Layout, RenderError};
+use oku_slides_render::{BaseCells, Diagnostic, Layout, RenderError};
 
 use crate::client::{Deferred, RenderWorker, Shared, blame, unexpected};
 use crate::protocol::{CompiledHeader, Request, Response, SlotId};
@@ -42,6 +42,8 @@ pub struct RemoteCompiled {
     epoch: u64,
     hashes: Vec<u128>,
     layout: Layout,
+    /// The base cells the list views of this generation read.
+    base_cells: Vec<BaseCells>,
     /// `None` pour une copie de test, qui ne libère rien.
     _release: Option<Release>,
 }
@@ -68,7 +70,7 @@ impl RemoteCompiled {
         accuse: bool,
         header: CompiledHeader,
     ) -> Result<Self, RenderError> {
-        let CompiledHeader { generation, page_hashes, mut layout, tokens, warnings, .. } = header;
+        let CompiledHeader { generation, page_hashes, mut layout, tokens, warnings, base_cells, .. } = header;
         // Créée d'abord : si l'en-tête est invalide, son `Drop` libère la génération.
         let release = Release { shared: worker.1.clone(), slot, generation, epoch };
         let hashes = page_hashes
@@ -76,7 +78,18 @@ impl RemoteCompiled {
             .map(|h| u128::from_str_radix(h, 16).map_err(|e| RenderError::frame(format!("page hash {h}: {e}"))))
             .collect::<Result<Vec<_>, _>>()?;
         layout.tokens = tokens;
-        Ok(Self { warnings, accuse, worker, slot, generation, epoch, hashes, layout, _release: Some(release) })
+        Ok(Self {
+            warnings,
+            accuse,
+            worker,
+            slot,
+            generation,
+            epoch,
+            hashes,
+            layout,
+            base_cells,
+            _release: Some(release),
+        })
     }
 
     /// Number of pages of the rendered document.
@@ -95,6 +108,12 @@ impl RemoteCompiled {
     #[must_use]
     pub fn layout(&self) -> &Layout {
         &self.layout
+    }
+
+    /// The base cells the list views of this generation read, by base.
+    #[must_use]
+    pub fn base_cells(&self) -> &[BaseCells] {
+        &self.base_cells
     }
 
     /// SVG of a page (0-based).
@@ -170,6 +189,7 @@ impl RemoteCompiled {
             epoch: self.epoch,
             hashes: self.hashes.clone(),
             layout: self.layout.clone(),
+            base_cells: self.base_cells.clone(),
             _release: None,
         }
     }

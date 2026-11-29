@@ -36,6 +36,14 @@ impl Session {
             })
             .collect();
         let name = self.document_name(doc);
+        let mut warnings: Vec<String> = compiled
+            .map(|c| {
+                let typst = c.warnings.iter().map(|w| w.localize(&self.localizer));
+                let tokens = c.layout().tokens.as_ref();
+                typst.chain(color_warnings::unknown_color_warnings(deck, tokens, &self.localizer)).collect()
+            })
+            .unwrap_or_default();
+        warnings.extend(self.list_issues().iter().map(|i| i.localize(&self.localizer)));
         Snapshot {
             path: doc.path.as_deref(),
             name,
@@ -53,13 +61,7 @@ impl Session {
             can_redo: doc.sources.replica().can_redo(),
             redo_label: doc.sources.replica().redo_label(),
             undo_turn: self.undo_turn(),
-            warnings: compiled
-                .map(|c| {
-                    let typst = c.warnings.iter().map(|w| w.localize(&self.localizer));
-                    let tokens = c.layout().tokens.as_ref();
-                    typst.chain(color_warnings::unknown_color_warnings(deck, tokens, &self.localizer)).collect()
-                })
-                .unwrap_or_default(),
+            warnings,
             notice: doc.notice.as_deref(),
             disk_replaced: doc.disk_replaced,
             appearance: &self.appearance,
@@ -126,7 +128,13 @@ impl Session {
                 Some(Target::element(b, &l.element.kind, l.is_free()))
             })
             .collect();
-        let fields = fields::field_views(deck, slide, &self.registry, layout.fields_on(page), self.localizer.locale());
+        let read = self.list_read();
+        let filled = read.deck.slide(id).ok_or_else(no_slide)?;
+        let fixed = |owner: &str, param: &str| read.is_fixed(id, owner, param);
+        let locale = self.localizer.locale();
+        let fields = fields::field_views(&read.deck, slide, &self.registry, layout.fields_on(page), locale, &fixed);
+        let items = items::item_views(filled, slide, &self.registry, layout.items_on(page), &fixed);
+        let lists = items::list_views(filled, slide, &self.registry, &fixed);
         Ok(SlideView {
             slide,
             page,
@@ -135,8 +143,8 @@ impl Session {
             height: views::SLIDE_HEIGHT,
             targets,
             fields,
-            items: items::item_views(slide, &self.registry, layout.items_on(page)),
-            lists: items::list_views(slide, &self.registry),
+            items,
+            lists,
             zone: layout.zone_on(page),
         })
     }

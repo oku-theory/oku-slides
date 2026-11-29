@@ -156,6 +156,17 @@ ui-list-add = إضافة { $item }
 ui-list-remove = إزالة { $item }
 ui-list-move = نقل { $item }
 ui-list-full = القائمة ممتلئة ({ $max })
+ui-list-data-header = بيانات القائمة
+ui-list-data-shared = مشتركة بين { $count ->
+    [zero] { $count } عرض
+    [one] { $count } عرض
+    [two] { $count } عرضين
+    [few] { $count } عروض
+    [many] { $count } عرضًا
+   *[other] { $count } عرض
+}
+ui-list-data-bind = البيانات
+ui-list-data-read-only = من استعلام: للقراءة فقط
 ui-undo-list-move = نقل { $item }
 ui-agent-color-other = لون آخر
 ui-agent-thread = الوكيل

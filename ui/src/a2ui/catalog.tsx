@@ -1,4 +1,4 @@
-// Oku Slides A2UI catalog (v7): dock settings and agent surfaces. Rendered by @a2ui/react;
+// Oku Slides A2UI catalog (v8): dock settings and agent surfaces. Rendered by @a2ui/react;
 // @a2ui/web_core validates messages against these zod schemas.
 //
 // Names and properties follow the v0.9 basic catalog; `RichTextField`, `Stepper`, `ListTable`,
@@ -22,13 +22,14 @@ import { ListTable, type ListRow } from "./ListTable";
 import { RichTextField } from "./RichTextField";
 import { useSettledChange } from "./settledChange";
 import { StagePreviewContext } from "./stagePreview";
+import { DataChoicesSchema } from "../chart/chartTypes";
 import { Hex, ToneSchema, toneClass } from "./schemas";
 import { svgSrc } from "./svgSrc";
 import { ThemeChoice } from "./ThemeChoice";
 import { ChartData, DataList, DataSheet, TableData, TagList } from "./dataComponents";
 import { Badge, Disclosure, Markdown, Prompt, Receipt, Timeline } from "./turnComponents";
 
-export const CATALOG_ID = "urn:oku-slides:a2ui:catalog:v7";
+export const CATALOG_ID = "urn:oku-slides:a2ui:catalog:v8";
 
 const ColumnApi = { name: "Column", schema: z.object({ children: CommonSchemas.ChildList }).strict() };
 const CardApi = { name: "Card", schema: z.object({ child: CommonSchemas.ComponentId, tone: ToneSchema.optional() }).strict() };
@@ -200,6 +201,20 @@ const ListColumnSchema = z
       .optional(),
   })
   .strict();
+/**
+ * A bound list's data header: its data, the views showing it, the data it can switch to, and
+ * whether it is a query's (read-only). `bind_action` sends the picked data's id.
+ */
+const ListDataSchema = z
+  .object({
+    name: z.string(),
+    views: z.array(z.string()).max(64),
+    view_count: z.number().int().nonnegative(),
+    choices: DataChoicesSchema.refine((cs) => cs.length <= 256, { message: "too many data choices" }),
+    read_only: z.boolean(),
+    bind_action: CommonSchemas.Action,
+  })
+  .strict();
 const ListTableApi = {
   name: "ListTable",
   schema: z
@@ -215,6 +230,7 @@ const ListTableApi = {
       item_label: z.string().nullable().optional(),
       palette: z.array(Hex).readonly(),
       action: CommonSchemas.Action.optional(),
+      data: ListDataSchema.optional(),
     })
     .strict(),
 };
@@ -594,9 +610,15 @@ const listRows = (v: unknown): ListRow[] =>
 const listMarkdown = (v: unknown): Record<string, Record<string, string>> =>
   typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, Record<string, string>>) : {};
 
-/** Le tableau d'une liste : le changement est écrit, puis l'action part ; son issue revient au tableau. */
+/**
+ * A list's table: the change is written, then the action leaves; its outcome comes back to the
+ * table. A picked data goes the same way, through the data header's `bind_action`.
+ */
 const ListTableField = createComponentImplementation(ListTableApi, ({ props }) => {
   const outcome = useContext(ActionOutcomeContext);
+  // `DynamicValue` is typed without objects; the data model keeps one as is.
+  const setChange = props.setChange as (v: unknown) => void;
+  const data = props.data;
   return (
     <ListTable
       label={props.label}
@@ -608,9 +630,22 @@ const ListTableField = createComponentImplementation(ListTableApi, ({ props }) =
       itemLabel={props.item_label ?? null}
       palette={[...props.palette]}
       markdown={listMarkdown(props.markdown)}
+      data={
+        data && {
+          name: data.name,
+          views: data.views,
+          viewCount: data.view_count,
+          choices: data.choices,
+          readOnly: data.read_only,
+          onBind: (id) => {
+            setChange(id);
+            // The binder resolves a nested `Action` into a closure; its type keeps the raw schema.
+            return sendWithOutcome(outcome, () => (data.bind_action as unknown as () => void)());
+          },
+        }
+      }
       onChange={(c) => {
-        // `DynamicValue` est typé sans objet ; le modèle de données en garde un tel quel.
-        (props.setChange as (v: unknown) => void)(c);
+        setChange(c);
         return sendWithOutcome(outcome, () => props.action?.());
       }}
     />

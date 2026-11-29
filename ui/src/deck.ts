@@ -53,7 +53,7 @@ export function findElement(slide: Slide, id: string): Element | undefined {
 }
 
 /**
- * Editable text → paragraphs: the inverse of `paragraphs_to_text` on the Rust side
+ * Editable text → paragraphs: the inverse of `paragraphs_to_markdown` on the Rust side
  * (one line per paragraph, `#` to `######` for a heading, `- ` for a bullet, `1. ` for a numbered
  * list, inline markdown for the rest). A line identical to a line
  * of `previous.text` (written by Rust for `previous.paragraphs`) keeps that

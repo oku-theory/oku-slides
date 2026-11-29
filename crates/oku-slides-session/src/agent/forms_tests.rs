@@ -1,4 +1,4 @@
-use oku_slides_a2ui::{ChoiceOption, ColumnKind, ListColumn, SubColumn, SubList};
+use oku_slides_a2ui::{ChoiceOption, ColumnKind, DataChoice, ListColumn, SubColumn, SubList};
 use oku_slides_i18n::Localizer;
 use rstest::rstest;
 use speculoos::prelude::*;
@@ -6,8 +6,9 @@ use speculoos::prelude::*;
 use serde_json::{Value, json};
 
 use super::{
-    Anchor, AskChoice, AskRewrite, FieldKind, FormExtras, ParamField, PermissionChoice, PermissionKind, Place,
-    ShowParams, ShowVariants, Surface, Variant, choice, confirm, params, params_with, permission, rewrite, variants,
+    Anchor, AskChoice, AskRewrite, FieldKind, FormExtras, ListHeader, ParamField, PermissionChoice, PermissionKind,
+    Place, ShowParams, ShowVariants, Surface, Variant, choice, confirm, params, params_with, permission, rewrite,
+    variants,
 };
 
 #[test]
@@ -138,14 +139,14 @@ fn host_spec() -> ShowParams {
 
 #[test]
 fn params_with_keys_puts_the_key_in_the_action() {
-    let extras = FormExtras { keys: &["title".into()], notes: &[], closable: false };
+    let extras = FormExtras { lists: &[], keys: &["title".into()], notes: &[], closable: false };
     let json = serde_json::to_string(&params_with("host-widget", &host_spec(), &extras, &[], &fr()).messages).unwrap();
     assert_that!(json.as_str()).contains("\"key\"");
 }
 
 #[test]
 fn params_with_notes_shows_them() {
-    let extras = FormExtras { keys: &[], notes: &["n1".into()], closable: false };
+    let extras = FormExtras { lists: &[], keys: &[], notes: &["n1".into()], closable: false };
     let json = serde_json::to_string(&params_with("host-widget", &host_spec(), &extras, &[], &fr()).messages).unwrap();
     assert_that!(json.as_str()).contains("n1");
 }
@@ -156,7 +157,7 @@ fn help_form(kind: &str, value: &Value, help: Option<&str>) -> (Value, Value) {
         { "label": "Surtitre", "kind": kind, "value": value, "op_template": null, "help": help }
     ] }))
     .unwrap();
-    let extras = FormExtras { keys: &[], notes: &[], closable: false };
+    let extras = FormExtras { lists: &[], keys: &[], notes: &[], closable: false };
     let json = serde_json::to_value(params_with("host-widget", &spec, &extras, &[], &fr())).unwrap();
     let components = json["messages"][1]["updateComponents"]["components"].as_array().unwrap().clone();
     let field = components.iter().find(|c| c["id"] == "f0").unwrap().clone();
@@ -188,7 +189,7 @@ fn params_with_field_without_help_has_no_help() {
 
 #[test]
 fn params_with_not_closable_has_no_close_button() {
-    let extras = FormExtras { keys: &[], notes: &[], closable: false };
+    let extras = FormExtras { lists: &[], keys: &[], notes: &[], closable: false };
     let json = serde_json::to_string(&params_with("host-widget", &host_spec(), &extras, &[], &fr()).messages).unwrap();
     assert_that!(json.contains("dismiss")).is_false();
 }
@@ -203,7 +204,7 @@ fn list_spec() -> ShowParams {
 
 #[test]
 fn params_with_a_list_field_shows_a_list_table_whose_action_carries_the_change() {
-    let extras = FormExtras { keys: &["etapes".into()], notes: &[], closable: false };
+    let extras = FormExtras { lists: &[], keys: &["etapes".into()], notes: &[], closable: false };
     let s = params_with("host-widget", &list_spec(), &extras, &[], &fr());
     let messages = serde_json::to_value(&s.messages).unwrap();
     let components = messages[1]["updateComponents"]["components"].as_array().cloned().unwrap_or_default();
@@ -624,19 +625,40 @@ fn every_form() -> Vec<super::Surface> {
     };
     let host_keys = ["source".to_owned(), "body".to_owned(), "etapes".to_owned()];
     let host_notes = ["logo : non réglable dans l'aperçu".to_owned()];
-    let host_extras = FormExtras { keys: &host_keys, notes: &host_notes, closable: false };
-    // Settings of a deck element: keyed fields, no note, no close button.
+    let host_extras = FormExtras { lists: &[], keys: &host_keys, notes: &host_notes, closable: false };
+    // Settings of a deck element: keyed fields, a list under its data header, no note, no close button.
     let element = ShowParams {
         title: "Paramètres de Forme".into(),
         slide: "s-4".into(),
-        fields: vec![ParamField {
-            op_template: serde_json::Value::Null,
-            options: options(),
-            ..field("Forme", FieldKind::Select, json!("a"))
-        }],
+        fields: vec![
+            ParamField {
+                op_template: serde_json::Value::Null,
+                options: options(),
+                ..field("Forme", FieldKind::Select, json!("a"))
+            },
+            ParamField {
+                op_template: serde_json::Value::Null,
+                columns: vec![ListColumn {
+                    key: "date".into(),
+                    label: "Date".into(),
+                    kind: ColumnKind::Text,
+                    options: vec![],
+                    list: None,
+                }],
+                ..field("Étapes", FieldKind::List, json!([{ "id": "r1", "date": "2019" }]))
+            },
+        ],
     };
-    let element_keys = ["shape".to_owned()];
-    let element_extras = FormExtras { keys: &element_keys, notes: &[], closable: false };
+    let element_keys = ["shape".to_owned(), "etapes".to_owned()];
+    let element_lists = [ListHeader {
+        key: "etapes".into(),
+        name: "steps".into(),
+        views: vec!["fr sur la slide 4".into(), "fr2 sur la slide 5".into()],
+        view_count: 2,
+        choices: vec![DataChoice { id: "d7".into(), name: "steps".into(), label: None }],
+        read_only: false,
+    }];
+    let element_extras = FormExtras { lists: &element_lists, keys: &element_keys, notes: &[], closable: false };
     vec![
         choice("ask-1", &AskChoice { question: "Quelle mise en page ?".into(), options: options(), anchor }, &l),
         confirm(

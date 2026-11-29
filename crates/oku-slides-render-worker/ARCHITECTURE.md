@@ -9,8 +9,8 @@ too much memory is killed without taking the app down.
   memory, crash) marks a slot's lone pack unless `is_never_blamed`; a shipped built-in there blames nobody.
 - `probe_pack` (`pack_probe.rs`): per-file probe (kind's directory) assembled beside built-in `base`
   (empty probe for `base`), no blame (a timeout is a diagnostic), keyed by `probe_key`, budget per call.
-- `RenderSlot` (`slot.rs`): a slot (`set_widgets`, `set_language`, `render`: resends once the
-  assets a worker answers `MissingAssets` for, t-1295); its `Drop` queues `CloseSlot`.
+- `RenderSlot` (`slot.rs`): a slot (`set_widgets`, `set_language`, `render`: resends once the assets a worker answers `MissingAssets` for, t-1295;
+  its map's keys are the declared assets, the only ones a list asset cell may name, never the cache); its `Drop` queues `CloseSlot`.
 - `RemoteCompiled` (`compiled.rs`): a generation; `svg`/`png`/`pdf` by request; its `Drop` queues
   `Release`, sent before the next request: a `Drop` never takes the link lock.
 - `RemoteReference` (`reference.rs`): `RenderWorker::reference(witness, pptx, fonts, slides)` has the
@@ -29,7 +29,7 @@ too much memory is killed without taking the app down.
 - `serve` (`serve.rs`): the worker loop, run by `exit_if_worker` on `--render-worker`, under the
   watchdog (`watchdog.rs`): request > 2 × timeout, memory over the limit for 1 s, parent gone (Windows:
   pid free or reused, by start time) → exit 3. Frames go to a copy of stdout; stdout points to stderr.
-- `Hello` starts each connection: another `PROTOCOL_VERSION` (10) is refused (`Protocol`). Before each
+- `Hello` starts each connection: another `PROTOCOL_VERSION` (11) is refused (`Protocol`). Before each
   request, unused fonts are dropped (`DropFonts`); `registry_of`: a set's registry; `trial_slot` blames none.
 - `Request`/`Response` (`protocol.rs`), frames (`frame.rs`): JSON header and raw payload, bounded by `FrameLimits`
   (`max_frame_mib`): header an eighth, SVG a quarter, extraction its text plus image bounds, others the whole.
@@ -39,7 +39,7 @@ too much memory is killed without taking the app down.
 
 ## Extension point
 
-A new output of a page: a request in `protocol.rs`, its branch in `serve.rs`, a method on `RemoteCompiled`.
+A new output of a page: a request in `protocol.rs`, its branch in `serve.rs`, a method on `RemoteCompiled` (`base_cells`: the base cells list views read).
 
 ## Dependencies
 

@@ -170,9 +170,9 @@ fn knowledge_format_8_snapshot_is_refused_with_localized_message_fr() {
 }
 
 #[test]
-fn knowledge_format_12_snapshot_is_refused() {
+fn knowledge_format_13_snapshot_is_refused() {
     let r = ok(DeckReplica::new(&roadmap(), registry()));
-    ok(r.doc.get_map("meta").insert("format", 12));
+    ok(r.doc.get_map("meta").insert("format", 13));
     r.doc.commit();
     let kind = DeckReplica::from_snapshot(&ok(r.snapshot()), 1 << 24, registry()).map(|_| ()).map_err(|e| e.kind());
     assert_that!(kind).is_equal_to(Err(ReplicaErrorKind::UnsupportedVersion));
@@ -388,11 +388,13 @@ fn format_of(r: &DeckReplica) -> Option<LoroValue> {
     }
 }
 
-/// A peer that rewrites the format to 8, 9 or 10 is refused, never merged, and leaves `a` as it was.
+/// A peer that rewrites the format to 8, 9, 10 or 11 is refused, never merged, and leaves `a` as
+/// it was.
 #[rstest::rstest]
 #[case(8)]
 #[case(9)]
 #[case(10)]
+#[case(11)]
 fn knowledge_merge_of_a_previous_format_peer_is_refused(#[case] format: i64) {
     let (mut a, b) = peers(&with_note(), 1, 2);
     ok(b.doc.get_map("meta").insert("format", format));
@@ -400,7 +402,7 @@ fn knowledge_merge_of_a_previous_format_peer_is_refused(#[case] format: i64) {
     let versions = a.history().len();
     let Err(e) = a.merge(&b) else { panic!("a format-{format} peer must be refused") };
     assert_that!(e.kind()).is_equal_to(ReplicaErrorKind::UnsupportedVersion);
-    assert_that!(format_of(&a)).is_equal_to(Some(LoroValue::I64(11)));
+    assert_that!(format_of(&a)).is_equal_to(Some(LoroValue::I64(12)));
     assert_that!(a.history().len()).is_equal_to(versions);
     assert_that!(a.deck().0).is_equal_to(with_note());
 }

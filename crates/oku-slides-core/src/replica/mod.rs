@@ -88,9 +88,10 @@ const FORMAT: &str = "format";
 /// 7 : `theme` est un espace de noms, `themes` ses épinglages (t-1095).
 /// 8: the root map `knowledge` (t-1721). 9: deck-level data, `deck.data` (t-1690);
 /// 10: query data, `kind` read and a `sql` atom (t-1771). 11: the root map `tags` (t-1799).
-/// Older formats are refused, their inline chart data never read.
+/// 12: flat list params as views on data (t-1811). Older formats are refused, their inline
+/// chart data and lists never read.
 /// Changing it requires changing `SOURCES_VERSION`.
-const REPLICA_FORMAT: i64 = 11;
+const REPLICA_FORMAT: i64 = 12;
 
 /// Message prefix of an application's intermediate commit (nodes born
 /// marked, t-776): the state after it is not a version of the deck.

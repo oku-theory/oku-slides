@@ -6,6 +6,8 @@
 // TanStack Table v9 (`useTable` + `tableFeatures`), comme ChartDataGrid ; la
 // poignée et « × » sont hors des colonnes du schéma. Une colonne `list` (liste
 // imbriquée) ouvre sous le tableau un ListTable de détail (`listNested.ts`).
+// A list bound to a data shows the data's header above it (`ListDataHeader`); over a query's
+// data it is read-only: no handle, remove, add nor cell editor.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table";
@@ -19,6 +21,7 @@ import { useFieldHelp } from "../primitives";
 import { useNumberLang } from "./numberLang";
 import { RichTextField } from "./RichTextField";
 import { lift, subMarkdown, subRows, type Change, type Row } from "./listNested";
+import { ListDataHeader, type ListData } from "./ListDataHeader";
 import { popoverPlace } from "../popoverPlace";
 import "./ListTable.css";
 
@@ -48,6 +51,8 @@ export type ListTableProps = {
   markdown: Record<string, Record<string, string>>;
   /** Émet un changement ; rend `true` une fois accepté par la session, `false` si refusé. */
   onChange: (change: ListChange) => Promise<boolean>;
+  /** The bound data's header; absent for a list held by the element, and for a nested one. */
+  data?: ListData;
 };
 
 /** Ligne tirée par sa poignée : son fantôme suit le pointeur, en px dans le tableau. */
@@ -96,7 +101,8 @@ type CellContext = { row: { original: ListRow; index: number }; getValue: () => 
 /** Adresse d'une cellule : `id/colonne`. */
 const at = (row: string, col: string) => `${row}/${col}`;
 
-export function ListTable({ label, help, rows, columns, min, max, itemLabel, palette, markdown, onChange }: ListTableProps) {
+export function ListTable({ label, help, rows, columns, min, max, itemLabel, palette, markdown, onChange, data }: ListTableProps) {
+  const readOnly = data?.readOnly ?? false;
   const fieldHelp = useFieldHelp(help);
   const lang = useNumberLang();
   const item = itemLabel ?? t("ui-list-item");
@@ -161,6 +167,7 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
     const row = ctx.row.original;
     const r = ctx.row.index;
     const value = ctx.getValue();
+    if (readOnly) return <span className="lt-read">{cellText(c, value, lang)}</span>;
     switch (c.kind) {
       case "flag":
         return (
@@ -345,6 +352,7 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
   return (
     <div ref={lt} className="lt note-field" data-dragging={lifted ? "" : undefined}>
       <span className="a2ui-hint">{label}</span>
+      {data && <ListDataHeader data={data} />}
       <div ref={scroller} className="lt-scroll">
         <table className="lt-table" aria-describedby={fieldHelp.describedBy}>
           <thead>
@@ -369,7 +377,7 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
                 data-drop={dropAt(row.original.id, row.index)}
               >
                 <td className="lt-gutter">
-                  <button
+                  {!readOnly && <button
                     type="button"
                     className="lt-handle"
                     data-list-handle
@@ -382,7 +390,7 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
                     onPointerCancel={() => setDrag(null)}
                   >
                     ⋮⋮
-                  </button>
+                  </button>}
                 </td>
                 {row.getAllCells().map((cell) => (
                   <td key={cell.id} data-col={cell.column.id}
@@ -391,7 +399,7 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
                   </td>
                 ))}
                 <td className="lt-gutter">
-                  <button
+                  {!readOnly && <button
                     type="button"
                     className="lt-remove"
                     data-list-remove
@@ -401,7 +409,7 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
                     onClick={() => void onChange({ op: "remove", item: row.original.id })}
                   >
                     ×
-                  </button>
+                  </button>}
                 </td>
               </tr>
             ))}
@@ -449,7 +457,7 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
           onClose={() => setRich(null)}
         />
       )}
-      <button
+      {!readOnly && <button
         type="button"
         className="token ghost lt-add"
         data-list-add
@@ -459,7 +467,7 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
         onClick={add}
       >
         {Icon.addRow}
-      </button>
+      </button>}
       {fieldHelp.node}
     </div>
   );

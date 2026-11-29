@@ -89,7 +89,7 @@ mod guides_edit;
 mod help;
 mod history;
 pub mod import;
-mod inline;
+mod interp;
 mod items;
 mod knowledge_approvals;
 #[cfg(any(test, feature = "test-support"))]
@@ -110,6 +110,8 @@ mod library_kind;
 mod library_lookup;
 mod library_orphans;
 mod library_packs;
+mod list_cache;
+mod list_read;
 mod merge;
 mod namespace_slug;
 pub mod pack;
@@ -155,7 +157,6 @@ mod tag_rows;
 pub(crate) mod test_support;
 #[cfg(test)]
 pub(crate) mod test_support_packs;
-mod text;
 mod theme;
 mod theme_closure;
 mod theme_composed;
@@ -208,6 +209,7 @@ pub use fields::{FieldKind, FieldView, OwnerKind};
 pub use files::{EXTENSION, Opened, deck_uid_of, read_document};
 pub use guide_approvals::{GuideApprovals, VersionRef};
 pub use guide_origin::GuideOrigin;
+pub use interp::interp;
 pub use items::{ItemView, ListView};
 pub use knowledge_read::{
     KnowledgeAsset, KnowledgeHeaderView, KnowledgeNode, KnowledgePage, KnowledgePageImage, KnowledgeSourceView,
@@ -232,7 +234,6 @@ pub use request_cap::{MAX_APPLY_BYTES, check_request_size};
 pub use search::SearchHit;
 pub use tab_document::TabDocument;
 pub use tag_rows::{TagListed, TagRead};
-pub use text::{interp, paragraphs_to_text};
 pub use theme::{
     DEFAULT_THEME, NEUTRE_NAMESPACE, NEUTRE_THEME, PAPIER_NAMESPACE, PAPIER_THEME, PRO_NAMESPACE, PRO_THEME, ThemeInfo,
     ThemeLibrary, ThemeManifest, Themes,
@@ -433,6 +434,8 @@ pub struct Session {
     /// Apparence tirée du dernier rendu.
     appearance: Appearance,
     compiled: Option<RemoteCompiled>,
+    /// The base cells the renders' list views read, for the session's own list reads (`list_read`).
+    list_cache: list_cache::ListCache,
     svg_cache: HashMap<u128, Arc<str>>,
     /// Slide courante et grille de l'interface, gardées pour la reprise.
     ui: UiState,
@@ -654,6 +657,7 @@ impl Session {
             edit_seq: 0,
             app_fonts,
             compiled: None,
+            list_cache: list_cache::ListCache::default(),
             svg_cache: HashMap::new(),
             ui: UiState::default(),
             ui_order: None,
@@ -830,6 +834,7 @@ impl Session {
         let live: HashSet<u128> = (0..compiled.page_count()).filter_map(|i| compiled.page_hash(i)).collect();
         self.svg_cache.retain(|h, _| live.contains(h));
         self.appearance = compiled.layout().tokens.as_ref().map(appearance).unwrap_or_default();
+        self.list_cache.absorb(compiled.base_cells());
         self.compiled = Some(compiled);
     }
 

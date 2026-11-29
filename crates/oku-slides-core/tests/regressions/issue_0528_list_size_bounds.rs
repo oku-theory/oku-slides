@@ -8,8 +8,8 @@ use speculoos::prelude::*;
 use crate::common;
 
 fn deck() -> Deck {
-    let deck = json!({ "version": 12, "slides": [{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [
-        { "id": "n", "kind": "test-el/liste", "params": { "etapes": [{ "id": "a" }] } }
+    let deck = json!({ "version": 13, "slides": [{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [
+        { "id": "n", "kind": "test-el/jalons", "params": { "etapes": [{ "id": "a" }] } }
     ] } }] });
     Deck::from_json(&deck.to_string()).unwrap_or_else(|e| panic!("deck : {e}"))
 }

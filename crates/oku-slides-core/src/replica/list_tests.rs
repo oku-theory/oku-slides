@@ -49,7 +49,7 @@ fn deck_with_list(ids: &[&str]) -> Deck {
         })
         .collect();
     let add = op(json!({ "op": "add_element", "slot": { "owner": { "slide": "s-constat" }, "param": "blocks" },
-        "element": { "id": "f", "kind": "test-el/liste" } }));
+        "element": { "id": "f", "kind": "test-el/jalons" } }));
     with_ops(&roadmap(), vec![add, set_list(&Value::Array(items))])
 }
 

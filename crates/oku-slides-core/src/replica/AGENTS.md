@@ -10,7 +10,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Keep DeckReplica deck() infallible: drop what cannot be read and report an Issue instead of an error. (ADR-0002)
 - Keep the Loro change merge interval disabled so that each commit is exactly one labelled change. (ADR-0002, spec:2026-09-27-sources-loro-design)
 - Build each history step as a causal prefix of the version vector, not one change's causal history. (ADR-0002, plan:2026-09-27-sources-loro-historique)
-- When reordering tree children, keep a longest increasing subsequence in place and move only the rest. (ADR-0005, plan:2026-10-09-elements-en-arbre)
+- When reordering tree children or data rows, keep a longest increasing subsequence in place and move only the rest; list items and columns keep the greedy reorder issue_0652 pins. (ADR-0005, plan:2026-10-09-elements-en-arbre, plan:2026-11-28-data-entities-phase1b)
 - Bound slot depth by MAX_SLOT_DEPTH on read and write, return SlotsTooDeep before any deck write, and refuse saving a tree past MAX_TREE_DEPTH with TooDeep. (ADR-0005, ADR-0006, plan:2026-10-10-deck-en-arbre, t-866)
 - Never drop an element because of its slot; repair it, falling back to orphans, and emit issue-slot-repaired. (ADR-0005, t-694)
 - Keep apply of an unchanged deck write-free; only read repairs may write, once, on the first apply. (ADR-0005, plan:2026-10-10-deck-en-arbre)

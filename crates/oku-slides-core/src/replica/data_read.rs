@@ -267,20 +267,21 @@ impl DataReader {
     /// non-finite or integer number), dropped: they read as empty cells.
     fn cells(&mut self, map: &LoroMap, table: &Table) -> imbl::OrdMap<CellKey, DataCell> {
         let max = MAX_OVERLAY.min(self.left.overlay);
-        let mut keys: Vec<String> = map.keys().map(|k| k.to_string()).collect();
-        keys.sort_unstable();
+        let columns: BTreeSet<&str> = table.columns.iter().map(|c| c.id.as_str()).collect();
+        // Entries of unknown rows (a removed row keeps its own) are left out before the bound.
+        let mut keys: Vec<(String, CellKey)> = map
+            .keys()
+            .filter_map(|k| CellKey::try_from(k.to_string()).ok().map(|key| (k.to_string(), key)))
+            .filter(|(_, k)| table.rows.contains(&k.row) && columns.contains(k.column.as_str()))
+            .collect();
+        keys.sort_unstable_by(|a, b| a.0.cmp(&b.0));
         if keys.len() > max {
             self.cut = true;
             keys.truncate(max);
         }
-        let columns: BTreeSet<&str> = table.columns.iter().map(|c| c.id.as_str()).collect();
         let mut out = imbl::OrdMap::new();
-        for raw in keys {
+        for (raw, key) in keys {
             let Some(ValueOrContainer::Value(value)) = map.get(&raw) else { continue };
-            let Ok(key) = CellKey::try_from(raw) else { continue };
-            if !table.rows.contains(&key.row) || !columns.contains(key.column.as_str()) {
-                continue;
-            }
             let cell = match value {
                 LoroValue::Double(n) if n.is_finite() => DataCell::Number(n),
                 LoroValue::String(s) => {

@@ -10,9 +10,10 @@ use super::list_path::ListPath;
 use super::value::param_value;
 use super::{Target, declared, target_mut, target_ref, widget};
 use crate::error::{
-    DuplicateIdSnafu, IndexOutOfRangeSnafu, InvalidValueSnafu, ItemNotFoundSnafu, ListBound, ListBoundSnafu, OpError,
-    ParamTypeSnafu, Shape, UnknownParamSnafu, ValueReason,
+    DataFault, DuplicateIdSnafu, IndexOutOfRangeSnafu, InvalidValueSnafu, ItemNotFoundSnafu, ListBound, ListBoundSnafu,
+    OpError, ParamTypeSnafu, Shape, UnknownParamSnafu, ValueReason,
 };
+use crate::list_binding::{check_item, fits_item};
 use crate::{Deck, Element, ListItem, ParamSchema, ParamType, ParamValue, Params, WidgetRegistry};
 
 /// Longueur d'une cellule `plain`, en octets.
@@ -91,11 +92,25 @@ impl<'a> ListSpec<'a> {
         }
     }
 
-    pub(super) fn column(&self, field: &str) -> Result<&'a ParamSchema, OpError> {
+    pub(crate) fn column(&self, field: &str) -> Result<&'a ParamSchema, OpError> {
         self.columns
             .iter()
             .find(|c| c.name == field)
             .ok_or_else(|| UnknownParamSnafu { widget: self.name, param: field }.build().into())
+    }
+
+    /// Whether no column is a nested list: such a list is bound to a data, never inline.
+    #[must_use]
+    pub fn flat(&self) -> bool {
+        check_item(self.columns).is_ok()
+    }
+
+    /// Refuses inline items for a flat list, which only a data holds (`op-data-list-inline`).
+    pub(crate) fn refuse_inline(&self, value: &ParamValue) -> Result<(), OpError> {
+        if self.flat() && matches!(value, ParamValue::List(items) if !items.is_empty()) {
+            return Err(DataFault::ListInline { param: self.name.to_owned() }.into());
+        }
+        Ok(())
     }
 
     /// Items au plus : le `max` du schéma borné à [`LIST_ITEMS_MAX`], sinon [`LIST_ITEMS_MAX`].
@@ -124,7 +139,7 @@ impl<'a> ListSpec<'a> {
         self.refuse(ListBound::TooManyItems { max: NESTED_ITEMS_MAX })
     }
 
-    fn refuse(&self, bound: ListBound) -> OpError {
+    pub(crate) fn refuse(&self, bound: ListBound) -> OpError {
         ListBoundSnafu { list: self.name, bound }.build().into()
     }
 
@@ -140,7 +155,7 @@ impl<'a> ListSpec<'a> {
     }
 
     /// La valeur de la colonne `c`, convertie et dans ses bornes de taille.
-    fn cell(&self, c: &ParamSchema, raw: Value) -> Result<Option<ParamValue>, OpError> {
+    pub(crate) fn cell(&self, c: &ParamSchema, raw: Value) -> Result<Option<ParamValue>, OpError> {
         let v = param_value(&c.ty, &c.name, raw)?;
         if let Some(v) = &v {
             self.cell_fits(c, v)?;
@@ -194,7 +209,7 @@ pub fn text_fits(ty: &ParamType, v: &ParamValue) -> bool {
 
 /// Comment les valeurs d'un item se complètent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Fill {
+pub(crate) enum Fill {
     /// Item nouveau (`insert`) : une colonne absente prend son défaut, liste imbriquée comprise.
     New,
     /// Ligne d'un défaut de schéma : comme `New`, et les lignes de ses listes imbriquées
@@ -209,24 +224,27 @@ enum Fill {
 /// ont pas (les mêmes que Typst) ; toute autre valeur est rendue telle quelle.
 fn seed_ids(c: &ParamSchema, v: Value) -> Value {
     match (&c.ty, v) {
-        (ParamType::List { .. }, Value::Array(rows)) => Value::Array(
-            rows.into_iter()
-                .enumerate()
-                .map(|(i, row)| match row {
-                    Value::Object(mut o) => {
-                        o.entry("id").or_insert_with(|| Value::String(format!("d{i}")));
-                        Value::Object(o)
-                    }
-                    other => other,
-                })
-                .collect(),
-        ),
+        (ParamType::List { .. }, Value::Array(rows)) => Value::Array(seed_row_ids(rows)),
         (_, v) => v,
     }
 }
 
+/// The rows of a list default, each without an id given `d0`, `d1`… by its rank, as Typst does.
+pub(crate) fn seed_row_ids(rows: Vec<Value>) -> Vec<Value> {
+    rows.into_iter()
+        .enumerate()
+        .map(|(i, row)| match row {
+            Value::Object(mut o) => {
+                o.entry("id").or_insert_with(|| Value::String(format!("d{i}")));
+                Value::Object(o)
+            }
+            other => other,
+        })
+        .collect()
+}
+
 /// Valeurs d'un item : colonnes déclarées, converties ; absentes : défaut (voir [`Fill`]).
-fn item_values(spec: &ListSpec<'_>, values: &Map<String, Value>, fill: Fill) -> Result<Params, OpError> {
+pub(crate) fn item_values(spec: &ListSpec<'_>, values: &Map<String, Value>, fill: Fill) -> Result<Params, OpError> {
     if let Some(k) = values.keys().find(|k| !spec.columns.iter().any(|c| &c.name == *k)) {
         return Err(UnknownParamSnafu { widget: spec.name, param: k.as_str() }.build().into());
     }
@@ -421,11 +439,12 @@ fn rows_fault(spec: &ListSpec<'_>, rows: &[Value], nested: bool) -> Option<Defau
 }
 
 /// `set_param` d'une liste entière : ids uniques, colonnes converties,
-/// bornes respectées ; `null` vide la liste.
+/// bornes respectées ; `null` vide la liste. A flat list also takes a binding to a data.
 pub(crate) fn list_value(spec: &ListSpec<'_>, value: Value) -> Result<Option<ParamValue>, OpError> {
     let rows = match value {
         Value::Null => return Ok(None),
         Value::Array(rows) => rows,
+        v @ Value::Object(_) if fits_item(spec.columns, &v) => return Ok(Some(ParamValue::Value(v))),
         _ => return Err(ParamTypeSnafu { param: spec.name, expected: Shape::Items.or_null() }.build().into()),
     };
     spec.too_many(rows.len())?;
@@ -464,6 +483,10 @@ pub(super) fn edit_list(
     let p = declared(schema, path.param)?.clone();
     let spec = ListSpec::of(&p.name, &p.ty)
         .ok_or_else(|| OpError::from(ParamTypeSnafu { param, expected: Shape::List.required() }.build()))?;
+    // `prepare_ops` turns the edit of a flat list into one of its data.
+    if spec.flat() {
+        return Err(DataFault::ListInline { param: spec.name.to_owned() }.into());
+    }
     let (_, params) = target_mut(deck, target)?;
     let mut items = params.list(path.param).map(<[_]>::to_vec).unwrap_or_default();
     path.apply(&mut items, &spec, change)?;
@@ -475,12 +498,14 @@ pub(super) fn edit_list(
     Ok(())
 }
 
-/// Amorce les listes absentes d'un objet créé avec le défaut du schéma de `kind`.
-/// Un défaut que le cœur refuse est une erreur (le contrôle du schéma l'écarte d'avance).
+/// Seeds the absent nested lists of a created object with the schema default of `kind`.
+///
+/// A flat list's default becomes a data in `prepare_ops`. A default the core refuses is an
+/// error (the schema check rules it out beforehand).
 pub(crate) fn seed_lists(registry: &WidgetRegistry, kind: &str, params: &mut Params) -> Result<(), OpError> {
     let Some(schema) = registry.get(kind) else { return Ok(()) };
     for p in &schema.params {
-        if params.get(&p.name).is_some() {
+        if params.get(&p.name).is_some() || ListSpec::of(&p.name, &p.ty).is_none_or(|spec| spec.flat()) {
             continue;
         }
         let items = default_items(p)?;

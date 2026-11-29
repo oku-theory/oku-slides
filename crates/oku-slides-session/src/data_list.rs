@@ -134,6 +134,19 @@ impl DataAction {
     }
 }
 
+/// The views that show `id`, each labeled with its element and slide number (`session-data-user`).
+pub(crate) fn data_users(deck: &Deck, id: &DataId, l: &Localizer) -> Vec<DataUser> {
+    let number = |slide: &str| deck.slides.iter().position(|s| s.id == slide).map_or(0, |i| i + 1);
+    deck.data_users(id)
+        .into_iter()
+        .map(|v| {
+            let args = [("slide", number(&v.slide).into()), ("element", v.element.as_str().into())];
+            let label = l.tr_with("session-data-user", &args);
+            DataUser { slide: v.slide, element: v.element, label }
+        })
+        .collect()
+}
+
 /// A refused action, shown on its data's row until the next edit.
 #[derive(Debug)]
 pub(crate) struct DataRefusal {
@@ -146,17 +159,7 @@ pub(crate) struct DataRefusal {
 /// The deck's data, in id order, with their size and the views that show them; a query data
 /// with its state in `statuses`, sized as its ready result.
 pub(crate) fn data_list(deck: &Deck, statuses: &BTreeMap<DataId, QueryStatus<'_>>, l: &Localizer) -> Vec<DataRow> {
-    let number = |slide: &str| deck.slides.iter().position(|s| s.id == slide).map_or(0, |i| i + 1);
-    let users = |id| {
-        deck.data_users(id)
-            .into_iter()
-            .map(|v| {
-                let args = [("slide", number(&v.slide).into()), ("element", v.element.as_str().into())];
-                let label = l.tr_with("session-data-user", &args);
-                DataUser { slide: v.slide, element: v.element, label }
-            })
-            .collect()
-    };
+    let users = |id| data_users(deck, id, l);
     deck.data
         .iter()
         .map(|(id, d)| {

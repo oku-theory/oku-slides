@@ -1,8 +1,35 @@
-//! Columns of a `ListTable` and its nested list, checked when read.
+//! Columns of a `ListTable`, its nested list, checked when read, and the data it shows.
 
 use serde::{Deserialize, Serialize};
 
-use crate::props::ChoiceOption;
+use crate::{Action, DataChoice, props::ChoiceOption};
+
+/// The data a [`ComponentKind::ListTable`](crate::ComponentKind::ListTable) shows: its header.
+///
+/// The UI writes the picked data id into the table's `change`, then `bind_action` fires.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ListData {
+    /// The data's name, unique in the deck: the current one among `choices` has it.
+    pub name: String,
+    /// The views that show it, this one included, as labels: the first [`Self::VIEWS_MAX`].
+    pub views: Vec<String>,
+    /// How many views show it, `views` past its cap included.
+    pub view_count: u32,
+    /// The data the list can switch to, the current one included.
+    pub choices: Vec<DataChoice>,
+    /// True when the data is a query's result: its items cannot be edited.
+    pub read_only: bool,
+    /// Sent after the picked data id is written into `change`.
+    pub bind_action: Action,
+}
+
+impl ListData {
+    /// Most views a header lists, as the UI schema allows.
+    pub const VIEWS_MAX: usize = 64;
+    /// Most data a header offers, as the UI schema allows.
+    pub const CHOICES_MAX: usize = 256;
+}
 
 /// A column of a [`ComponentKind::ListTable`](crate::ComponentKind::ListTable): the item key, its
 /// label and its input.

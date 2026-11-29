@@ -257,7 +257,16 @@ op-data-in-use = Questi dati sono mostrati da { $views }{ $more ->
    *[other] {" "}e da altre { $more } viste
 }; rimuovile o collegale prima ad altri dati
 op-data-column-missing = I dati «{ $data }» non hanno la colonna «{ $column }»
-op-data-not-view = Il parametro «{ $param }» non può mostrare dati: solo un'opzione di grafico o tabella può farlo
+op-data-not-view = Il parametro «{ $param }» non può mostrare dati: solo un'opzione di grafico o tabella, o un elenco, può farlo
+op-data-list-nested = La colonna «{ $column }» dell'elenco è a sua volta un elenco: un elenco con un elenco annidato non può mostrare dati e si modifica sul posto
+op-data-list-column = I dati non hanno una colonna «{ $column }» di un tipo adatto (atteso: { $expected ->
+    [text-or-date] testo o date
+    [bool] vero o falso
+    [number] numeri
+   *[text] testo
+})
+op-data-list-inline = L'elenco «{ $param }» non contiene elementi in linea: collegalo a dei dati, poi modificalo con edit_list
+op-data-list-too-large = L'elenco in linea supera { $max } elementi
 op-data-truncated = I dati «{ $data }» sono stati troncati in lettura e sono di sola lettura; sostituisci l'intera tabella per modificarli
 op-data-rebind = L'elemento { $subject } mostra già altri dati; usa bind_data per cambiarli
 op-data-internal = Un lotto non può impostare la base o la sovrapposizione di una tabella
@@ -277,6 +286,11 @@ op-data-read-by-queries = Questi dati sono letti dalle query { $queries }{ $show
 }; modificali o rimuovili prima
 op-data-rename-captured = La query di «{ $reader }» chiama già «{ $name }» una delle sue tabelle; rinomina quella tabella nella sua query (set_query) o scegli un altro nome
 op-data-name-ambiguous = Più dati si chiamano «{ $name }» e alcune query leggono quel nome senza che si sappia quale; modifica prima quelle query (set_query)
+rich-markdown-invalid = Testo formattato non valido: { $reason ->
+    [link] un indirizzo di link si scrive codificato (%20, %28, %29, %5C, %3C)
+    [highlight] il colore di un'evidenziazione è un numero da 0 a 255
+   *[size] il testo è troppo lungo
+}
 issue-tag-malformed = etichetta { $tag } illeggibile, messa da parte
 issue-tag-unreadable = l’etichetta { $tag } indica una versione che questa copia del deck non ha
 issue-tag-duplicate = più etichette si chiamano «{ $tag }»
@@ -387,4 +401,8 @@ issue-render-budget = { $element } non viene disegnato: le viste della presentaz
 issue-data-missing = { $element } indica i dati «{ $data }», che non sono nella presentazione
 issue-view-column-missing = { $element } legge la colonna «{ $column }», che i suoi dati non hanno
 issue-view-unreadable = { $element } non viene disegnato: le sue opzioni non sono leggibili
+issue-list-cut = { $element } elenca solo una parte dei suoi dati (righe: { $shown } su { $rows })
+issue-list-cell-invalid = { $element } omette il campo «{ $column }» della riga { $row }: la sua cella non è adatta a quel campo
+issue-list-pending = { $element } attende la lettura dei suoi dati: i suoi elementi appariranno al prossimo rendering
+issue-list-inline-kept = Non è stato possibile convertire l'elenco «{ $param }» in dati: conserva i propri elementi, mostrati in sola lettura
 op-replica-full = La cronologia della presentazione sta per raggiungere { $max } MiB, il massimo per riaprirla: rimuovi contenuti prima di aggiungerne altri.

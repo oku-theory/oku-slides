@@ -6,7 +6,7 @@ use oku_slides_core::{ParamType, Params, WidgetSchema};
 use oku_slides_i18n::Localizer;
 
 use crate::Session;
-use crate::agent::forms::{FormExtras, params_with};
+use crate::agent::forms::{FormExtras, ListHeader, params_with};
 use crate::agent::{ShowParams, Surface};
 use crate::param_fields::{field, kind_name, param_label, schema_default};
 
@@ -20,6 +20,8 @@ pub(crate) struct HostParams {
     pub spec: ShowParams,
     /// Clé de chaque champ, même ordre.
     pub keys: Vec<String>,
+    /// The header of each bound list field, by key.
+    pub lists: Vec<ListHeader>,
     /// Lignes en lecture seule.
     pub notes: Vec<String>,
 }
@@ -61,11 +63,11 @@ impl HostParams {
         if fields.is_empty() && notes.is_empty() {
             notes.push(l.tr(if host_data { "session-element-data-only" } else { "session-widget-no-params" }));
         }
-        Self { spec: ShowParams { title, slide: slide.to_owned(), fields }, keys, notes }
+        Self { spec: ShowParams { title, slide: slide.to_owned(), fields }, keys, lists: Vec::new(), notes }
     }
 
     pub(crate) fn extras(&self) -> FormExtras<'_> {
-        FormExtras { keys: &self.keys, notes: &self.notes, closable: false }
+        FormExtras { keys: &self.keys, lists: &self.lists, notes: &self.notes, closable: false }
     }
 }
 

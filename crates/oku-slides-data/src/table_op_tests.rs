@@ -345,3 +345,53 @@ fn table_op_fill_ids_skips_ids_given_elsewhere_in_the_batch() {
     assert_that!(row).is_equal_to(insert_row(Some("id2"), None, &[]));
     assert_that!(column).is_equal_to(column_op(Some("id2")));
 }
+
+fn move_row(row: &str, after: Option<&str>) -> TableOp {
+    TableOp::MoveRow { row: row.to_owned(), after: after.map(str::to_owned) }
+}
+
+/// The row ids of `table`, in order.
+fn order(table: &Table) -> Vec<&str> {
+    table.rows.iter().collect()
+}
+
+#[test]
+fn move_row_after_unknown_row_is_refused() {
+    let mut table = small();
+    assert_that!(refused(&mut table, &move_row("r0", Some("zz")))).is_equal_to(DataErrorKind::NoRow);
+    assert_that!(table).is_equal_to(small());
+}
+
+#[test]
+fn move_row_unknown_row_is_refused() {
+    assert_that!(refused(&mut small(), &move_row("zz", None))).is_equal_to(DataErrorKind::NoRow);
+}
+
+#[rstest]
+#[case::last_to_first(&sized(3, 1), "r2", None, vec!["r2", "r0", "r1"])]
+#[case::first_to_last(&sized(3, 1), "r0", Some("r2"), vec!["r1", "r2", "r0"])]
+#[case::first_after_second(&sized(3, 1), "r0", Some("r1"), vec!["r1", "r0", "r2"])]
+#[case::after_itself_keeps_order(&sized(3, 1), "r1", Some("r1"), vec!["r0", "r1", "r2"])]
+#[case::to_same_place_keeps_order(&sized(3, 1), "r1", Some("r0"), vec!["r0", "r1", "r2"])]
+fn move_row_places_the_row_after_its_anchor(
+    #[case] table: &Table,
+    #[case] row: &str,
+    #[case] after: Option<&str>,
+    #[case] expected: Vec<&str>,
+) {
+    let mut table = table.clone();
+    table.apply(&move_row(row, after)).unwrap();
+    assert_that!(order(&table)).is_equal_to(expected);
+}
+
+#[test]
+fn move_row_keeps_its_cells() {
+    let table = applied(&move_row("r0", Some("r1")));
+    assert_that!(order(&table)).is_equal_to(vec!["r1", "r0"]);
+    assert_that!(table.cell("r0", "a")).is_equal_to(CellRead::Overlay(&text("x")));
+}
+
+#[test]
+fn move_row_writes_no_cell() {
+    assert_that!(move_row("r0", None).cell_count()).is_equal_to(0);
+}

@@ -252,7 +252,8 @@ fn preview_view(
         width: SLIDE_WIDTH,
         height: SLIDE_HEIGHT,
         targets: Vec::new(),
-        fields: fields::field_views(deck, slide, registry, layout.fields_on(page), locale),
+        // Example values hold their lists inline: nothing to fill, nothing derived.
+        fields: fields::field_views(deck, slide, registry, layout.fields_on(page), locale, &|_, _| false),
         // Les poignées des listes du widget : l'interface les écrit dans ses valeurs d'exemple.
         items,
         lists,

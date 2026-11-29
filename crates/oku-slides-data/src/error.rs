@@ -279,6 +279,12 @@ impl DataError {
         IdMissingSnafu.build().into()
     }
 
+    /// An id [`crate::valid_id`] refuses (`data-id-invalid`).
+    #[must_use]
+    pub fn id_invalid(id: &str) -> DataError {
+        IdInvalidSnafu { id }.build().into()
+    }
+
     /// An id already used by another data (`data-id-taken`).
     #[must_use]
     pub fn id_taken(id: &str) -> DataError {

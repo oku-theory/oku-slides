@@ -188,7 +188,10 @@ impl Growth {
                             writes.replaced = true;
                             growth.new += table.cell_count();
                         }
-                        TableOp::RenameColumn { .. } | TableOp::RemoveRow { .. } | TableOp::RemoveColumn { .. } => {}
+                        TableOp::RenameColumn { .. }
+                        | TableOp::RemoveRow { .. }
+                        | TableOp::MoveRow { .. }
+                        | TableOp::RemoveColumn { .. } => {}
                     }
                 }
                 _ => {}

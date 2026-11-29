@@ -241,7 +241,16 @@ op-data-in-use = Bu veriyi { $views }{ $more ->
    *[other] {" "}ve { $more } görünüm daha
 }{" "}gösteriyor; önce bunları kaldırın veya başka bir veriye bağlayın
 op-data-column-missing = “{ $data }” verisinde “{ $column }” sütunu yok
-op-data-not-view = “{ $param }” parametresi veri gösteremez: bunu yalnızca bir grafik veya tablo seçeneği yapabilir
+op-data-not-view = “{ $param }” parametresi veri gösteremez: bunu yalnızca bir grafik veya tablo seçeneği ya da bir liste yapabilir
+op-data-list-nested = Listenin “{ $column }” sütunu da bir liste: iç içe liste içeren bir liste veri gösteremez ve yerinde düzenlenmeye devam eder
+op-data-list-column = Veride uygun türde bir “{ $column }” sütunu yok (beklenen: { $expected ->
+    [text-or-date] metin veya tarih
+    [bool] doğru/yanlış
+    [number] sayı
+   *[text] metin
+})
+op-data-list-inline = “{ $param }” listesi satır içi öğe tutmaz: onu bir veriye bağlayın, sonra edit_list ile düzenleyin
+op-data-list-too-large = Satır içi liste { $max } öğeyi aşıyor
 op-data-truncated = “{ $data }” verisi okunurken kırpıldı ve salt okunur; düzenlemek için tablosunun tamamını değiştirin
 op-data-rebind = { $subject } öğesi zaten başka verileri gösteriyor; değiştirmek için bind_data kullanın
 op-data-internal = Bir toplu işlem bir tablonun tabanını veya katmanını ayarlayamaz
@@ -261,6 +270,11 @@ op-data-read-by-queries = Bu veriyi { $queries } sorguları okuyor{ $shown ->
 }; önce bunları düzenleyin ya da kaldırın
 op-data-rename-captured = “{ $reader }” sorgusu kendi tablolarından birine zaten “{ $name }” adını veriyor; o tabloyu sorgusunda yeniden adlandırın (set_query) ya da başka bir ad seçin
 op-data-name-ambiguous = Birden çok veri “{ $name }” adını taşıyor ve sorgular bu adı okuyor, hangisi olduğu belirsiz; önce bu sorguları düzenleyin (set_query)
+rich-markdown-invalid = Geçersiz zengin metin: { $reason ->
+    [link] bir bağlantı adresi kodlanmış yazılır (%20, %28, %29, %5C, %3C)
+    [highlight] bir vurgu rengi 0 ile 255 arasında bir sayıdır
+   *[size] metin çok uzun
+}
 issue-tag-malformed = okunamayan etiket { $tag }, bir kenara ayrıldı
 issue-tag-unreadable = { $tag } etiketi, destenin bu kopyasında olmayan bir sürümü gösteriyor
 issue-tag-duplicate = birden çok etiketin adı “{ $tag }”
@@ -371,4 +385,8 @@ issue-render-budget = { $element } çizilmedi: sunumun görünümleri bir işlem
 issue-data-missing = { $element } sunumda olmayan “{ $data }” verisini adlandırıyor
 issue-view-column-missing = { $element }, verisinde olmayan “{ $column }” sütununu okuyor
 issue-view-unreadable = { $element } çizilmedi: seçenekleri okunamıyor
+issue-list-cut = { $element } verilerinin yalnızca bir kısmını listeliyor (satırlar: { $rows } satırdan { $shown })
+issue-list-cell-invalid = { $element }, { $row } satırının “{ $column }” alanını atlıyor: hücresi bu alana uymuyor
+issue-list-pending = { $element } verilerinin okunmasını bekliyor: öğeleri bir sonraki çizimden sonra görünecek
+issue-list-inline-kept = “{ $param }” listesi veriye dönüştürülemedi: kendi öğelerini korur, salt okunur gösterilir
 op-replica-full = Sunumun geçmişi neredeyse { $max } MiB'a ulaştı, yeniden açılabileceği en büyük boyut: daha fazla eklemeden önce içerik kaldırın.

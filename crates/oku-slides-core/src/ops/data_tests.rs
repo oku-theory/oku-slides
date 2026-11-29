@@ -7,8 +7,10 @@ use serde_json::{Value, json};
 use speculoos::prelude::*;
 
 use crate::error::{DataFaultKind, OpErrorKind, TransactionError};
+use crate::list_binding::ListBinding;
 use crate::model::{Deck, Element};
 use crate::ops::{Op, SlotRef, Target, apply_all, bind_choices};
+use crate::params::ParamValue;
 use crate::test_registry::{registry, with_list};
 use crate::widget::{HostType, WidgetRegistry};
 
@@ -224,17 +226,18 @@ fn bind_data_to_query_data_leaves_columns_to_the_session() {
 }
 
 #[test]
-fn bind_data_on_list_param_is_refused() {
-    let registry = with_list();
-    let mut deck = Deck::from_json(
-        r#"{"slides":[{"id":"s","kind":"essentiel/blank","params":{"elements":[
-            {"id":"f","kind":"test-el/liste","frame":{"x":0,"y":0,"w":1,"h":1},"params":{"etapes":[]}}]}}]}"#,
-    )
-    .unwrap();
-    run_in(&mut deck, vec![add("d1", "sales", sales())], &registry).unwrap();
-    let op = Op::BindData { target: target("f"), param: "etapes".into(), data: did("d1"), columns: None };
-    let err = run_in(&mut deck, vec![op], &registry).unwrap_err();
+fn bind_data_on_plain_param_is_refused() {
+    let mut deck = deck_with_data();
+    let op = Op::BindData {
+        target: Target { slide: "s".into(), element: None },
+        param: "title".into(),
+        data: did("d1"),
+        columns: None,
+    };
+    let err = refused(&mut deck, vec![op]);
     assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::DataRefused(DataFaultKind::NotView));
+    assert_that!(err.op_error().localize(&fr()))
+        .is_equal_to(fr().tr_with("op-data-not-view", &[("param", q("title"))]));
 }
 
 #[test]
@@ -623,3 +626,299 @@ fn set_column_type_refusal_names_rows_fr() {
 
 #[path = "data_query_tests.rs"]
 mod data_query_tests;
+
+/// A new table of the columns `(id, name, type)`, without rows.
+fn typed(columns: &[(&str, &str, &str)]) -> NewTable {
+    let columns: Vec<Value> =
+        columns.iter().map(|(id, name, ty)| json!({ "id": id, "name": name, "type": ty })).collect();
+    serde_json::from_value(json!({ "generation": "g", "columns": columns, "rows": [] })).unwrap()
+}
+
+/// The columns of the `liste` widget's `etapes` (date, texte, note, fait), out of schema order,
+/// plus an unmapped number column `k5`.
+fn steps() -> NewTable {
+    typed(&[
+        ("k4", "fait", "bool"),
+        ("k1", "date", "text"),
+        ("k2", "texte", "text"),
+        ("k3", "note", "text"),
+        ("k5", "extra", "number"),
+    ])
+}
+
+/// `steps` where `column` is left out, or has the type `ty` when given.
+fn steps_with(column: &str, ty: Option<&str>) -> NewTable {
+    let base = [("k4", "fait", "bool"), ("k1", "date", "text"), ("k2", "texte", "text"), ("k3", "note", "text")];
+    let columns: Vec<(&str, &str, &str)> = base
+        .into_iter()
+        .filter_map(|(id, name, t)| if name == column { ty.map(|ty| (id, name, ty)) } else { Some((id, name, t)) })
+        .collect();
+    typed(&columns)
+}
+
+/// A blank slide `s` holding the list widgets `f` (`liste`, flat) and `p` (`plan`, nested).
+fn list_deck() -> Deck {
+    Deck::from_json(
+        r#"{"slides":[{"id":"s","kind":"essentiel/blank","params":{"elements":[
+            {"id":"f","kind":"test-el/liste","frame":{"x":0,"y":0,"w":1,"h":1},"params":{"etapes":[]}},
+            {"id":"p","kind":"test-el/plan","frame":{"x":0,"y":0,"w":1,"h":1},"params":{"etapes":[]}}]}}]}"#,
+    )
+    .unwrap()
+}
+
+fn bind_list(element: &str, data: &str) -> Op {
+    Op::BindData { target: target(element), param: "etapes".into(), data: did(data), columns: None }
+}
+
+/// `list_deck` with the data `d1` (`steps`) bound to `f/etapes`.
+fn bound_list_deck() -> Deck {
+    let mut deck = list_deck();
+    run_in(&mut deck, vec![add("d1", "steps", steps()), bind_list("f", "d1")], &with_list()).unwrap();
+    deck
+}
+
+fn list_param(deck: &Deck, id: &str) -> Value {
+    match deck.slides[0].locate(id).unwrap().element.params.get("etapes").unwrap() {
+        ParamValue::Value(v) => v.clone(),
+        other => panic!("not a binding: {other:?}"),
+    }
+}
+
+fn list_refused(deck: &mut Deck, ops: Vec<Op>) -> TransactionError {
+    let before = deck.clone();
+    let err = run_in(deck, ops, &with_list()).unwrap_err();
+    assert_that!(*deck).is_equal_to(before);
+    err
+}
+
+#[test]
+fn bind_list_matches_columns_by_name() {
+    let deck = bound_list_deck();
+    let expected = json!({ "data": "d1", "fields": { "date": "k1", "texte": "k2", "note": "k3", "fait": "k4" } });
+    assert_that!(list_param(&deck, "f")).is_equal_to(&expected);
+    assert_that!(ListBinding::from_value(&expected).map(|b| b.data)).is_equal_to(Some(did("d1")));
+}
+
+#[rstest]
+#[case::absent(steps_with("note", None))]
+#[case::wrong_type(steps_with("note", Some("number")))]
+fn bind_list_with_missing_column_is_refused(#[case] table: NewTable) {
+    let mut deck = list_deck();
+    run_in(&mut deck, vec![add("d1", "steps", table)], &with_list()).unwrap();
+    let err = list_refused(&mut deck, vec![bind_list("f", "d1")]);
+    assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::DataRefused(DataFaultKind::ListColumn));
+    let args = [("column", q("note")), ("expected", q("text"))];
+    assert_that!(err.op_error().localize(&fr())).is_equal_to(fr().tr_with("op-data-list-column", &args));
+    assert_that!(err.op_error().localize(&fr())).does_not_contain("op-data-list-column");
+}
+
+#[test]
+fn bind_list_text_column_to_flag_param_is_refused() {
+    let mut deck = list_deck();
+    run_in(&mut deck, vec![add("d1", "steps", steps_with("fait", Some("text")))], &with_list()).unwrap();
+    let err = list_refused(&mut deck, vec![bind_list("f", "d1")]);
+    assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::DataRefused(DataFaultKind::ListColumn));
+    let args = [("column", q("fait")), ("expected", q("bool"))];
+    assert_that!(err.op_error().localize(&fr())).is_equal_to(fr().tr_with("op-data-list-column", &args));
+    assert_that!(err.op_error().localize(&fr())).contains("vrai ou faux");
+}
+
+#[test]
+fn bind_list_date_column_to_plain_is_accepted() {
+    let mut deck = list_deck();
+    let ops = vec![add("d1", "steps", steps_with("date", Some("date"))), bind_list("f", "d1")];
+    run_in(&mut deck, ops, &with_list()).unwrap();
+    assert_that!(list_param(&deck, "f")["fields"]["date"]).is_equal_to(json!("k1"));
+}
+
+#[test]
+fn bind_nested_list_is_refused() {
+    let mut deck = list_deck();
+    let table = typed(&[("t1", "titre", "text"), ("t2", "taches", "text")]);
+    run_in(&mut deck, vec![add("d1", "plan", table)], &with_list()).unwrap();
+    let err = list_refused(&mut deck, vec![bind_list("p", "d1")]);
+    assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::DataRefused(DataFaultKind::ListNested));
+    assert_that!(err.op_error().localize(&fr()))
+        .is_equal_to(fr().tr_with("op-data-list-nested", &[("column", q("taches"))]));
+    assert_that!(err.op_error().localize(&fr())).does_not_contain("op-data-list-nested");
+    assert_that!(err.op_error().localize(&fr())).contains("taches");
+}
+
+#[test]
+fn bind_list_with_columns_is_refused() {
+    let mut deck = list_deck();
+    run_in(&mut deck, vec![add("d1", "steps", steps())], &with_list()).unwrap();
+    let op =
+        Op::BindData { target: target("f"), param: "etapes".into(), data: did("d1"), columns: Some(vec!["k1".into()]) };
+    let err = list_refused(&mut deck, vec![op]);
+    assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::Data(DataErrorKind::ColumnsInvalid));
+}
+
+/// → a query data's columns are its result's, which the session checks: each field names its
+/// result column, whose id is its name.
+#[test]
+fn bind_list_to_query_data_maps_fields_to_result_names() {
+    let mut deck = list_deck();
+    let query =
+        Op::AddData { id: Some(did("q")), name: "top".into(), label: None, table: None, sql: Some("SELECT 1".into()) };
+    run_in(&mut deck, vec![query, bind_list("f", "q")], &with_list()).unwrap();
+    let expected =
+        json!({ "data": "q", "fields": { "date": "date", "texte": "texte", "note": "note", "fait": "fait" } });
+    assert_that!(list_param(&deck, "f")).is_equal_to(expected);
+}
+
+#[test]
+fn list_binding_is_a_data_user_with_mapped_columns() {
+    let deck = bound_list_deck();
+    let users = deck.data_users(&did("d1"));
+    assert_that!(users).has_length(1);
+    let user = &users[0];
+    assert_that!((user.slide.as_str(), user.element.as_str(), user.param.as_str())).is_equal_to(("s", "f", "etapes"));
+    let mut columns = user.columns.clone().unwrap();
+    columns.sort();
+    assert_that!(columns).is_equal_to(vec!["k1".to_owned(), "k2".into(), "k3".into(), "k4".into()]);
+}
+
+#[test]
+fn renamed_mapped_column_keeps_binding() {
+    let mut deck = bound_list_deck();
+    let before = list_param(&deck, "f");
+    let change = TableOp::RenameColumn { column: "k2".into(), name: "label".into() };
+    run_in(&mut deck, vec![Op::EditData { data: did("d1"), change }], &with_list()).unwrap();
+    assert_that!(list_param(&deck, "f")).is_equal_to(before);
+}
+
+#[test]
+fn remove_mapped_column_is_refused() {
+    let mut deck = bound_list_deck();
+    let change = TableOp::RemoveColumn { column: "k3".into() };
+    let err = list_refused(&mut deck, vec![Op::EditData { data: did("d1"), change }]);
+    assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::DataRefused(DataFaultKind::ColumnInUse));
+    let args = [("column", q("k3")), ("views", q("f"))];
+    assert_that!(err.op_error().localize(&fr())).is_equal_to(fr().tr_with("op-data-column-in-use", &args));
+    let unmapped = TableOp::RemoveColumn { column: "k5".into() };
+    run_in(&mut deck, vec![Op::EditData { data: did("d1"), change: unmapped }], &with_list()).unwrap();
+}
+
+#[test]
+fn remove_data_used_by_list_view_is_refused() {
+    let mut deck = bound_list_deck();
+    let err = list_refused(&mut deck, vec![remove("d1")]);
+    assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::DataRefused(DataFaultKind::InUse));
+    assert_that!(err.op_error().localize(&fr())).is_equal_to(fr().tr_with("op-data-in-use", &in_use("f", 0)));
+}
+
+#[test]
+fn rebind_list_to_other_data_replaces_binding() {
+    let mut deck = bound_list_deck();
+    let other =
+        typed(&[("j1", "date", "date"), ("j2", "texte", "text"), ("j3", "note", "text"), ("j4", "fait", "bool")]);
+    run_in(&mut deck, vec![add("d2", "other", other), bind_list("f", "d2")], &with_list()).unwrap();
+    let expected = json!({ "data": "d2", "fields": { "date": "j1", "texte": "j2", "note": "j3", "fait": "j4" } });
+    assert_that!(list_param(&deck, "f")).is_equal_to(expected);
+    assert_that!(deck.data_users(&did("d1"))).is_empty();
+}
+
+#[test]
+fn malformed_list_binding_still_blocks_remove_data() {
+    let mut deck = bound_list_deck();
+    let malformed = ParamValue::Value(json!({ "data": "d1", "fields": { "date": 5 } }));
+    super::target_mut(&mut deck, &target("f")).unwrap().1.set("etapes", malformed);
+    let users = deck.data_users(&did("d1"));
+    assert_that!(users.iter().map(|u| u.columns.clone()).collect::<Vec<_>>()).is_equal_to(vec![None]);
+    let err = list_refused(&mut deck, vec![remove("d1")]);
+    assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::DataRefused(DataFaultKind::InUse));
+}
+
+#[test]
+fn bound_list_has_the_shape_of_its_param() {
+    let deck = bound_list_deck();
+    let issues = crate::validate(&deck, &with_list(), None);
+    assert_that!(issues.iter().map(|i| i.message.id()).collect::<Vec<_>>()).does_not_contain("issue-param-type");
+}
+
+/// An element `id` of `kind` whose `etapes` holds `binding`.
+fn list_element(id: &str, kind: &str, binding: Value) -> Element {
+    let mut element: Element =
+        serde_json::from_value(json!({ "id": id, "kind": kind, "frame": { "x": 0, "y": 0, "w": 1, "h": 1 } })).unwrap();
+    element.params.set("etapes", ParamValue::Value(binding));
+    element
+}
+
+fn add_list(element: Element) -> Op {
+    let slot = SlotRef { owner: Target { slide: "s".into(), element: None }, param: "elements".into() };
+    Op::AddElement { slot, index: None, defaults: false, element }
+}
+
+/// `list_deck` with the data `d1` (`steps`).
+fn steps_deck() -> Deck {
+    let mut deck = list_deck();
+    run_in(&mut deck, vec![add("d1", "steps", steps())], &with_list()).unwrap();
+    deck
+}
+
+const STEPS_FIELDS: &str = r#"{ "date": "k1", "texte": "k2", "note": "k3", "fait": "k4" }"#;
+
+fn steps_binding(data: &str) -> Value {
+    json!({ "data": data, "fields": serde_json::from_str::<Value>(STEPS_FIELDS).unwrap() })
+}
+
+#[test]
+fn add_element_with_list_binding_is_accepted() {
+    let mut deck = steps_deck();
+    run_in(&mut deck, vec![add_list(list_element("g", "test-el/liste", steps_binding("d1")))], &with_list()).unwrap();
+    assert_that!(list_param(&deck, "g")).is_equal_to(steps_binding("d1"));
+    assert_that!(deck.data_users(&did("d1"))).has_length(1);
+}
+
+#[rstest]
+#[case::nested_list("test-el/plan", json!({ "data": "d1", "fields": { "titre": "k2" } }))]
+#[case::unknown_field("test-el/liste", json!({ "data": "d1", "fields": { "nope": "k2" } }))]
+fn add_element_with_list_binding_of_bad_shape_is_refused(#[case] kind: &str, #[case] binding: Value) {
+    let mut deck = steps_deck();
+    let err = list_refused(&mut deck, vec![add_list(list_element("g", kind, binding))]);
+    assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::ParamType);
+}
+
+#[rstest]
+#[case::missing_data(steps_binding("d9"), OpErrorKind::DataRefused(DataFaultKind::Missing))]
+#[case::absent_column(
+    json!({ "data": "d1", "fields": { "texte": "zz" } }),
+    OpErrorKind::Data(DataErrorKind::NoColumn)
+)]
+#[case::incompatible_column(
+    json!({ "data": "d1", "fields": { "fait": "k1" } }),
+    OpErrorKind::DataRefused(DataFaultKind::ListColumn)
+)]
+fn add_element_with_list_binding_to_bad_data_is_refused(#[case] binding: Value, #[case] kind: OpErrorKind) {
+    let mut deck = steps_deck();
+    let err = list_refused(&mut deck, vec![add_list(list_element("g", "test-el/liste", binding))]);
+    assert_that!(err.op_error().kind()).is_equal_to(kind);
+}
+
+#[test]
+fn add_element_with_list_binding_to_truncated_data_is_refused() {
+    let mut deck = steps_deck();
+    deck.truncated.insert(did("d1"));
+    let err = list_refused(&mut deck, vec![add_list(list_element("g", "test-el/liste", steps_binding("d1")))]);
+    assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::DataRefused(DataFaultKind::Truncated));
+}
+
+#[test]
+fn replace_element_rebinding_list_is_refused() {
+    let mut deck = bound_list_deck();
+    run_in(&mut deck, vec![add("d2", "other", steps())], &with_list()).unwrap();
+    let op = Op::ReplaceElement { slide: "s".into(), element: list_element("f", "test-el/liste", steps_binding("d2")) };
+    let err = list_refused(&mut deck, vec![op]);
+    assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::DataRefused(DataFaultKind::Rebind));
+    assert_that!(err.op_error().localize(&fr())).is_equal_to(fr().tr_with("op-data-rebind", &[("subject", q("f"))]));
+}
+
+#[test]
+fn bound_nested_list_does_not_have_the_shape_of_its_param() {
+    let mut deck = steps_deck();
+    let binding = ParamValue::Value(json!({ "data": "d1", "fields": { "titre": "k2" } }));
+    super::target_mut(&mut deck, &target("p")).unwrap().1.set("etapes", binding);
+    let issues = crate::validate(&deck, &with_list(), None);
+    assert_that!(issues.iter().map(|i| i.message.id()).collect::<Vec<_>>()).contains("issue-param-type");
+}

@@ -17,6 +17,11 @@ fn registry() -> WidgetRegistry {
     WidgetRegistry::from_probe(serde_json::from_str(&text).unwrap()).unwrap()
 }
 
+/// An asset check for decks without list views.
+fn no_asset(_: &str) -> bool {
+    false
+}
+
 fn did(id: &str) -> DataId {
     DataId::try_from(id.to_owned()).unwrap()
 }
@@ -92,6 +97,7 @@ fn resolve_projects_columns() {
         &registry(),
         None,
         &Results::new(),
+        &no_asset,
     );
     let v = resolved(&r, "g");
     assert_that!(v["dataset"]["source"]).is_equal_to(json!([["C2", "C0"], [2.0, 0.0], [12.0, 10.0]]));
@@ -109,7 +115,7 @@ fn resolve_two_projections_of_one_data() {
     let mut b = chart("d");
     b["columns"] = json!(["c0", "c2"]);
     let d = deck(table(1, 3, None), vec![view("a", base::CHART, a), view("b", base::CHART, b)]);
-    let r = resolve_views(&d, &registry(), None, &Results::new());
+    let r = resolve_views(&d, &registry(), None, &Results::new(), &no_asset);
     assert_that!(resolved(&r, "a")["dataset"]["source"]).is_equal_to(json!([["C0", "C1"], [0.0, 1.0]]));
     assert_that!(resolved(&r, "b")["dataset"]["source"]).is_equal_to(json!([["C0", "C2"], [0.0, 2.0]]));
 }
@@ -121,6 +127,7 @@ fn resolve_empties_data() {
         &registry(),
         None,
         &Results::new(),
+        &no_asset,
     );
     assert_that!(r.data.is_empty()).is_true();
 }
@@ -129,7 +136,7 @@ fn resolve_empties_data() {
 fn resolve_leaves_input_deck_unchanged() {
     let d = deck(table(1, 2, None), vec![view("g", base::CHART, chart("d"))]);
     let before = d.clone();
-    let _ = resolve_views(&d, &registry(), None, &Results::new());
+    let _ = resolve_views(&d, &registry(), None, &Results::new(), &no_asset);
     assert_that!(d).is_equal_to(before);
 }
 
@@ -137,7 +144,7 @@ fn resolve_leaves_input_deck_unchanged() {
 fn forged_param_with_inline_dataset_is_ignored() {
     let mut d = deck(table(1, 2, None), vec![view("g", base::CHART, chart("d"))]);
     set_value(&mut d, "g", |v| v["dataset"] = json!({ "source": [["X", "Y"], ["forged", 666]] }));
-    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new()), "g");
+    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new(), &no_asset), "g");
     assert_that!(v.to_string()).does_not_contain("forged");
     assert_that!(v["dataset"]["source"]).is_equal_to(json!([["C0", "C1"], [0.0, 1.0]]));
 }
@@ -151,7 +158,7 @@ fn param_without_data_keeps_its_inline_dataset() {
         v.as_object_mut().unwrap().remove("data");
         v["dataset"] = inline.clone();
     });
-    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new()), "g");
+    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new(), &no_asset), "g");
     assert_that!(v["dataset"]).is_equal_to(inline);
 }
 
@@ -161,7 +168,7 @@ fn param_without_data_keeps_its_inline_dataset() {
 #[case::many_over(150, 99)]
 fn resolve_table_rows_cut(#[case] rows: usize, #[case] shown: usize) {
     let d = deck(table(rows, 2, None), vec![view("t", base::TABLE, json!({ "data": "d" }))]);
-    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new()), "t");
+    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new(), &no_asset), "t");
     assert_that!(source(&v).len()).is_equal_to(shown + 1);
 }
 
@@ -170,7 +177,7 @@ fn resolve_table_rows_cut(#[case] rows: usize, #[case] shown: usize) {
 #[case::one_over(21, 20)]
 fn resolve_table_columns_cut(#[case] width: usize, #[case] shown: usize) {
     let d = deck(table(1, width, None), vec![view("t", base::TABLE, json!({ "data": "d" }))]);
-    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new()), "t");
+    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new(), &no_asset), "t");
     assert_that!(source(&v)[0].as_array().unwrap().len()).is_equal_to(shown);
 }
 
@@ -181,14 +188,14 @@ fn resolve_cell_over_1000_chars_is_cut(#[case] kind: &str) {
     let long = "é".repeat(1500);
     let option = if kind == base::TABLE { json!({ "data": "d" }) } else { chart("d") };
     let d = deck(table(1, 2, Some(&long)), vec![view("v", kind, option)]);
-    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new()), "v");
+    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new(), &no_asset), "v");
     assert_that!(source(&v)[1][0].as_str().unwrap().chars().count()).is_equal_to(1000);
 }
 
 #[test]
 fn resolve_chart_gets_only_used_columns() {
     let d = deck(table(2, 5, None), vec![view("g", base::CHART, chart("d"))]);
-    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new()), "g");
+    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new(), &no_asset), "g");
     assert_that!(v["dataset"]["source"][0]).is_equal_to(json!(["C0", "C1"]));
 }
 
@@ -202,14 +209,14 @@ fn series_follow_column_ids_after_edit(#[case] change: TableOp, #[case] series: 
         json!({ "data": "d", "columns": ["c0", "c2"], "xAxis": { "type": "category" }, "series": [{ "type": "bar" }] });
     let mut d = deck(table(2, 4, None), vec![view("g", base::CHART, option)]);
     apply_all(&mut d, vec![Op::EditData { data: did("d"), change }], &registry()).unwrap();
-    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new()), "g");
+    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new(), &no_asset), "g");
     assert_that!(v["dataset"]["source"]).is_equal_to(json!([["C0", series], [0.0, 2.0], [10.0, 12.0]]));
 }
 
 #[test]
 fn resolve_chart_never_cut() {
     let d = deck(table(3000, 2, None), vec![view("g", base::CHART, chart("d"))]);
-    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new()), "g");
+    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new(), &no_asset), "g");
     assert_that!(source(&v).len()).is_equal_to(3001);
 }
 
@@ -225,7 +232,7 @@ fn resolve_cell_budget(#[case] extra: usize, #[case] second: bool) {
         view("a", base::CHART, chart("d")),
         view("b", base::CHART, chart("e")),
     ];
-    let r = resolve_views(&deck(table(rows, 2, None), ops), &registry(), None, &Results::new());
+    let r = resolve_views(&deck(table(rows, 2, None), ops), &registry(), None, &Results::new(), &no_asset);
     assert_that!(resolved(&r, "a").get("dataset").is_some()).is_true();
     assert_that!(resolved(&r, "b").get("dataset").is_some()).is_equal_to(second);
 }
@@ -234,7 +241,7 @@ fn resolve_cell_budget(#[case] extra: usize, #[case] second: bool) {
 fn resolve_missing_data_reports_and_skips() {
     let mut d = deck(table(1, 2, None), vec![view("g", base::CHART, chart("d"))]);
     d.data.clear();
-    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new()), "g");
+    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new(), &no_asset), "g");
     assert_that!(v.get("dataset")).is_none();
     let keys: Vec<&str> = validate(&d, &registry(), None).iter().map(|i| i.message.id()).collect();
     assert_that!(keys).contains("issue-data-missing");
@@ -246,7 +253,7 @@ fn resolve_projected_column_removed_by_peer_reports_without_panic() {
     option["columns"] = json!(["c0", "c1"]);
     let mut d = deck(table(1, 2, None), vec![view("g", base::CHART, option)]);
     Arc::make_mut(d.data.get_mut(&did("d")).unwrap()).table_mut().unwrap().columns.pop();
-    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new()), "g");
+    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new(), &no_asset), "g");
     assert_that!(v.get("dataset")).is_none();
 }
 
@@ -279,7 +286,7 @@ impl BaseRead for FixedBase {
 
 #[test]
 fn in_process_render_of_based_view_draws_failure_frame() {
-    let v = resolved(&resolve_views(&based_deck(), &registry(), None, &Results::new()), "g");
+    let v = resolved(&resolve_views(&based_deck(), &registry(), None, &Results::new(), &no_asset), "g");
     assert_that!(v.get("dataset")).is_none();
 }
 
@@ -287,7 +294,7 @@ fn in_process_render_of_based_view_draws_failure_frame() {
 #[test]
 fn based_view_reads_through_its_base_reader() {
     let bases = FixedBase(std::sync::Mutex::new(Vec::new()));
-    let v = resolved(&resolve_views(&based_deck(), &registry(), Some(&bases), &Results::new()), "g");
+    let v = resolved(&resolve_views(&based_deck(), &registry(), Some(&bases), &Results::new(), &no_asset), "g");
     assert_that!(source(&v)[1]).is_equal_to(json!([7.0, 7.0]));
     assert_that!(*bases.0.lock().unwrap()).is_equal_to(vec![vec!["c0".to_owned(), "c1".to_owned()]]);
 }
@@ -306,7 +313,7 @@ fn base_reader_refusal_draws_failure_frame() {
             Err(oku_slides_data::DataError::base_invalid("forged"))
         }
     }
-    let v = resolved(&resolve_views(&based_deck(), &registry(), Some(&Refusing), &Results::new()), "g");
+    let v = resolved(&resolve_views(&based_deck(), &registry(), Some(&Refusing), &Results::new(), &no_asset), "g");
     assert_that!(v.get("dataset")).is_none();
 }
 
@@ -316,7 +323,7 @@ fn table_positional_fields_index_resolved_columns() {
     let option =
         json!({ "data": "d", "columns": ["c2", "c0"], "align": ["end", "start"], "column-widths": [2.0, 1.0] });
     let d = deck(table(1, 3, None), vec![view("t", base::TABLE, option)]);
-    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new()), "t");
+    let v = resolved(&resolve_views(&d, &registry(), None, &Results::new(), &no_asset), "t");
     let parsed = oku_slides_chart::parse_table(&v).unwrap();
     assert_that!(parsed.dataset.unwrap().source[0].len()).is_equal_to(2);
     assert_that!(parsed.align.len()).is_equal_to(2);
@@ -335,7 +342,7 @@ fn plan_and_resolve_agree_on_issues() {
     let mut d = deck(table(120, 2, None), ops);
     set_value(&mut d, "missing", |v| v["data"] = json!("nowhere"));
     set_value(&mut d, "gone", |v| v["columns"] = json!(["c0", "c9"]));
-    let r = resolve_views(&d, &registry(), None, &Results::new());
+    let r = resolve_views(&d, &registry(), None, &Results::new(), &no_asset);
     let (plans, issues) = plan_views(&d, &registry());
     for plan in &plans {
         let resolves = matches!(plan.outcome, PlanOutcome::Resolve { .. });
@@ -374,7 +381,7 @@ fn result_table(rows: usize) -> oku_slides_data::Table {
 #[test]
 fn query_view_reads_its_ready_result() {
     let results = Results::from([(did("q"), Some(result_table(2)))]);
-    let v = resolved(&resolve_views(&query_deck(), &registry(), None, &results), "g");
+    let v = resolved(&resolve_views(&query_deck(), &registry(), None, &results, &no_asset), "g");
     assert_that!(source(&v)).has_length(3);
 }
 
@@ -382,7 +389,7 @@ fn query_view_reads_its_ready_result() {
 #[case::pending(Results::new())]
 #[case::failed(Results::from([(did("q"), None)]))]
 fn query_view_without_result_draws_failure_frame(#[case] results: Results) {
-    let v = resolved(&resolve_views(&query_deck(), &registry(), None, &results), "g");
+    let v = resolved(&resolve_views(&query_deck(), &registry(), None, &results, &no_asset), "g");
     assert_that!(v.get("dataset")).is_none();
 }
 

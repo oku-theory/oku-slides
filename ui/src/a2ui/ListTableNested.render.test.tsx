@@ -26,7 +26,7 @@ const ROWS = [
   { id: "b", titre: "Livrer" },
 ];
 
-async function mount(rows: unknown[] = ROWS, markdown: unknown = {}) {
+async function mount(rows: unknown[] = ROWS, markdown: unknown = {}, data?: unknown) {
   const root = {
     id: "root",
     component: "ListTable",
@@ -39,6 +39,7 @@ async function mount(rows: unknown[] = ROWS, markdown: unknown = {}) {
     item_label: "étape",
     palette: [],
     action: { event: { name: "param", context: { field: 0, change: { path: "/f0-change" }, key: "etapes" } } },
+    ...(data ? { data } : {}),
   };
   const m = await mountSurface(messagesOf([root], { f0: rows, "f0-change": null, "f0-markdown": markdown }));
   const changes = () => m.actions.map((a) => a.context?.change as Change);
@@ -148,5 +149,16 @@ describe("ListTable, liste imbriquée", () => {
     expect(detail(host)).toBeNull();
     await act(async () => root.unmount());
     host.remove();
+  });
+
+  test("nested ListTable shows no data header", async () => {
+    const data = {
+      name: "steps", views: ["pl on slide 1"], view_count: 1, choices: [{ id: "d7", name: "steps" }], read_only: false,
+      bind_action: { event: { name: "bind", context: { field: 0, key: "etapes", data: { path: "/f0-change" } } } },
+    };
+    const { host } = await mount(ROWS, {}, data);
+    expect(host.querySelectorAll("[data-list-data]")).toHaveLength(1);
+    await click(toggle(host, 0));
+    expect(detail(host)?.querySelector("[data-list-data]")).toBeNull();
   });
 });

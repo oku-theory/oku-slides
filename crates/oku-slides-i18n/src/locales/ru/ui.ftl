@@ -150,6 +150,15 @@ ui-list-add = Добавить { $item }
 ui-list-remove = Удалить { $item }
 ui-list-move = Переместить { $item }
 ui-list-full = Список заполнен ({ $max })
+ui-list-data-header = Данные списка
+ui-list-data-shared = Используются в { $count ->
+    [one] { $count } представлении
+    [few] { $count } представлениях
+    [many] { $count } представлениях
+   *[other] { $count } представления
+}
+ui-list-data-bind = Данные
+ui-list-data-read-only = Из запроса: только чтение
 ui-undo-list-move = Переместить { $item }
 ui-agent-color-other = Другой цвет
 ui-agent-thread = Агент

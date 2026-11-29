@@ -2,8 +2,8 @@
 #![expect(clippy::panic, reason = "test helpers fail through panic!, out of reach of allow-panic-in-tests")]
 use std::collections::BTreeMap;
 
-use oku_slides_core::{Deck, Frame, Op, Paragraph};
-use oku_slides_session::{FieldKind, OwnerKind, Request, Session, Settings, paragraphs_to_text};
+use oku_slides_core::{Deck, Frame, Op, Paragraph, paragraphs_to_markdown};
+use oku_slides_session::{FieldKind, OwnerKind, Request, Session, Settings};
 use serde_json::json;
 use speculoos::prelude::*;
 
@@ -128,7 +128,7 @@ fn handle_json_requests_returns_expected_json() {
 }
 
 #[test]
-fn paragraphs_to_text_bold_run_and_bullet_gives_markdown_lines() {
+fn paragraphs_to_markdown_bold_run_and_bullet_gives_markdown_lines() {
     let paras = vec![
         Paragraph {
             runs: vec![oku_slides_core::Run { t: "Gras".into(), bold: true, ..Default::default() }],
@@ -141,7 +141,7 @@ fn paragraphs_to_text_bold_run_and_bullet_gives_markdown_lines() {
             heading: None,
         },
     ];
-    assert_that!(paragraphs_to_text(&paras)).is_equal_to("**Gras**\n- Point".to_owned());
+    assert_that!(paragraphs_to_markdown(&paras)).is_equal_to("**Gras**\n- Point".to_owned());
 }
 
 #[test]

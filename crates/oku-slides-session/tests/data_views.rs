@@ -126,7 +126,7 @@ fn edit_on_row_150_reaches_chart_not_table() {
     // The view key: the slide as the renderer receives it, its views resolved. (Page hashes
     // move with any deck edit, so they cannot tell views apart.)
     let key = |s: &Session, slide: &str| {
-        let resolved = resolve_views(s.deck(), &registry(), None, &oku_slides_render::Results::new());
+        let resolved = resolve_views(s.deck(), &registry(), None, &oku_slides_render::Results::new(), &|_| false);
         let found = resolved.slides.iter().find(|x| x.id == slide);
         ok(serde_json::to_value(&found.unwrap_or_else(|| panic!("slide {slide}")).params))
     };

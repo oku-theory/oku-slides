@@ -8,16 +8,14 @@
 //! attente).
 
 use oku_slides_a2ui::{
-    Action, ChoiceOption, ColumnKind, Component, ComponentKind, Dynamic, ListColumn, ServerBody, ServerMessage,
-    TextVariant,
+    Action, ChoiceOption, ColumnKind, Component, ComponentKind, DataChoice, Dynamic, ListColumn, ListData, ServerBody,
+    ServerMessage, TextVariant,
 };
-use oku_slides_core::{Op, Paragraph};
+use oku_slides_core::{Op, Paragraph, paragraphs_to_markdown};
 use oku_slides_i18n::Localizer;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-
-use crate::text::paragraphs_to_text;
 
 pub use super::forms_confirm::{HEARD, PermissionChoice, PermissionKind, confirm, permission};
 
@@ -391,10 +389,29 @@ pub fn param_key(i: usize) -> String {
     format!("f{i}")
 }
 
-/// Extras des réglages de l'hôte : clés des champs, lignes en lecture seule, « × ».
+/// The data a bound list field shows, as its header (host settings).
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct ListHeader {
+    /// The field's key, as in [`FormExtras::keys`].
+    pub key: String,
+    /// The data's name, unique in the deck.
+    pub name: String,
+    /// The views that show the data, as labels: the first `ListData::VIEWS_MAX`.
+    pub views: Vec<String>,
+    /// How many views show the data, `views` past its cap included.
+    pub view_count: u32,
+    /// The data the list can switch to, the current one included.
+    pub choices: Vec<DataChoice>,
+    /// A query's result: the items are shown, not edited.
+    pub read_only: bool,
+}
+
+/// Host settings extras: field keys, list headers, read-only lines, the close button.
 pub(crate) struct FormExtras<'a> {
     /// Clé de chaque champ, même ordre que les champs ; vide : pas de clé.
     pub keys: &'a [String],
+    /// The header of each bound list field, by key.
+    pub lists: &'a [ListHeader],
     /// Lignes en légende, après les champs.
     pub notes: &'a [String],
     /// Bouton « × » (`dismiss`).
@@ -403,7 +420,7 @@ pub(crate) struct FormExtras<'a> {
 
 /// `show_params` : surface ; chaque champ `f<i>` envoie `param {field, value}`.
 pub(crate) fn params(id: &str, spec: &ShowParams, palette: &[String], l: &Localizer) -> Surface {
-    params_with(id, spec, &FormExtras { keys: &[], notes: &[], closable: true }, palette, l)
+    params_with(id, spec, &FormExtras { keys: &[], lists: &[], notes: &[], closable: true }, palette, l)
 }
 
 /// `show_params` avec les extras de l'hôte : l'action d'un champ porte aussi
@@ -426,7 +443,24 @@ pub(crate) fn params_with(
         if let Some(k) = extras.keys.get(i) {
             context.push(("key", lit(json!(k))));
         }
-        let (component, entries) = field_components(&key, f, &FieldEvent { name: "param", context }, palette);
+        let header = extras.keys.get(i).and_then(|k| extras.lists.iter().find(|h| &h.key == k));
+        let event = FieldEvent { name: "param", context };
+        let (mut component, entries) = field_components(&key, f, &event, palette);
+        if let (Some(h), ComponentKind::ListTable { data, action, .. }) = (header, &mut component.kind) {
+            // A query's items are shown only: no change can be sent.
+            if h.read_only {
+                *action = None;
+            }
+            *data = Some(ListData {
+                name: h.name.clone(),
+                views: h.views.clone(),
+                view_count: h.view_count,
+                choices: h.choices.clone(),
+                read_only: h.read_only,
+                bind_action: FieldEvent { name: "bind", context: event.context.clone() }
+                    .action("data", &format!("/{key}-change")),
+            });
+        }
         components.push(component);
         data.extend(entries);
         body.push(key.clone());
@@ -504,7 +538,7 @@ pub(crate) fn field_components(
             let source = format!("{path}-source");
             let paragraphs: Vec<Paragraph> = serde_json::from_value(f.value.clone()).unwrap_or_default();
             data.insert(format!("{key}-source"), f.value.clone());
-            markdown = Some(paragraphs_to_text(&paragraphs));
+            markdown = Some(paragraphs_to_markdown(&paragraphs));
             ComponentKind::RichTextField {
                 label,
                 help,
@@ -530,6 +564,7 @@ pub(crate) fn field_components(
                 item_label: f.item_label.clone(),
                 palette: palette.to_vec(),
                 action: Some(event.action("change", &change)),
+                data: None,
             }
         }
     };
@@ -564,7 +599,7 @@ fn cells_markdown(rows: &Value, rich: &[&str], prefix: &str, out: &mut serde_jso
             .iter()
             .filter_map(|&k| {
                 let paragraphs: Vec<Paragraph> = serde_json::from_value(row.get(k)?.clone()).ok()?;
-                Some((k.to_owned(), Value::from(paragraphs_to_text(&paragraphs))))
+                Some((k.to_owned(), Value::from(paragraphs_to_markdown(&paragraphs))))
             })
             .collect();
         if !cells.is_empty() {

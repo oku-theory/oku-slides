@@ -232,6 +232,7 @@ export type TableOp =
   | { op: "rename_column"; column: string; name: string }
   | { op: "insert_row"; id?: string; after?: string; cells?: Record<string, DataCell> }
   | { op: "remove_row"; row: string }
+  | { op: "move_row"; row: string; after?: string }
   | { op: "insert_column"; id?: string; after?: string; name: string; cells?: Record<string, DataCell> }
   | { op: "remove_column"; column: string }
   | { op: "replace"; table: NewTable };

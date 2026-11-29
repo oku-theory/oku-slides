@@ -257,7 +257,16 @@ op-data-in-use = Estes dados são mostrados por { $views }{ $more ->
    *[other] {" "}e mais { $more } vistas
 }; remova-as ou vincule-as primeiro a outros dados
 op-data-column-missing = Os dados «{ $data }» não têm a coluna «{ $column }»
-op-data-not-view = O parâmetro «{ $param }» não pode mostrar dados: só uma opção de gráfico ou de tabela pode
+op-data-not-view = O parâmetro «{ $param }» não pode mostrar dados: só uma opção de gráfico ou de tabela, ou uma lista, pode
+op-data-list-nested = A coluna «{ $column }» da lista é ela própria uma lista: uma lista com uma lista aninhada não pode mostrar dados e continua a ser editada no local
+op-data-list-column = Os dados não têm uma coluna «{ $column }» de um tipo adequado (esperado: { $expected ->
+    [text-or-date] texto ou datas
+    [bool] verdadeiro ou falso
+    [number] números
+   *[text] texto
+})
+op-data-list-inline = A lista «{ $param }» não guarda itens em linha: ligue-a a dados e depois edite-a com edit_list
+op-data-list-too-large = A lista em linha excede { $max } itens
 op-data-truncated = Os dados «{ $data }» foram truncados na leitura e são só de leitura; substitua toda a tabela para os editar
 op-data-rebind = O elemento { $subject } já mostra outros dados; use bind_data para os mudar
 op-data-internal = Um lote não pode definir a base nem a sobreposição de uma tabela
@@ -277,6 +286,11 @@ op-data-read-by-queries = Estes dados são lidos pelas consultas { $queries }{ $
 }; edite-os ou remova-os primeiro
 op-data-rename-captured = A consulta de «{ $reader }» já chama «{ $name }» uma de suas próprias tabelas; renomeie essa tabela na consulta (set_query) ou escolha outro nome
 op-data-name-ambiguous = Vários dados se chamam «{ $name }» e consultas leem esse nome sem que se saiba qual; edite essas consultas primeiro (set_query)
+rich-markdown-invalid = Texto formatado inválido: { $reason ->
+    [link] um endereço de link é escrito codificado (%20, %28, %29, %5C, %3C)
+    [highlight] a cor de um destaque é um número de 0 a 255
+   *[size] o texto é longo demais
+}
 issue-tag-malformed = etiqueta { $tag } ilegível, deixada de lado
 issue-tag-unreadable = a etiqueta { $tag } designa uma versão que esta cópia do deck não tem
 issue-tag-duplicate = várias etiquetas se chamam «{ $tag }»
@@ -387,4 +401,8 @@ issue-render-budget = { $element } não é desenhado: as vistas da apresentaçã
 issue-data-missing = { $element } nomeia os dados «{ $data }», que não estão na apresentação
 issue-view-column-missing = { $element } lê a coluna «{ $column }», que os seus dados não têm
 issue-view-unreadable = { $element } não é desenhado: as suas opções não podem ser lidas
+issue-list-cut = { $element } lista apenas parte dos seus dados (linhas: { $shown } de { $rows })
+issue-list-cell-invalid = { $element } omite o campo “{ $column }” da linha { $row }: a sua célula não serve para esse campo
+issue-list-pending = { $element } aguarda a leitura dos seus dados: os seus itens aparecem após a próxima renderização
+issue-list-inline-kept = Não foi possível converter a lista «{ $param }» em dados: ela mantém os próprios itens, exibidos somente para leitura
 op-replica-full = O histórico da apresentação está quase em { $max } MiB, o máximo para reabri-la: remova conteúdo antes de adicionar mais.

@@ -1,4 +1,4 @@
-//! The sources zip (format `oku-slides-sources`, version 16): the deck's Loro
+//! The sources zip (format `oku-slides-sources`, version 18): the deck's Loro
 //! replica (`deck.loro`), the original assets, the fonts, the widget pack
 //! versions (`widgets/<hex>/widgets.json`, `widgets/<hex>/widgets/<name>.typ`),
 //! the layout versions (`layouts/<hex>/layouts.json`,
@@ -14,7 +14,7 @@
 //! the view is too: [`SourceBundle::new`] canonicalizes the deck it receives
 //! ([`canonicalize`](crate::canonicalize)), and `apply` expects an already
 //! canonical deck (the one [`apply_all`](crate::apply_all) returns), which a
-//! `debug_assert!` checks. A zip of an older version (1: `deck.json`; 2 to 15)
+//! `debug_assert!` checks. A zip of an older version (1: `deck.json`; 2 to 17)
 //! is no longer read.
 //!
 //! The bundle carries the widget registry its replica writes with; merge and
@@ -54,7 +54,7 @@ use themes::theme_issues;
 /// Value of the `format` field in a source zip's manifest.
 pub const SOURCES_FORMAT: &str = "oku-slides-sources";
 /// Version of the source format; follows each change of `REPLICA_FORMAT`.
-pub const SOURCES_VERSION: u32 = 17;
+pub const SOURCES_VERSION: u32 = 18;
 
 /// Plafonds de lecture d'un zip de sources (octets non fiables).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

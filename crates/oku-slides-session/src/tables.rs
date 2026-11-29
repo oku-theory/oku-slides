@@ -1,7 +1,7 @@
 //! Chart ↔ table: the `show_as` request, in one transaction.
 
 use oku_slides_chart::{ChartOption, MAX_TABLE_CELL_CHARS, TableOption};
-use oku_slides_core::{HostType, Op, ParamValue, Params, kinds};
+use oku_slides_core::{Op, ParamValue, Params, ViewKind, kinds};
 use snafu::{OptionExt, ResultExt};
 
 use crate::Session;
@@ -28,10 +28,10 @@ impl Session {
         let mut next = located.map(|l| l.element.clone()).ok_or_else(not_found)?;
         let (from, to, target_kind) = match view {
             // The base widget showing the data.
-            View::Table => (HostType::Chart, HostType::Table, kinds::base::TABLE),
-            View::Chart => (HostType::Table, HostType::Chart, kinds::base::CHART),
+            View::Table => (ViewKind::Chart, ViewKind::Table, kinds::base::TABLE),
+            View::Chart => (ViewKind::Table, ViewKind::Chart, kinds::base::CHART),
         };
-        let target = self.data_target(&slide, element).filter(|t| t.host == from).ok_or_else(not_found)?;
+        let target = self.data_target(&slide, element).filter(|t| t.kind == from).ok_or_else(not_found)?;
         // The conversion reads the data the view shows; the result keeps the ref, not the cells.
         let mut dataset = self.view_dataset(&target, MAX_TABLE_CELL_CHARS)?;
         dataset.ids.clear();
@@ -54,7 +54,7 @@ impl Session {
         let param = self
             .registry
             .get(target_kind)
-            .and_then(|w| w.host_param(to))
+            .and_then(|w| w.host_param(to.host()?))
             .map(|p| p.name.clone())
             .ok_or_else(not_found)?;
         target_kind.clone_into(&mut next.kind);

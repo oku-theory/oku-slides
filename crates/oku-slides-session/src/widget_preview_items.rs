@@ -8,12 +8,8 @@
 use oku_slides_core::{Slide, WidgetRegistry};
 use oku_slides_render::ItemBox;
 
+use crate::fields::owner_of;
 use crate::items::{self, ItemView, ListView};
-
-/// Le type du propriétaire `owner` (la slide ou l'un de ses éléments).
-fn kind_of<'a>(slide: &'a Slide, owner: &str) -> Option<&'a str> {
-    if owner == slide.id { Some(slide.kind.as_str()) } else { slide.locate(owner).map(|l| l.element.kind.as_str()) }
-}
 
 /// Les items des boîtes `boxes` et les listes de `slide` dont le propriétaire
 /// est le widget `widget` (la slide d'un widget de slide, l'élément d'aperçu
@@ -24,9 +20,12 @@ pub(crate) fn preview_items<'a>(
     boxes: &'a [ItemBox],
     widget: &str,
 ) -> (Vec<ItemView<'a>>, Vec<ListView<'a>>) {
-    let shown = |owner: &str| kind_of(slide, owner) == Some(widget);
-    let items = items::item_views(slide, registry, boxes).into_iter().filter(|i| shown(i.owner)).collect();
-    let lists = items::list_views(slide, registry).into_iter().filter(|l| shown(l.owner)).collect();
+    let shown = |owner: &str| owner_of(slide, owner).map(|(_, kind)| kind) == Some(widget);
+    // The example values hold their lists inline: the slide reads as stored, nothing fixed.
+    let fixed = |_: &str, _: &str| false;
+    let items =
+        items::item_views(slide, slide, registry, boxes, &fixed).into_iter().filter(|i| shown(i.owner)).collect();
+    let lists = items::list_views(slide, slide, registry, &fixed).into_iter().filter(|l| shown(l.owner)).collect();
     (items, lists)
 }
 

@@ -14,7 +14,8 @@ const IDS = [HOST_ELEMENT] as const;
 /**
  * The `host-element` surface of any `selected` element on `slide`, where `useSelectionSurface`
  * reads; `off` removes it. A `param` action with its key sets a value (`elementParam`) or
- * changes a list (`routeListChange`, `elementList`).
+ * changes a list (`routeListChange`, `elementList`); a `bind` action binds the list `key` to the
+ * picked `data` (`elementBind`).
  */
 export function useElementSettings(
   api: TabApi,
@@ -35,7 +36,9 @@ export function useElementSettings(
     fetch: (api, scope) => api.elementPanel(scope.slide, scope.element),
     send: (api, { slide, element }, { name, context }) => {
       const key = context.key;
-      if (name !== "param" || typeof key !== "string") return null;
+      if (typeof key !== "string") return null;
+      if (name === "bind") return typeof context.data === "string" ? api.elementBind(slide, element, key, context.data) : null;
+      if (name !== "param") return null;
       return routeListChange(
         context,
         (value) => api.elementParam(slide, element, key, value),

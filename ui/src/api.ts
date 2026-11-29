@@ -295,6 +295,7 @@ type Request =
   | { cmd: "element_panel"; slide: string; element: string }
   | { cmd: "element_param"; slide: string; element: string; key: string; value: unknown }
   | { cmd: "element_list"; slide: string; element: string; key: string; change: ListOp }
+  | { cmd: "element_bind"; slide: string; element: string; key: string; data: string }
   // Demandées par l'agent (outils MCP) ; l'interface passe par `data_edit`.
   | { cmd: "chart_kind"; label: string; slide: string; element: string; kind: string }
   | { cmd: "show_as"; label: string; slide: string; element: string; view: View }
@@ -375,6 +376,9 @@ export function tabApi(tab: string) {
     /** Changes the list `key` of the element (`param/item/column` for a nested list): one undo step. */
     elementList: (slide: string, element: string, key: string, change: ListOp) =>
       call<Snapshot>({ cmd: "element_list", slide, element, key, change }),
+    /** Binds the list `key` of the element to the deck data `data`: one undo step. */
+    elementBind: (slide: string, element: string, key: string, data: string) =>
+      call<Snapshot>({ cmd: "element_bind", slide, element, key, data }),
     /** Règle une valeur d'exemple d'un widget, dans le pack (mode pack). */
     setExampleValue: (name: string, param: string, value: unknown) =>
       call<Snapshot>({ cmd: "set_example_value", name, param, value }),

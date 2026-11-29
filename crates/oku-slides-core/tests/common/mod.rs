@@ -36,7 +36,8 @@ pub fn shared() -> std::sync::Arc<WidgetRegistry> {
 }
 
 /// Le registre intégré, plus les widgets de liste du pack `test-el` : `liste` (une liste `etapes`
-/// aux colonnes `date` et `texte` `plain`, `note` `rich`), `bornes` (une liste
+/// aux colonnes `date` et `texte` `plain`, `note` `rich`), `jalons` (the same plus a nested list
+/// `sous`, so it stays inline), `bornes` (une liste
 /// bornée de 1 à 2 items), `plan` (étapes `titre`, à liste imbriquée `taches` de 3 items
 /// au plus, colonne `texte`).
 pub fn list_registry() -> WidgetRegistry {
@@ -51,6 +52,20 @@ pub fn list_registry() -> WidgetRegistry {
                 { "name": "date", "type": "plain" },
                 { "name": "texte", "type": "plain", "default": "Nouvelle étape" },
                 { "name": "note", "type": "rich" }
+            ],
+            "default": [{ "date": "2019" }]
+        }]
+    }, {
+        "name": "jalons",
+        "category": "element",
+        "params": [{
+            "name": "etapes",
+            "type": "list",
+            "item": [
+                { "name": "date", "type": "plain" },
+                { "name": "texte", "type": "plain", "default": "Nouvelle étape" },
+                { "name": "note", "type": "rich" },
+                { "name": "sous", "type": "list", "item": [{ "name": "t", "type": "plain" }] }
             ],
             "default": [{ "date": "2019" }]
         }]

@@ -1,50 +1,23 @@
-//! Oracle : l'ancienne normalisation des bords recalculait `steps` à chaque
-//! correctif (~O(n³) en runs). La version linéaire doit rendre la même chose.
+//! Oracle: the former edge normalization recomputed `steps` at every fix
+//! (~O(n³) in runs). The linear version must give the same result.
 
-use oku_slides_core::Run;
+use crate::Run;
 use speculoos::prelude::*;
 
-use super::inline_tests::{ALPHABET, Rng};
+use super::write_tests::{ALPHABET, Rng};
 use super::*;
 
-/// Ancienne version de `runs_to_markdown`, gardée telle quelle.
+/// Former version of `runs_to_markdown`, kept as it was.
 fn old_runs_to_markdown(runs: &[Run]) -> String {
     let mut runs = runs.to_vec();
     merge(&mut runs);
     while let Some(fix) = violation(&runs) {
-        // Invariant : si rien ne bouge, `violation` rendrait le même correctif à l'infini.
+        // Invariant: if nothing moves, `violation` would return the same fix forever.
         if !apply(&mut runs, fix) {
             break;
         }
     }
-    let steps = old_steps(&runs);
-    let mut out = String::new();
-    let mut after_highlight = false;
-    for (i, r) in runs.iter().enumerate() {
-        let step = &steps[i];
-        for m in step.close.iter().chain(&step.open) {
-            out.push_str(m.delimiter());
-        }
-        if !step.open.is_empty() {
-            after_highlight = false;
-        }
-        if barrier(r) {
-            out.push_str(&write_barrier(r, runs.get(i + 1)));
-            after_highlight = r.link.is_none();
-        } else {
-            let text = escape_inline(&r.t);
-            // `{n}` juste après une pastille serait lu comme sa couleur.
-            if after_highlight && text.starts_with('{') {
-                out.push('\\');
-            }
-            out.push_str(&text);
-            after_highlight = false;
-        }
-    }
-    for m in &steps[runs.len()].close {
-        out.push_str(m.delimiter());
-    }
-    out
+    write_runs(&runs, &old_steps(&runs))
 }
 fn old_steps(runs: &[Run]) -> Vec<Step> {
     let mut stack: Vec<Mark> = Vec::new();
@@ -56,7 +29,7 @@ fn old_steps(runs: &[Run]) -> Vec<Step> {
         }
         step.kept = stack.clone();
         if !barrier(r) {
-            // La plus longue à l'extérieur : elle reste ouverte le plus longtemps.
+            // The longest outside: it stays open the longest.
             let span = |m: Mark| runs[i..].iter().take_while(|r| !barrier(r) && m.of(r)).count();
             let mut open: Vec<Mark> = Mark::ALL.into_iter().filter(|&m| m.of(r) && !stack.contains(&m)).collect();
             open.sort_by_key(|&m| std::cmp::Reverse(span(m)));
@@ -68,29 +41,32 @@ fn old_steps(runs: &[Run]) -> Vec<Step> {
     out.push(Step { close: stack.into_iter().rev().collect(), ..Step::default() });
     out
 }
-/// Caractère à sortir de ses délimiteurs : premier ou dernier du run `run`.
+/// Character to take out of its delimiters: first or last of run `run`.
 struct Fix {
     run: usize,
     first: bool,
-    /// Emphases restées ouvertes autour : le caractère sorti les garde.
+    /// Emphases still open around: the character taken out keeps them.
     kept: Vec<Mark>,
+    /// The link it keeps: only a link's edge space keeps one.
+    link: Option<String>,
 }
 
-/// Premier caractère de bord que CommonMark ne lirait pas comme écrit.
+/// First edge character CommonMark would not read as written.
 fn violation(runs: &[Run]) -> Option<Fix> {
-    // Pastille hors lien : pas d'espace contre `==` (voir markdownHighlight.ts).
+    // Edge spaces of a highlight or a link keep only its link (see markdownHighlight.ts).
     for (i, r) in runs.iter().enumerate() {
-        if r.highlight.is_some() && r.link.is_none() {
+        if barrier(r) && (r.bold || r.italic || r.highlight.is_some()) {
+            let link = r.link.clone();
             if class(r.t.chars().next()) == Class::Space {
-                return Some(Fix { run: i, first: true, kept: Vec::new() });
+                return Some(Fix { run: i, first: true, kept: Vec::new(), link });
             }
             if class(r.t.chars().last()) == Class::Space {
-                return Some(Fix { run: i, first: false, kept: Vec::new() });
+                return Some(Fix { run: i, first: false, kept: Vec::new(), link });
             }
         }
     }
     for (k, step) in old_steps(runs).into_iter().enumerate() {
-        // Crochets, `==` et `{n}` des barrières comptent comme de la ponctuation.
+        // A barrier's brackets, `==` and `{n}` count as punctuation.
         let a = match k.checked_sub(1).map(|j| &runs[j]) {
             Some(r) if barrier(r) => Class::Punct,
             Some(r) => class(r.t.chars().last()),
@@ -101,22 +77,22 @@ fn violation(runs: &[Run]) -> Option<Fix> {
             Some(r) => class(r.t.chars().next()),
             None => Class::Space,
         };
-        // Fermetures et ouvertures sont des `*` : une seule suite entre `a` et `b`,
-        // qui doit pouvoir fermer (côté `a`) et ouvrir (côté `b`).
+        // Closers and openers are `*`: a single run between `a` and `b`,
+        // which must be able to close (on the `a` side) and open (on the `b` side).
         if !step.close.is_empty() && (a == Class::Space || (a == Class::Punct && b == Class::Alnum)) {
-            return Some(Fix { run: k - 1, first: false, kept: step.kept });
+            return Some(Fix { run: k - 1, first: false, kept: step.kept, link: None });
         }
         if !step.open.is_empty() && (b == Class::Space || (b == Class::Punct && a == Class::Alnum)) {
-            return Some(Fix { run: k, first: true, kept: step.kept });
+            return Some(Fix { run: k, first: true, kept: step.kept, link: None });
         }
     }
     None
 }
 
-/// Sort le caractère : il devient un run avec les seules emphases `kept`.
-/// Chaque déplacement retire de la mise en forme, la normalisation termine.
+/// Takes the character out: it becomes a run with only the emphases `kept`.
+/// Each move removes formatting, so normalization ends.
 fn apply(runs: &mut Vec<Run>, fix: Fix) -> bool {
-    let Fix { run, first, kept } = fix;
+    let Fix { run, first, kept, link } = fix;
     let r = &mut runs[run];
     let c = if first { r.t.chars().next() } else { r.t.chars().last() };
     let Some(c) = c else { return false };
@@ -125,13 +101,13 @@ fn apply(runs: &mut Vec<Run>, fix: Fix) -> bool {
     } else {
         r.t.pop();
     }
-    let moved = Run { bold: kept.contains(&Mark::Bold), italic: kept.contains(&Mark::Italic), ..Run::plain(c) };
+    let moved = Run { bold: kept.contains(&Mark::Bold), italic: kept.contains(&Mark::Italic), link, ..Run::plain(c) };
     runs.insert(if first { run } else { run + 1 }, moved);
     merge(runs);
     true
 }
 
-/// Runs voisins de même format fusionnés, runs vides retirés.
+/// Neighbouring runs of the same format merged, empty runs removed.
 fn merge(runs: &mut Vec<Run>) {
     let same =
         |a: &Run, b: &Run| a.bold == b.bold && a.italic == b.italic && a.link == b.link && a.highlight == b.highlight;
@@ -145,7 +121,7 @@ fn merge(runs: &mut Vec<Run>) {
     *runs = out;
 }
 
-/// Paragraphes très découpés : runs courts, bords chargés d'espaces et de ponctuation.
+/// Finely cut paragraphs: short runs, edges loaded with spaces and punctuation.
 fn fragmented(rng: &mut Rng, runs: usize) -> Vec<Run> {
     const EDGES: &[char] = &[' ', ' ', '\t', '\u{feff}', '!', '"', '*', '-', '.', 'Ⓐ', 'a', 'é', '1', '😀', '\u{85}'];
     (0..runs)
@@ -166,10 +142,10 @@ fn fragmented(rng: &mut Rng, runs: usize) -> Vec<Run> {
         .collect()
 }
 
-/// Ce que l'écriture lit d'un run : texte, gras, italique, lien, pastille.
+/// What writing reads of a run: text, bold, italic, link, highlight.
 type Shape = (String, bool, bool, Option<String>, Option<u8>);
 
-/// Ce que l'écriture lit de chaque run.
+/// What writing reads of each run.
 fn shape(runs: &[Run]) -> Vec<Shape> {
     runs.iter().map(|r| (r.t.clone(), r.bold, r.italic, r.link.clone(), r.highlight)).collect()
 }
@@ -207,9 +183,9 @@ fn normalize_five_thousand_runs_is_fast_and_keeps_the_text() {
     let start = std::time::Instant::now();
     let normalized = normalize(&runs);
     let markdown = runs_to_markdown(&runs);
-    // L'ancien algorithme y passait des minutes ; quelques millisecondes suffisent.
-    asserting("borne large, même sous charge").that(&start.elapsed().as_secs()).is_less_than(5);
+    // The old algorithm took minutes here; a few milliseconds are enough.
+    asserting("loose bound, even under load").that(&start.elapsed().as_secs()).is_less_than(5);
     let text = |runs: &[Run]| runs.iter().map(|r| r.t.as_str()).collect::<String>();
-    asserting("aucun texte perdu").that(&text(&normalized)).is_equal_to(text(&runs));
-    asserting("markdown écrit").that(&markdown.is_empty()).is_false();
+    asserting("no text lost").that(&text(&normalized)).is_equal_to(text(&runs));
+    asserting("markdown written").that(&markdown.is_empty()).is_false();
 }

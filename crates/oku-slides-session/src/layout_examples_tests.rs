@@ -148,14 +148,18 @@ fn edit_items(change: Value) -> Op {
 }
 
 #[test]
-fn edit_list_removing_the_last_item_of_a_layout_list_keeps_it_empty() {
+fn edit_list_removing_the_last_item_of_a_layout_list_keeps_it_bound_to_an_empty_data() {
     let data = fresh_dir("oku-slides-layout-examples-");
     let (mut s, _) = crate::test_support::layout_pack_tab(data.path(), "acme", &["one"]);
     s.set_widget(None, "liste", LIST_LAYOUT.into()).unwrap();
     s.apply("Ajouter", vec![edit_items(json!({ "op": "insert", "id": "x", "values": { "t": "deux" } }))], None)
         .unwrap();
     s.apply("Retirer", vec![edit_items(json!({ "op": "remove", "item": "x" }))], None).unwrap();
-    assert_that!(example(&s, "liste", "items")).is_equal_to(Some(json!([])));
+    let bound = example(&s, "liste", "items").and_then(|v| v["data"].as_str().map(str::to_owned));
+    let Some(bound) = bound else { panic!("items should stay bound to a data") };
+    let id = oku_slides_data::DataId::try_from(bound).unwrap();
+    let rows = s.deck().data.get(&id).and_then(|d| d.table()).map(|t| t.rows.len());
+    assert_that!(rows).is_equal_to(Some(0));
 }
 
 #[test]

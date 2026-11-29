@@ -34,12 +34,19 @@ fn deck_from_json_older_version_is_refused(#[case] version: u32) {
 
 #[test]
 fn deck_from_json_current_version_is_read() {
-    assert_that!(Deck::from_json(r#"{"version": 12, "slides": []}"#).ok().map(|d| d.version)).is_equal_to(Some(12));
+    assert_that!(Deck::from_json(r#"{"version": 13, "slides": []}"#).ok().map(|d| d.version)).is_equal_to(Some(13));
 }
 
 #[test]
-fn deck_empty_is_version_12() {
-    assert_that!(Deck::empty().version).is_equal_to(12);
+fn deck_empty_is_version_13() {
+    assert_that!(Deck::empty().version).is_equal_to(13);
+}
+
+/// A version 12 deck may hold inline flat lists: it is refused, never read as data.
+#[test]
+fn old_deck_version_12_is_refused() {
+    let err = Deck::from_json(r#"{"version": 12, "slides": []}"#).unwrap_err();
+    assert_that!(err.to_string()).contains("unsupported deck version 12");
 }
 
 /// The JSON of a deck whose data are `data` (an object of id to data JSON).
@@ -194,7 +201,7 @@ const REF: &str = r#"{"id":"6f3c1e2a-8b4d-4c1e-9a57-2d0e5b7c9f10","version":"sha
 
 #[test]
 fn deck_from_json_reads_widget_pins_by_namespace() {
-    let json = json!({"version": 12, "widgets": {"essentiel": {"id": Uuid::nil(), "version": format!("sha256:{}", "b".repeat(64))}}, "slides": []});
+    let json = json!({"version": 13, "widgets": {"essentiel": {"id": Uuid::nil(), "version": format!("sha256:{}", "b".repeat(64))}}, "slides": []});
     let deck = Deck::from_json(&json.to_string()).unwrap();
     assert_that!(deck.widgets.keys().map(Namespace::as_str).collect::<Vec<_>>()).is_equal_to(vec!["essentiel"]);
 }
@@ -203,7 +210,7 @@ const PIN: &str = r#"{"id":"6f3c1e2a-8b4d-4c1e-9a57-2d0e5b7c9f10","version":"sha
 
 #[test]
 fn deck_from_json_reads_theme_as_a_namespace_and_its_pins() {
-    let json = format!(r#"{{"version":12,"theme":"marque","themes":{{"marque":{PIN},"papier":{REF}}},"slides":[]}}"#);
+    let json = format!(r#"{{"version":13,"theme":"marque","themes":{{"marque":{PIN},"papier":{REF}}},"slides":[]}}"#);
     let deck = Deck::from_json(&json).unwrap();
     assert_that!(deck.theme.as_ref().map(Namespace::as_str)).is_equal_to(Some("marque"));
     let marque = &deck.themes[&Namespace::parse("marque").unwrap()];
@@ -213,7 +220,7 @@ fn deck_from_json_reads_theme_as_a_namespace_and_its_pins() {
 
 #[test]
 fn deck_from_json_with_a_theme_ref_object_is_refused() {
-    assert_that!(Deck::from_json(&format!(r#"{{"version":12,"theme":{REF},"slides":[]}}"#)).is_err()).is_true();
+    assert_that!(Deck::from_json(&format!(r#"{{"version":13,"theme":{REF},"slides":[]}}"#)).is_err()).is_true();
 }
 
 #[test]
@@ -240,7 +247,7 @@ fn deck_v4_is_refused_as_unsupported_version() {
 
 #[test]
 fn from_json_current_version_reads_the_deck() {
-    let deck = Deck::from_json(r#"{"version": 12, "slides": [{"id": "s", "kind": "essentiel/content"}]}"#).unwrap();
+    let deck = Deck::from_json(r#"{"version": 13, "slides": [{"id": "s", "kind": "essentiel/content"}]}"#).unwrap();
     assert_that!(deck.slides.len()).is_equal_to(1);
 }
 

@@ -343,27 +343,35 @@ impl Session {
     /// Adds to the bundle the attached images that `next` cites and the deck did not.
     ///
     /// The assets brought by an element pasted from another tab (`carried_assets`) enter the
-    /// same way. Another newly cited asset, absent from the bundle, is refused (`UnknownAsset`):
-    /// an attached document is not an asset. An asset already missing before the op (an imported
-    /// deck) is left to `validate`. The images that knowledge files newly cite
-    /// (`knowledge_asset_refs`, new minus before) enter too when attached, staged by an import
-    /// (`knowledge_import`) or carried; one that is
-    /// neither stays missing, shown so by the knowledge views. New assets past the sources budget
+    /// same way, as do those a bound list's asset cells name. Another asset a param newly cites,
+    /// absent from the bundle, is refused (`UnknownAsset`), whatever the cells name: an attached
+    /// document is not an asset. One only a list cell names stays missing, the list's issue
+    /// (`issue-list-cell-invalid`). An asset a param cited already missing before the op (an
+    /// imported deck) is left to `validate`. The images
+    /// that knowledge files newly cite (`knowledge_asset_refs`, new minus before) enter too when
+    /// attached, staged by an import (`knowledge_import`) or carried; one that is neither stays
+    /// missing, shown so by the knowledge views. New assets past the sources budget
     /// are refused (`SourcesOverBudget`), none added.
     pub(crate) fn embed_op_assets(&mut self, next: &Deck, registry: &WidgetRegistry) -> Result<()> {
         let deck = self.doc.sources.deck();
         let before = oku_slides_core::asset_refs(deck, registry);
         let before_knowledge = oku_slides_core::knowledge_asset_refs(deck);
         let (mut pasted, mut carried, mut staged) = (BTreeMap::new(), BTreeSet::new(), BTreeSet::new());
+        let before_params = oku_slides_core::param_asset_refs(deck, registry);
+        let params = oku_slides_core::param_asset_refs(next, registry);
         for id in oku_slides_core::asset_refs(next, registry) {
-            if before.contains(&id) || self.doc.sources.assets.contains_key(&id) {
+            // A param citing an id only a cell named before cites it anew.
+            let new_param = params.contains(&id) && !before_params.contains(&id);
+            if (before.contains(&id) && !new_param) || self.doc.sources.assets.contains_key(&id) {
                 continue;
             }
             if let Some(bytes) = self.attachments.image(&id) {
                 pasted.insert(id, bytes);
             } else if self.carried.contains_key(&id) {
                 carried.insert(id);
-            } else {
+            } else if new_param {
+                // Only a param is refused: an asset a list cell alone names stays missing, the
+                // list's issue (cells are data).
                 return UnknownAssetSnafu { asset: id }.fail()?;
             }
         }

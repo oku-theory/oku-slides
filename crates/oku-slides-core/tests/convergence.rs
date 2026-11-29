@@ -50,6 +50,8 @@ enum Edit {
     SetCell(usize, usize, i32),
     InsertRow(usize),
     RemoveRow(usize),
+    /// `move_row` on data `d`: the row, then where it goes among the others.
+    MoveRow(usize, usize),
     InsertColumn(usize),
     RemoveColumn(usize),
     /// Pastes a table of the same shape with a few cells changed: `Replace`.
@@ -108,6 +110,7 @@ fn edit() -> impl Strategy<Value = Edit> {
         (any::<usize>(), any::<usize>(), -50i32..50).prop_map(|(r, c, v)| Edit::SetCell(r, c, v)),
         any::<usize>().prop_map(Edit::InsertRow),
         any::<usize>().prop_map(Edit::RemoveRow),
+        (any::<usize>(), any::<usize>()).prop_map(|(r, at)| Edit::MoveRow(r, at)),
         any::<usize>().prop_map(Edit::InsertColumn),
         any::<usize>().prop_map(Edit::RemoveColumn),
         any::<usize>().prop_map(Edit::Replace),
@@ -180,6 +183,11 @@ fn edit_table(deck: &mut Deck, e: &Edit) {
         },
         Edit::RemoveRow(at) if height > 0 && rows[at % height] != KEPT_ROW => {
             TableOp::RemoveRow { row: rows[at % height].clone() }
+        }
+        Edit::MoveRow(r, at) if height > 0 => {
+            let row = rows[r % height].clone();
+            let others: Vec<String> = rows.iter().filter(|id| **id != row).cloned().collect();
+            TableOp::MoveRow { after: after(&others, at), row }
         }
         // At most 5 columns per peer.
         Edit::InsertColumn(at) if width < 5 => TableOp::InsertColumn {
@@ -309,6 +317,7 @@ fn apply(deck: &mut Deck, edit: &Edit, peer: usize, added: &mut usize) -> Applie
         Edit::SetCell(..)
         | Edit::InsertRow(_)
         | Edit::RemoveRow(_)
+        | Edit::MoveRow(..)
         | Edit::InsertColumn(_)
         | Edit::RemoveColumn(_)
         | Edit::Replace(_) => edit_table(deck, edit),
@@ -597,7 +606,7 @@ fn deck_with_list(ids: &[&str]) -> Deck {
     let items: Vec<Value> =
         ids.iter().enumerate().map(|(i, id)| json!({ "id": id, "date": (2019 + i).to_string() })).collect();
     let add = op(json!({ "op": "add_element", "slot": { "owner": { "slide": "s-constat" }, "param": "blocks" },
-        "element": { "id": "f", "kind": "test-el/liste" } }));
+        "element": { "id": "f", "kind": "test-el/jalons" } }));
     let set = op(json!({ "op": "set_param", "target": { "slide": "s-constat", "element": "f" },
         "param": "etapes", "value": items }));
     with_ops(&deck, vec![add, set])

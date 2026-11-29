@@ -7,6 +7,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use oku_slides_i18n::{Localize, Localizer, Message};
 
 use crate::knowledge::cited_images;
+use crate::list_binding::{bound_asset_refs, fits_item};
 use crate::locate::{MAX_SLOT_DEPTH, Walk};
 use crate::model::{Deck, DeckParams, Element, Grid, Paragraph};
 use crate::namespace::Namespace;
@@ -223,15 +224,36 @@ fn param_assets<'p>(schema: &WidgetSchema, params: &'p Params) -> Vec<&'p str> {
     out
 }
 
-/// Les assets que cite le deck : paramètres `asset` de ses slides et éléments.
+/// The assets the deck cites: the `asset` params of its slides and elements, and the asset
+/// cells of their bound lists (the cells the deck holds, not a base's).
+#[must_use]
 pub fn asset_refs(deck: &Deck, registry: &WidgetRegistry) -> BTreeSet<String> {
+    deck_asset_refs(deck, registry, true)
+}
+
+/// The assets the deck's `asset` params cite, without its bound lists' cells: part of
+/// [`asset_refs`].
+///
+/// A param is the deck's own reference, checked on write; a cell is data, an asset it names
+/// may be missing, shown as the list's issue.
+#[must_use]
+pub fn param_asset_refs(deck: &Deck, registry: &WidgetRegistry) -> BTreeSet<String> {
+    deck_asset_refs(deck, registry, false)
+}
+
+/// The assets the params of `deck`'s slides and elements cite, and with `cells` their bound
+/// lists' asset cells.
+fn deck_asset_refs(deck: &Deck, registry: &WidgetRegistry, cells: bool) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
-    for s in &deck.slides {
-        if let Some(schema) = registry.get(&s.kind) {
-            out.extend(param_assets(schema, &s.params).into_iter().map(str::to_owned));
-        }
-        for l in s.walk() {
-            out.extend(own_assets(l.element, registry));
+    let owners = deck.slides.iter().flat_map(|s| {
+        std::iter::once((s.kind.as_str(), &s.params))
+            .chain(s.walk().map(|l| (l.element.kind.as_str(), &l.element.params)))
+    });
+    for (kind, params) in owners {
+        let Some(schema) = registry.get(kind) else { continue };
+        out.extend(param_assets(schema, params).into_iter().map(str::to_owned));
+        if cells {
+            out.extend(bound_asset_refs(deck, schema, params).into_iter().map(str::to_owned));
         }
     }
     out
@@ -247,20 +269,29 @@ pub fn knowledge_asset_refs(deck: &Deck) -> BTreeSet<String> {
     deck.knowledge.values().flat_map(|f| cited_images(&f.path, &f.text).into_keys()).collect()
 }
 
-/// Les assets que cite un élément : les siens et ceux de ses descendants.
+/// The assets an element cites, its own and its descendants', bound list cells included.
 #[must_use]
-pub fn element_asset_refs(element: &Element, registry: &WidgetRegistry) -> BTreeSet<String> {
-    let mut out: BTreeSet<String> = own_assets(element, registry).collect();
+pub fn element_asset_refs(element: &Element, deck: &Deck, registry: &WidgetRegistry) -> BTreeSet<String> {
+    let mut out: BTreeSet<String> = own_assets(element, deck, registry).collect();
     for l in Walk::over(&element.params, Some(&element.id)) {
-        out.extend(own_assets(l.element, registry));
+        out.extend(own_assets(l.element, deck, registry));
     }
     out
 }
 
-/// Les assets des paramètres de `element` seul, selon le schéma de son kind.
-fn own_assets(element: &Element, registry: &WidgetRegistry) -> impl Iterator<Item = String> {
+/// The assets of `element`'s own params, by the schema of its kind, and of its bound lists' cells.
+fn own_assets<'a>(
+    element: &'a Element,
+    deck: &'a Deck,
+    registry: &'a WidgetRegistry,
+) -> impl Iterator<Item = String> + 'a {
     let schema = registry.get(&element.kind);
-    schema.into_iter().flat_map(|schema| param_assets(schema, &element.params)).map(str::to_owned)
+    schema
+        .into_iter()
+        .flat_map(|schema| {
+            param_assets(schema, &element.params).into_iter().chain(bound_asset_refs(deck, schema, &element.params))
+        })
+        .map(str::to_owned)
 }
 
 /// Vérifie le deck contre `registry`. `assets` : identifiants disponibles,
@@ -400,6 +431,8 @@ impl<'a> Validator<'a> {
                 Fit::WrongType => self.push(at, Message::new("issue-param-type").arg("param", name)),
                 Fit::OutOfChoice => self.push(at, Message::new("issue-choice-out-of-range").arg("param", name)),
             }
+            // A flat list's inline items, which the session lifts into deck data at open, are
+            // checked as any list's: a pack may make a written nested list flat.
             if let (Some(spec), Some(items)) = (ListSpec::of(name, &p.ty), params.list(name)) {
                 self.list(at, name, &spec, items);
             }
@@ -506,6 +539,7 @@ pub(crate) fn fits(ty: &ParamType, value: &ParamValue) -> Fit {
         (ParamType::Number { min, max }, ParamValue::Value(v)) => {
             v.as_f64().is_some_and(|n| !min.is_some_and(|m| n < m) && !max.is_some_and(|m| n > m))
         }
+        (ParamType::List { item, .. }, ParamValue::Value(v)) => fits_item(item, v),
         (ParamType::List { item, .. }, ParamValue::List(items)) => items.iter().all(|it| {
             it.values
                 .iter()

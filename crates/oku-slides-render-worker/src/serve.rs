@@ -440,7 +440,8 @@ impl Worker {
             ready.insert(key, Some(s.results[id].clone()));
         }
         s.renderer.set_results(ready);
-        let compiled = s.renderer.render(&deck, &self.assets).map_err(|e| render_error(&e))?;
+        // The cache holds other slots' assets too: only this render's declared ones count.
+        let compiled = s.renderer.render_declared(&deck, &self.assets, &assets).map_err(|e| render_error(&e))?;
         self.next_generation += 1;
         let generation = self.next_generation;
         let page_count = compiled.page_count();
@@ -454,6 +455,7 @@ impl Worker {
             tokens: compiled.layout().tokens.clone(),
             warnings: compiled.warnings.clone(),
             chart_palette: s.renderer.chart_palette().to_vec(),
+            base_cells: s.renderer.base_cells().to_vec(),
         };
         s.generations.insert(generation, compiled);
         s.last_assets = assets;

@@ -1,9 +1,13 @@
 //! `list` parameters on the `roadmap` fixture: `edit_list` ops, defaults, bounds and validation.
+//!
+//! Ops go through `prepare_ops` then `apply_all`, as in the app: a flat list is lifted to a
+//! deck data and its `edit_list` becomes an `edit_data`; a nested list stays inline.
 #![expect(clippy::panic, reason = "test helpers fail through panic!, out of reach of allow-panic-in-tests")]
 mod common;
 
 use common::list_registry;
 use oku_slides_core::*;
+use oku_slides_data::{CellRead, DataCell};
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
@@ -28,11 +32,54 @@ fn add_new(element: &Value) -> Op {
         "defaults": true, "element": element }))
 }
 
-fn list_of(deck: &Deck, slide: &str, element: &str, param: &str) -> Option<Vec<String>> {
+fn params_of<'d>(deck: &'d Deck, slide: &str, element: &str) -> &'d Params {
     let Some(s) = deck.slide(slide) else { panic!("slide {slide} absente") };
     let Some(found) = s.locate(element) else { panic!("élément {element} absent : {:?}", s.params) };
-    let e = found.element;
-    e.params.list(param).map(|l| l.iter().map(|i| i.id.clone()).collect())
+    &found.element.params
+}
+
+/// The binding of the flat list `param` of `element`, if bound.
+fn binding_of(deck: &Deck, slide: &str, element: &str, param: &str) -> Option<ListBinding> {
+    match params_of(deck, slide, element).get(param) {
+        Some(ParamValue::Value(v)) => ListBinding::from_value(v),
+        _ => None,
+    }
+}
+
+/// The item ids of a list: its inline items, else the rows of the data it is bound to.
+fn list_of(deck: &Deck, slide: &str, element: &str, param: &str) -> Option<Vec<String>> {
+    if let Some(b) = binding_of(deck, slide, element, param) {
+        let Some(table) = deck.data.get(&b.data).and_then(|d| d.table()) else { panic!("data {:?} absente", b.data) };
+        return Some(table.rows.iter().map(str::to_owned).collect());
+    }
+    params_of(deck, slide, element).list(param).map(|l| l.iter().map(|i| i.id.clone()).collect())
+}
+
+/// The cell of row `row` under the column `field` of the bound list `etapes` of `element`.
+fn cell_of(deck: &Deck, slide: &str, element: &str, row: &str, field: &str) -> DataCell {
+    let Some(b) = binding_of(deck, slide, element, "etapes") else { panic!("etapes non liée") };
+    let Some(table) = deck.data.get(&b.data).and_then(|d| d.table()) else { panic!("data absente") };
+    match table.cell(row, &b.fields[field]) {
+        CellRead::Overlay(c) => c.clone(),
+        CellRead::Null | CellRead::Cleared => DataCell::Null,
+        CellRead::Base => panic!("cellule de base"),
+    }
+}
+
+fn text(s: &str) -> DataCell {
+    DataCell::Text(s.to_owned())
+}
+
+/// The ids `prepare_ops` draws: `n1`, `n2`… skipping the taken ones.
+fn counter() -> impl FnMut(&dyn Fn(&str) -> bool) -> String {
+    let mut n = 0;
+    move |taken| loop {
+        n += 1;
+        let id = format!("n{n}");
+        if !taken(&id) {
+            return id;
+        }
+    }
 }
 
 fn at(slide: &str, element: &str) -> Target {
@@ -43,20 +90,67 @@ fn set_param(target: Target, param: &str, value: Value) -> Op {
     Op::SetParam { target, param: param.into(), value }
 }
 
-fn apply(deck: &mut Deck, op: Op) -> Result<(), TransactionError> {
-    apply_all(deck, vec![op], &list_registry())
+/// A refusal by `prepare_ops` or by `apply_all`.
+#[derive(Debug)]
+enum Refused {
+    Prepare(OpError),
+    Apply(TransactionError),
+}
+
+impl Refused {
+    fn op_error(&self) -> &OpError {
+        match self {
+            Refused::Prepare(e) => e,
+            Refused::Apply(e) => e.op_error(),
+        }
+    }
+}
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.op_error().fmt(f)
+    }
+}
+
+/// Prepares then applies `op`, as the app does.
+fn apply(deck: &mut Deck, op: Op) -> Result<(), Refused> {
+    let registry = list_registry();
+    let labels = oku_slides_chart::ChartLabels::default();
+    let mut ids = counter();
+    let mut ctx = PrepareCtx {
+        deck,
+        registry: &registry,
+        labels: &labels,
+        ids: &mut ids,
+        origin: Origin::External,
+        frontier: None,
+        now: time::OffsetDateTime::UNIX_EPOCH,
+    };
+    let prepared = prepare_ops(vec![op], &mut ctx).map_err(Refused::Prepare)?;
+    apply_all(deck, prepared.ops, &registry).map_err(Refused::Apply)
 }
 
 fn apply_err(deck: &mut Deck, op: Op) -> OpErrorKind {
+    let before = deck.clone();
     let Err(err) = apply(deck, op) else { panic!("l'op devait être refusée") };
+    assert_that!(*deck).is_equal_to(before);
     err.op_error().kind()
 }
 
+/// The id of the single row of `f`'s bound list.
+fn only_row(deck: &Deck) -> String {
+    let rows = list_of(deck, "s-constat", "f", "etapes").unwrap_or_default();
+    assert_that!(rows.len()).is_equal_to(1);
+    rows[0].clone()
+}
+
 #[test]
-fn add_element_seeds_the_list_default_with_d_ids() {
+fn add_element_seeds_the_list_default_as_data() {
     let mut deck = fixture();
     apply(&mut deck, add_new(&json!({ "id": "f", "kind": "test-el/liste" }))).unwrap();
-    assert_that!(list_of(&deck, "s-constat", "f", "etapes")).is_equal_to(Some(vec!["d0".to_owned()]));
+    let row = only_row(&deck);
+    assert_that!(cell_of(&deck, "s-constat", "f", &row, "date")).is_equal_to(text("2019"));
+    assert_that!(cell_of(&deck, "s-constat", "f", &row, "texte")).is_equal_to(text("Nouvelle étape"));
 }
 
 #[test]
@@ -75,10 +169,16 @@ fn edit_list_insert_then_set_field_edits_the_deck() {
         "param": "etapes", "change": { "op": "set_field", "item": "i-1", "field": "date", "value": "2027" } })),
     )
     .unwrap();
-    let f = deck.slide("s-constat").unwrap().locate("f").unwrap().element;
-    let l = f.params.list("etapes").unwrap();
-    assert_that!(l.iter().map(|i| i.id.as_str()).collect::<Vec<_>>()).is_equal_to(vec!["d0", "i-1"]);
-    assert_that!(l[1].values.text("date")).is_equal_to(Some("2027"));
+    let first = only_row_of(&deck, 2);
+    assert_that!(list_of(&deck, "s-constat", "f", "etapes")).is_equal_to(Some(vec![first, "i-1".to_owned()]));
+    assert_that!(cell_of(&deck, "s-constat", "f", "i-1", "date")).is_equal_to(text("2027"));
+}
+
+/// The first row of `f`'s bound list, which has `len` rows.
+fn only_row_of(deck: &Deck, len: usize) -> String {
+    let rows = list_of(deck, "s-constat", "f", "etapes").unwrap_or_default();
+    assert_that!(rows.len()).is_equal_to(len);
+    rows[0].clone()
 }
 
 #[test]
@@ -97,8 +197,7 @@ fn set_param_null_empties_the_list() {
     let mut deck = fixture();
     apply(&mut deck, add_new(&json!({ "id": "f", "kind": "test-el/liste" }))).unwrap();
     apply(&mut deck, set_param(at("s-constat", "f"), "etapes", json!(null))).unwrap();
-    let f = deck.slide("s-constat").unwrap().locate("f").unwrap().element;
-    assert_that!(f.params.list("etapes").map_or(0, <[_]>::len)).is_equal_to(0);
+    assert_that!(params_of(&deck, "s-constat", "f").get("etapes")).is_none();
 }
 
 fn edit(element: &str, param: &str, change: &Value) -> Op {
@@ -119,7 +218,8 @@ fn add_element_with_defaults_seeds_a_nested_slot_element() {
     let stack =
         json!({ "id": "p", "kind": "base/stack", "params": { "children": [{ "id": "f", "kind": "test-el/liste" }] } });
     apply(&mut deck, add_new(&stack)).unwrap();
-    assert_that!(list_of(&deck, "s-constat", "f", "etapes")).is_equal_to(Some(vec!["d0".to_owned()]));
+    let row = only_row(&deck);
+    assert_that!(cell_of(&deck, "s-constat", "f", &row, "date")).is_equal_to(text("2019"));
 }
 
 #[test]
@@ -130,7 +230,7 @@ fn set_kind_to_another_kind_seeds_but_to_the_same_kind_does_not() {
         "kind": kind }))
     };
     apply(&mut deck, set_kind("test-el/liste")).unwrap();
-    assert_that!(list_of(&deck, "s-priorites", "c1", "etapes")).is_equal_to(Some(vec!["d0".to_owned()]));
+    assert_that!(list_of(&deck, "s-priorites", "c1", "etapes").map(|r| r.len())).is_equal_to(Some(1));
     apply(&mut deck, set_param(at("s-priorites", "c1"), "etapes", json!(null))).unwrap();
     apply(&mut deck, set_kind("test-el/liste")).unwrap();
     assert_that!(list_of(&deck, "s-priorites", "c1", "etapes")).is_none();
@@ -151,11 +251,9 @@ fn set_param_with_a_valid_array_converts_the_values() {
     apply(&mut deck, add(&json!({ "id": "f", "kind": "test-el/liste" }))).unwrap();
     let rows = json!([{ "id": "a", "date": " 2020 " }, { "id": "b" }]);
     apply(&mut deck, set_param(at("s-constat", "f"), "etapes", rows)).unwrap();
-    let f = deck.slide("s-constat").unwrap().locate("f").unwrap().element;
-    let l = f.params.list("etapes").unwrap();
-    assert_that!(l.iter().map(|i| i.id.as_str()).collect::<Vec<_>>()).is_equal_to(vec!["a", "b"]);
-    assert_that!(l[0].values.text("date")).is_equal_to(Some("2020"));
-    assert_that!(l[1].values.text("texte")).is_equal_to(Some("Nouvelle étape"));
+    assert_that!(list_of(&deck, "s-constat", "f", "etapes")).is_equal_to(Some(vec!["a".to_owned(), "b".to_owned()]));
+    assert_that!(cell_of(&deck, "s-constat", "f", "a", "date")).is_equal_to(text("2020"));
+    assert_that!(cell_of(&deck, "s-constat", "f", "b", "texte")).is_equal_to(text("Nouvelle étape"));
 }
 
 #[test]
@@ -164,25 +262,26 @@ fn set_param_outside_the_bounds_is_refused() {
     apply(&mut deck, add(&json!({ "id": "f", "kind": "test-el/bornes" }))).unwrap();
     let too_many = json!([{ "id": "a" }, { "id": "b" }, { "id": "c" }]);
     let kind = apply_err(&mut deck, set_param(at("s-constat", "f"), "bornee", too_many));
-    assert_that!(kind).is_equal_to(OpErrorKind::ListBound);
+    assert_that!(kind).is_equal_to(OpErrorKind::DataRefused(DataFaultKind::ListTooLarge));
     let kind = apply_err(&mut deck, set_param(at("s-constat", "f"), "bornee", json!([])));
     assert_that!(kind).is_equal_to(OpErrorKind::ListBound);
 }
 
 #[test]
-fn edit_list_removing_the_last_item_removes_the_param() {
+fn edit_list_removing_the_last_item_keeps_the_list_bound_to_an_empty_data() {
     let mut deck = fixture();
     apply(&mut deck, add_new(&json!({ "id": "f", "kind": "test-el/liste" }))).unwrap();
-    apply(&mut deck, edit("f", "etapes", &json!({ "op": "remove", "item": "d0" }))).unwrap();
-    let f = deck.slide("s-constat").unwrap().locate("f").unwrap().element;
-    assert_that!(f.params.get("etapes").is_none()).is_true();
+    let row = only_row(&deck);
+    apply(&mut deck, edit("f", "etapes", &json!({ "op": "remove", "item": row }))).unwrap();
+    assert_that!(list_of(&deck, "s-constat", "f", "etapes")).is_equal_to(Some(vec![]));
 }
 
 #[test]
 fn edit_list_move_out_of_range_is_refused() {
     let mut deck = fixture();
     apply(&mut deck, add_new(&json!({ "id": "f", "kind": "test-el/liste" }))).unwrap();
-    let kind = apply_err(&mut deck, edit("f", "etapes", &json!({ "op": "move", "item": "d0", "to": 5 })));
+    let row = only_row(&deck);
+    let kind = apply_err(&mut deck, edit("f", "etapes", &json!({ "op": "move", "item": row, "to": 5 })));
     assert_that!(kind).is_equal_to(OpErrorKind::IndexOutOfRange);
 }
 
@@ -277,34 +376,33 @@ fn set_param_with_a_cell_too_long_is_refused_and_keeps_the_deck() {
 fn edit_list_set_field_too_long_is_refused_and_keeps_the_deck() {
     let mut deck = fixture();
     apply(&mut deck, add_new(&json!({ "id": "f", "kind": "test-el/liste" }))).unwrap();
-    let before = deck.clone();
-    let change = json!({ "op": "set_field", "item": "d0", "field": "date", "value": "x".repeat(4097) });
+    let change = json!({ "op": "set_field", "item": only_row(&deck), "field": "date", "value": "x".repeat(4097) });
     let kind = apply_err(&mut deck, edit("f", "etapes", &change));
     assert_that!(kind).is_equal_to(OpErrorKind::ListBound);
-    assert_that!(deck).is_equal_to(before);
 }
 
 #[test]
 fn edit_list_insert_with_an_id_too_long_is_refused_and_keeps_the_deck() {
     let mut deck = fixture();
     apply(&mut deck, add_new(&json!({ "id": "f", "kind": "test-el/liste" }))).unwrap();
-    let before = deck.clone();
     let kind = apply_err(&mut deck, edit("f", "etapes", &json!({ "op": "insert", "id": "i".repeat(65) })));
-    assert_that!(kind).is_equal_to(OpErrorKind::ListBound);
-    assert_that!(deck).is_equal_to(before);
+    assert_that!(kind).is_equal_to(OpErrorKind::Data(oku_slides_data::DataErrorKind::IdInvalid));
 }
 
 #[rstest::rstest]
 #[case::add_element(add(&liste_with(&long_steps())))]
 #[case::add_slide(add_slide(&long_steps()))]
-#[case::too_many_items(
-    add(&liste_with(&json!((0..257).map(|i| json!({ "id": format!("i{i}") })).collect::<Vec<_>>())))
-)]
 fn inserting_a_list_beyond_its_size_bounds_is_refused_and_keeps_the_deck(#[case] op: Op) {
     let mut deck = fixture();
-    let before = deck.clone();
     assert_that!(apply_err(&mut deck, op)).is_equal_to(OpErrorKind::ListBound);
-    assert_that!(deck).is_equal_to(before);
+}
+
+#[test]
+fn inserting_a_list_beyond_its_item_cap_is_refused_and_keeps_the_deck() {
+    let mut deck = fixture();
+    let items: Vec<Value> = (0..257).map(|i| json!({ "id": format!("i{i}") })).collect();
+    let kind = apply_err(&mut deck, add(&liste_with(&Value::Array(items))));
+    assert_that!(kind).is_equal_to(OpErrorKind::DataRefused(DataFaultKind::ListTooLarge));
 }
 
 #[test]
@@ -318,12 +416,15 @@ fn replace_element_with_a_list_beyond_its_size_bounds_is_refused() {
 
 fn bounded_deck() -> Deck {
     let mut deck = fixture();
-    apply(&mut deck, add_new(&json!({ "id": "f", "kind": "test-el/liste" }))).unwrap_or_else(|e| panic!("{e}"));
+    let one = json!({ "id": "f", "kind": "test-el/liste", "params": { "etapes": [{ "id": "d0" }] } });
+    apply(&mut deck, add(&one)).unwrap_or_else(|e| panic!("{e}"));
     let rows = json!([{ "id": "a" }, { "id": "b" }]);
     let element = json!({ "id": "b", "kind": "test-el/bornes", "params": { "bornee": rows } });
     apply(&mut deck, add(&element)).unwrap_or_else(|e| panic!("{e}"));
     let one = json!({ "id": "m", "kind": "test-el/bornes", "params": { "bornee": [{ "id": "a" }] } });
     apply(&mut deck, add(&one)).unwrap_or_else(|e| panic!("{e}"));
+    let plan = json!({ "id": "p", "kind": "test-el/plan", "params": { "etapes": [{ "id": "e" }] } });
+    apply(&mut deck, add(&plan)).unwrap_or_else(|e| panic!("{e}"));
     deck
 }
 
@@ -353,16 +454,10 @@ fn bounded_deck() -> Deck {
     ListBound::CellTooLong { column: "date".to_owned() }
 )]
 #[case::id_too_long(
-    edit("f", "etapes", &json!({ "op": "insert", "id": "i".repeat(65) })),
+    edit_plan("etapes", &json!({ "op": "insert", "id": "i".repeat(65) })),
     "Un identifiant d'item de la liste etapes est trop long",
     "An item id of the list etapes is too long",
     ListBound::IdTooLong
-)]
-#[case::too_many_items(
-    set_param(at("s-constat", "f"), "etapes", json!((0..257).map(|i| json!({ "id": format!("i{i}") })).collect::<Vec<_>>())),
-    "La liste etapes a trop d'items (256 au plus)",
-    "The list etapes has too many items (256 at most)",
-    ListBound::TooManyItems { max: 256 }
 )]
 fn list_bound_refusals_say_which_bound_in_french_and_english(
     #[case] op: Op,
@@ -385,10 +480,10 @@ fn list_bound_refusals_say_which_bound_in_french_and_english(
 #[test]
 fn list_bound_of_an_error_other_than_a_list_bound_is_none() {
     let mut deck = bounded_deck();
-    let Err(err) = apply(&mut deck, edit("f", "etapes", &json!({ "op": "remove", "item": "absent" }))) else {
+    let Err(err) = apply(&mut deck, edit("b", "bornee", &json!({ "op": "remove", "item": "absent" }))) else {
         panic!("l'op devait être refusée")
     };
-    assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::ItemNotFound);
+    assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::Data(oku_slides_data::DataErrorKind::NoRow));
     assert_that!(err.op_error().list_bound()).is_none();
 }
 

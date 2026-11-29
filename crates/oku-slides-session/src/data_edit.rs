@@ -4,7 +4,7 @@
 
 use oku_slides_chart::{ChartOption, ColumnAlign, SeriesType, insert_column_series, remove_column_series};
 use oku_slides_core::{
-    Deck, HostType, Op, OpError, ParamValue, PlanOutcome, Target, ViewRef, WidgetRegistry, plan_views,
+    Deck, Op, OpError, ParamValue, PlanOutcome, Target, ViewKind, ViewRef, WidgetRegistry, plan_views,
 };
 use oku_slides_data::{DataCell, DataId, TableOp};
 use schemars::JsonSchema;
@@ -112,7 +112,7 @@ impl Session {
     pub(crate) fn data_edit(&mut self, slide: String, element: &str, edit: DataEdit) -> Result<()> {
         let target = self.data_target(&slide, element).context(NoChartSnafu { id: element })?;
         let owner = Target { slide: slide.clone(), element: Some(element.to_owned()) };
-        let chart = target.host == HostType::Chart;
+        let chart = target.kind == ViewKind::Chart;
         let need = |ok: bool, table: bool| -> Result<()> {
             match (ok, table) {
                 (true, _) => Ok(()),
@@ -302,7 +302,7 @@ pub(crate) fn data_views(deck: &Deck, registry: &WidgetRegistry, data: &DataId) 
                 slide: user.slide.clone(),
                 element: user.element.clone(),
                 param: user.param.clone(),
-                host: plan.host,
+                kind: plan.kind,
                 value,
             };
             Ok(ViewFollow { owner, target, read: plan_columns(plan)? })
@@ -364,11 +364,15 @@ pub(crate) enum Follow {
 /// projection, if any, becomes `read`; a chart's bars and lines keep one series per column.
 /// `None` when nothing changes.
 pub(crate) fn follow_op(owner: &Target, target: &DataTarget, read: &[String], follow: &Follow) -> Result<Option<Op>> {
+    if target.kind == ViewKind::List {
+        // A list binding stores column ids: an inserted or removed column leaves it as is.
+        return Ok(None);
+    }
     let mut patch = serde_json::Map::new();
     if target.value.get("columns").is_some_and(Value::is_array) {
         patch.insert("columns".into(), json!(read));
     }
-    if target.host == HostType::Chart {
+    if target.kind == ViewKind::Chart {
         let Ok(mut option) = serde_json::from_value::<ChartOption>(target.value.clone()) else {
             return Err(NoChartSnafu { id: &target.element }.build().into());
         };
@@ -389,9 +393,10 @@ pub(crate) fn follow_op(owner: &Target, target: &DataTarget, read: &[String], fo
         return Ok(None);
     }
     let patch = Value::Object(patch);
-    Ok(Some(match target.host {
-        HostType::Chart => chart_op(owner.clone(), target, patch),
-        _ => Op::SetTableOption { target: owner.clone(), param: target.param.clone(), patch },
+    Ok(Some(match target.kind {
+        ViewKind::Chart => chart_op(owner.clone(), target, patch),
+        ViewKind::Table => Op::SetTableOption { target: owner.clone(), param: target.param.clone(), patch },
+        ViewKind::List => return Ok(None),
     }))
 }
 

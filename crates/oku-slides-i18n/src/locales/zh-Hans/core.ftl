@@ -240,7 +240,16 @@ op-data-in-use = 此数据由 { $views }{ $more ->
    *[other] {" "}等另外 { $more }个视图
 }显示；请先删除它们或将其绑定到其他数据
 op-data-column-missing = 数据“{ $data }”没有列“{ $column }”
-op-data-not-view = 参数“{ $param }”无法显示数据：只有图表或表格选项可以
+op-data-not-view = 参数“{ $param }”无法显示数据：只有图表或表格选项，或列表，可以
+op-data-list-nested = 列表的列“{ $column }”本身是列表：包含嵌套列表的列表无法显示数据，仍在原处编辑
+op-data-list-column = 数据中没有类型合适的列“{ $column }”（应为：{ $expected ->
+    [text-or-date] 文本或日期
+    [bool] 真假
+    [number] 数字
+   *[text] 文本
+}）
+op-data-list-inline = 列表“{ $param }”不保存内联条目：请将其绑定到数据，再用 edit_list 编辑
+op-data-list-too-large = 内联列表超过 { $max }个条目
 op-data-truncated = 数据“{ $data }”在读取时被截断，为只读；如需编辑，请替换其整个表格
 op-data-rebind = 元素 { $subject } 已显示其他数据；如需更改，请使用 bind_data
 op-data-internal = 批处理不能设置表格的基础或覆盖层
@@ -260,6 +269,11 @@ op-data-read-by-queries = 此数据被查询 { $queries } 读取{ $shown ->
 }；请先编辑或移除它们
 op-data-rename-captured = “{ $reader }”的查询已将其自身的一个表命名为“{ $name }”；请在其查询中重命名该表（set_query）或另选名称
 op-data-name-ambiguous = 有多个数据名为“{ $name }”，且有查询读取该名称，无法确定读取哪一个；请先修改这些查询（set_query）
+rich-markdown-invalid = 富文本无效：{ $reason ->
+    [link] 链接地址须以编码形式书写（%20、%28、%29、%5C、%3C）
+    [highlight] 高亮颜色是 0 到 255 之间的数字
+   *[size] 文本过长
+}
 issue-tag-malformed = 无法读取的标签 { $tag }，已移出
 issue-tag-unreadable = 标签 { $tag } 指向此演示文稿副本中没有的版本
 issue-tag-duplicate = 有多个标签名为“{ $tag }”
@@ -370,4 +384,8 @@ issue-render-budget = 未绘制{ $element }：演示文稿的视图读取的数�
 issue-data-missing = { $element }引用的数据“{ $data }”不在演示文稿中
 issue-view-column-missing = { $element }读取的列“{ $column }”不在其数据中
 issue-view-unreadable = 未绘制{ $element }：无法读取其选项
+issue-list-cut = { $element }仅列出其部分数据（行：{ $shown }/{ $rows }）
+issue-list-cell-invalid = { $element }略去第 { $row } 行的字段“{ $column }”：其单元格不适合该字段
+issue-list-pending = { $element }正在等待读取其数据：其条目将在下次渲染后显示
+issue-list-inline-kept = 无法将列表“{ $param }”转换为数据：它保留自己的条目，以只读方式显示
 op-replica-full = 演示文稿的历史接近 { $max } MiB，即可重新打开的上限：请先删除内容再添加。

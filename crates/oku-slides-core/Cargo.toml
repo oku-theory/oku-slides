@@ -26,6 +26,7 @@ loro.workspace = true
 tracing.workspace = true
 saphyr-parser.workspace = true
 pulldown-cmark.workspace = true
+unicode-properties.workspace = true
 time.workspace = true
 
 [features]

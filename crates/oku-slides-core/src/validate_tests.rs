@@ -11,7 +11,7 @@ use crate::test_registry::registry;
 fn deck(slides: &Value) -> Deck {
     let data =
         json!({ "d": { "name": "d", "kind": "manual", "table": { "generation": "g", "columns": [], "rows": [] } } });
-    serde_json::from_value(json!({ "version": 12, "data": data, "slides": slides })).unwrap()
+    serde_json::from_value(json!({ "version": 13, "data": data, "slides": slides })).unwrap()
 }
 
 /// Une slide `content` dont le slot `slot` porte `elements`.
@@ -377,44 +377,55 @@ fn validate_element(element: &Value, assets: Option<&HashSet<String>>) -> Vec<Is
     validate(&content("blocks", &json!([element])), &crate::test_registry::with_list(), assets)
 }
 
+/// A flat list a pack made flat after it was written holds inline items until the session lifts
+/// them at open: they are displayed meanwhile, so they are checked as any list's.
 #[test]
-fn validate_well_formed_list_has_no_issue() {
-    let issues = validate_element(
-        &json!({ "id": "f", "kind": "test-el/liste", "params": { "etapes": [
-            { "id": "a", "date": "2019", "fait": true }, { "id": "b", "texte": "x" }
-        ] } }),
-        None,
-    );
-    assert_that!(ids(&issues)).is_empty();
+fn loaded_inline_flat_list_items_are_checked() {
+    let items = json!([{ "id": "a", "note": [{ "runs": [{ "t": "x", "link": "javascript:n" }] }] }, { "id": "a" }]);
+    let issues = validate_element(&json!({ "id": "f", "kind": "test-el/liste", "params": { "etapes": items } }), None);
+    assert_that!(ids(&issues)).is_equal_to(vec!["issue-duplicate-item-id", "issue-unsupported-link"]);
+    assert_that!(issues[1].message).is_equal_to(message("issue-unsupported-link", "link", "javascript:n"));
+    assert_that!(issues[1].element.as_deref()).is_equal_to(Some("f"));
 }
 
 #[test]
-fn validate_list_with_duplicate_item_ids_reports_it() {
-    let issues = validate_element(
-        &json!({ "id": "f", "kind": "test-el/liste", "params": { "etapes": [{ "id": "a" }, { "id": "a" }] } }),
-        None,
-    );
+fn loaded_inline_flat_list_on_a_slide_has_its_links_checked() {
+    let d = deck(&json!([{ "id": "s", "kind": "test/chrono", "params": { "etapes": [
+        { "id": "a", "note": [{ "runs": [{ "t": "x", "link": "javascript:n" }] }] }
+    ] } }]));
+    let issues = validate(&d, &crate::test_registry::with_list(), None);
+    assert_that!(ids(&issues)).is_equal_to(vec!["issue-unsupported-link"]);
+    assert_that!((issues[0].slide.as_deref(), issues[0].element.as_deref())).is_equal_to((Some("s"), None));
+}
+
+#[test]
+fn loaded_inline_flat_list_assets_are_checked() {
+    let element =
+        json!({ "id": "f", "kind": "test-el/bornes", "params": { "images": [{ "id": "a", "img": "sha256:ab" }] } });
+    let issues = validate_element(&element, Some(&HashSet::new()));
+    assert_that!(ids(&issues)).is_equal_to(vec!["issue-missing-asset"]);
+    assert_that!(issues[0].message).is_equal_to(message("issue-missing-asset", "asset", "sha256:ab"));
+}
+
+#[rstest]
+#[case::absent(json!({}))]
+#[case::empty(json!({ "etapes": [] }))]
+fn validate_absent_or_empty_flat_list_has_no_issue(#[case] params: Value) {
+    assert_that!(validate_element(&json!({ "id": "f", "kind": "test-el/liste", "params": params }), None)).is_empty();
+}
+
+#[test]
+fn validate_nested_list_with_duplicate_top_item_ids_reports_it() {
+    let issues = validate_element(&plan(&json!([{ "id": "a" }, { "id": "a" }])), None);
     assert_that!(ids(&issues)).is_equal_to(vec!["issue-duplicate-item-id"]);
     assert_that!(issues[0].message).is_equal_to(message("issue-duplicate-item-id", "param", "etapes"));
-    assert_that!(issues[0].element.clone()).is_equal_to(Some("f".to_owned()));
+    assert_that!(issues[0].element.clone()).is_equal_to(Some("p".to_owned()));
 }
 
 #[test]
-fn validate_list_with_empty_item_id_reports_it() {
-    let issues =
-        validate_element(&json!({ "id": "f", "kind": "test-el/liste", "params": { "etapes": [{ "id": "" }] } }), None);
+fn validate_nested_list_with_empty_item_id_reports_it() {
+    let issues = validate_element(&plan(&json!([{ "id": "" }])), None);
     assert_that!(ids(&issues)).is_equal_to(vec!["issue-empty-item-id"]);
-}
-
-#[test]
-fn validate_list_above_max_reports_bounds() {
-    let three = json!([{ "id": "a" }, { "id": "b" }, { "id": "c" }]);
-    let issues = validate_element(&json!({ "id": "f", "kind": "test-el/bornes", "params": { "bornee": three } }), None);
-    assert_that!(ids(&issues)).is_equal_to(vec!["issue-list-bounds"]);
-    assert_that!(issues[0].message).is_equal_to(message("issue-list-bounds", "param", "bornee"));
-    let two = json!([{ "id": "a" }, { "id": "b" }]);
-    assert_that!(validate_element(&json!({ "id": "f", "kind": "test-el/bornes", "params": { "bornee": two } }), None))
-        .is_empty();
 }
 
 #[rstest]
@@ -422,33 +433,20 @@ fn validate_list_above_max_reports_bounds() {
 #[case::over_default_cap(crate::LIST_ITEMS_MAX + 1, &["issue-list-bounds"])]
 fn validate_list_without_schema_max_applies_default_cap(#[case] count: usize, #[case] expected: &[&str]) {
     let items: Vec<Value> = (0..count).map(|i| json!({ "id": format!("i{i}") })).collect();
-    let issues = validate_element(&json!({ "id": "f", "kind": "test-el/liste", "params": { "etapes": items } }), None);
+    let issues = validate_element(&plan(&Value::Array(items)), None);
     assert_that!(ids(&issues)).is_equal_to(expected.to_vec());
 }
 
 #[test]
-fn validate_absent_or_empty_list_below_min_is_accepted() {
-    assert_that!(validate_element(&json!({ "id": "f", "kind": "test-el/bornes" }), None)).is_empty();
-    assert_that!(validate_element(&json!({ "id": "f", "kind": "test-el/bornes", "params": { "bornee": [] } }), None))
-        .is_empty();
-}
-
-#[test]
 fn validate_list_column_of_wrong_type_reports_param_type() {
-    let issues = validate_element(
-        &json!({ "id": "f", "kind": "test-el/liste", "params": { "etapes": [{ "id": "a", "date": 3 }] } }),
-        None,
-    );
+    let issues = validate_element(&plan(&json!([{ "id": "a", "titre": 3 }])), None);
     assert_that!(ids(&issues)).is_equal_to(vec!["issue-param-type"]);
     assert_that!(issues[0].message).is_equal_to(message("issue-param-type", "param", "etapes"));
 }
 
 #[test]
 fn validate_list_column_unknown_reports_param_type() {
-    let issues = validate_element(
-        &json!({ "id": "f", "kind": "test-el/liste", "params": { "etapes": [{ "id": "a", "inconnue": "x" }] } }),
-        None,
-    );
+    let issues = validate_element(&plan(&json!([{ "id": "a", "inconnue": "x" }])), None);
     assert_that!(ids(&issues)).is_equal_to(vec!["issue-param-type"]);
 }
 
@@ -458,18 +456,6 @@ fn validate_list_shaped_value_on_a_plain_param_reports_param_type() {
     let issues = validate(&d, &crate::test_registry::with_list(), None);
     assert_that!(ids(&issues)).is_equal_to(vec!["issue-param-type"]);
     assert_that!(issues[0].message).is_equal_to(message("issue-param-type", "param", "title"));
-}
-
-#[test]
-fn validate_list_asset_column_missing_from_sources_reports_it() {
-    let element = json!({ "id": "f", "kind": "test-el/bornes", "params": { "images": [
-        { "id": "a", "img": "sha256:ab" }, { "id": "b", "img": "sha256:cd" }
-    ] } });
-    assert_that!(validate_element(&element, None)).is_empty();
-    let present = HashSet::from(["sha256:ab".to_owned()]);
-    let issues = validate_element(&element, Some(&present));
-    assert_that!(ids(&issues)).is_equal_to(vec!["issue-missing-asset"]);
-    assert_that!(issues[0].message).is_equal_to(message("issue-missing-asset", "asset", "sha256:cd"));
 }
 
 #[test]
@@ -490,6 +476,49 @@ fn asset_refs_lists_the_assets_of_a_list_column() {
     assert_that!(refs).is_equal_to(BTreeSet::from(["sha256:ab".to_owned(), "sha256:cd".to_owned()]));
 }
 
+/// A content slide whose `bornes` element `f` binds `images` to the data `im`: `img` mapped to
+/// `c1`, which holds `sha256:ab` and `sha256:cd`; `c2`, unmapped, holds `sha256:ef`. `more`:
+/// other blocks after `f`.
+fn bound_images_with(more: &[Value]) -> Deck {
+    let mut blocks = vec![
+        json!({ "id": "f", "kind": "test-el/bornes", "params": { "images": { "data": "im", "fields": { "img": "c1" } } } }),
+    ];
+    blocks.extend_from_slice(more);
+    let mut d = content("blocks", &Value::Array(blocks));
+    let data = json!({ "name": "images", "kind": "manual", "table": { "generation": "g",
+        "columns": [{ "id": "c1", "name": "img", "type": "text" }, { "id": "c2", "name": "autre", "type": "text" }],
+        "rows": ["r1", "r2"], "cells": { "r1/c1": "sha256:ab", "r2/c1": "sha256:cd", "r1/c2": "sha256:ef" } } });
+    let id = oku_slides_data::DataId::try_from("im".to_owned()).unwrap();
+    d.data.insert(id, std::sync::Arc::new(serde_json::from_value(data).unwrap()));
+    d
+}
+
+fn bound_images() -> Deck {
+    bound_images_with(&[])
+}
+
+#[test]
+fn asset_refs_lists_the_asset_cells_of_a_bound_list() {
+    let refs = asset_refs(&bound_images(), &crate::test_registry::with_list());
+    assert_that!(refs).is_equal_to(BTreeSet::from(["sha256:ab".to_owned(), "sha256:cd".to_owned()]));
+}
+
+#[test]
+fn param_asset_refs_leaves_out_the_asset_cells_of_bound_lists() {
+    let d = bound_images_with(&[json!({ "id": "i", "kind": "base/image", "params": { "asset": "sha256:99" } })]);
+    let registry = crate::test_registry::with_list();
+    assert_that!(param_asset_refs(&d, &registry)).is_equal_to(BTreeSet::from(["sha256:99".to_owned()]));
+    assert_that!(asset_refs(&d, &registry).contains("sha256:ab")).is_true();
+}
+
+#[test]
+fn element_asset_refs_lists_the_asset_cells_of_its_bound_list() {
+    let d = bound_images();
+    let e = d.slides[0].locate("f").unwrap().element.clone();
+    let refs = element_asset_refs(&e, &d, &crate::test_registry::with_list());
+    assert_that!(refs).is_equal_to(BTreeSet::from(["sha256:ab".to_owned(), "sha256:cd".to_owned()]));
+}
+
 #[test]
 fn element_asset_refs_of_a_container_lists_the_assets_of_its_children() {
     let e: Element = serde_json::from_value(json!({
@@ -499,7 +528,7 @@ fn element_asset_refs_of_a_container_lists_the_assets_of_its_children() {
         ] }
     }))
     .unwrap();
-    let refs = element_asset_refs(&e, &registry());
+    let refs = element_asset_refs(&e, &deck(&json!([])), &registry());
     assert_that!(refs).is_equal_to(BTreeSet::from(["sha256:ab".to_owned(), "sha256:cd".to_owned()]));
 }
 
@@ -513,26 +542,33 @@ fn element_asset_refs_of_a_container_lists_the_assets_of_its_grandchildren() {
         ] }
     }))
     .unwrap();
-    assert_that!(element_asset_refs(&e, &registry())).is_equal_to(BTreeSet::from(["sha256:ef".to_owned()]));
+    assert_that!(element_asset_refs(&e, &deck(&json!([])), &registry()))
+        .is_equal_to(BTreeSet::from(["sha256:ef".to_owned()]));
 }
 
 #[test]
 fn element_asset_refs_of_an_image_lists_its_asset() {
     let e: Element =
         serde_json::from_value(json!({ "id": "i", "kind": "base/image", "params": { "asset": "sha256:ab" } })).unwrap();
-    assert_that!(element_asset_refs(&e, &registry())).is_equal_to(BTreeSet::from(["sha256:ab".to_owned()]));
+    assert_that!(element_asset_refs(&e, &deck(&json!([])), &registry()))
+        .is_equal_to(BTreeSet::from(["sha256:ab".to_owned()]));
 }
 
 #[test]
 fn element_asset_refs_of_an_unknown_kind_is_empty() {
     let e: Element =
         serde_json::from_value(json!({ "id": "i", "kind": "ailleurs/x", "params": { "asset": "sha256:ab" } })).unwrap();
-    assert_that!(element_asset_refs(&e, &registry())).is_equal_to(BTreeSet::new());
+    assert_that!(element_asset_refs(&e, &deck(&json!([])), &registry())).is_equal_to(BTreeSet::new());
 }
 
-/// Un item de liste dont la colonne `note` porte un seul run.
+/// Une tâche de `plan` dont la colonne `note` porte un seul run.
 fn noted(id: &str, run_: &Value) -> Value {
     json!({ "id": id, "note": [{ "runs": [run_] }] })
+}
+
+/// Le `plan` d'une étape dont les tâches sont `tasks`.
+fn tasks(tasks: &[Value]) -> Value {
+    plan(&json!([{ "id": "e", "taches": tasks }]))
 }
 
 /// Un lien non sûr dans la cellule rich d'un item d'une liste d'élément : une issue, portée par l'élément.
@@ -543,75 +579,51 @@ fn noted(id: &str, run_: &Value) -> Value {
 #[case::leading_space(" javascript:alert(1)")]
 #[case::uppercase("JAVASCRIPT:alert(1)")]
 fn validate_list_cell_with_unsafe_link_is_reported_on_the_element(#[case] link: &str) {
-    let element = json!({ "id": "f", "kind": "test-el/liste", "params": { "etapes": [
-        noted("a", &json!({ "t": "x", "link": link }))
-    ] } });
-    let issues = validate_element(&element, None);
+    let issues = validate_element(&tasks(&[noted("a", &json!({ "t": "x", "link": link }))]), None);
     assert_that!(issues.len()).is_equal_to(1);
     assert_that!(issues[0].message).is_equal_to(message("issue-unsupported-link", "link", link));
     assert_that!(issues[0].slide.as_deref()).is_equal_to(Some("s"));
-    assert_that!(issues[0].element.as_deref()).is_equal_to(Some("f"));
+    assert_that!(issues[0].element.as_deref()).is_equal_to(Some("p"));
 }
 
 #[test]
 fn validate_list_cell_with_safe_links_has_no_issue() {
-    let element = json!({ "id": "f", "kind": "test-el/liste", "params": { "etapes": [
+    let element = tasks(&[
         noted("a", &json!({ "t": "x", "link": "https://oku.test" })),
-        noted("b", &json!({ "t": "y", "link": "MAILTO:a@b.c" }))
-    ] } });
+        noted("b", &json!({ "t": "y", "link": "MAILTO:a@b.c" })),
+    ]);
     assert_that!(validate_element(&element, None)).is_empty();
 }
 
 #[test]
 fn validate_list_cell_with_highlight_zero_is_reported_on_the_element() {
-    let element = json!({ "id": "f", "kind": "test-el/liste", "params": { "etapes": [
-        noted("a", &json!({ "t": "x", "highlight": 0 }))
-    ] } });
-    let issues = validate_element(&element, None);
+    let issues = validate_element(&tasks(&[noted("a", &json!({ "t": "x", "highlight": 0 }))]), None);
     assert_that!(ids(&issues)).is_equal_to(vec!["issue-highlight-zero"]);
-    assert_that!(issues[0].element.as_deref()).is_equal_to(Some("f"));
+    assert_that!(issues[0].element.as_deref()).is_equal_to(Some("p"));
 }
 
 #[test]
 fn validate_list_cell_with_valid_highlight_has_no_issue() {
-    let element = json!({ "id": "f", "kind": "test-el/liste", "params": { "etapes": [
-        noted("a", &json!({ "t": "x", "highlight": 1 }))
-    ] } });
-    assert_that!(validate_element(&element, None)).is_empty();
+    assert_that!(validate_element(&tasks(&[noted("a", &json!({ "t": "x", "highlight": 1 }))]), None)).is_empty();
 }
 
 #[test]
 fn validate_list_walks_every_item() {
-    let element = json!({ "id": "f", "kind": "test-el/liste", "params": { "etapes": [
+    let element = tasks(&[
         noted("a", &json!({ "t": "ok", "link": "https://oku.test" })),
-        noted("b", &json!({ "t": "x", "link": "javascript:b" }))
-    ] } });
+        noted("b", &json!({ "t": "x", "link": "javascript:b" })),
+    ]);
     let issues = validate_element(&element, None);
     assert_that!(issues.len()).is_equal_to(1);
     assert_that!(issues[0].message).is_equal_to(message("issue-unsupported-link", "link", "javascript:b"));
 }
 
-#[test]
-fn validate_list_on_a_slide_reports_unsafe_links_of_both_rich_columns_on_the_slide() {
-    let d = deck(&json!([{ "id": "s", "kind": "test/chrono", "params": { "etapes": [
-        { "id": "a", "note": [{ "runs": [{ "t": "x", "link": "javascript:n" }] }],
-          "suite": [{ "runs": [{ "t": "y", "link": "data:s" }] }] }
-    ] } }]));
-    let issues = validate(&d, &crate::test_registry::with_list(), None);
-    assert_that!(issues.len()).is_equal_to(2);
-    assert_that!(issues[0].message).is_equal_to(message("issue-unsupported-link", "link", "javascript:n"));
-    assert_that!(issues[1].message).is_equal_to(message("issue-unsupported-link", "link", "data:s"));
-    assert_that!(issues.iter().all(|i| i.slide.as_deref() == Some("s") && i.element.is_none())).is_true();
-}
-
 #[rstest]
-#[case::empty_list(json!({ "etapes": [] }))]
-#[case::absent_list(json!({}))]
-#[case::empty_rich_cell(json!({ "etapes": [{ "id": "a", "note": [] }] }))]
-#[case::paragraph_without_runs(json!({ "etapes": [{ "id": "a", "note": [{ "runs": [] }] }] }))]
-fn validate_list_without_rich_content_has_no_issue(#[case] params: Value) {
-    let element = json!({ "id": "f", "kind": "test-el/liste", "params": params });
-    assert_that!(validate_element(&element, None)).is_empty();
+#[case::empty_list(json!([]))]
+#[case::empty_rich_cell(json!([{ "id": "e", "taches": [{ "id": "a", "note": [] }] }]))]
+#[case::paragraph_without_runs(json!([{ "id": "e", "taches": [{ "id": "a", "note": [{ "runs": [] }] }] }]))]
+fn validate_list_without_rich_content_has_no_issue(#[case] steps: Value) {
+    assert_that!(validate_element(&plan(&steps), None)).is_empty();
 }
 
 // Listes imbriquées (t-495), widget `plan` : étapes à tâches.

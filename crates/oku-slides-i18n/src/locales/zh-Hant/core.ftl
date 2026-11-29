@@ -240,7 +240,16 @@ op-data-in-use = 此資料由 { $views }{ $more ->
    *[other] {" "}等另外 { $more }個檢視
 }顯示；請先刪除它們或將其繫結到其他資料
 op-data-column-missing = 資料「{ $data }」沒有欄「{ $column }」
-op-data-not-view = 參數「{ $param }」無法顯示資料：只有圖表或表格選項可以
+op-data-not-view = 參數「{ $param }」無法顯示資料：只有圖表或表格選項，或清單，可以
+op-data-list-nested = 清單的欄「{ $column }」本身是清單：包含巢狀清單的清單無法顯示資料，仍在原處編輯
+op-data-list-column = 資料中沒有類型合適的欄「{ $column }」（應為：{ $expected ->
+    [text-or-date] 文字或日期
+    [bool] 真假
+    [number] 數字
+   *[text] 文字
+}）
+op-data-list-inline = 清單「{ $param }」不保存內嵌項目：請將其繫結到資料，再用 edit_list 編輯
+op-data-list-too-large = 內嵌清單超過 { $max }個項目
 op-data-truncated = 資料「{ $data }」在讀取時被截斷，為唯讀；如需編輯，請取代其整個表格
 op-data-rebind = 元素 { $subject } 已顯示其他資料；如需變更，請使用 bind_data
 op-data-internal = 批次不能設定表格的基礎或覆蓋層
@@ -260,6 +269,11 @@ op-data-read-by-queries = 此資料被查詢 { $queries } 讀取{ $shown ->
 }；請先編輯或移除它們
 op-data-rename-captured = 「{ $reader }」的查詢已將其自身的一個表格命名為「{ $name }」；請在其查詢中重新命名該表格（set_query）或另選名稱
 op-data-name-ambiguous = 有多個資料名為「{ $name }」，且有查詢讀取該名稱，無法確定讀取哪一個；請先修改這些查詢（set_query）
+rich-markdown-invalid = 富文字無效：{ $reason ->
+    [link] 連結位址須以編碼形式書寫（%20、%28、%29、%5C、%3C）
+    [highlight] 標示顏色是 0 到 255 之間的數字
+   *[size] 文字過長
+}
 issue-tag-malformed = 無法讀取的標籤 { $tag }，已移出
 issue-tag-unreadable = 標籤 { $tag } 指向此簡報副本中沒有的版本
 issue-tag-duplicate = 有多個標籤名為「{ $tag }」
@@ -370,4 +384,8 @@ issue-render-budget = 未繪製{ $element }：簡報的檢視讀取的資料超�
 issue-data-missing = { $element }引用的資料「{ $data }」不在簡報中
 issue-view-column-missing = { $element }讀取的欄「{ $column }」不在其資料中
 issue-view-unreadable = 未繪製{ $element }：無法讀取其選項
+issue-list-cut = { $element }僅列出其部分資料（列：{ $shown }/{ $rows }）
+issue-list-cell-invalid = { $element }略去第 { $row } 列的欄位「{ $column }」：其儲存格不適合該欄位
+issue-list-pending = { $element }正在等待讀取其資料：其項目將在下次算繪後顯示
+issue-list-inline-kept = 無法將清單「{ $param }」轉換為資料：它保留自己的項目，以唯讀方式顯示
 op-replica-full = 簡報的歷史接近 { $max } MiB，即可重新開啟的上限：請先移除內容再新增。

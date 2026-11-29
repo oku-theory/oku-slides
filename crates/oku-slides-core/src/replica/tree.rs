@@ -28,8 +28,7 @@ mod deck;
 mod place;
 
 use place::arrange;
-#[cfg(test)]
-use place::lis;
+pub(super) use place::lis;
 
 pub(super) use deck::{deck_tree_at, deck_tree_of, slide_order, stray_roots, wanted_slides};
 

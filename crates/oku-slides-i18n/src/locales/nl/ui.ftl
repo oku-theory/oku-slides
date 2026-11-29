@@ -144,6 +144,13 @@ ui-list-add = { $item } toevoegen
 ui-list-remove = { $item } verwijderen
 ui-list-move = { $item } verplaatsen
 ui-list-full = De lijst is vol ({ $max })
+ui-list-data-header = Gegevens van de lijst
+ui-list-data-shared = Gedeeld door { $count ->
+    [one] { $count } weergave
+   *[other] { $count } weergaven
+}
+ui-list-data-bind = Gegevens
+ui-list-data-read-only = Uit een query: alleen-lezen
 ui-undo-list-move = { $item } verplaatsen
 ui-agent-color-other = Andere kleur
 ui-agent-thread = Agent

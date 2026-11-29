@@ -27,6 +27,7 @@ mod charts;
 mod diagnostic;
 mod error;
 mod fonts;
+mod list_views;
 mod palette;
 mod probe_cache;
 mod registry;
@@ -54,6 +55,7 @@ pub use diagnostic::{Diagnostic, Severity, SourceAt};
 use error::{BaseRegistrySnafu, CompileSnafu, ImageSnafu, NoPageSnafu, PdfSnafu};
 pub use error::{RegistryError, RegistryErrorKind, RenderError, RenderErrorKind};
 pub use fonts::Fonts;
+pub use list_views::{BaseCells, resolve_lists};
 pub use palette::{chart_palette, resolve_color};
 pub use probe_cache::FileProbeCache;
 pub use registry::{
@@ -236,6 +238,8 @@ pub struct Renderer {
     bases: Option<Box<dyn BaseRead>>,
     /// The query results the next decks' views read ([`Renderer::set_results`]).
     results: Results,
+    /// The base cells the current deck's lists read ([`Renderer::base_cells`]).
+    base_cells: Vec<BaseCells>,
 }
 
 impl std::fmt::Debug for Renderer {
@@ -256,6 +260,7 @@ impl Renderer {
             registry: registry::empty_registry(),
             bases: None,
             results: Results::new(),
+            base_cells: Vec::new(),
         })
     }
 
@@ -302,14 +307,32 @@ impl Renderer {
     }
 
     /// Replaces the deck and assets to render. Its views are resolved first ([`resolve_views`]):
-    /// Typst sees each view's bounded dataset, never the deck's data.
+    /// Typst sees each view's bounded dataset, never the deck's data. `assets` are the deck's
+    /// assets: a list asset cell must name one of them.
     ///
     /// # Errors
     ///
     /// Fails if the deck cannot be serialized or if one of its charts cannot be drawn.
     pub fn set_deck(&mut self, deck: &Deck, assets: &BTreeMap<String, Vec<u8>>) -> Result<(), RenderError> {
-        let resolved = views::resolve_views(deck, &self.registry, self.bases.as_deref(), &self.results);
+        self.set_deck_with(deck, assets, &|id| assets.contains_key(id))
+    }
+
+    /// [`Self::set_deck`], a list asset cell having to name an asset `has_asset` knows.
+    fn set_deck_with(
+        &mut self,
+        deck: &Deck,
+        assets: &BTreeMap<String, Vec<u8>>,
+        has_asset: &dyn Fn(&str) -> bool,
+    ) -> Result<(), RenderError> {
+        let (resolved, base_cells) =
+            views::resolve(deck, &self.registry, self.bases.as_deref(), &self.results, has_asset);
+        self.base_cells = base_cells;
         self.world.set_deck(&resolved, assets, &self.registry)
+    }
+
+    /// The base cells the current deck's list views read, by base.
+    pub fn base_cells(&self) -> &[BaseCells] {
+        &self.base_cells
     }
 
     /// Theme tokens for the next renders (`None`: default tokens). They
@@ -333,7 +356,33 @@ impl Renderer {
     ///
     /// Fails if the deck cannot be prepared or if Typst returns compilation errors.
     pub fn render(&mut self, deck: &Deck, assets: &BTreeMap<String, Vec<u8>>) -> Result<Compiled, RenderError> {
-        self.set_deck(deck, assets)?;
+        self.render_with(deck, assets, &|id| assets.contains_key(id))
+    }
+
+    /// [`Self::render`] from a cache of assets wider than the deck's: `declared` are the deck's
+    /// assets (all in `assets`), the only ones a list asset cell may name. The render never
+    /// depends on what else the cache holds.
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`Self::render`].
+    pub fn render_declared(
+        &mut self,
+        deck: &Deck,
+        assets: &BTreeMap<String, Vec<u8>>,
+        declared: &[String],
+    ) -> Result<Compiled, RenderError> {
+        self.render_with(deck, assets, &|id| declared.iter().any(|d| d == id))
+    }
+
+    /// [`Self::render`], a list asset cell having to name an asset `has_asset` knows.
+    fn render_with(
+        &mut self,
+        deck: &Deck,
+        assets: &BTreeMap<String, Vec<u8>>,
+        has_asset: &dyn Fn(&str) -> bool,
+    ) -> Result<Compiled, RenderError> {
+        self.set_deck_with(deck, assets, has_asset)?;
         let compiled = self.compile()?;
         let layout = compiled.layout();
         let boxes = layout.boxes.iter().map(|b| (b.id.as_str(), b.w, b.h));

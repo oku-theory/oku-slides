@@ -236,7 +236,7 @@ export function escapeInline(line: string): string {
     .join("");
 }
 
-/** Adresse telle que `paragraphs_to_text` l'écrit : espace, parenthèses et `\` encodés, ainsi qu'un `<` initial. */
+/** Address as `paragraphs_to_markdown` writes it: space, parentheses and `\` encoded, and a leading `<`. */
 export const encodeLink = (url: string) =>
   url
     .replaceAll(" ", "%20")
