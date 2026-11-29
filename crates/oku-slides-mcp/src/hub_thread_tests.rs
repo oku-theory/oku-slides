@@ -4,7 +4,10 @@ use oku_slides_i18n::{LiveLocalizer, Localizer};
 use oku_slides_session::agent::forms::{self, AskChoice};
 use oku_slides_session::agent::receipt::{Report, receipt};
 use oku_slides_session::agent::turn_view::{TurnState, TurnView, turn_surface};
-use oku_slides_session::agent::{KEPT_TURNS, SavedConversation, Sessions, Surface, TabSession, Trace, TraceName};
+use oku_slides_session::agent::{
+    ElementTrace, KEPT_TURNS, KnowledgeChange, KnowledgeTrace, SavedConversation, Sessions, Surface, TabSession, Trace,
+    TraceName,
+};
 use speculoos::prelude::*;
 
 use super::{McpEvent, SurfaceHub, THREAD_BYTES};
@@ -67,6 +70,7 @@ fn turn(n: u32) -> Surface {
         notes: 0,
         narration: String::new(),
         images: Vec::new(),
+        documents: Vec::new(),
         state: TurnState::Done { secs: 1 },
     };
     turn_surface(&view, &fr())
@@ -144,20 +148,29 @@ fn restored_receipt_keeps_traces_as_text() {
     let hub = hub();
     let spec =
         Report { title: "Fait".into(), facts: vec!["a".into()], slide: None, swatch: None, why: None, actions: vec![] };
-    let trace = Trace {
+    let trace = Trace::Element(ElementTrace {
         slide: "s-1".into(),
         element: "e-1".into(),
         name: TraceName::Text("Ventes".into()),
         changes: 2,
         removed: false,
         data: false,
-    };
-    let mut card = receipt("report-3", &spec, None, &[trace], &fr());
+    });
+    let file = Trace::Knowledge(KnowledgeTrace {
+        file: "f-1".into(),
+        name: "Market".into(),
+        change: KnowledgeChange::Created,
+    });
+    let mut card = receipt("report-3", &spec, None, &[trace, file], &fr());
     card.turn = Some(3);
     hub.restore(Some(saved(vec![turn(3), card])));
     let kept = serde_json::to_string(&hub.visible_surfaces()).unwrap_or_else(|e| panic!("surfaces en JSON : {e}"));
-    assert_that!((kept.contains("\"text\":\"Ventes : 2 modifications\""), kept.contains("\"trace\"")))
-        .is_equal_to((true, false));
+    let shown = (
+        kept.contains("\"text\":\"Ventes : 2 modifications\""),
+        kept.contains("\"text\":\"Market : créé\""),
+        kept.contains("\"trace\"") || kept.contains("\"knowledge-trace\""),
+    );
+    assert_that!(shown).is_equal_to((true, true, false));
 }
 
 #[test]

@@ -21,7 +21,7 @@ import { insertWithAck, linkTransport, onlyFor, type LinkContext, type LinkShort
 import { SlotView } from "./agent/slot";
 import { isReceipt, routeStaged } from "./agent/surfaces";
 import { fromA2ui } from "./agent/quick";
-import { traceTarget } from "./agent/trace";
+import { knowledgeTraceFile, traceTarget } from "./agent/trace";
 import { agentTarget } from "./agent/target";
 import { useDraft } from "./agent/useDraft";
 import { AttachButton } from "./agent/AttachButton";
@@ -275,11 +275,16 @@ export function AgentWindowFor({
         handle={handle}
         // Host settings (widget, target) stay in the main window; the packs panel's "Open" on the
         // theme or pack row asks the workspace for its tab, as the main window does. A receipt's
-        // trace acts in the main window, over the link.
+        // trace and knowledge chip act in the main window, over the link.
         onHostAction={(s, a) => {
           const target = isReceipt(s) ? traceTarget(fromA2ui(a)) : null;
           if (target) {
             transport.send({ to: "main", kind: "reveal", tab, target });
+            return true;
+          }
+          const file = isReceipt(s) ? knowledgeTraceFile(fromA2ui(a)) : null;
+          if (file) {
+            transport.send({ to: "main", kind: "open-knowledge", tab, file });
             return true;
           }
           const open = panelOpen(s, a);

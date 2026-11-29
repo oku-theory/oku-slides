@@ -80,10 +80,18 @@ agent-trace = { $name }: { $count ->
 }
 agent-trace-data = { $name }: เปลี่ยนข้อมูลแล้ว
 agent-trace-removed = { $name }: ไม่มีอยู่แล้ว
+agent-trace-knowledge = { $name }: { $change ->
+    [created] สร้างแล้ว
+    [edited] แก้ไขแล้ว
+    [moved] ย้ายแล้ว
+   *[imported] นำเข้าแล้ว
+}
+agent-trace-knowledge-deleted = { $name }: ลบแล้ว
 agent-trace-more = { $count ->
    *[other] และอีก { $count } รายการ
 }
 agent-trace-title = องค์ประกอบที่เปลี่ยนแปลง
+agent-trace-title-knowledge = ฐานความรู้มีการเปลี่ยนแปลง
 
 agent-error-file = ไม่สามารถอ่านหรือเขียนไฟล์ได้
 agent-error-unexpected-action = การกระทำที่ไม่คาดคิด: { $action }

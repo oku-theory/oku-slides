@@ -317,7 +317,7 @@ impl Session {
         let paths = part_paths(&base, parts.len());
         let files = reference_files(&reference, &paths, &parts);
         ops.extend(files.into_iter().map(|(path, text)| Op::KnowledgeWrite { path, text, id: None }));
-        self.apply_by_agent(label, ops, None)?;
+        Importing::new(self).0.apply_by_agent(label, ops, None)?;
         Ok(ImportOutcome { paths, images, cut: reference.cut })
     }
 
@@ -424,6 +424,23 @@ struct Unstage<'a>(&'a mut Session);
 impl Drop for Unstage<'_> {
     fn drop(&mut self) {
         self.0.import_staged.clear();
+    }
+}
+
+/// Marks the files written meanwhile as imported in the turn's traces; dropped, restores the
+/// previous mark, on every return path.
+struct Importing<'a>(&'a mut Session, bool);
+
+impl<'a> Importing<'a> {
+    fn new(session: &'a mut Session) -> Self {
+        let before = session.turn_touches.set_importing(true);
+        Self(session, before)
+    }
+}
+
+impl Drop for Importing<'_> {
+    fn drop(&mut self) {
+        self.0.turn_touches.set_importing(self.1);
     }
 }
 

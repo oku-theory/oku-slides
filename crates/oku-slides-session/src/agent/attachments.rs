@@ -10,6 +10,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 
+use oku_slides_a2ui::{PromptDocument, PromptDocumentKind};
 use oku_slides_core::knowledge::DocumentType;
 use oku_slides_core::media::{SVG, SniffRefusal, dimensions, sniff, sniff_document};
 use oku_slides_core::{Deck, WidgetRegistry};
@@ -87,6 +88,26 @@ impl AttachmentRef {
                 Some(oku_slides_a2ui::PromptImage { mime: mime.clone(), width: *width, height: *height })
             }
             Self::Document { .. } => None,
+        }
+    }
+
+    /// What the thread's bubble shows of a document; an image is not one.
+    #[must_use]
+    pub fn shown_document(&self) -> Option<PromptDocument> {
+        match self {
+            Self::Image { .. } => None,
+            Self::Document { name, kind, bytes, .. } => {
+                let kind = match kind {
+                    DocumentType::Pdf => PromptDocumentKind::Pdf,
+                    DocumentType::Docx => PromptDocumentKind::Docx,
+                    DocumentType::Pptx => PromptDocumentKind::Pptx,
+                    DocumentType::Xlsx => PromptDocumentKind::Xlsx,
+                    DocumentType::Ods => PromptDocumentKind::Ods,
+                    DocumentType::Markdown => PromptDocumentKind::Markdown,
+                    DocumentType::Text => PromptDocumentKind::Text,
+                };
+                Some(PromptDocument { name: name.clone(), kind, bytes: *bytes })
+            }
         }
     }
 }

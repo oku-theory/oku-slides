@@ -19,8 +19,8 @@ use oku_slides_session::agent::turn_view::{
     TurnState, TurnView, first_line, turn_data, turn_id, turn_patches, turn_surface,
 };
 use oku_slides_session::agent::{
-    LABEL_MAX, NOTE_CHARS, PromptImage, ServerMessage, SpokenText, StepStatus, Surface, TimelineStep, ToolCallDetail,
-    WHY_MAX, clip,
+    LABEL_MAX, NOTE_CHARS, PromptDocument, PromptImage, ServerMessage, SpokenText, StepStatus, Surface, TimelineStep,
+    ToolCallDetail, WHY_MAX, clip,
 };
 use serde_json::Value;
 
@@ -323,8 +323,8 @@ impl Turn {
     }
 }
 
-/// La vue d'un tour qui s'ouvre : sa consigne et ses images, rien d'autre encore.
-fn opening(n: u32, prompt: &str, images: &[PromptImage]) -> TurnView {
+/// La vue d'un tour qui s'ouvre : sa consigne, ses images et ses documents, rien d'autre encore.
+fn opening(n: u32, prompt: &str, images: &[PromptImage], documents: &[PromptDocument]) -> TurnView {
     TurnView {
         n,
         prompt: prompt.to_owned(),
@@ -334,6 +334,7 @@ fn opening(n: u32, prompt: &str, images: &[PromptImage]) -> TurnView {
         notes: 0,
         narration: String::new(),
         images: images.to_vec(),
+        documents: documents.to_vec(),
         state: TurnState::Running,
     }
 }
@@ -342,7 +343,9 @@ impl Turns {
     /// Applique `e` ; rend ce que le relais doit émettre.
     pub fn apply(&mut self, e: &AgentEvent, now: Instant, l: &Localizer) -> Vec<TurnOut> {
         let n = match e {
-            AgentEvent::UserText { turn, text, images } => return self.open(opening(*turn, text, images), now, l),
+            AgentEvent::UserText { turn, text, images, documents } => {
+                return self.open(opening(*turn, text, images, documents), now, l);
+            }
             // Le hub a déjà été vidé par le gardien (`clear_thread`) : on oublie tous les tours.
             AgentEvent::Conversation => {
                 self.turns.clear();
@@ -365,7 +368,7 @@ impl Turns {
             | AgentEvent::Error { turn, .. } => *turn,
         };
         // L'ouverture de ce tour s'est perdue (relais en retard) : il s'ouvre ici, sans consigne.
-        let mut out = if n > self.last { self.open(opening(n, "", &[]), now, l) } else { Vec::new() };
+        let mut out = if n > self.last { self.open(opening(n, "", &[], &[]), now, l) } else { Vec::new() };
         let Some(t) = self.turns.iter_mut().find(|t| t.view.n == n) else { return out };
         if t.view.state != TurnState::Running {
             return out;

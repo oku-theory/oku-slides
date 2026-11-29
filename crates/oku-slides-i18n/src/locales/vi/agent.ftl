@@ -80,10 +80,18 @@ agent-trace = { $name }: { $count ->
 }
 agent-trace-data = { $name }: đã đổi dữ liệu
 agent-trace-removed = { $name }: không còn tồn tại
+agent-trace-knowledge = { $name }: { $change ->
+    [created] đã tạo
+    [edited] đã sửa
+    [moved] đã di chuyển
+   *[imported] đã nhập
+}
+agent-trace-knowledge-deleted = { $name }: đã xóa
 agent-trace-more = { $count ->
    *[other] và { $count } mục khác
 }
 agent-trace-title = Phần tử đã thay đổi
+agent-trace-title-knowledge = Cơ sở tri thức đã thay đổi
 
 agent-error-file = Không thể đọc hoặc ghi tệp.
 agent-error-unexpected-action = Hành động không mong đợi: { $action }.

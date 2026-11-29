@@ -87,11 +87,19 @@ agent-trace = { $name }: { $count ->
 }
 agent-trace-data = { $name }: data changed
 agent-trace-removed = { $name }: no longer exists
+agent-trace-knowledge = { $name }: { $change ->
+    [created] created
+    [edited] edited
+    [moved] moved
+   *[imported] imported
+}
+agent-trace-knowledge-deleted = { $name }: deleted
 agent-trace-more = { $count ->
     [one] and { $count } other
    *[other] and { $count } others
 }
 agent-trace-title = Elements changed
+agent-trace-title-knowledge = Knowledge base changed
 
 # Errors of the agent's tools and cards (sent to the agent or shown in a card).
 agent-error-file = The file could not be read or written.

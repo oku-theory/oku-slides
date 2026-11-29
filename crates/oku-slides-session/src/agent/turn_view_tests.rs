@@ -3,6 +3,9 @@ use oku_slides_i18n::Localizer;
 use serde_json::json;
 use speculoos::prelude::*;
 
+use oku_slides_core::knowledge::DocumentType;
+
+use super::super::attachments::AttachmentRef;
 use super::{TurnState, TurnView, first_line, turn_data, turn_surface};
 
 fn fr() -> Localizer {
@@ -22,8 +25,30 @@ fn view(state: TurnState) -> TurnView {
         notes: 1,
         narration: "Je vérifie le rendu".into(),
         images: Vec::new(),
+        documents: Vec::new(),
         state,
     }
+}
+
+#[test]
+fn turn_view_prompt_lists_documents() {
+    let attachments = [
+        AttachmentRef::Image { id: "sha256:aa".into(), mime: "image/png".into(), width: 4, height: 3 },
+        AttachmentRef::Document {
+            id: "sha256:bb".into(),
+            name: "rapport.pdf".into(),
+            kind: DocumentType::Pdf,
+            bytes: 2048,
+        },
+    ];
+    let v = TurnView {
+        images: attachments.iter().filter_map(AttachmentRef::shown).collect(),
+        documents: attachments.iter().filter_map(AttachmentRef::shown_document).collect(),
+        ..view(TurnState::Running)
+    };
+    let json = serde_json::to_string(&turn_surface(&v, &Localizer::new(Some("en")))).unwrap();
+    assert_that!(json.as_str()).contains("\"images\":[{\"mime\":\"image/png\",\"width\":4,\"height\":3}]");
+    assert_that!(json.as_str()).contains("\"documents\":[{\"name\":\"rapport.pdf\",\"kind\":\"pdf\",\"bytes\":2048}]");
 }
 
 #[test]

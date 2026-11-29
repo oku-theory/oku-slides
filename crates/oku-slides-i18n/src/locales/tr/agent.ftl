@@ -81,11 +81,19 @@ agent-trace = { $name }: { $count ->
 }
 agent-trace-data = { $name }: veriler değişti
 agent-trace-removed = { $name }: artık yok
+agent-trace-knowledge = { $name }: { $change ->
+    [created] oluşturuldu
+    [edited] düzenlendi
+    [moved] taşındı
+   *[imported] içe aktarıldı
+}
+agent-trace-knowledge-deleted = { $name }: silindi
 agent-trace-more = { $count ->
     [one] ve { $count } diğeri
    *[other] ve { $count } diğeri
 }
 agent-trace-title = Değiştirilen öğeler
+agent-trace-title-knowledge = Bilgi tabanı değiştirildi
 
 agent-error-file = Dosya okunamadı veya yazılamadı.
 agent-error-unexpected-action = Beklenmeyen eylem: { $action }.

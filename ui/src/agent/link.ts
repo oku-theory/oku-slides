@@ -1,5 +1,6 @@
 // Link between the main window and the agent window: what only the main window knows (where to
-// write, the interface context). Everything else goes through the host.
+// write, the interface context). Everything else goes through the host. Main windows also ask
+// each other through it which knowledge file to show (`knowledge-file`).
 // Tauri: the host's `agent_link` command relays to every window, the sender too; `onlyFor` sorts.
 
 import { z } from "zod";
@@ -7,7 +8,7 @@ import type { AgentUi } from "../api";
 import { inTauri, listenTauri } from "../api";
 import { REAL_TIMERS, type Timers } from "../debounce";
 import { randomId } from "../randomId";
-import type { TraceTarget } from "./trace";
+import { KNOWLEDGE_FILE_ID, type TraceTarget } from "./trace";
 
 export const AGENT_LABEL = "agent";
 
@@ -39,7 +40,11 @@ export type LinkMessage =
   | { to: "agent"; kind: "insert-ack"; tab: string; id: string; ok: boolean }
   | { to: "agent"; kind: "shortcut"; tab: string; key: LinkShortcut }
   /** A receipt trace clicked in the agent window: the main window shows its element. */
-  | { to: "main"; kind: "reveal"; tab: string; target: TraceTarget };
+  | { to: "main"; kind: "reveal"; tab: string; target: TraceTarget }
+  /** A receipt's knowledge chip clicked in the agent window: the main window opens its file. */
+  | { to: "main"; kind: "open-knowledge"; tab: string; file: string }
+  /** Knowledge tab `tab`, held by window `window`, is asked to show `file` (`openKnowledgeFile`). */
+  | { to: "main"; kind: "knowledge-file"; window: string; tab: string; file: string };
 
 /** Un transport : diffuse à toutes les pages, celle qui envoie comprise. */
 export interface LinkTransport {
@@ -69,6 +74,8 @@ const Message = z.discriminatedUnion("kind", [
   z.object({ to: z.literal("agent"), kind: z.literal("insert-ack"), tab: Id, id: Id, ok: z.boolean() }),
   z.object({ to: z.literal("agent"), kind: z.literal("shortcut"), tab: Id, key: z.enum(["auto", "draft", "type"]) }),
   z.object({ to: z.literal("main"), kind: z.literal("reveal"), tab: Id, target: Target }),
+  z.object({ to: z.literal("main"), kind: z.literal("open-knowledge"), tab: Id, file: z.string().regex(KNOWLEDGE_FILE_ID) }),
+  z.object({ to: z.literal("main"), kind: z.literal("knowledge-file"), window: Id, tab: Id, file: z.string().regex(KNOWLEDGE_FILE_ID) }),
 ]);
 
 /** Le message, s'il a la forme d'un `LinkMessage` (schéma zod) ; sinon null. */

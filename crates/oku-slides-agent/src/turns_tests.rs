@@ -12,7 +12,7 @@ fn fr() -> Localizer {
 }
 
 fn user(turn: u32) -> AgentEvent {
-    AgentEvent::UserText { turn, text: "Change le fond".into(), images: Vec::new() }
+    AgentEvent::UserText { turn, text: "Change le fond".into(), images: Vec::new(), documents: Vec::new() }
 }
 
 /// Les données du dernier tour, telles qu'envoyées (le module de test voit les champs privés).

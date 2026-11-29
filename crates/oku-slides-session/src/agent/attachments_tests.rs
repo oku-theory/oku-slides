@@ -15,6 +15,20 @@ use crate::{Session, SessionErrorKind};
 /// A minimal PDF header, enough for the magic sniff.
 const PDF: &[u8] = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n1 0 obj\n<<>>\nendobj\n";
 
+#[rstest]
+#[case::pdf(DocumentType::Pdf)]
+#[case::docx(DocumentType::Docx)]
+#[case::pptx(DocumentType::Pptx)]
+#[case::xlsx(DocumentType::Xlsx)]
+#[case::ods(DocumentType::Ods)]
+#[case::markdown(DocumentType::Markdown)]
+#[case::text(DocumentType::Text)]
+fn shown_document_kind_keeps_serde_name(#[case] kind: DocumentType) {
+    let r = AttachmentRef::Document { id: "sha256:ab".into(), name: "a".into(), kind, bytes: 1 };
+    let shown = r.shown_document().unwrap();
+    assert_that!(serde_json::to_value(shown.kind).unwrap()).is_equal_to(serde_json::to_value(kind).unwrap());
+}
+
 /// The id an attachment got, whatever its kind.
 fn id_of(r: &AttachmentRef) -> String {
     r.id().to_owned()

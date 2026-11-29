@@ -679,6 +679,14 @@ Lots 3 and 4 deferred both; the user approved this design on 2026-11-28.
   "Knowledge" block in the receipt (duplicates the chip row).
 - Strings in Fluent (20 locales). Tests: session unit tests, UI tests, and `460-knowledge-tab`
   e2e checks the import chip and that its click opens the file.
+- **As built (2026-11-29).** `Trace` is an enum of element and knowledge traces. The document
+  kind is a2ui's own `PromptDocumentKind`, mapped exhaustively from core's `DocumentType` (a2ui
+  stays a leaf crate; a test pins their serde names). A click goes through Workspace, which
+  opens the tab, then asks the window holding it, over the agent link (`knowledge-file`), to
+  show the file; a file no longer in the tree says `ui-knowledge-trace-gone`. A fallback
+  receipt of knowledge chips alone is titled `agent-trace-title-knowledge`. Not done: an
+  acknowledgement when the owning window never takes the request, and holding a request that
+  arrives before the tree re-read following the agent's write.
 
 ## Testing
 

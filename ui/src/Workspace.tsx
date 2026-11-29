@@ -12,6 +12,7 @@ import { AgentCloseContext, redeem, type AgentClose } from "./closeDecision";
 import { closeFlowDeps, closeTabFlow, closeWindowFlow } from "./closeFlow";
 import { runAllCloseGuards, runCloseGuard } from "./closeGuards";
 import { KnowledgeView } from "./knowledge/KnowledgeView";
+import { useKnowledgeLink } from "./knowledge/openKnowledgeFile";
 import { pruneSubTabs } from "./knowledge/subTabs";
 import { listenQuit } from "./quitAnswer";
 import { t } from "./i18n";
@@ -103,6 +104,10 @@ export default function Workspace() {
     },
     [refresh],
   );
+
+  // Knowledge chips: this window's receipts, the detached agent window's for a deck tab held
+  // here, and file requests for a knowledge tab held here (from any window).
+  const openKnowledgeFile = useKnowledgeLink({ label, view, run, fail: setError });
 
   // L'écoute d'abord, la vue de départ ensuite : aucune diffusion perdue entre les deux.
   useEffect(() => {
@@ -384,6 +389,7 @@ export default function Workspace() {
               onNewPack={(kind) => void run(workspace.newPack(win.active, kind))}
               onNewTheme={() => void run(workspace.newTheme(win.active))}
               onOpenKnowledge={() => void run(workspace.openKnowledge(win.active))}
+              onOpenKnowledgeFile={(file) => openKnowledgeFile(win.active, file)}
               onChange={inTauri ? undefined : reread}
             />
           </AgentCloseContext.Provider>

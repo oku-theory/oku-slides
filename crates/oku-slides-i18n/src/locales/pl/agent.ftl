@@ -93,6 +93,13 @@ agent-trace = { $name }: { $count ->
 }
 agent-trace-data = { $name }: zmieniono dane
 agent-trace-removed = { $name }: już nie istnieje
+agent-trace-knowledge = { $name }: { $change ->
+    [created] utworzono
+    [edited] edytowano
+    [moved] przeniesiono
+   *[imported] zaimportowano
+}
+agent-trace-knowledge-deleted = { $name }: usunięto
 agent-trace-more = { $count ->
     [one] i { $count } inny
     [few] i { $count } inne
@@ -100,6 +107,7 @@ agent-trace-more = { $count ->
    *[other] i { $count } innych
 }
 agent-trace-title = Zmienione elementy
+agent-trace-title-knowledge = Baza wiedzy zmieniona
 
 agent-error-file = Nie udało się odczytać ani zapisać pliku.
 agent-error-unexpected-action = Nieoczekiwana akcja: { $action }.

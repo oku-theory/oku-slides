@@ -87,11 +87,19 @@ agent-trace = { $name } : { $count ->
 }
 agent-trace-data = { $name } : données modifiées
 agent-trace-removed = { $name } : n'existe plus
+agent-trace-knowledge = { $name } : { $change ->
+    [created] créé
+    [edited] modifié
+    [moved] déplacé
+   *[imported] importé
+}
+agent-trace-knowledge-deleted = { $name } : supprimé
 agent-trace-more = { $count ->
     [one] et { $count } autre
    *[other] et { $count } autres
 }
 agent-trace-title = Éléments modifiés
+agent-trace-title-knowledge = Base de connaissances modifiée
 
 agent-error-file = Le fichier n'a pas pu être lu ou écrit.
 agent-error-unexpected-action = Action inattendue : { $action }.

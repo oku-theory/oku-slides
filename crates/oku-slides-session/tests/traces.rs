@@ -7,6 +7,7 @@ mod common;
 use common::{fixture_path, ok, req, session, with_element};
 use oku_slides_core::kinds;
 use oku_slides_session::Session;
+use oku_slides_session::agent::{ElementTrace, Trace};
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
@@ -16,9 +17,14 @@ fn style_fond() -> Value {
         { "op": "set_style", "slide": "s-libre", "element": "e-fond", "style": {} } ] })
 }
 
+/// The element traces among `traces`.
+fn elements(traces: &[Trace]) -> Vec<ElementTrace> {
+    traces.iter().filter_map(|t| if let Trace::Element(e) = t { Some(e) } else { None }).cloned().collect()
+}
+
 /// The `(slide, element)` of each trace of turn 1.
 fn traced(s: &Session) -> Vec<(String, String)> {
-    s.traces(1).into_iter().map(|t| (t.slide, t.element)).collect()
+    elements(&s.traces(1)).into_iter().map(|t| (t.slide, t.element)).collect()
 }
 
 fn opened(s: &mut Session) {
@@ -65,8 +71,8 @@ fn data_edit_by_agent_marks_data() {
     let edit =
         json!({ "cmd": "data_edit", "slide": slide, "element": "g", "edit": { "edit": "kind", "kind": "line" } });
     ok(s.handle_by_agent(req(edit)));
-    assert_that!(s.traces(1).iter().map(|t| (t.element.as_str(), t.data)).collect::<Vec<_>>())
-        .is_equal_to(vec![("g", true)]);
+    assert_that!(elements(&s.traces(1)).into_iter().map(|t| (t.element, t.data)).collect::<Vec<_>>())
+        .is_equal_to(vec![("g".to_owned(), true)]);
 }
 
 #[test]
@@ -74,6 +80,6 @@ fn end_turn_returns_the_turn_traces() {
     let mut s = session();
     opened(&mut s);
     ok(s.handle_by_agent(req(style_fond())));
-    let ended: Vec<String> = s.end_turn().into_iter().map(|t| t.element).collect();
+    let ended: Vec<String> = elements(&s.end_turn()).into_iter().map(|t| t.element).collect();
     assert_that!(ended).is_equal_to(vec!["e-fond".to_owned()]);
 }

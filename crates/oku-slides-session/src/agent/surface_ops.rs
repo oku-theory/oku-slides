@@ -3,7 +3,7 @@
 use oku_slides_a2ui::{Component, ComponentKind, ServerBody, ServerMessage, TextVariant, UpdateDataModel};
 use serde_json::Value;
 
-use super::{Surface, TRACE_EVENT};
+use super::{KNOWLEDGE_TRACE_EVENT, Surface, TRACE_EVENT};
 
 impl Surface {
     /// Applique des messages de mise à jour à la copie de l'hôte (resynchronisation).
@@ -53,8 +53,8 @@ impl Surface {
 
     /// La même surface, en lecture seule : champs sans action, boutons retirés (et retirés
     /// de leurs parents ; un parent à enfant unique dont l'enfant disparaît disparaît aussi).
-    /// A trace button (`TRACE_EVENT`) keeps its label as a caption: a restored receipt still says
-    /// what the agent changed.
+    /// A trace button (`TRACE_EVENT`, `KNOWLEDGE_TRACE_EVENT`) keeps its label as a caption: a
+    /// restored receipt still says what the agent changed.
     #[must_use]
     pub fn without_actions(&self) -> Surface {
         let mut s = self.clone();
@@ -64,7 +64,7 @@ impl Surface {
             let mut kept = Vec::with_capacity(u.components.len());
             for c in std::mem::take(&mut u.components) {
                 if let ComponentKind::Button { label, action, .. } = &c.kind
-                    && action.event.name == TRACE_EVENT
+                    && (action.event.name == TRACE_EVENT || action.event.name == KNOWLEDGE_TRACE_EVENT)
                 {
                     let kind = ComponentKind::Text { text: label.clone(), variant: Some(TextVariant::Caption) };
                     kept.push(Component { id: c.id, kind });

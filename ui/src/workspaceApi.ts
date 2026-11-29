@@ -67,7 +67,7 @@ export function linkedTabs(windows: WindowView[], deckTab: string): TabInfo[] {
 }
 
 /** The knowledge tab whose owner is deck tab `deckTab`, in any window; the host keeps one at most. */
-function knowledgeTabOf(windows: WindowView[], deckTab: string): TabInfo | undefined {
+export function knowledgeTabOf(windows: WindowView[], deckTab: string): TabInfo | undefined {
   return windows.flatMap((w) => w.tabs).find((x) => x.document?.kind === "knowledge" && x.document.deck_tab === deckTab);
 }
 

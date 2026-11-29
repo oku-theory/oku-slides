@@ -295,4 +295,20 @@ describe("AgentWindow", () => {
     await act(async () => m.el.querySelector<HTMLButtonElement>('[data-surface-id="report-4"] button')?.click());
     expect(m.transport.sent).toContainEqual({ to: "main", kind: "reveal", tab: "t-1", target: { slide: "s1", element: "e1", pane: true } });
   });
+  test("AgentWindow a receipt's knowledge chip is sent to the main window as open-knowledge", async () => {
+    const m = await mountWindow();
+    await m.send({ to: "agent", kind: "context", tab: "t-1", context: ctx() });
+    const receipt: Surface = {
+      id: "report-5", place: "thread", live: false, question: false,
+      messages: [
+        { version: "v0.9", createSurface: { surfaceId: "report-5", catalogId: CATALOG_ID } },
+        { version: "v0.9", updateComponents: { surfaceId: "report-5", components: [
+          { id: "root", component: "Button", label: "Market", action: { event: { name: "knowledge-trace", context: { file: "0123456789abcdef0123456789abcdef" } } } },
+        ] } },
+      ] as unknown as Surface["messages"],
+    };
+    await act(async () => m.handlers().onMcp({ kind: "surfaces", list: [receipt] }));
+    await act(async () => m.el.querySelector<HTMLButtonElement>('[data-surface-id="report-5"] button')?.click());
+    expect(m.transport.sent).toContainEqual({ to: "main", kind: "open-knowledge", tab: "t-1", file: "0123456789abcdef0123456789abcdef" });
+  });
 });

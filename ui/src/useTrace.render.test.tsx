@@ -44,6 +44,7 @@ async function mount() {
       onPane: () => calls.push("pane"),
       onInspector: () => calls.push("inspector"),
       say: (text, error) => calls.push(`say ${text} ${error}`),
+      openKnowledge: (file) => calls.push(`knowledge ${file}`),
     });
     out = { handle, current, selected, deliver: () => setView(viewOf(current)) };
     return null;
@@ -98,4 +99,27 @@ test("useTrace without pane opens the inspector after the selection", async () =
   const h = await mount();
   await act(async () => void h.state().handle(receipt, trace("s1", "s1-e1")));
   expect(h.calls).toEqual(["select s1-e1", "inspector"]);
+});
+
+const knowledge = (file: unknown) => ({ name: "knowledge-trace", context: { file } });
+
+test("useTrace opens a receipt's knowledge file", async () => {
+  const h = await mount();
+  let handled = false;
+  await act(async () => void (handled = h.state().handle(receipt, knowledge("0123456789abcdef0123456789abcdef"))));
+  expect([handled, h.calls]).toEqual([true, ["knowledge 0123456789abcdef0123456789abcdef"]]);
+});
+
+test("useTrace ignores a knowledge trace from a surface that is not a receipt", async () => {
+  const h = await mount();
+  let handled = true;
+  await act(async () => void (handled = h.state().handle({ id: "render-2" } as Surface, knowledge("0123456789abcdef0123456789abcdef"))));
+  expect([handled, h.calls]).toEqual([false, []]);
+});
+
+test("useTrace ignores a receipt's knowledge trace with a malformed id", async () => {
+  const h = await mount();
+  let handled = true;
+  await act(async () => void (handled = h.state().handle(receipt, knowledge("x"))));
+  expect([handled, h.calls]).toEqual([false, []]);
 });

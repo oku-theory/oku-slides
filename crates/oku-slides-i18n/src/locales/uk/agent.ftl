@@ -93,6 +93,13 @@ agent-trace = { $name }: { $count ->
 }
 agent-trace-data = { $name }: дані змінено
 agent-trace-removed = { $name }: більше не існує
+agent-trace-knowledge = { $name }: { $change ->
+    [created] створено
+    [edited] змінено
+    [moved] переміщено
+   *[imported] імпортовано
+}
+agent-trace-knowledge-deleted = { $name }: видалено
 agent-trace-more = { $count ->
     [one] і ще { $count }
     [few] і ще { $count }
@@ -100,6 +107,7 @@ agent-trace-more = { $count ->
    *[other] і ще { $count }
 }
 agent-trace-title = Змінені елементи
+agent-trace-title-knowledge = Базу знань змінено
 
 agent-error-file = Не вдалося прочитати або записати файл.
 agent-error-unexpected-action = Неочікувана дія: { $action }.

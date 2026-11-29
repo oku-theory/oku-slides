@@ -295,6 +295,7 @@ impl TabAgent {
             turn: n,
             text: instruction.text.clone(),
             images: instruction.attachments.iter().filter_map(AttachmentRef::shown).collect(),
+            documents: instruction.attachments.iter().filter_map(AttachmentRef::shown_document).collect(),
         });
         let known = self.known_session().await;
         let live = match self.link.connect().await {

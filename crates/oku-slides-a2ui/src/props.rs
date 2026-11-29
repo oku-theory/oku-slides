@@ -42,6 +42,42 @@ pub struct PromptImage {
     pub height: u32,
 }
 
+/// The kind of a document attached with the prompt.
+///
+/// The names match the host's document types; the interface maps each to a short label.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PromptDocumentKind {
+    /// A PDF.
+    Pdf,
+    /// A Word document.
+    Docx,
+    /// A PowerPoint presentation.
+    Pptx,
+    /// An Excel workbook.
+    Xlsx,
+    /// An `OpenDocument` spreadsheet.
+    Ods,
+    /// Markdown.
+    Markdown,
+    /// Plain text.
+    Text,
+}
+
+/// A document attached with the prompt, shown as a chip.
+///
+/// It carries its name, kind and size, never its bytes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PromptDocument {
+    /// Its file name, cleaned for display.
+    pub name: String,
+    /// Its kind.
+    pub kind: PromptDocumentKind,
+    /// Its size in bytes.
+    pub bytes: u64,
+}
+
 /// A timeline step: grouped tools, an agent note or a plan entry.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]

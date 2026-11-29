@@ -3,7 +3,8 @@
 //!
 //! Les boutons de suite envoient l'action `suggest {prompt}` à l'interface (comme ceux de `render`).
 //! Under the card, the turn's traces: a button per element the agent changed (action
-//! `trace {slide, element, pane}`, handled by the interface only), a caption for one gone.
+//! `trace {slide, element, pane}`, handled by the interface only), a caption for one gone;
+//! then one per knowledge file (`knowledge-trace {file}`), a caption for one deleted.
 //!
 //! La slide d'un reçu est une référence (identifiant, empreinte de sa page au moment du reçu) que
 //! l'interface résout en miniature : le reçu ne porte jamais le rendu de la slide (t-450).
@@ -19,7 +20,10 @@ use super::bounds::{LABEL_MAX, NOTE_CHARS, PROMPT_MAX, TEXT_MAX, WHY_MAX, check_
 use super::forms::{Place, Surface, lit, surface};
 use super::spoken::SpokenText;
 use super::turn_view::first_line;
-use super::{AgentFormReason, TRACE_EVENT, TRACES_SHOWN, Trace, TraceName, check_len};
+use super::{
+    AgentFormReason, ElementTrace, KNOWLEDGE_TRACE_EVENT, KnowledgeChange, KnowledgeTrace, TRACE_EVENT, TRACES_SHOWN,
+    Trace, TraceName, check_len,
+};
 use crate::error::{AgentFormSnafu, NoSlideSnafu};
 use crate::param_fields::kind_name;
 use crate::views::PageHash;
@@ -70,7 +74,7 @@ fn trace_name(name: &TraceName, l: &Localizer) -> String {
 }
 
 /// "object: summary": gone, data changed, or the number of changes.
-fn trace_label(t: &Trace, l: &Localizer) -> String {
+fn trace_label(t: &ElementTrace, l: &Localizer) -> String {
     let name = trace_name(&t.name, l);
     if t.removed {
         l.tr_with("agent-trace-removed", &[("name", name.into())])
@@ -81,6 +85,33 @@ fn trace_label(t: &Trace, l: &Localizer) -> String {
     }
 }
 
+/// An element's chip: a button to it, a caption once gone.
+fn element_chip(id: &str, t: &ElementTrace, l: &Localizer) -> Component {
+    let label = trace_label(t, l);
+    if t.removed {
+        return Component::text(id, label, Some(TextVariant::Caption));
+    }
+    let context = [("slide", lit(json!(t.slide))), ("element", lit(json!(t.element))), ("pane", lit(json!(t.data)))];
+    Component::button(id, label, false, Action::event(TRACE_EVENT, context))
+}
+
+/// A knowledge file's chip: a button to it, "name: change"; a caption once deleted.
+fn knowledge_chip(id: &str, t: &KnowledgeTrace, l: &Localizer) -> Component {
+    let name = t.name.as_str();
+    let change = match t.change {
+        KnowledgeChange::Deleted => {
+            let label = l.tr_with("agent-trace-knowledge-deleted", &[("name", name.into())]);
+            return Component::text(id, label, Some(TextVariant::Caption));
+        }
+        KnowledgeChange::Created => "created",
+        KnowledgeChange::Edited => "edited",
+        KnowledgeChange::Moved => "moved",
+        KnowledgeChange::Imported => "imported",
+    };
+    let label = l.tr_with("agent-trace-knowledge", &[("name", name.into()), ("change", change.into())]);
+    Component::button(id, label, false, Action::event(KNOWLEDGE_TRACE_EVENT, [("file", lit(json!(t.file)))]))
+}
+
 /// The row of traces (`traces`), its components pushed to `components`; `None` without traces.
 fn traces_row(traces: &[Trace], components: &mut Vec<Component>, l: &Localizer) -> Option<String> {
     if traces.is_empty() {
@@ -89,13 +120,9 @@ fn traces_row(traces: &[Trace], components: &mut Vec<Component>, l: &Localizer) 
     let mut ids = Vec::new();
     for (i, t) in traces.iter().take(TRACES_SHOWN).enumerate() {
         let id = format!("trace-{i}");
-        let label = trace_label(t, l);
-        components.push(if t.removed {
-            Component::text(&id, label, Some(TextVariant::Caption))
-        } else {
-            let context =
-                [("slide", lit(json!(t.slide))), ("element", lit(json!(t.element))), ("pane", lit(json!(t.data)))];
-            Component::button(&id, label, false, Action::event(TRACE_EVENT, context))
+        components.push(match t {
+            Trace::Element(e) => element_chip(&id, e, l),
+            Trace::Knowledge(k) => knowledge_chip(&id, k, l),
         });
         ids.push(id);
     }
@@ -174,15 +201,19 @@ fn sentence_end(text: &str) -> usize {
 /// Fallback receipt: the first sentence of `narration` as title, the rest folded.
 ///
 /// `written` (the turn's guide writes, `Session::guide_write_fact`) become its facts. Without
-/// narration, the first of them is the title; with neither, `agent-trace-title` titles the
-/// traces, and without traces either there is no receipt. `traces` follow the card, as in
+/// narration, the first of them is the title; with neither, `agent-trace-title` (or
+/// `agent-trace-title-knowledge` when every trace is a knowledge file) titles the traces, and without traces either there is no receipt. `traces` follow the card, as in
 /// [`receipt`].
 pub fn fallback(id: &str, narration: &str, written: &[String], traces: &[Trace], l: &Localizer) -> Option<Surface> {
     let text = narration.trim();
     if text.is_empty() {
         let (title, facts) = match written.split_first() {
             Some((title, facts)) => (title.clone(), facts.to_vec()),
-            None if !traces.is_empty() => (l.tr("agent-trace-title"), Vec::new()),
+            None if !traces.is_empty() => {
+                // Knowledge files alone are not "elements".
+                let only_files = traces.iter().all(|t| matches!(t, Trace::Knowledge(_)));
+                (l.tr(if only_files { "agent-trace-title-knowledge" } else { "agent-trace-title" }), Vec::new())
+            }
             None => return None,
         };
         let spec = Report { title, facts, slide: None, swatch: None, why: None, actions: Vec::new() };

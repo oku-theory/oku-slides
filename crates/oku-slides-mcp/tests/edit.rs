@@ -5,6 +5,7 @@ mod common;
 use common::*;
 use oku_slides_core::kinds;
 use oku_slides_mcp::McpEvent;
+use oku_slides_session::agent::Trace;
 use serde_json::json;
 use speculoos::prelude::*;
 
@@ -40,8 +41,11 @@ async fn apply_tool_edit_appears_in_the_turn_traces() {
     let r = call(&c, "apply", json!({ "ops": [style] })).await;
     assert_that!(r.is_error).is_not_equal_to(Some(true));
     let traces = h.session.lock().unwrap().end_turn();
-    assert_that!(traces.into_iter().map(|t| (t.slide, t.element)).collect::<Vec<_>>())
-        .is_equal_to(vec![("s-libre".to_owned(), "e-fond".to_owned())]);
+    let elements = traces
+        .iter()
+        .filter_map(|t| if let Trace::Element(e) = t { Some(e) } else { None })
+        .map(|e| (e.slide.clone(), e.element.clone()));
+    assert_that!(elements.collect::<Vec<_>>()).is_equal_to(vec![("s-libre".to_owned(), "e-fond".to_owned())]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

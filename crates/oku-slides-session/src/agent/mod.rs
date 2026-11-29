@@ -6,7 +6,7 @@
 //! Pasted images and, in a deck tab, attached documents: `attachments` (`AttachmentRef`).
 //! The focused tab, its window's tabs and windows, for the agent host: `workspace_port` (`AgentWorkspace`).
 //! Updates and quitting, asked of the app: `app_port` (`AppPort`).
-//! What the agent's tools changed in a turn: `turn_touches`, resolved by `traces` (`Trace`).
+//! What the agent's tools changed in a turn (elements, knowledge files): `turn_touches`, resolved by `traces` (`Trace`).
 
 mod address;
 pub mod app_port;
@@ -46,14 +46,16 @@ pub use forms::{
     ShowParams, ShowVariants, Surface, Variant,
 };
 pub use guides::AgentGuides;
-pub use oku_slides_a2ui::{PromptImage, ServerMessage, StepStatus, TimelineStep, ToolCallDetail};
+pub use oku_slides_a2ui::{PromptDocument, PromptImage, ServerMessage, StepStatus, TimelineStep, ToolCallDetail};
 pub use reason::AgentFormReason;
 pub use receipt::{NextStep, ReceiptSurfaces, Report};
 pub use render::Render;
 pub use spoken::{SPOKEN_MAX, SpokenFailure, SpokenKind, SpokenText};
 pub(crate) use tabs::record_in;
 pub use tabs::{Sessions, TabGate, TabOpen, TabSession};
-pub use traces::{TRACE_EVENT, TRACES_SHOWN, Trace, TraceName};
+pub use traces::{
+    ElementTrace, KNOWLEDGE_TRACE_EVENT, KnowledgeChange, KnowledgeTrace, TRACE_EVENT, TRACES_SHOWN, Trace, TraceName,
+};
 pub use turn_view::{TurnState, TurnView};
 pub use usage_panel::usage_panel;
 pub use work_dir::{AGENT_CONFIG_NAMES, AgentWorkDir};

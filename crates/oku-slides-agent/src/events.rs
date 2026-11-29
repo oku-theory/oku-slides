@@ -1,7 +1,7 @@
 //! Ce que l'agent fait, pour le fil de l'interface.
 
 use agent_client_protocol::schema::v1::{ContentBlock, SessionUpdate, ToolCallContent};
-use oku_slides_session::agent::{AttachmentRef, DETAIL_CHARS, PromptImage, SpokenFailure, clip};
+use oku_slides_session::agent::{AttachmentRef, DETAIL_CHARS, PromptDocument, PromptImage, SpokenFailure, clip};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -48,6 +48,9 @@ pub enum AgentEvent {
         /// The images pasted with the instruction.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         images: Vec<PromptImage>,
+        /// The documents attached with the instruction.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        documents: Vec<PromptDocument>,
     },
     /// A chunk of the agent's answer.
     Chunk {

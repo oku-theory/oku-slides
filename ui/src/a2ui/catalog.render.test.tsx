@@ -3,7 +3,8 @@
 import { afterAll, describe, expect, spyOn, test } from "bun:test";
 import "../test/dom";
 import { readFileSync } from "node:fs";
-import { applyMessages } from "../i18n";
+import { documentSize } from "../agent/attachments";
+import { applyMessages, isolate } from "../i18n";
 import { resetMessages } from "../test/messages";
 
 afterAll(resetMessages);
@@ -424,11 +425,39 @@ describe("composants du fil (v3)", () => {
     expect([...host.querySelectorAll(".a2ui-prompt-image")].map((e) => e.textContent)).toEqual(["\u2068PNG\u2069 \u20684×3\u2069"]);
   });
 
-  test("Prompt image list labelled as images", async () => {
+  test("Prompt attachment list is labelled as attachments", async () => {
     const ftl = readFileSync(`${import.meta.dir}/../../../crates/oku-slides-i18n/src/locales/en/ui.ftl`, "utf8");
     applyMessages({ locale: "en", resources: [ftl], chosen: null });
     const { host } = await mount({ component: "Prompt", text: "Pose-la", images: [{ mime: "image/png", width: 4, height: 3 }] });
-    expect(host.querySelector(".a2ui-prompt-images")?.getAttribute("aria-label")).toBe("Pasted images");
+    expect(host.querySelector(".a2ui-prompt-images")?.getAttribute("aria-label")).toBe("Attachments");
+  });
+
+  test("Prompt shows one chip per document", async () => {
+    const ftl = readFileSync(`${import.meta.dir}/../../../crates/oku-slides-i18n/src/locales/en/ui.ftl`, "utf8");
+    applyMessages({ locale: "en", resources: [ftl], chosen: null });
+    const { host } = await mount({
+      component: "Prompt",
+      text: "Lis-le",
+      documents: [{ name: "rapport.pdf", kind: "pdf", bytes: 2048 }, { name: "notes.md", kind: "markdown", bytes: 10 }],
+    });
+    const chips = [...host.querySelectorAll(".a2ui-prompt-document")];
+    expect(chips.map((c) => c.textContent)).toEqual([
+      `${isolate("rapport.pdf")}PDF${documentSize(2048)}`,
+      `${isolate("notes.md")}MD${documentSize(10)}`,
+    ]);
+    expect(chips.some((c) => c.querySelector("button, a") !== null)).toBe(false);
+    expect(host.querySelector(".a2ui-prompt-images")?.getAttribute("aria-label")).toBe("Attachments");
+  });
+
+  test("Prompt name is isolated text", async () => {
+    const { host } = await mount({
+      component: "Prompt",
+      text: "x",
+      documents: [{ name: "<b>x</b>.txt", kind: "text", bytes: 1 }],
+    });
+    const name = host.querySelector(".a2ui-prompt-document .a2ui-prompt-document-name");
+    expect(name?.querySelector("b")).toBeNull();
+    expect(name?.textContent).toBe(isolate("<b>x</b>.txt"));
   });
 
   test("Timeline repliée ne montre que son résumé jusqu'au clic", async () => {

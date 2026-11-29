@@ -44,8 +44,8 @@ pub use playbook::{
     render_components,
 };
 pub use props::{
-    ButtonIcon, ChoiceOption, DiffKind, DiffSegment, PromptImage, SlideRef, StepStatus, TextVariant, TimelineStep,
-    Tone, ToolCallDetail,
+    ButtonIcon, ChoiceOption, DiffKind, DiffSegment, PromptDocument, PromptDocumentKind, PromptImage, SlideRef,
+    StepStatus, TextVariant, TimelineStep, Tone, ToolCallDetail,
 };
 
 #[cfg(test)]

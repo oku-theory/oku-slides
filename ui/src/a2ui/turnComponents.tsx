@@ -6,9 +6,9 @@ import { z } from "zod";
 import { createComponentImplementation } from "@a2ui/react/v0_9";
 import { CommonSchemas, type ComponentContext } from "@a2ui/web_core/v0_9";
 import { Markdown as MarkdownView } from "../agent/Markdown";
-import { imageLabel } from "../agent/attachments";
+import { documentSize, imageLabel } from "../agent/attachments";
 import { isAgentWindow } from "../agent/target";
-import { t } from "../i18n";
+import { cleanArg, isolate, t } from "../i18n";
 import { useRememberedOpen } from "./openMemory";
 import { Hex, ToneSchema, toneClass } from "./schemas";
 import { SlideRefSchema, SlideThumbsContext, resolveSlideThumb } from "./slideThumbs";
@@ -32,9 +32,23 @@ const Step = z.object({
 }).strict();
 
 const PromptImage = z.object({ mime: z.string(), width: z.number().int(), height: z.number().int() }).strict();
+const DOCUMENT_KINDS = ["pdf", "docx", "pptx", "xlsx", "ods", "markdown", "text"] as const;
+const PromptDocument = z.object({ name: z.string(), kind: z.enum(DOCUMENT_KINDS), bytes: z.number().int().nonnegative() }).strict();
+
+/** The short label of a document kind, one entry per kind. */
+const KIND_LABELS: Record<(typeof DOCUMENT_KINDS)[number], string> = {
+  pdf: "PDF",
+  docx: "DOCX",
+  pptx: "PPTX",
+  xlsx: "XLSX",
+  ods: "ODS",
+  markdown: "MD",
+  text: "TXT",
+};
+
 const PromptApi = {
   name: "Prompt",
-  schema: z.object({ text: CommonSchemas.DynamicString, images: z.array(PromptImage).optional() }).strict(),
+  schema: z.object({ text: CommonSchemas.DynamicString, images: z.array(PromptImage).optional(), documents: z.array(PromptDocument).optional() }).strict(),
 };
 const TimelineApi = {
   name: "Timeline",
@@ -124,22 +138,33 @@ function StepRow({ step, context, part }: { step: z.infer<typeof Step>; context:
   );
 }
 
-/** La consigne de l'utilisateur, et une puce par image collée. */
-export const Prompt = createComponentImplementation(PromptApi, ({ props }) => (
-  <div className="a2ui-prompt-turn">
-    <p className="a2ui-prompt">{props.text}</p>
-    {props.images && props.images.length > 0 && (
-      // Images only: attached documents show in lot 5's receipts, not in the sent turn.
-      <ul className="a2ui-prompt-images" aria-label={t("ui-draft-images")}>
-        {props.images.map((i, n) => (
-          <li key={n} className="a2ui-prompt-image">
-            {imageLabel(i.mime, i.width, i.height)}
-          </li>
-        ))}
-      </ul>
-    )}
-  </div>
-));
+/** La consigne de l'utilisateur, et une puce par image collée ou document joint. */
+export const Prompt = createComponentImplementation(PromptApi, ({ props }) => {
+  const images = props.images ?? [];
+  const documents = props.documents ?? [];
+  return (
+    <div className="a2ui-prompt-turn">
+      <p className="a2ui-prompt">{props.text}</p>
+      {images.length + documents.length > 0 && (
+        <ul className="a2ui-prompt-images" aria-label={t("ui-draft-attachments")}>
+          {images.map((i, n) => (
+            <li key={`i${n}`} className="a2ui-prompt-image">
+              {imageLabel(i.mime, i.width, i.height)}
+            </li>
+          ))}
+          {documents.map((d, n) => (
+            // The name is the user's file name: text only, isolated, cut by CSS. Not clickable.
+            <li key={`d${n}`} className="a2ui-prompt-document">
+              <span className="a2ui-prompt-document-name" title={cleanArg(d.name)}>{isolate(d.name)}</span>
+              <span className="a2ui-prompt-document-kind">{KIND_LABELS[d.kind]}</span>
+              <span className="a2ui-prompt-document-size">{documentSize(d.bytes)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+});
 
 /** La progression d'un tour ; repliée, une ligne qui se déplie au clic. */
 export const Timeline = createComponentImplementation(TimelineApi, ({ props, context }) => {

@@ -337,6 +337,7 @@ pub fn frozen_turn(n: u32) -> Surface {
         notes: 0,
         narration: String::new(),
         images: Vec::new(),
+        documents: Vec::new(),
         state: TurnState::Done { secs: 1 },
     };
     turn_surface(&view, &oku_slides_i18n::Localizer::new(Some("fr")))

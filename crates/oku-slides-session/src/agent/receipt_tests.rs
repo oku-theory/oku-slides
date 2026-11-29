@@ -3,7 +3,9 @@ use oku_slides_i18n::Localizer;
 use speculoos::prelude::*;
 
 use super::{NextStep, Report, fallback, receipt};
-use crate::agent::{TRACES_SHOWN, Trace, TraceName};
+use crate::agent::{
+    ElementTrace, KNOWLEDGE_TRACE_EVENT, KnowledgeChange, KnowledgeTrace, TRACES_SHOWN, Trace, TraceName,
+};
 
 fn fr() -> Localizer {
     Localizer::new(Some("fr"))
@@ -155,8 +157,8 @@ fn report_surface_appends_the_guide_writes_after_four_facts() {
     assert_that!(card_facts(&r.surface)).is_equal_to(["a", "b", "c", "d", "guide"].map(String::from).to_vec());
 }
 
-fn trace(name: &str) -> Trace {
-    Trace {
+fn element(name: &str) -> ElementTrace {
+    ElementTrace {
         slide: "s-1".into(),
         element: format!("e-{name}"),
         name: TraceName::Text(name.into()),
@@ -164,6 +166,15 @@ fn trace(name: &str) -> Trace {
         removed: false,
         data: false,
     }
+}
+
+fn trace(name: &str) -> Trace {
+    Trace::Element(element(name))
+}
+
+/// A knowledge file trace of `f-{name}`, named `name`.
+fn file(name: &str, change: KnowledgeChange) -> Trace {
+    Trace::Knowledge(KnowledgeTrace { file: format!("f-{name}"), name: name.into(), change })
 }
 
 /// The components of a surface, as JSON.
@@ -193,7 +204,8 @@ fn receipt_one_trace_button_per_element() {
 
 #[test]
 fn receipt_removed_trace_is_caption() {
-    let s = receipt("report-1", &minimal(), None, &[Trace { removed: true, ..trace("a") }], &fr());
+    let s =
+        receipt("report-1", &minimal(), None, &[Trace::Element(ElementTrace { removed: true, ..element("a") })], &fr());
     assert_that!(trace_kinds(&s)).is_equal_to(vec!["Text".to_owned()]);
 }
 
@@ -221,15 +233,86 @@ fn receipt_plain_copy_keeps_trace_buttons() {
 }
 
 #[rstest::rstest]
-#[case::one_change(Trace { changes: 1, ..trace("Ventes") }, "Ventes : 1 modification")]
-#[case::two_changes(Trace { changes: 2, ..trace("Ventes") }, "Ventes : 2 modifications")]
-#[case::data(Trace { changes: 3, data: true, ..trace("Ventes") }, "Ventes : données modifiées")]
-#[case::removed(Trace { removed: true, data: true, ..trace("Ventes") }, "Ventes : n'existe plus")]
-fn receipt_trace_labels_fr(#[case] t: Trace, #[case] expected: &str) {
-    let s = receipt("report-1", &minimal(), None, &[t], &fr());
+#[case::one_change(ElementTrace { changes: 1, ..element("Ventes") }, "Ventes : 1 modification")]
+#[case::two_changes(ElementTrace { changes: 2, ..element("Ventes") }, "Ventes : 2 modifications")]
+#[case::data(ElementTrace { changes: 3, data: true, ..element("Ventes") }, "Ventes : données modifiées")]
+#[case::removed(ElementTrace { removed: true, data: true, ..element("Ventes") }, "Ventes : n'existe plus")]
+fn receipt_trace_labels_fr(#[case] t: ElementTrace, #[case] expected: &str) {
+    let s = receipt("report-1", &minimal(), None, &[Trace::Element(t)], &fr());
     let shown = components(&s)
         .into_iter()
         .find(|c| c["id"] == "trace-0")
         .map(|c| if c["component"] == "Button" { c["label"].clone() } else { c["text"].clone() });
     assert_that!(shown).is_equal_to(Some(serde_json::json!(expected)));
+}
+
+/// The `trace-N` component of `s`.
+fn chip(s: &crate::agent::Surface, i: usize) -> Option<serde_json::Value> {
+    let id = format!("trace-{i}");
+    components(s).into_iter().find(|c| c["id"] == id.as_str())
+}
+
+#[test]
+fn receipt_knowledge_chip_is_button_with_file() {
+    let s = receipt("report-1", &minimal(), None, &[file("Market", KnowledgeChange::Edited)], &fr());
+    let shown = chip(&s, 0).map(|c| (c["component"].clone(), c["label"].clone(), c["action"]["event"].clone()));
+    assert_that!(shown).is_equal_to(Some((
+        serde_json::json!("Button"),
+        serde_json::json!("Market : modifié"),
+        serde_json::json!({ "name": KNOWLEDGE_TRACE_EVENT, "context": { "file": "f-Market" } }),
+    )));
+}
+
+#[rstest::rstest]
+#[case::created(KnowledgeChange::Created, "Market : créé")]
+#[case::moved(KnowledgeChange::Moved, "Market : déplacé")]
+#[case::imported(KnowledgeChange::Imported, "Market : importé")]
+fn receipt_knowledge_labels_fr(#[case] change: KnowledgeChange, #[case] expected: &str) {
+    let s = receipt("report-1", &minimal(), None, &[file("Market", change)], &fr());
+    assert_that!(chip(&s, 0).map(|c| c["label"].clone())).is_equal_to(Some(serde_json::json!(expected)));
+}
+
+#[test]
+fn receipt_deleted_file_is_caption() {
+    let s = receipt("report-1", &minimal(), None, &[file("Market", KnowledgeChange::Deleted)], &fr());
+    let shown = chip(&s, 0).map(|c| (c["component"].clone(), c["text"].clone()));
+    assert_that!(shown).is_equal_to(Some((serde_json::json!("Text"), serde_json::json!("Market : supprimé"))));
+}
+
+#[test]
+fn receipt_chips_capped_across_kinds() {
+    let mut traces: Vec<Trace> = (0..5).map(|i| trace(&format!("t{i}"))).collect();
+    traces.extend(["a", "b", "c"].map(|n| file(n, KnowledgeChange::Created)));
+    let s = receipt("report-1", &minimal(), None, &traces, &fr());
+    let more = components(&s).into_iter().find(|c| c["id"] == "traces-more").map(|c| c["text"].clone());
+    let last = chip(&s, TRACES_SHOWN - 1).map(|c| c["action"]["event"]["context"]["file"].clone());
+    assert_that!((trace_kinds(&s).len(), last, more)).is_equal_to((
+        TRACES_SHOWN,
+        Some(serde_json::json!("f-a")),
+        Some(serde_json::json!("et 2 autres")),
+    ));
+}
+
+#[test]
+fn receipt_fallback_knowledge_writes_alone_make_a_receipt() {
+    let s = fallback("report-1", "", &[], &[file("Market", KnowledgeChange::Created)], &fr());
+    assert_that!(s.as_ref().map(trace_kinds)).is_equal_to(Some(vec!["Button".to_owned()]));
+}
+
+/// Whether the fallback receipt of `traces` alone carries message `key` (in `l`) as its title.
+fn titled(traces: &[Trace], key: &str, l: &Localizer) -> bool {
+    let json = serde_json::to_string(&fallback("report-1", "", &[], traces, l).unwrap()).unwrap();
+    json.contains(&format!("\"title\":{}", serde_json::to_string(&l.tr(key)).unwrap()))
+}
+
+#[rstest::rstest]
+#[case::french("fr")]
+#[case::japanese("ja")]
+fn receipt_fallback_titles_traces_by_kind(#[case] lang: &str) {
+    let l = Localizer::new(Some(lang));
+    let (knowledge, element) = (file("Market", KnowledgeChange::Edited), Trace::Element(element("a")));
+    assert_that!(l.has("agent-trace-title-knowledge")).is_true();
+    assert_that!(titled(std::slice::from_ref(&knowledge), "agent-trace-title-knowledge", &l)).is_true();
+    assert_that!(titled(std::slice::from_ref(&element), "agent-trace-title", &l)).is_true();
+    assert_that!(titled(&[element, knowledge], "agent-trace-title", &l)).is_true();
 }

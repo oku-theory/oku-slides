@@ -458,6 +458,7 @@ impl Agent {
                     turn: n,
                     text,
                     images: attachments.iter().filter_map(AttachmentRef::shown).collect(),
+                    documents: attachments.iter().filter_map(AttachmentRef::shown_document).collect(),
                 });
                 let message = say(&self.localizer.current());
                 relay.emit(&AgentEvent::Error { turn: n, message, spoken: SpokenFailure::NoTools });

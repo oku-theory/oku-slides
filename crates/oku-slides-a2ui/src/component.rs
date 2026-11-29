@@ -6,7 +6,9 @@ use serde_json::Value;
 use crate::action::{Action, Dynamic};
 use crate::data::{DataChoice, DataRef, DataRow, QueryView, RowColor, SeriesSwatch, TagRow};
 use crate::list::{ListColumn, ListData};
-use crate::props::{ButtonIcon, ChoiceOption, DiffSegment, PromptImage, SlideRef, TextVariant, TimelineStep, Tone};
+use crate::props::{
+    ButtonIcon, ChoiceOption, DiffSegment, PromptDocument, PromptImage, SlideRef, TextVariant, TimelineStep, Tone,
+};
 
 /// A component: its identifier and what it is. `root` is the root.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -270,13 +272,16 @@ pub enum ComponentKind {
         /// The text chunks, in order.
         segments: Vec<DiffSegment>,
     },
-    /// The user's prompt and its pasted images (host only).
+    /// The user's prompt, its pasted images and attached documents (host only).
     Prompt {
         /// The prompt text.
         text: Dynamic<String>,
         /// The pasted images, shown as chips.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         images: Vec<PromptImage>,
+        /// The attached documents, shown as chips.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        documents: Vec<PromptDocument>,
     },
     /// The progress of a turn; collapsed into a `summary` line (host only).
     Timeline {

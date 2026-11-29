@@ -492,6 +492,7 @@ fn every_form() -> Vec<super::Surface> {
         notes: 1,
         narration: String::new(),
         images: Vec::new(),
+        documents: Vec::new(),
         state: crate::agent::turn_view::TurnState::Done { secs: 38 },
     };
     // Une question du fil en attente (vivante, au dock) et une question répondue (figée, dans son tour).
@@ -520,7 +521,7 @@ fn every_form() -> Vec<super::Surface> {
     );
     report8.turn = Some(3);
     // A receipt's traces: two elements still there (one with changed data), one removed since.
-    let trace = |element: &str, name: &str| crate::agent::Trace {
+    let trace = |element: &str, name: &str| crate::agent::ElementTrace {
         slide: "s-4".into(),
         element: element.into(),
         name: crate::agent::TraceName::Text(name.into()),
@@ -530,9 +531,10 @@ fn every_form() -> Vec<super::Surface> {
     };
     let traces = [
         trace("e-2", "Ventes du trimestre"),
-        crate::agent::Trace { data: true, ..trace("e-3", "Chiffre d'affaires") },
-        crate::agent::Trace { removed: true, ..trace("e-4", "Ancienne note") },
-    ];
+        crate::agent::ElementTrace { data: true, ..trace("e-3", "Chiffre d'affaires") },
+        crate::agent::ElementTrace { removed: true, ..trace("e-4", "Ancienne note") },
+    ]
+    .map(crate::agent::Trace::Element);
     let spec10 = crate::agent::receipt::Report { actions: Vec::new(), why: None, ..report.clone() };
     let mut report10 = crate::agent::receipt::receipt("report-10", &spec10, None, &traces, &l);
     report10.turn = Some(3);

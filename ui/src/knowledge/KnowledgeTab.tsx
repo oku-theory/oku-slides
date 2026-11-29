@@ -8,6 +8,8 @@
 // history (`deckInHistory`) the session refuses the reads: the tab shows a notice instead of the
 // pane, and leaving history re-reads, as the knowledge revision does not change then. The open
 // and shown files are kept in `subTabs` under the tab's id: a tab switch remounts the view.
+// A file requested there (a receipt's knowledge chip) opens once a tree is read, in place of the
+// root page on the first read; one the tree lacks says `ui-knowledge-trace-gone`.
 //
 // The shown file lies on a sheet. An approved file shows its header and its Markdown body (a
 // leading heading repeating the title shows once), images as `blob:` URLs only; one whose
@@ -30,7 +32,7 @@ import { KnowledgeMarkdown } from "./KnowledgeMarkdown";
 import { buildTree, nodeLabel, pathLabel, plainPath } from "./knowledgeTree";
 import { KnowledgeTreeView } from "./KnowledgeTreeView";
 import { pageTitle } from "./pageTitle";
-import { keepSubTabs, subTabsOf } from "./subTabs";
+import { keepSubTabs, subTabsOf, useRequestedFile } from "./subTabs";
 import type { KnowledgeNode, KnowledgePage, KnowledgeRevision } from "./types";
 import { useKnowledgeAssets } from "./useKnowledgeAssets";
 
@@ -43,8 +45,8 @@ interface Props {
   revision: KnowledgeRevision | null;
   /** Whether the deck tab browses its history: its session refuses every read meanwhile. */
   deckInHistory: boolean;
-  /** Shows a toast. */
-  say: (message: string) => void;
+  /** Shows a toast, an error one when `error`. */
+  say: (message: string, error?: boolean) => void;
   /** Runs an approval of the knowledge dialog. */
   run: Run;
 }
@@ -124,6 +126,10 @@ export function KnowledgeTab({ tab, api, revision, deckInHistory, say, run }: Pr
   const strip = useRef<HTMLDivElement>(null);
   // Set by a keyboard close: the shown sub-tab takes the focus once rendered.
   const focusShown = useRef(false);
+  // Set once this view read a tree: a requested file waits for it.
+  const treeRead = useRef(false);
+  // Set while a new tree is taken: a requested file is then read with the shown one, after it.
+  const applying = useRef(false);
 
   const isOpen = (id: string) => openRef.current.some((n) => n.id === id);
 
@@ -211,12 +217,34 @@ export function KnowledgeTab({ tab, api, revision, deckInHistory, say, run }: Pr
     if (gone.length > 0) close(new Set(gone.map((n) => n.id)));
     // Every file left open is in the tree: take its new path and title.
     show(openRef.current.flatMap((n) => byId.get(n.id) ?? []), activeRef.current);
+    treeRead.current = true;
+    applying.current = true;
+    offerRequest();
+    applying.current = false;
     if (!started.current) {
       started.current = true;
       const index = next.find((f) => f.path === ROOT_INDEX && !f.awaiting);
       if (index) show([index], index.id);
     }
   };
+
+  /**
+   * Takes requested file `file` once a tree is read: shows its sub-tab (no root page opens then),
+   * or says `ui-knowledge-trace-gone` when the tree lacks it. `false` before the first tree: it waits.
+   */
+  const takeRequest = (file: string) => {
+    if (!treeRead.current) return false;
+    const node = filesRef.current.find((f) => f.id === file);
+    if (!node) {
+      say(t("ui-knowledge-trace-gone"), true);
+      return true;
+    }
+    started.current = true;
+    if (applying.current) show(isOpen(node.id) ? openRef.current : [...openRef.current, node], node.id);
+    else openFile(node);
+    return true;
+  };
+  const offerRequest = useRequestedFile(tab, takeRequest);
 
   /** One re-read: the tree, then the shown file; the other open files go stale. */
   const cycle = async () => {

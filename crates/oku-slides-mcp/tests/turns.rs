@@ -7,7 +7,7 @@ mod common;
 use common::*;
 use oku_slides_mcp::{Answer, Freeze};
 use oku_slides_session::agent::receipt::{ReceiptSurfaces, fallback};
-use oku_slides_session::agent::{AskChoice, Render, Surface, Trace, TraceName, forms, render};
+use oku_slides_session::agent::{AskChoice, ElementTrace, Render, Surface, Trace, TraceName, forms, render};
 use rust_mcp_sdk::schema::CallToolResult;
 use serde_json::{Value, json};
 use speculoos::prelude::*;
@@ -149,14 +149,14 @@ async fn hub_thread_question_late_from_a_closed_turn_is_cancelled_unseen() {
 
 /// A trace of `e-fond` (`s-libre`), named "Fond".
 fn fond_trace() -> Trace {
-    Trace {
+    Trace::Element(ElementTrace {
         slide: "s-libre".into(),
         element: "e-fond".into(),
         name: TraceName::Text("Fond".into()),
         changes: 1,
         removed: false,
         data: false,
-    }
+    })
 }
 
 /// The contexts of the `trace` buttons found anywhere in `v`.

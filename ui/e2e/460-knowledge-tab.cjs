@@ -84,6 +84,38 @@ const PINNED = 'sha256:a67ffa35c1576965fc27e699bfa36e41f7ec6b6fcf31c7e585ac2fe0a
   assert.equal(await pane.locator('.knowledge-fields dd').first().innerText(), 'Reference');
   await until(p, async () => (await pane.innerText()).includes(MARKER), 'the body shows the extracted text');
 
+  // Back on the deck tab, its sent turn shows the PDF as a chip, not clickable; its receipt shows
+  // the imported file as a button, which brings the knowledge tab back with that file's sub-tab.
+  await p.locator('.tab[role="tab"]').nth(at).click();
+  const turn = p.locator('.agent-turn', { hasText: `import knowledge ${ID}` }).first();
+  const doc = turn.locator('.a2ui-prompt-document');
+  await doc.waitFor();
+  assert.equal(await doc.count(), 1, 'one chip for the one attached document');
+  assert.equal((await doc.locator('.a2ui-prompt-document-name').innerText()).replace(/[\u2068\u2069]/g, ''), 'notes.pdf');
+  assert.equal(await doc.locator('.a2ui-prompt-document-kind').innerText(), 'PDF');
+  assert.equal(await doc.locator('button, a, [role="button"]').count(), 0, 'the sent chip is not clickable');
+  await turn.locator('.a2ui-receipt').waitFor();
+  // The chips sit under the receipt card, in the same turn.
+  const chip = turn.getByRole('button', { name: /notes\.pdf.*importé/ });
+  await chip.waitFor();
+  assert.equal(await chip.count(), 1, 'one knowledge chip for the one imported file');
+  assert.equal(await marker.getAttribute('aria-selected'), 'false');
+  // Close the file's sub-tab first (the strip renders only while a file is open), so the click
+  // must reopen it: a chip that only switched tabs would leave the strip empty.
+  await p.locator('.tab[role="tab"]').nth(at + 1).click();
+  await p.locator('.knowledge-subtab-close').click();
+  await until(p, async () => (await p.locator('.knowledge-subtabs').count()) === 0, 'the file sub-tab closes');
+  await p.locator('.tab[role="tab"]').nth(at).click();
+  await chip.waitFor();
+  await chip.click();
+  await until(p, async () => (await marker.getAttribute('aria-selected')) === 'true', 'the chip opens the knowledge tab');
+  await p.locator('.knowledge-subtabs').waitFor();
+  const sub = p.locator('.knowledge-subtabs [role="tab"][aria-selected="true"]');
+  await sub.waitFor();
+  assert.ok((await sub.innerText()).includes('notes.pdf'), "the imported file's sub-tab is active");
+  assert.equal(await p.locator('.knowledge-subtabs [role="tab"]').count(), 1, 'no other sub-tab opens');
+  await until(p, async () => (await pane.innerText()).includes(MARKER), 'its body shows');
+
   // Closing the deck tab closes its knowledge tab too, without a question.
   await p.locator('.tab[role="tab"]').nth(at).locator('.tab-close').click();
   await until(p, async () => (await p.locator('.tab[role="tab"]').count()) === before, 'both tabs close');

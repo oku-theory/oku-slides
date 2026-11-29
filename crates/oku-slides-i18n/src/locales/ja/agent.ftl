@@ -80,10 +80,18 @@ agent-trace = { $name }：{ $count ->
 }
 agent-trace-data = { $name }：データを変更
 agent-trace-removed = { $name }：存在しません
+agent-trace-knowledge = { $name }：{ $change ->
+    [created] 作成
+    [edited] 編集
+    [moved] 移動
+   *[imported] インポート
+}
+agent-trace-knowledge-deleted = { $name }：削除
 agent-trace-more = { $count ->
    *[other] ほか{ $count }件
 }
 agent-trace-title = 変更された要素
+agent-trace-title-knowledge = ナレッジベースが変更されました
 
 agent-error-file = ファイルを読み書きできませんでした。
 agent-error-unexpected-action = 予期しない操作：{ $action }。

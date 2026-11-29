@@ -80,10 +80,18 @@ agent-trace = { $name }: { $count ->
 }
 agent-trace-data = { $name }: 데이터 변경됨
 agent-trace-removed = { $name }: 더 이상 없음
+agent-trace-knowledge = { $name }: { $change ->
+    [created] 생성됨
+    [edited] 편집됨
+    [moved] 이동됨
+   *[imported] 가져옴
+}
+agent-trace-knowledge-deleted = { $name }: 삭제됨
 agent-trace-more = { $count ->
    *[other] 외 { $count }개
 }
 agent-trace-title = 변경된 요소
+agent-trace-title-knowledge = 지식 베이스가 변경됨
 
 agent-error-file = 파일을 읽거나 쓸 수 없습니다.
 agent-error-unexpected-action = 예기치 않은 동작: { $action }.

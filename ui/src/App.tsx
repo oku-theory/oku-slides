@@ -82,7 +82,7 @@ import { createPreviewCache } from "./widgetPreviewCache";
 /** Un onglet : le deck de la session `tab`. */
 export default function App({
   tab, clip: windowClip, clipGen, onCopy, agentDetached, nonce, notice, onOpen, importJob, onImportPick, onImport, onImportClose, importWaiting,
-  onHelp, onAbout, windowDialog = false, updates, onClose, onOpenPack, onOpenTheme, onNewPack, onNewTheme, onOpenKnowledge, onChange, windowLabel = null,
+  onHelp, onAbout, windowDialog = false, updates, onClose, onOpenPack, onOpenTheme, onNewPack, onNewTheme, onOpenKnowledge, onOpenKnowledgeFile, onChange, windowLabel = null,
 }: {
   tab: string;
   /** This window's label: its page reports with it (`usePresentReports`); `null`: unknown yet. */
@@ -131,6 +131,8 @@ export default function App({
   onNewTheme: () => void;
   /** Opens (or shows) this deck's knowledge base in its own tab (the app menu). */
   onOpenKnowledge: () => void;
+  /** Opens this deck's knowledge tab on file `file` (a receipt's knowledge chip). */
+  onOpenKnowledgeFile: (file: string) => void;
   /** Un snapshot est arrivé (la barre d'onglets se relit, en développement). */
   onChange?: () => void;
 }) {
@@ -292,10 +294,11 @@ export default function App({
     run, say,
   });
   // A receipt's trace: its slide shows, its element is selected, then the inspector or the data pane
-  // opens (also from the agent window).
+  // opens (also from the agent window). A knowledge chip opens its file in the deck's knowledge
+  // tab, through the window (`onOpenKnowledgeFile`).
   const trace = useTrace({
     snap, view, current: shownSlide, editing, show: showSlide, select: setSelected,
-    onPane: inspector.onPane, onInspector: inspector.onInspector, say,
+    onPane: inspector.onPane, onInspector: inspector.onInspector, say, openKnowledge: onOpenKnowledgeFile,
   });
 
   /** The packs panel's "Open" on a theme or pack row: this tab asks the workspace for its tab. */

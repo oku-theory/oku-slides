@@ -114,6 +114,28 @@ describe("agent-link", () => {
     expect(parseLink({ to: "main", kind: "reveal", tab: "t-1", target: { slide: "s1", element: "e1" } })).toBeNull();
   });
 
+  test("parseLink keeps an open-knowledge message", () => {
+    const m = { to: "main", kind: "open-knowledge", tab: "t-1", file: "0123456789abcdef0123456789abcdef" };
+    expect(parseLink(m)).toEqual(m);
+  });
+
+  test("parseLink drops an open-knowledge with a malformed file id", () => {
+    expect(parseLink({ to: "main", kind: "open-knowledge", tab: "t-1", file: "../x" })).toBeNull();
+  });
+
+  test("parseLink keeps a knowledge-file message", () => {
+    const m = { to: "main", kind: "knowledge-file", window: "main", tab: "t-4", file: "0123456789abcdef0123456789abcdef" };
+    expect(parseLink(m)).toEqual(m);
+  });
+
+  test("parseLink drops a knowledge-file without a window", () => {
+    expect(parseLink({ to: "main", kind: "knowledge-file", tab: "t-4", file: "0123456789abcdef0123456789abcdef" })).toBeNull();
+  });
+
+  test("parseLink drops a knowledge-file with a malformed file id", () => {
+    expect(parseLink({ to: "main", kind: "knowledge-file", window: "main", tab: "t-4", file: "../x" })).toBeNull();
+  });
+
   test("parseLink garde un message bien formé", () => {
     const m = { to: "main", kind: "hello", tab: "t-1" };
     expect(parseLink(m)).toEqual(m);

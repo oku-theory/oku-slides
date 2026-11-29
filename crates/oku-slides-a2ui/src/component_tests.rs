@@ -380,7 +380,10 @@ fn without_action_on_button_and_field_drops_or_strips() {
 
 #[test]
 fn agent_allowed_for_host_only_components_is_false() {
-    let p = Component::new("p", ComponentKind::Prompt { text: Dynamic::Literal("x".into()), images: Vec::new() });
+    let p = Component::new(
+        "p",
+        ComponentKind::Prompt { text: Dynamic::Literal("x".into()), images: Vec::new(), documents: Vec::new() },
+    );
     let t = Component::new(
         "t",
         ComponentKind::Timeline {
@@ -633,8 +636,39 @@ fn plain_button_omits_icon() {
 }
 
 #[test]
+fn prompt_documents_round_trip() {
+    let doc = crate::PromptDocument { name: "rapport.pdf".into(), kind: crate::PromptDocumentKind::Pdf, bytes: 2048 };
+    let p = Component::new(
+        "p",
+        ComponentKind::Prompt { text: Dynamic::Literal("x".into()), images: Vec::new(), documents: vec![doc] },
+    );
+    let v = serde_json::to_value(&p).unwrap();
+    assert_that!(v.get("documents"))
+        .is_equal_to(Some(&json!([{ "name": "rapport.pdf", "kind": "pdf", "bytes": 2048 }])));
+    assert_that!(serde_json::from_value::<Component>(v).unwrap()).is_equal_to(&p);
+}
+
+#[test]
+fn prompt_without_documents_serializes_no_documents_field() {
+    let p = Component::new(
+        "p",
+        ComponentKind::Prompt { text: Dynamic::Literal("x".into()), images: Vec::new(), documents: Vec::new() },
+    );
+    assert_that!(serde_json::to_value(&p).unwrap().get("documents").is_none()).is_true();
+}
+
+#[test]
+fn prompt_document_with_an_unknown_field_is_refused() {
+    let v = json!({ "id": "p", "component": "Prompt", "text": "x", "documents": [{ "name": "a.pdf", "kind": "pdf", "bytes": 1, "id": "sha256:ab" }] });
+    assert_that!(serde_json::from_value::<Component>(v)).is_err();
+}
+
+#[test]
 fn prompt_without_images_serializes_no_images_field() {
-    let p = Component::new("p", ComponentKind::Prompt { text: Dynamic::Literal("x".into()), images: Vec::new() });
+    let p = Component::new(
+        "p",
+        ComponentKind::Prompt { text: Dynamic::Literal("x".into()), images: Vec::new(), documents: Vec::new() },
+    );
     assert_that!(serde_json::to_value(&p).unwrap().get("images").is_none()).is_true();
 }
 

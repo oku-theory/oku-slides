@@ -1737,6 +1737,50 @@
     ]
   },
   {
+    "component": "Prompt",
+    "variant": "with-document",
+    "note": "The user's prompt opening a turn, with an attached document chip.",
+    "group": "host_only",
+    "agent": false,
+    "surface": "playbook-Prompt-with-document",
+    "messages": [
+      {
+        "version": "v0.9",
+        "createSurface": {
+          "surfaceId": "playbook-Prompt-with-document",
+          "catalogId": "urn:oku-slides:a2ui:catalog:v9"
+        }
+      },
+      {
+        "version": "v0.9",
+        "updateComponents": {
+          "surfaceId": "playbook-Prompt-with-document",
+          "components": [
+            {
+              "id": "root",
+              "component": "Prompt",
+              "text": "Summarize this report in the deck.",
+              "documents": [
+                {
+                  "name": "report.pdf",
+                  "kind": "pdf",
+                  "bytes": 482304
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "version": "v0.9",
+        "updateDataModel": {
+          "surfaceId": "playbook-Prompt-with-document",
+          "value": {}
+        }
+      }
+    ]
+  },
+  {
     "component": "Timeline",
     "variant": "expanded",
     "note": "A turn's steps while it runs.",

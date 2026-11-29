@@ -1,4 +1,4 @@
-// Trace clicks: show the slide, select the element, open its place.
+// Trace clicks: show the slide, select the element, open its place; a knowledge chip opens its file.
 
 import { useRef } from "react";
 import type { SlideView, Snapshot, Surface } from "./api";
@@ -6,7 +6,7 @@ import { findElement } from "./deck";
 import { t } from "./i18n";
 import type { QuickAction } from "./agent/quick";
 import { isReceipt } from "./agent/surfaces";
-import { traceTarget, type TraceTarget } from "./agent/trace";
+import { knowledgeTraceFile, traceTarget, type TraceTarget } from "./agent/trace";
 import { useAgentFocus } from "./agent/useAgentFocus";
 
 /** What a trace click reads and changes in its tab. */
@@ -22,17 +22,20 @@ export interface TraceInput {
   /** Opens the inspector once any other trace's element is selected. */
   onInspector?: () => void;
   say: (text: string, error?: boolean) => void;
+  /** Opens a knowledge chip's file in the deck's knowledge tab. */
+  openKnowledge: (file: string) => void;
 }
 
-/** A receipt action handler (`true`: a trace, handled); `reveal` shows a target sent by the agent window. */
+/** A receipt action handler (`true`: a trace or knowledge chip, handled); `reveal` shows a target sent by the agent window. */
 export type TraceHandler = ((s: Surface, a: QuickAction) => boolean) & { reveal: (target: TraceTarget) => void };
 
 /**
- * Handles the `trace` actions of receipts only. A trace to a slide or element gone from the deck
+ * Handles the `trace` and `knowledge-trace` actions of receipts only; a knowledge chip calls
+ * `openKnowledge`. A trace to a slide or element gone from the deck
  * says `ui-trace-gone` and changes nothing; otherwise its slide shows (deferred while a text is
  * edited, as an agent focus), its element is selected, then `onPane` or `onInspector` is called.
  */
-export function useTrace({ snap, view, current, editing, show, select, onPane, onInspector, say }: TraceInput): TraceHandler {
+export function useTrace({ snap, view, current, editing, show, select, onPane, onInspector, say, openKnowledge }: TraceInput): TraceHandler {
   /** The trace whose element is awaited. */
   const pending = useRef<TraceTarget | null>(null);
   const latest = useRef({ onPane, onInspector, say });
@@ -67,8 +70,13 @@ export function useTrace({ snap, view, current, editing, show, select, onPane, o
   const onAction = (s: Surface, a: QuickAction) => {
     if (!isReceipt(s)) return false;
     const target = traceTarget(a);
-    if (!target) return false;
-    reveal(target);
+    if (target) {
+      reveal(target);
+      return true;
+    }
+    const file = knowledgeTraceFile(a);
+    if (file === null) return false;
+    openKnowledge(file);
     return true;
   };
   return Object.assign(onAction, { reveal });

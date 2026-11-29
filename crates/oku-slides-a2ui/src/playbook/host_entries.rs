@@ -7,7 +7,9 @@ use super::{Example, example};
 use crate::action::{Action, Dynamic};
 use crate::component::{Component, ComponentKind as K};
 use crate::data::{DataChoice, DataRef, DataRow, DataState, DataUser, QueryView, RowColor, SeriesSwatch, TagRow};
-use crate::props::{PromptImage, SlideRef, StepStatus, TimelineStep, ToolCallDetail};
+use crate::props::{
+    PromptDocument, PromptDocumentKind, PromptImage, SlideRef, StepStatus, TimelineStep, ToolCallDetail,
+};
 
 /// The action a host data component sends after writing `/edit`.
 fn data_action() -> Action {
@@ -60,17 +62,36 @@ pub(super) fn theme_choice() -> Vec<Example> {
 }
 
 pub(super) fn prompt() -> Vec<Example> {
-    vec![example(
-        "with-image",
-        "The user's prompt opening a turn, with a pasted image chip.",
-        false,
-        K::Prompt {
-            text: lit("Use this photo as the background of slide four."),
-            images: vec![PromptImage { mime: "image/png".into(), width: 1280, height: 720 }],
-        },
-        vec![],
-        json!({}),
-    )]
+    vec![
+        example(
+            "with-image",
+            "The user's prompt opening a turn, with a pasted image chip.",
+            false,
+            K::Prompt {
+                text: lit("Use this photo as the background of slide four."),
+                images: vec![PromptImage { mime: "image/png".into(), width: 1280, height: 720 }],
+                documents: Vec::new(),
+            },
+            vec![],
+            json!({}),
+        ),
+        example(
+            "with-document",
+            "The user's prompt opening a turn, with an attached document chip.",
+            false,
+            K::Prompt {
+                text: lit("Summarize this report in the deck."),
+                images: Vec::new(),
+                documents: vec![PromptDocument {
+                    name: "report.pdf".into(),
+                    kind: PromptDocumentKind::Pdf,
+                    bytes: 482_304,
+                }],
+            },
+            vec![],
+            json!({}),
+        ),
+    ]
 }
 
 pub(super) fn timeline() -> Vec<Example> {

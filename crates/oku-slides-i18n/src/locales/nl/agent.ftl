@@ -87,11 +87,19 @@ agent-trace = { $name }: { $count ->
 }
 agent-trace-data = { $name }: gegevens gewijzigd
 agent-trace-removed = { $name }: bestaat niet meer
+agent-trace-knowledge = { $name }: { $change ->
+    [created] aangemaakt
+    [edited] bewerkt
+    [moved] verplaatst
+   *[imported] geïmporteerd
+}
+agent-trace-knowledge-deleted = { $name }: verwijderd
 agent-trace-more = { $count ->
     [one] en { $count } andere
    *[other] en { $count } andere
 }
 agent-trace-title = Gewijzigde elementen
+agent-trace-title-knowledge = Kennisbank gewijzigd
 
 agent-error-file = Het bestand kon niet worden gelezen of geschreven.
 agent-error-unexpected-action = Onverwachte actie: { $action }.

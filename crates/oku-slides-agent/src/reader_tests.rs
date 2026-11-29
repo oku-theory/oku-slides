@@ -149,7 +149,7 @@ impl T {
     fn turn(&mut self, origin: TurnOrigin) -> u32 {
         let n = self.hub.begin_turn_from(origin);
         let opened = self.turns.apply(
-            &AgentEvent::UserText { turn: n, text: "Fais-le".into(), images: Vec::new() },
+            &AgentEvent::UserText { turn: n, text: "Fais-le".into(), images: Vec::new(), documents: Vec::new() },
             Instant::now(),
             &fr(),
         );

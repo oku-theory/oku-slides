@@ -13,7 +13,7 @@ rendering, no disk access.
   `button_builder` (`button.rs`, `ButtonBuilder`: `primary`, `danger`, `icon`, `build`).
 - Prop types (`props.rs`): `Tone`, `TextVariant`, `ButtonIcon`, `ChoiceOption` (its docs stay free of
   rustdoc links: MCP input schemas embed it outside the playbook's cleaning), `TimelineStep`,
-  `ToolCallDetail`, `PromptImage`, `DiffSegment`, `SlideRef`.
+  `ToolCallDetail`, `PromptImage`, `PromptDocument`, `DiffSegment`, `SlideRef`.
 - `ListColumn`, `SubList`, `ListData` (`list.rs`): a `ListTable`'s columns, its one-level nested
   list, checked on read (`SubListFault`), and a bound list's data header with its `bind_action`.
 - `Dynamic<T>`, `Action`, `Event` (`action.rs`): a literal value or a `{path}` binding to the data

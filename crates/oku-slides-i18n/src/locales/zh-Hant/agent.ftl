@@ -80,10 +80,18 @@ agent-trace = { $name }：{ $count ->
 }
 agent-trace-data = { $name }：資料已變更
 agent-trace-removed = { $name }：已不存在
+agent-trace-knowledge = { $name }：{ $change ->
+    [created] 已建立
+    [edited] 已編輯
+    [moved] 已移動
+   *[imported] 已匯入
+}
+agent-trace-knowledge-deleted = { $name }：已刪除
 agent-trace-more = { $count ->
    *[other] 及其他{ $count }項
 }
 agent-trace-title = 已變更的元素
+agent-trace-title-knowledge = 知識庫已變更
 
 agent-error-file = 無法讀取或寫入該檔案。
 agent-error-unexpected-action = 非預期的動作：{ $action }。

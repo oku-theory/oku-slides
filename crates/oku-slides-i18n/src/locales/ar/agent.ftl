@@ -99,6 +99,13 @@ agent-trace = { $name }: { $count ->
 }
 agent-trace-data = { $name }: تم تعديل البيانات
 agent-trace-removed = { $name }: لم يعد موجودًا
+agent-trace-knowledge = { $name }: { $change ->
+    [created] أُنشئ
+    [edited] عُدّل
+    [moved] نُقل
+   *[imported] استُورد
+}
+agent-trace-knowledge-deleted = { $name }: حُذف
 agent-trace-more = { $count ->
     [zero] و{ $count } أخرى
     [one] و{ $count } آخر
@@ -108,6 +115,7 @@ agent-trace-more = { $count ->
    *[other] و{ $count } أخرى
 }
 agent-trace-title = العناصر المعدّلة
+agent-trace-title-knowledge = تم تعديل قاعدة المعرفة
 
 agent-error-file = تعذّرت قراءة الملف أو الكتابة فيه.
 agent-error-unexpected-action = إجراء غير متوقع: { $action }.

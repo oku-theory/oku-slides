@@ -39,6 +39,7 @@ use oku_slides_i18n::Localize;
 use oku_slides_render::{FileProbe, PackSet, PackWidgets, is_trusted_pack};
 use oku_slides_render_worker::RemoteCompiled;
 
+use crate::agent::turn_touches::knowledge_touches_of;
 use crate::carried_assets::PasteSource;
 use crate::data_ops::prepared;
 use crate::deck_closure::{closure_ops, combined_pins, dependents};
@@ -361,8 +362,8 @@ impl Session {
     }
 
     /// `apply` once its ops passed the callers' filter; inside an agent call, records the
-    /// elements it touched once it succeeded (`agent::turn_touches`). `pasted`: a paste's
-    /// source data.
+    /// elements and knowledge files it touched once it succeeded (`agent::turn_touches`).
+    /// `pasted`: a paste's source data.
     fn apply_ops(
         &mut self,
         label: &str,
@@ -370,11 +371,18 @@ impl Session {
         merge: Option<&str>,
         pasted: Option<&PasteSource>,
     ) -> Result<()> {
+        let recording = self.turn_touches.recording();
         // Before the ops run: a removed element's widget is read from the deck before them.
-        let pending = self.turn_touches.recording().then(|| self.touches_of_batch(&ops));
+        let pending = recording.then(|| self.touches_of_batch(&ops));
+        // The files before the batch, diffed with those after it: ids follow moves and edits.
+        let files = (recording && ops.iter().any(Op::is_knowledge)).then(|| self.doc.sources.deck().knowledge.clone());
         self.apply_ops_inner(label, ops, merge, pasted)?;
         if let Some(touches) = pending {
             self.turn_touches.record_all(touches);
+        }
+        if let Some(before) = files {
+            let touches = knowledge_touches_of(&before, &self.doc.sources.deck().knowledge);
+            self.turn_touches.record_knowledge(touches);
         }
         Ok(())
     }

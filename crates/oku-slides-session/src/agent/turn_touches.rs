@@ -1,20 +1,23 @@
-//! Elements the agent's tools changed, per turn, for the receipt's traces.
+//! Elements and knowledge files the agent's tools changed, per turn, for the receipt's traces.
 //!
 //! Only the agent's writes count: `Session::handle_by_agent` and `apply_by_agent` set
 //! `recording` for their call; `apply_ops` computes the batch's touches before its ops run
-//! and records them once it succeeded. A list per turn, the last `KEPT_TURNS` turns kept.
+//! (and keeps the knowledge files when it has a knowledge op), and records them once it
+//! succeeded, the files by diff. A list per turn, the last `KEPT_TURNS` turns kept.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use oku_slides_core::{
-    Deck, Element, HostType, Op, ParamType, ParamValue, Params, Target, WidgetRegistry, WidgetSchema,
+    Deck, Element, HostType, KnowledgeFile, Op, ParamType, ParamValue, Params, Target, WidgetRegistry, WidgetSchema,
+    knowledge_header,
 };
 
 use super::KEPT_TURNS;
+use super::KnowledgeChange;
 use super::bounds::clip;
 
-/// Longest name of a trace taken from an element's text, ellipsis included.
-const NAME_CHARS: usize = 40;
+/// Longest name of a trace, ellipsis included.
+pub(super) const NAME_CHARS: usize = 40;
 
 /// One element an agent op touched, or several merged.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,12 +40,70 @@ pub(crate) struct Touch {
     pub data: bool,
 }
 
+/// One knowledge file an agent batch changed, or several merged.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct KnowledgeTouch {
+    /// File id.
+    pub file: String,
+    /// Its name (`file_name`) after the last change, before it for a deletion: the name of a
+    /// file gone since.
+    pub name: String,
+    /// What the changes did, merged.
+    pub change: KnowledgeChange,
+}
+
+/// A knowledge file's name: its frontmatter title when not blank, else its path; unclipped.
+pub(super) fn file_name(f: &KnowledgeFile) -> String {
+    knowledge_header(&f.text)
+        .ok()
+        .and_then(|h| h.title)
+        .filter(|t| !t.trim().is_empty())
+        .unwrap_or_else(|| f.path.clone())
+}
+
+/// The change kept for a file changed `seen`, then `next`: a deletion wins; a creation or an
+/// import stays through edits and moves; a move stays through edits.
+fn merged(seen: KnowledgeChange, next: KnowledgeChange) -> KnowledgeChange {
+    use KnowledgeChange::{Created, Deleted, Edited, Imported, Moved};
+    match (seen, next) {
+        (_, Deleted) => Deleted,
+        (Created | Imported, _) | (Moved, Edited) => seen,
+        (Edited | Moved | Deleted, _) => next,
+    }
+}
+
+/// What the agent's batch did to the knowledge files, `before` it and `after` it, by file id:
+/// new ones created, gone ones deleted, those at another path moved, else at another text edited;
+/// by file id, the deleted ones last.
+pub(crate) fn knowledge_touches_of(
+    before: &BTreeMap<String, KnowledgeFile>,
+    after: &BTreeMap<String, KnowledgeFile>,
+) -> Vec<KnowledgeTouch> {
+    let changed = after.iter().filter_map(|(id, now)| {
+        let change = match before.get(id) {
+            None => KnowledgeChange::Created,
+            Some(was) if was.path != now.path => KnowledgeChange::Moved,
+            Some(was) if was.text != now.text => KnowledgeChange::Edited,
+            Some(_) => return None,
+        };
+        Some(KnowledgeTouch { file: id.clone(), name: file_name(now), change })
+    });
+    let deleted = before.iter().filter(|(id, _)| !after.contains_key(*id)).map(|(id, was)| KnowledgeTouch {
+        file: id.clone(),
+        name: file_name(was),
+        change: KnowledgeChange::Deleted,
+    });
+    changed.chain(deleted).collect()
+}
+
 /// A turn's touches, in first-touch order.
 #[derive(Debug, Default)]
 struct Touches {
     list: Vec<Touch>,
     /// `(slide, element)` → its rank in `list`.
     index: HashMap<(String, String), usize>,
+    /// Knowledge files, one per id.
+    knowledge: Vec<KnowledgeTouch>,
 }
 
 /// Adds `t` to `seen`, the same element touched earlier.
@@ -58,6 +119,17 @@ fn merge(seen: &mut Touch, t: Touch) {
 }
 
 impl Touches {
+    /// Adds `t`, merged into the touch of the same file if any.
+    fn record_knowledge(&mut self, t: KnowledgeTouch) {
+        match self.knowledge.iter_mut().find(|seen| seen.file == t.file) {
+            Some(seen) => {
+                seen.change = merged(seen.change, t.change);
+                seen.name = t.name;
+            }
+            None => self.knowledge.push(t),
+        }
+    }
+
     fn record(&mut self, t: Touch) {
         if let Some(from) = t.from.as_deref().filter(|f| *f != t.slide) {
             self.follow(from, &t.slide, &t.element);
@@ -103,6 +175,8 @@ pub(crate) struct TurnTouches {
     turns: VecDeque<(u32, Touches)>,
     /// Inside a `*_by_agent` call: the ops applied are the agent's.
     recording: bool,
+    /// Inside a `knowledge_import` apply: the files it creates or edits are imported.
+    importing: bool,
     /// The open turn, which records.
     open: Option<u32>,
 }
@@ -141,18 +215,46 @@ impl TurnTouches {
         self.recording
     }
 
+    /// Files written now are an import's (`true`) or not; returns the previous state.
+    pub(crate) fn set_importing(&mut self, on: bool) -> bool {
+        std::mem::replace(&mut self.importing, on)
+    }
+
+    /// The open turn's list, if any.
+    fn open_list(&mut self) -> Option<&mut Touches> {
+        let open = self.open?;
+        self.turns.iter_mut().rev().find(|(t, _)| *t == open).map(|(_, list)| list)
+    }
+
     /// Records an applied batch's touches in the open turn; none open: nothing.
     pub(crate) fn record_all(&mut self, touches: Vec<Touch>) {
-        let Some(open) = self.open else { return };
-        let Some((_, list)) = self.turns.iter_mut().rev().find(|(t, _)| *t == open) else { return };
+        let Some(list) = self.open_list() else { return };
         for t in touches {
             list.record(t);
+        }
+    }
+
+    /// Records an applied batch's knowledge touches in the open turn, after its element touches;
+    /// during an import, a file created or edited is imported. None open: nothing.
+    pub(crate) fn record_knowledge(&mut self, touches: Vec<KnowledgeTouch>) {
+        let importing = self.importing;
+        let Some(list) = self.open_list() else { return };
+        for mut t in touches {
+            if importing && matches!(t.change, KnowledgeChange::Created | KnowledgeChange::Edited) {
+                t.change = KnowledgeChange::Imported;
+            }
+            list.record_knowledge(t);
         }
     }
 
     /// The touches of `turn`, in first-touch order; none for an unknown turn.
     pub(crate) fn touches(&self, turn: u32) -> &[Touch] {
         self.turns.iter().find(|(t, _)| *t == turn).map_or(&[], |(_, list)| list.list.as_slice())
+    }
+
+    /// The knowledge touches of `turn`, in first-touch order; none for an unknown turn.
+    pub(crate) fn knowledge(&self, turn: u32) -> &[KnowledgeTouch] {
+        self.turns.iter().find(|(t, _)| *t == turn).map_or(&[], |(_, list)| list.knowledge.as_slice())
     }
 
     /// The open turn, if any.

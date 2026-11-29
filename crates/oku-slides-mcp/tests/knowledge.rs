@@ -439,6 +439,42 @@ async fn knowledge_turn_writes_undo_in_one_step() {
     assert_that!(paths_of(&h)).is_equal_to(before);
 }
 
+/// The `(event name, context)` of every button found anywhere in `v`.
+fn button_events(v: &Value) -> Vec<(Value, Value)> {
+    match v {
+        Value::Object(o) => {
+            let own = (o.get("component") == Some(&json!("Button")))
+                .then(|| o.get("action").and_then(|a| a.get("event")))
+                .flatten()
+                .map(|e| (e["name"].clone(), e["context"].clone()));
+            own.into_iter().chain(o.values().flat_map(button_events)).collect()
+        }
+        Value::Array(a) => a.iter().flat_map(button_events).collect(),
+        _ => Vec::new(),
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn knowledge_write_tool_lists_file_in_receipt() {
+    let h = two_files().await;
+    let turn = h.hub.begin_turn();
+    h.session.lock().unwrap_or_else(PoisonError::into_inner).begin_turn(turn, "knowledge");
+    let c = server(&h).await;
+    let written = call(&c, "knowledge_write", json!({ "path": PRICING, "text": PRICING_TEXT })).await;
+    assert_that!(written.is_error).is_none();
+    let report = call(&c, "report", json!({ "title": "Noted", "facts": ["pricing"] })).await;
+    assert_that!(report.is_error).is_not_equal_to(Some(true));
+    let shown = json_of(&report)["shown"].as_str().unwrap_or_default().to_owned();
+    let surface = h.hub.surfaces().into_iter().find(|card| card.id == shown);
+    let file = {
+        let session = h.session.lock().unwrap_or_else(PoisonError::into_inner);
+        session.deck().knowledge.iter().find(|(_, f)| f.path == PRICING).map(|(id, _)| id.clone())
+    };
+    let events =
+        surface.map(|card| button_events(&serde_json::to_value(&card).unwrap_or_default())).unwrap_or_default();
+    assert_that!(events).contains((json!("knowledge-trace"), json!({ "file": file })));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn knowledge_import_of_an_attached_markdown_writes_a_readable_reference() {
     let _one = IMPORTS.lock().await;

@@ -11,7 +11,7 @@ import type { KnowledgeHeaderView, KnowledgeNode, KnowledgePage, KnowledgeRevisi
 const { act, createElement, StrictMode } = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { KnowledgeTab } = await import("./KnowledgeTab");
-const { pruneSubTabs } = await import("./subTabs");
+const { pruneSubTabs, requestFile } = await import("./subTabs");
 const { setMessages, t } = await import("../i18n");
 const { readFileSync } = await import("node:fs");
 
@@ -199,6 +199,57 @@ describe("KnowledgeTab", () => {
     expect(subtabs(el)).toEqual([["Home", "false"], ["Alpha", "true"]]);
     // Each page was read once: an open, current sub-tab is not read again.
     expect(h.calls).toEqual(["tree", "page:home", "page:a"]);
+  });
+
+  test("a requested file opens in a sub-tab once the tree has it", async () => {
+    const h = host(undefined, { holdTree: true });
+    requestFile(TAB, "a");
+    const { el } = await render(h);
+    expect(subtabs(el)).toEqual([]);
+    await releaseAll(h);
+    // The requested file is shown instead of the root page.
+    expect(subtabs(el)).toEqual([["Alpha", "true"]]);
+    expect(h.calls).toEqual(["tree", "page:a"]);
+  });
+
+  test("a file requested while the tab shows opens in a sub-tab", async () => {
+    const h = host();
+    const { el } = await render(h);
+    await act(async () => requestFile(TAB, "b"));
+    expect(subtabs(el)).toEqual([["Home", "false"], ["Beta", "true"]]);
+    expect(texts(el, ".knowledge-pane h1")).toEqual(["Beta"]);
+  });
+
+  test("a requested file survives a strict remount and opens once", async () => {
+    const h = host();
+    const said: string[] = [];
+    requestFile(TAB, "a");
+    const { el, remount } = await render(h, said, REV, true);
+    expect(subtabs(el)).toEqual([["Alpha", "true"]]);
+    await act(async () => void el.querySelector<HTMLButtonElement>(".knowledge-subtab-close")?.click());
+    expect(subtabs(el)).toEqual([]);
+    // Taken once: a remount does not open it again.
+    await remount();
+    expect([subtabs(el), said]).toEqual([[], []]);
+  });
+
+  test("KnowledgeTab requested file missing from the tree says gone", async () => {
+    const h = host();
+    const said: string[] = [];
+    requestFile(TAB, "zz");
+    const { el } = await render(h, said);
+    expect(said).toEqual([t("ui-knowledge-trace-gone")]);
+    // No sub-tab for it: the root page opens as without a request.
+    expect(subtabs(el)).toEqual([["Home", "true"]]);
+  });
+
+  test("KnowledgeTab file requested while it shows and missing from the tree says gone", async () => {
+    const h = host();
+    const said: string[] = [];
+    const { el } = await render(h, said);
+    await act(async () => requestFile(TAB, "zz"));
+    expect(said).toEqual([t("ui-knowledge-trace-gone")]);
+    expect(subtabs(el)).toEqual([["Home", "true"]]);
   });
 
   test("knowledge tab close button closes the subtab", async () => {
