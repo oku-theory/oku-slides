@@ -191,6 +191,9 @@ index_entries = 200
 index_kib = 16
 # Maximum number of hits one knowledge search returns.
 search_hits = 50
+# Size limit, in KiB (ceiling 16), of the `/brief.md` source text the agent receives with that
+# index, before escaping; a longer brief is cut and the cut stated.
+brief_kib = 4
 # Rows and columns kept per sheet of an imported spreadsheet (ceilings 20000 and 256); the rest
 # is counted and stated under the table.
 sheet_rows = 2000

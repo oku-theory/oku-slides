@@ -51,7 +51,7 @@ args = ["--acp"]
 | `[render]` | Typst worker bounds: time, memory, message size, widget files per pack |
 | `[import]` | PPTX import: witness, score threshold, LibreOffice paths, agent tuning tries, input size cap |
 | `[paste]` | What is attached to the agent draft: image size, pixels and count, document size and count, total kept (`max_kept_mib`, default 200), what the agent is shown |
-| `[knowledge]` | Deck knowledge base: agent index size (`index_entries`, `index_kib`), `search_hits`, rows and columns kept per imported sheet, extraction worker time and memory |
+| `[knowledge]` | Deck knowledge base: agent index size (`index_entries`, `index_kib`), `/brief.md` text sent with it (`brief_kib`), `search_hits`, rows and columns kept per imported sheet, extraction worker time and memory |
 | `[serve]` | Dev server `host`, `port`, header timeout and connection cap (also the agent's tool server) |
 | `[i18n]`, `[appearance]`, `[author]` | Interface language, light or dark scheme, name in deck history |
 | `[stt]`, `[stt.vad]` | Dictation timing, API timeout; voice detection thresholds and pauses |

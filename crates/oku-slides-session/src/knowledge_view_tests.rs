@@ -269,6 +269,17 @@ fn knowledge_settings_above_ceiling_apply_the_ceiling_and_log() {
 }
 
 #[test]
+fn knowledge_settings_brief_above_ceiling_applies_the_ceiling_and_logs() {
+    let data = fresh_dir("oku-slides-knowledge-view-");
+    let mut settings = settings_on(data.path());
+    settings.knowledge.brief_kib = std::num::NonZeroUsize::new(17).unwrap();
+    let mut s = None;
+    let log = logged(|| s = Some(session_with(settings)));
+    assert_that!(s.unwrap().knowledge_settings.effective_brief_kib()).is_equal_to(16);
+    assert_that!(log.as_str()).contains("key=\"brief_kib\"");
+}
+
+#[test]
 fn knowledge_search_hits_setting_lowers_the_hit_count() {
     let data = fresh_dir("oku-slides-knowledge-view-");
     let image = white_png(3, 2);

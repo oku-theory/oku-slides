@@ -525,6 +525,7 @@ fn deck_instructions_record_each_turns_substance_in_the_brief() {
         "`/brief.md` (`type: Brief`)",
         "`knowledge_search` first",
         "A turn with nothing new writes nothing.",
+        "the knowledge block carries in a `<brief>` element",
         "a `/brief.md` awaiting approval is replaced whole, not edited",
         "a base past its limits takes no turn notes",
     ] {

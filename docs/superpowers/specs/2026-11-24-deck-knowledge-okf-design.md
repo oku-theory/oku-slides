@@ -152,6 +152,10 @@ agent; it is never shown in the slides themselves.
   audience, key message, facts, figures, decisions, constraints), the agent records it, skipping
   purely visual requests; intent, audience and key message live in `/brief.md` (`type: Brief`).
   The base's limits and approval rules still apply.
+- Brief in the index (user, 2026-11-29, t-1860): the `<oku-slides-knowledge>` block carries the
+  approved `/brief.md` text in a `<brief>` element, escaped like the index, cut to `[knowledge]
+  brief_kib` (default 4, ceiling 16) with the cut stated; its text is in the block's digest, so
+  a changed brief resends the block. An awaiting brief shows by path only, like any file.
 
 ### Received knowledge (prompt injection)
 

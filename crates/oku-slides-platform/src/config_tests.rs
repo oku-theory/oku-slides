@@ -294,6 +294,17 @@ fn defaults_knowledge_limits_are_200_entries_16_kib_50_hits() {
 }
 
 #[test]
+fn defaults_knowledge_brief_is_4_kib() {
+    assert_that!(Settings::defaults().unwrap().knowledge.effective_brief_kib()).is_equal_to(4);
+}
+
+#[test]
+fn knowledge_brief_above_its_ceiling_counts_as_16_kib() {
+    let k = Settings::from_sources(None, env(&[("OKU_SLIDES_KNOWLEDGE__BRIEF_KIB", "17")])).unwrap().knowledge;
+    assert_that!(k.effective_brief_kib()).is_equal_to(16);
+}
+
+#[test]
 fn knowledge_values_above_their_ceilings_count_as_the_ceilings() {
     let env = env(&[
         ("OKU_SLIDES_KNOWLEDGE__INDEX_ENTRIES", "5000"),
@@ -316,6 +327,7 @@ fn knowledge_values_below_their_ceilings_are_kept() {
 #[case::index_entries("OKU_SLIDES_KNOWLEDGE__INDEX_ENTRIES")]
 #[case::index_kib("OKU_SLIDES_KNOWLEDGE__INDEX_KIB")]
 #[case::search_hits("OKU_SLIDES_KNOWLEDGE__SEARCH_HITS")]
+#[case::brief_kib("OKU_SLIDES_KNOWLEDGE__BRIEF_KIB")]
 fn knowledge_value_of_zero_is_refused(#[case] key: &str) {
     assert_that!(Settings::from_sources(None, env(&[(key, "0")]))).named(key).is_err();
 }

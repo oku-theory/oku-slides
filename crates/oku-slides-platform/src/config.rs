@@ -461,6 +461,8 @@ pub struct KnowledgeSettings {
     pub index_kib: NonZeroUsize,
     /// Maximum number of hits one knowledge search returns.
     pub search_hits: NonZeroUsize,
+    /// Size limit of the `/brief.md` source text the knowledge index carries, in KiB, before escaping.
+    pub brief_kib: NonZeroUsize,
     /// Rows kept per sheet of an imported spreadsheet.
     pub sheet_rows: NonZeroUsize,
     /// Columns kept per sheet of an imported spreadsheet.
@@ -478,6 +480,8 @@ impl KnowledgeSettings {
     pub const INDEX_KIB_MAX: usize = 64;
     /// Ceiling of [`Self::search_hits`].
     pub const SEARCH_HITS_MAX: usize = 200;
+    /// Ceiling of [`Self::brief_kib`].
+    pub const BRIEF_KIB_MAX: usize = 16;
     /// Ceiling of [`Self::sheet_rows`].
     pub const SHEET_ROWS_MAX: usize = 20_000;
     /// Ceiling of [`Self::sheet_columns`].
@@ -503,6 +507,12 @@ impl KnowledgeSettings {
     #[must_use]
     pub fn effective_search_hits(&self) -> usize {
         self.search_hits.get().min(Self::SEARCH_HITS_MAX)
+    }
+
+    /// [`Self::brief_kib`], at most [`Self::BRIEF_KIB_MAX`].
+    #[must_use]
+    pub fn effective_brief_kib(&self) -> usize {
+        self.brief_kib.get().min(Self::BRIEF_KIB_MAX)
     }
 
     /// [`Self::sheet_rows`], at most [`Self::SHEET_ROWS_MAX`].

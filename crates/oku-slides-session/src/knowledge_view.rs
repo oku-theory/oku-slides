@@ -132,6 +132,7 @@ pub(crate) fn knowledge_settings(settings: &KnowledgeSettings) -> KnowledgeSetti
         ("index_entries", settings.index_entries.get(), KnowledgeSettings::INDEX_ENTRIES_MAX),
         ("index_kib", settings.index_kib.get(), KnowledgeSettings::INDEX_KIB_MAX),
         ("search_hits", settings.search_hits.get(), KnowledgeSettings::SEARCH_HITS_MAX),
+        ("brief_kib", settings.brief_kib.get(), KnowledgeSettings::BRIEF_KIB_MAX),
     ];
     for (key, value, ceiling) in checks {
         if value > ceiling && LOGGED_ABOVE.lock().unwrap_or_else(PoisonError::into_inner).insert((key, value)) {
@@ -205,6 +206,15 @@ impl Session {
             truncated: file.text.len() - text.len(),
             images,
         })
+    }
+
+    /// The whole approved text of the file at `path`; `None` when no file has it or it awaits.
+    pub(crate) fn approved_knowledge_text(&self, path: &str) -> Option<String> {
+        self.knowledge_files()
+            .into_iter()
+            .find(|f| f.path == path)
+            .filter(|f| self.knowledge_approved(f))
+            .map(|f| f.text.clone())
     }
 
     /// The lines of approved files containing `query`, ignoring case and accents.

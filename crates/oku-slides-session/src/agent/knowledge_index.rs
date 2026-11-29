@@ -4,12 +4,15 @@
 //! digest), in deck mode only. Every frontmatter value is untrusted: bounded by
 //! `KnowledgeEntry::bounded` (as `knowledge_list` lists it), then escaped as an attribute value.
 //! An awaiting file shows its path only. The list stops at `[knowledge] index_entries` lines or
-//! before the line that would pass `index_kib`, and counts the rest.
+//! before the line that would pass `index_kib`, and counts the rest. An approved `/brief.md` adds
+//! its text in a `<brief>` element, escaped, cut to `brief_kib` with the cut stated; its text is
+//! in the digest, so a changed brief sends the block again.
 
 use std::fmt::Write as _;
 
 use sha2::{Digest, Sha256};
 
+use crate::knowledge_view::cut;
 use crate::{KnowledgeEntry, Mode, Session};
 
 /// The opening tag and the framing line of a non-empty base.
@@ -24,8 +27,11 @@ const TAIL: &str = "</oku-slides-knowledge>";
 /// The whole block of an empty base.
 const EMPTY: &str = "<oku-slides-knowledge>The deck's knowledge base is empty.</oku-slides-knowledge>";
 
-/// The digest of a list: changes with any path, approval or listed field.
-fn digest(entries: &[KnowledgeEntry]) -> [u8; 32] {
+/// The brief whose approved text the block carries.
+const BRIEF_PATH: &str = "/brief.md";
+
+/// The digest of a list and its brief: changes with any path, approval, listed field or brief text.
+fn digest(entries: &[KnowledgeEntry], brief: Option<&str>) -> [u8; 32] {
     let mut hash = Sha256::new();
     for e in entries {
         let approved = if e.approved { "1" } else { "0" };
@@ -50,12 +56,38 @@ fn digest(entries: &[KnowledgeEntry]) -> [u8; 32] {
             hash.update([0]);
         }
     }
+    match brief {
+        Some(b) => {
+            hash.update([3]);
+            hash.update(b.as_bytes());
+        }
+        None => hash.update([4]),
+    }
     hash.finalize().into()
 }
 
 /// Text made inert inside a double-quoted attribute: `&` first, then `<` and `"`.
 fn escape(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;")
+}
+
+/// Text made inert inside an element: `&` first, then `<`.
+fn escape_text(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;")
+}
+
+/// The `<brief>` element of `text`, escaped, cut to `kib` KiB with the cut stated after it.
+fn brief_element(text: &str, kib: usize) -> String {
+    let sent = cut(text, kib * 1024);
+    let mut out = format!("<brief path=\"{BRIEF_PATH}\">\n{}", escape_text(sent));
+    if !out.ends_with('\n') {
+        out.push('\n');
+    }
+    out.push_str("</brief>\n");
+    if sent.len() < text.len() {
+        let _ = writeln!(out, "The brief is cut at {kib} KiB: read {BRIEF_PATH} with knowledge_read for the rest.");
+    }
+    out
 }
 
 /// The ` name="value"` attribute of a bounded value, escaped.
@@ -84,8 +116,9 @@ fn line(e: &KnowledgeEntry) -> String {
     out
 }
 
-/// The block of `entries`: at most `max_entries` lines, their bytes at most `max_bytes`.
-fn frame(entries: &[KnowledgeEntry], max_entries: usize, max_bytes: usize) -> String {
+/// The block of `entries`: at most `max_entries` lines, their bytes at most `max_bytes`, then
+/// `brief`'s element.
+fn frame(entries: &[KnowledgeEntry], brief: Option<&str>, max_entries: usize, max_bytes: usize) -> String {
     if entries.is_empty() {
         return EMPTY.to_owned();
     }
@@ -104,6 +137,9 @@ fn frame(entries: &[KnowledgeEntry], max_entries: usize, max_bytes: usize) -> St
     if more > 0 {
         let _ = writeln!(out, "{more} more files not listed: call knowledge_list.");
     }
+    if let Some(b) = brief {
+        out.push_str(b);
+    }
     out.push_str(TAIL);
     out
 }
@@ -119,13 +155,20 @@ impl Session {
             return None;
         }
         let entries = self.all_knowledge_entries();
-        let d = digest(&entries);
+        let brief = self.approved_knowledge_text(BRIEF_PATH);
+        let d = digest(&entries, brief.as_deref());
         if !first && self.sent_blocks.knowledge.holds(session, &d) {
             return None;
         }
         self.sent_blocks.knowledge.record(session, d);
         let settings = &self.knowledge_settings;
-        Some(frame(&entries, settings.effective_index_entries(), settings.effective_index_kib() * 1024))
+        let element = brief.map(|b| brief_element(&b, settings.effective_brief_kib()));
+        Some(frame(
+            &entries,
+            element.as_deref(),
+            settings.effective_index_entries(),
+            settings.effective_index_kib() * 1024,
+        ))
     }
 }
 
