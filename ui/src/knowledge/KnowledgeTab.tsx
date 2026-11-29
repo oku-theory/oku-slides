@@ -9,7 +9,8 @@
 // pane, and leaving history re-reads, as the knowledge revision does not change then. The open
 // and shown files are kept in `subTabs` under the tab's id: a tab switch remounts the view.
 //
-// An approved file shows its header and its Markdown body, images as `blob:` URLs only; one whose
+// The shown file lies on a sheet. An approved file shows its header and its Markdown body (a
+// leading heading repeating the title shows once), images as `blob:` URLs only; one whose
 // frontmatter does not parse shows its raw text under a notice. An awaiting one shows its raw
 // text, hidden characters revealed, and Review opens the knowledge dialog; nothing in it is
 // rendered or loaded.
@@ -28,6 +29,7 @@ import { KnowledgeHeader } from "./KnowledgeHeaderView";
 import { KnowledgeMarkdown } from "./KnowledgeMarkdown";
 import { buildTree, nodeLabel, pathLabel, plainPath } from "./knowledgeTree";
 import { KnowledgeTreeView } from "./KnowledgeTreeView";
+import { pageTitle } from "./pageTitle";
 import { keepSubTabs, subTabsOf } from "./subTabs";
 import type { KnowledgeNode, KnowledgePage, KnowledgeRevision } from "./types";
 import { useKnowledgeAssets } from "./useKnowledgeAssets";
@@ -49,6 +51,22 @@ interface Props {
 
 /** The root's own page, opened first. */
 const ROOT_INDEX = "/index.md";
+
+/** An approved file's header and body, the title taken once (see `pageTitle`). */
+function ApprovedPage({ page, paths, onOpen, image }: {
+  page: KnowledgePage; paths: ReadonlySet<string>; onOpen(path: string): void; image(path: string): string | null;
+}) {
+  const { title, body } = useMemo(
+    () => pageTitle(page.header?.title ?? null, page.body, pathLabel(page.path)),
+    [page.header, page.body, page.path],
+  );
+  return (
+    <>
+      <KnowledgeHeader header={page.header} title={title} />
+      <KnowledgeMarkdown text={body} from={page.path} paths={paths} onOpen={onOpen} image={image} />
+    </>
+  );
+}
 
 /** An awaiting file's raw text, hidden characters revealed, and its Review button. */
 function AwaitingPage({ page, onReview }: { page: KnowledgePage; onReview: () => void }) {
@@ -336,27 +354,26 @@ export function KnowledgeTab({ tab, api, revision, deckInHistory, say, run }: Pr
           <p className="caption knowledge-empty">{t("ui-knowledge-empty")}</p>
         ) : active !== null && (
           <div className="knowledge-pane" role="tabpanel" id={panelId} aria-labelledby={tabId(activeAt)}>
-            {page === null ? (
-              <p className="caption">{t("ui-loading")}</p>
-            ) : page.awaiting ? (
-              <AwaitingPage page={page} onReview={() => setReviewing(true)} />
-            ) : page.header_invalid ? (
-              <>
-                <KnowledgeHeader header={null} fallback={pathLabel(page.path)} />
-                <p className="caption knowledge-header-invalid" role="note">{t("ui-knowledge-header-invalid")}</p>
-                <pre dir="auto" className="guide-text knowledge-raw">{page.body}</pre>
-              </>
-            ) : (
-              <>
-                <KnowledgeHeader header={page.header} fallback={pathLabel(page.path)} />
-                <KnowledgeMarkdown text={page.body} from={page.path} paths={paths} onOpen={onOpenPath} image={image} />
-              </>
-            )}
-            {page !== null && page.truncated_bytes > 0 && (
-              <p className="caption knowledge-truncated">
-                {t("ui-knowledge-truncated", { kb: Math.ceil(page.truncated_bytes / 1024) })}
-              </p>
-            )}
+            <article className="knowledge-sheet">
+              {page === null ? (
+                <p className="caption">{t("ui-loading")}</p>
+              ) : page.awaiting ? (
+                <AwaitingPage page={page} onReview={() => setReviewing(true)} />
+              ) : page.header_invalid ? (
+                <>
+                  <KnowledgeHeader header={null} title={pathLabel(page.path)} />
+                  <p className="caption knowledge-header-invalid" role="note">{t("ui-knowledge-header-invalid")}</p>
+                  <pre dir="auto" className="guide-text knowledge-raw">{page.body}</pre>
+                </>
+              ) : (
+                <ApprovedPage page={page} paths={paths} onOpen={onOpenPath} image={image} />
+              )}
+              {page !== null && page.truncated_bytes > 0 && (
+                <p className="caption knowledge-truncated">
+                  {t("ui-knowledge-truncated", { kb: Math.ceil(page.truncated_bytes / 1024) })}
+                </p>
+              )}
+            </article>
           </div>
         )}
       </div>

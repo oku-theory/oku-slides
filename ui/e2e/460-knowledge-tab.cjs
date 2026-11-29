@@ -73,7 +73,7 @@ const PINNED = 'sha256:a67ffa35c1576965fc27e699bfa36e41f7ec6b6fcf31c7e585ac2fe0a
   const tree = await post(p, '/api', { tab: deck, req: { cmd: 'knowledge_tree' } });
   const file = tree.files.find((f) => f.path === '/references/notes.md');
   assert.ok(file, `/references/notes.md in the tree: ${JSON.stringify(tree.files.map((f) => f.path))}`);
-  const dir = p.locator('.knowledge-tree-dir', { has: p.locator(':scope > .knowledge-tree-name', { hasText: /^references$/ }) });
+  const dir = p.locator('.knowledge-tree-dir', { has: p.locator(':scope > .knowledge-tree-folder > .knowledge-tree-name', { hasText: /^references$/ }) });
   const row = dir.locator('.knowledge-tree-row', { hasText: 'notes.pdf' });
   await row.click();
   await until(p, async () => (await row.getAttribute('aria-current')) === 'page', 'the opened file is current');

@@ -1,6 +1,6 @@
 // A knowledge file body, rendered read-only: CommonMark with GFM tables and strikethrough.
 //
-// No task lists and no bare-URL autolinks. Headings shift down one level (the file title is the
+// No task lists, no bare-URL autolinks, HTML comments hidden (generator notes). Headings shift down one level (the file title is the
 // pane's `h1`). Every link goes through `resolveLink`: external ones open in a new window,
 // bundle ones open a sub-tab, broken ones are marked, inert ones are plain text. An external
 // link shows its destination as its title. An image shows only when it names a bundle file that
@@ -61,6 +61,7 @@ function Body({ text, from, paths, onOpen, image }: Props) {
           : <img key={key} src={url} alt={alt} draggable={false} />;
       },
       heading: (level, children, key) => createElement(`h${Math.min(level + 1, 6)}`, { key }, children),
+      hideComments: true,
     };
     return renderMarkdown(text, parser, hooks);
   }, [text, from, paths, onOpen, image]);

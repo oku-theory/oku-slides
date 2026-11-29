@@ -29,9 +29,14 @@ export function pathLabel(path: string): string {
   return plainPath(fileName(path));
 }
 
-/** What a file sorts and shows by: its title, else its file name (shown plain). */
+/**
+ * What a file sorts and shows by: its title, else its file name (shown plain); a directory's
+ * untitled `index.md` shows the directory's name, so two of them never read the same.
+ */
 export function nodeLabel(node: KnowledgeNode): string {
-  return node.title ?? pathLabel(node.path);
+  if (node.title !== null) return node.title;
+  const parts = node.path.split("/");
+  return parts.length > 2 && parts[parts.length - 1] === "index.md" ? plainPath(parts[parts.length - 2]) : pathLabel(node.path);
 }
 
 /** What a directory sorts by: its page's title, else its name. */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildTree, type TreeDir } from "./knowledgeTree";
+import { buildTree, nodeLabel, type TreeDir } from "./knowledgeTree";
 import type { KnowledgeNode } from "./types";
 
 const node = (path: string, title: string | null = null, awaiting = false): KnowledgeNode => ({
@@ -66,5 +66,23 @@ describe("buildTree", () => {
 
   test("buildTree relative path throws", () => {
     expect(() => buildTree([node("a/x.md")], "en")).toThrow("knowledge path not absolute");
+  });
+});
+
+describe("nodeLabel", () => {
+  test("nodeLabel untitled dir index shows dir name", () => {
+    expect(nodeLabel(node("/produit/index.md"))).toBe("produit");
+  });
+
+  test("nodeLabel untitled root index shows file name", () => {
+    expect(nodeLabel(node("/index.md"))).toBe("index.md");
+  });
+
+  test("nodeLabel title wins over dir name", () => {
+    expect(nodeLabel(node("/produit/index.md", "Produit"))).toBe("Produit");
+  });
+
+  test("nodeLabel awaiting dir index shows dir name plain", () => {
+    expect(nodeLabel(node("/a\u202e/index.md", null, true))).toBe("a");
   });
 });

@@ -54,6 +54,13 @@ describe("KnowledgeMarkdown", () => {
     expect(host.textContent).toContain("some <b>bold</b> text");
   });
 
+  test("knowledge markdown html comments hidden", async () => {
+    const host = await render("- a\n<!-- generated 2026 -->\n\ntext <!-- note --> after");
+    expect(host.textContent).not.toContain("generated");
+    expect(host.textContent).not.toContain("note");
+    expect(host.textContent).toContain("text  after");
+  });
+
   test("knowledge markdown javascript link plain text", async () => {
     const host = await render("[click](javascript:alert(1)) and [x](&#106;avascript:alert(1))");
     expect(host.querySelector("a")).toBeNull();

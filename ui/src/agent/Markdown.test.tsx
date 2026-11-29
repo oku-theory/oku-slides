@@ -100,4 +100,8 @@ describe("Markdown des réponses de l'agent", () => {
   test("Markdown texte en cours de flux (gras non fermé) reste lisible", () => {
     expect(html("**Toto et")).toBe("<p>**Toto et</p>");
   });
+
+  test("Markdown html comment shown as text", () => {
+    expect(html("a <!-- hidden --> b")).toContain("&lt;!-- hidden --&gt;");
+  });
 });

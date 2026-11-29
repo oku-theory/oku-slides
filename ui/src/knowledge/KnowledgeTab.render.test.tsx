@@ -257,6 +257,30 @@ describe("KnowledgeTab", () => {
     expect(texts(el, ".knowledge-pane h1")).toEqual(["u.md"]);
   });
 
+  test("knowledge tab body heading repeating title shown once", async () => {
+    const h = host();
+    h.pages.home = { header: header({ title: "Home" }), body: "# Home\n\nWelcome" };
+    const { el } = await render(h);
+    expect(texts(el, ".knowledge-sheet h1")).toEqual(["Home"]);
+    expect(el.querySelector(".knowledge-md")?.textContent).toBe("Welcome");
+  });
+
+  test("knowledge tab untitled page leading heading becomes title", async () => {
+    const h = host();
+    h.pages.home = { header: null, body: "# Journal\n\nEntry" };
+    const { el } = await render(h);
+    expect(texts(el, ".knowledge-sheet h1")).toEqual(["Journal"]);
+    expect(el.querySelector(".knowledge-md")?.textContent).toBe("Entry");
+  });
+
+  test("knowledge tab tree folder without index is a captioned folder", async () => {
+    const h = host([HOME, node("u", "/notes/u.md", "U")]);
+    const { el } = await render(h);
+    expect(texts(el, ".knowledge-tree-folder")).toEqual(["notes"]);
+    expect(el.querySelectorAll(".knowledge-tree-row svg")).toHaveLength(2);
+    expect(el.querySelectorAll(".knowledge-tree h2")).toHaveLength(0);
+  });
+
   test("knowledge tab awaiting badge and pre text", async () => {
     const h = host([HOME, node("n", "/n.md", null, true)]);
     h.pages.n = { body: "# Hi​<b>x</b>" };

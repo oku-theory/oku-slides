@@ -1,7 +1,7 @@
 // The shared Markdown walk: a `@lezer/markdown` tree turned into React elements.
 //
-// It never injects HTML: raw HTML shows as text. It never emits an `<a>` or an `<img>` itself:
-// links, bare URLs, images and headings go through the caller's hooks, which decide what is
+// It never injects HTML: raw HTML shows as text, and so do HTML comments unless the caller hides
+// them. It never emits an `<a>` or an `<img>` itself: links, bare URLs, images and headings go through the caller's hooks, which decide what is
 // safe. Reference-style links and images are looked up in the document's definitions; one with
 // no definition stays literal text, and a definition itself renders nothing.
 //
@@ -25,6 +25,8 @@ export interface MarkdownHooks {
   image(src: string, alt: string, key: string): ReactNode;
   /** A heading with its source level and its trimmed content. */
   heading(level: 1 | 2 | 3 | 4 | 5 | 6, children: ReactNode, key: string): ReactNode;
+  /** HTML comments render nothing (a file's own notes); otherwise they show as text. */
+  hideComments?: boolean;
 }
 
 /** Delimiters and metadata: never shown. */
@@ -40,6 +42,9 @@ const HEADINGS: Record<string, 1 | 2 | 3 | 4 | 5 | 6> = {
   ATXHeading1: 1, ATXHeading2: 2, ATXHeading3: 3, ATXHeading4: 4, ATXHeading5: 5, ATXHeading6: 6,
   SetextHeading1: 1, SetextHeading2: 2,
 };
+
+/** HTML comments, hidden when the caller asks. */
+const COMMENTS = new Set(["CommentBlock", "Comment"]);
 
 /** The nodes an image's alt leaves out: marks, and a nested link's destination and title. */
 const SKIPPED_IN_ALT = /Mark$|^URL$|^LinkTitle$|^LinkLabel$/;
@@ -262,7 +267,7 @@ function element(node: SyntaxNode, w: Walk, key: string): ReactNode {
       );
     }
     default:
-      if (HIDDEN.has(node.name)) return null;
+      if (HIDDEN.has(node.name) || (hooks.hideComments === true && COMMENTS.has(node.name))) return null;
       // Inline HTML, entities, unknown nodes: their text, as is.
       return node.firstChild ? <span key={key}>{inner()}</span> : text.slice(node.from, node.to);
   }

@@ -17,12 +17,12 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** The title (`fallback`, the file name, without one), the description, then each field present. */
-export function KnowledgeHeader({ header, fallback }: { header: KnowledgeHeaderView | null; fallback: string }) {
+/** The page's `title` (see `pageTitle`), the description, then each field present. */
+export function KnowledgeHeader({ header, title }: { header: KnowledgeHeaderView | null; title: string }) {
   const generated = header && (header.generated_by !== null || header.generated_at !== null);
   return (
     <header className="knowledge-header">
-      <h1><bdi>{header?.title ?? fallback}</bdi></h1>
+      <h1><bdi>{title}</bdi></h1>
       {header?.stale && <span className="knowledge-stale">{t("ui-knowledge-header-stale")}</span>}
       {header && header.description !== null && <p className="knowledge-description" dir="auto">{header.description}</p>}
       {header && (
