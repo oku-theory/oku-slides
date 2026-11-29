@@ -651,6 +651,31 @@ Plan: `docs/superpowers/plans/2026-11-28-deck-knowledge-okf-lot6-export-cli.md`.
     (`issue { $code }: { $issue }`).
   - The exit status is unchanged.
 
+### Receipts and sent documents (t-1792, user 2026-11-28)
+
+Lots 3 and 4 deferred both; the user approved this design on 2026-11-28.
+
+- **Why.** The agent's knowledge writes are undoable but invisible in its receipt, and a sent
+  turn hides the documents the user attached. Both make the user guess what happened.
+- **Knowledge chips in the receipt.** One chip per knowledge file the agent's tools touched in
+  the turn, after the element chips, in the same row and under the same `TRACES_SHOWN` cap
+  (one "+N" caption for the rest). The label is the file's title, else its path, then what
+  happened: created, edited, moved, imported (written by `knowledge_import`), deleted. A file
+  touched several times in a turn is one chip: created then edited stays created; anything
+  then deleted is deleted. A deleted file is a caption, not a button, like a removed element.
+  A click opens the deck's knowledge tab on that file, from the main window or the agent
+  window. A restored receipt shows its chips as captions, like element traces.
+- Knowledge writes alone make a fallback receipt when the turn has no narration and no report.
+- Recorded where element touches are (`apply_ops` under `recording`), keyed by file id, so
+  every agent path (`knowledge_*` tools, `knowledge_import`, hub `apply`) counts.
+- **Documents in the sent turn.** The prompt component carries the turn's documents (name,
+  kind, size) beside its images; each is a chip "name · PDF · 2.4 MB", not clickable (the
+  attachment lives only until the draft is sent).
+- **Rejected.** A text fact per write, as guide writes have (nothing to click); a separate
+  "Knowledge" block in the receipt (duplicates the chip row).
+- Strings in Fluent (20 locales). Tests: session unit tests, UI tests, and `460-knowledge-tab`
+  e2e checks the import chip and that its click opens the file.
+
 ## Testing
 
 - Core: op validation (paths, frontmatter, limits), replica round trip, merge of concurrent
