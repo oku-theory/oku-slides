@@ -5,9 +5,11 @@ import { errorText, type Element, type Op, type Paragraph, type SlideView, type 
 import type { AddWidget } from "./packTypes";
 import { BASE } from "./builtinKinds";
 import { copyAfterRefusedMove, findElement, literalToParagraphs, moveOps, pasteOps } from "./deck";
-import { t } from "./i18n";
+import { t, tPlain } from "./i18n";
 import { canAdd } from "./slideTools";
 import type { FieldKey } from "./stageFields";
+import { clipboardFiles } from "./agent/attachments";
+import type { PlaceImages } from "./useImageDrops";
 import { primaryFieldOf } from "./stageFields";
 
 /** L'élément copié, son texte au presse-papiers, son onglet, et sa slide s'il est coupé. */
@@ -32,7 +34,7 @@ export type PasteElement = (from: string, to: string, label: string, ops: Op[]) 
  */
 export async function pasteCopy(clip: Clip, tab: string, view: SlideView, send: PasteElement): Promise<string | null> {
   const { id, ops } = pasteOps(view, clip.element);
-  return (await send(clip.tab, tab, t("ui-undo-paste"), ops)) ? id : null;
+  return (await send(clip.tab, tab, tPlain("ui-undo-paste"), ops)) ? id : null;
 }
 
 /** La coupe en cours, et de quoi l'abandonner. */
@@ -101,6 +103,8 @@ interface ClipboardEventsContext extends Omit<Clipboard, "cutMark"> {
   /** Pastes a copied element through the workspace (`paste_element`). */
   pasteElement: PasteElement;
   addElement: (widget: AddWidget, override?: { text: Paragraph[]; label: string }) => void;
+  /** Places pasted image files on the shown slide (`useImageDrops`). */
+  placeImages: PlaceImages;
   setSelected: (id: string | null) => void;
   say: (text: string, error?: boolean) => void;
   /** Envoie l'élément copié aux autres fenêtres. */
@@ -110,7 +114,7 @@ interface ClipboardEventsContext extends Omit<Clipboard, "cutMark"> {
 /** ⌘C, ⌘X et ⌘V, écoutés sur la fenêtre et réabonnés à chaque rendu. */
 export function useClipboardEvents({
   tab, api, snap, snapRef, view, selected, editing, dialogOpen, packTab, themeTab, apply, pasteElement,
-  addElement, setSelected, say, share, clip, setCutMark, dropCut,
+  addElement, placeImages, setSelected, say, share, clip, setCutMark, dropCut,
 }: ClipboardEventsContext) {
   useEffect(() => {
     const skip = (e: ClipboardEvent) =>
@@ -135,6 +139,11 @@ export function useClipboardEvents({
     };
     const paste = (e: ClipboardEvent) => {
       if (skip(e) || !view) return;
+      // Images copied from elsewhere (a screenshot, a Finder copy) become image elements.
+      if (placeImages(clipboardFiles(e.clipboardData), { paste: true })) {
+        e.preventDefault();
+        return;
+      }
       const text = e.clipboardData?.getData("text/plain") ?? "";
       if (clip.current && text === clip.current.text) {
         e.preventDefault();
@@ -170,7 +179,7 @@ export function useClipboardEvents({
         if (!widget || !canAdd(view.slide.kind, BASE.text, snap?.free_slots ?? {})) return;
         e.preventDefault();
         dropCut();
-        addElement(widget, { text: literalToParagraphs(text), label: t("ui-undo-paste") });
+        addElement(widget, { text: literalToParagraphs(text), label: tPlain("ui-undo-paste") });
       }
     };
     window.addEventListener("copy", copy);

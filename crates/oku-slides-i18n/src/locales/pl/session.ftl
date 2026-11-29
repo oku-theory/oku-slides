@@ -696,6 +696,8 @@ session-attach-type-mismatch = Zawartość tego pliku nie pasuje do jego nazwy.
 session-attach-document-deck-only = Dokumenty można dołączać tylko w karcie decku.
 session-attach-kept-full = Załączniki szkicu byłyby razem zbyt duże: najpierw wyślij lub usuń niektóre z nich.
 session-attach-name-empty = Ten dokument nie ma nazwy.
+session-add-image-unsupported = Na slajdzie można umieścić tylko obrazy PNG, JPEG, GIF i WebP.
+session-add-image-too-many = Zbyt wiele obrazów naraz: umieść mniej jednocześnie.
 session-asset-unknown = Tego obrazu nie ma w tej prezentacji; może pochodzi z innej.
 session-sources-over-budget = Pliki prezentacji przekroczyłyby wtedy { $limit } MiB, czyli maksimum, przy którym da się ją ponownie otworzyć.
 

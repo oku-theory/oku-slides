@@ -3,7 +3,7 @@
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use oku_slides_platform::config::PasteSettings;
-use oku_slides_session::agent::{AttachmentRef, Upload};
+use oku_slides_session::agent::{AttachmentRef, Upload, base64_len};
 use std::collections::HashSet;
 use std::sync::PoisonError;
 
@@ -95,10 +95,8 @@ fn distinct_within(ids: &[String], max: usize) -> Result<Vec<&String>, CommandEr
 }
 
 /// The base64 length of the largest attachment the session keeps.
-///
-/// A length past `usize` bounds nothing (no string is that long): `usize::MAX` then.
 fn encoded_max(settings: &PasteSettings) -> usize {
-    settings.max_image_bytes().max(settings.max_document_bytes()).div_ceil(3).saturating_mul(4)
+    base64_len(settings.max_image_bytes().max(settings.max_document_bytes()))
 }
 
 #[cfg(test)]

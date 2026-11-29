@@ -671,6 +671,8 @@ session-attach-type-mismatch = 此文件的内容与其名称不符。
 session-attach-document-deck-only = 只能在演示文稿标签页中附加文档。
 session-attach-kept-full = 草稿的附件合在一起会太大：请先发送或移除一些。
 session-attach-name-empty = 这份文档没有名称。
+session-add-image-unsupported = 只能将 PNG、JPEG、GIF 和 WebP 图片放到幻灯片上。
+session-add-image-too-many = 一次放置的图片太多：请减少数量。
 session-asset-unknown = 该图片不在此演示文稿中，可能来自另一个演示文稿。
 session-sources-over-budget = 这样会使演示文稿的文件超过 { $limit } MiB，即可以重新打开的上限。
 

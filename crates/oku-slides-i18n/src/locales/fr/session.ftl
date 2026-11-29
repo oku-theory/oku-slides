@@ -687,6 +687,8 @@ session-attach-type-mismatch = Le contenu de ce fichier ne correspond pas à son
 session-attach-document-deck-only = Les documents ne se joignent que dans un onglet de deck.
 session-attach-kept-full = Les pièces jointes du brouillon seraient trop lourdes ensemble : envoyez-en ou retirez-en d'abord.
 session-attach-name-empty = Ce document n'a pas de nom.
+session-add-image-unsupported = Seules les images PNG, JPEG, GIF et WebP peuvent être placées sur une diapositive.
+session-add-image-too-many = Trop d'images à la fois : placez-en moins ensemble.
 session-asset-unknown = Cette image n'est pas dans ce deck ; elle vient peut-être d'un autre deck.
 session-sources-over-budget = Les fichiers du deck dépasseraient alors { $limit } Mio, le maximum qu'il peut rouvrir.
 

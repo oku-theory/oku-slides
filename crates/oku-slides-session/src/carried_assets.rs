@@ -6,7 +6,8 @@
 //! and leave memory, when an op cites them (`Session::embed_op_assets`). The data is copied
 //! under fresh ids and names (a query data in another deck as its result, a manual data over
 //! the result's base), every pasted view names its copy (`Session::with_pasted_data`),
-//! and the paste is one undo step.
+//! and the paste is one undo step. Images dropped or pasted on a slide are held the same way,
+//! for their one apply only (`add_images`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -22,7 +23,7 @@ use crate::error::{PrepareSnafu, QueryPasteNoResultSnafu};
 use crate::widget_examples::{each_added, op_data_id, rename_refs, view_refs};
 use crate::{Request, Result, Session};
 
-/// The assets brought by the last paste, by id.
+/// The assets held until an op cites them, by id: the last paste's, or an `add_images`'s.
 pub(crate) type HeldAssets = BTreeMap<String, Vec<u8>>;
 
 /// What a paste reads from the tab its element was copied in.

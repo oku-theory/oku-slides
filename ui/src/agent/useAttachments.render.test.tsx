@@ -38,7 +38,10 @@ afterEach(async () => {
 const png = () => new File([new Uint8Array([1, 2, 3])], "x.png", { type: "image/png" });
 const image = (id: string): Attachment => ({ type: "image", id, mime: "image/png", width: 1, height: 1 });
 
-const LIMITS: AttachLimits = { image_bytes: 1 << 20, document_bytes: 2 << 20, draft_images: 8, draft_documents: 2 };
+const LIMITS: AttachLimits = {
+  image_bytes: 1 << 20, document_bytes: 2 << 20, draft_images: 8, draft_documents: 2,
+  slide_image_bytes: 1 << 20, slide_images_bytes: 6 << 20,
+};
 
 async function mount(paste: (name: string, data: string) => Promise<void>, limits: AttachLimits | null = LIMITS) {
   const said: string[] = [];
@@ -145,11 +148,12 @@ describe("useAttachments", () => {
     expect(m.said.length).toBe(1);
   });
 
-  test("useAttachments size limit shown with one decimal", async () => {
+  test("useAttachments size limit shown floored to one decimal", async () => {
+    // 1.18 MiB: shown 1.1, never above the limit enforced.
     const m = await mount(async () => {}, { ...LIMITS, document_bytes: 1_234_567 });
     await act(async () => m.hook().onAttach([counted("gros.pdf", 2_000_000).f]));
     await settle();
-    expect(m.said).toEqual(["\u2068gros.pdf\u2069 dépasse la limite de 1,2 Mo."]);
+    expect(m.said).toEqual(["\u2068gros.pdf\u2069 dépasse la limite de 1,1 Mo."]);
   });
 
   test("useAttachments sends a queued file to the paste it was pasted with, not the tab switched to", async () => {

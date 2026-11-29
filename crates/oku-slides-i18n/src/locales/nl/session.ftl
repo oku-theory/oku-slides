@@ -687,6 +687,8 @@ session-attach-type-mismatch = De inhoud van dit bestand past niet bij de naam.
 session-attach-document-deck-only = Documenten kunnen alleen in een decktabblad worden bijgevoegd.
 session-attach-kept-full = De bijlagen van het concept zouden samen te zwaar zijn: verstuur of verwijder er eerst een paar.
 session-attach-name-empty = Dit document heeft geen naam.
+session-add-image-unsupported = Alleen PNG-, JPEG-, GIF- en WebP-afbeeldingen kunnen op een dia worden geplaatst.
+session-add-image-too-many = Te veel afbeeldingen tegelijk: plaats er minder samen.
 session-asset-unknown = Deze afbeelding zit niet in deze presentatie; misschien komt ze uit een andere.
 session-sources-over-budget = De bestanden van de presentatie zouden dan groter worden dan { $limit } MiB, het maximum waarmee ze opnieuw kan openen.
 

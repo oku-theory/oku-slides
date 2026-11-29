@@ -671,6 +671,8 @@ session-attach-type-mismatch = Nội dung của tệp này không khớp với t
 session-attach-document-deck-only = Chỉ có thể đính kèm tài liệu trong một thẻ deck.
 session-attach-kept-full = Các tệp đính kèm của bản nháp gộp lại sẽ quá nặng: hãy gửi hoặc gỡ bớt trước.
 session-attach-name-empty = Tài liệu này không có tên.
+session-add-image-unsupported = Chỉ có thể đặt ảnh PNG, JPEG, GIF và WebP lên trang chiếu.
+session-add-image-too-many = Quá nhiều ảnh cùng lúc: hãy đặt ít ảnh hơn.
 session-asset-unknown = Hình ảnh này không có trong bản trình bày này; có thể nó đến từ một bản trình bày khác.
 session-sources-over-budget = Điều này sẽ khiến các tệp của bản trình bày lớn hơn { $limit } MiB, mức tối đa để có thể mở lại.
 

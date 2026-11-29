@@ -27,6 +27,8 @@ import GhostLayer from "./GhostLayer";
 import { randomId } from "./randomId";
 import type { OnListOp } from "./stageItems";
 import { findItem, groupAxis, moveItemTo, stageListOp } from "./stageItems";
+import type { PlaceImages } from "./useImageDrops";
+import { dropPoint } from "./useImageDrops";
 
 type Mode = "move" | "nw" | "ne" | "sw" | "se";
 
@@ -101,6 +103,8 @@ interface DeckProps extends CommonProps {
   onOpenWidget?: (kind: string) => void;
   /** Miniature survolée (variante, thème), montrée selon `PreviewLayer` ; absent : aucun aperçu. */
   hoverPreview?: StagePreviewStore;
+  /** Places image files dropped on the slide; absent: the stage takes no file drop. */
+  onDropImages?: PlaceImages;
 }
 
 /**
@@ -157,13 +161,21 @@ function dragged(d: Drag): Frame {
   return { x: Math.round(f.x), y: Math.round(f.y), w: Math.round(f.w), h: Math.round(f.h) };
 }
 
+/**
+ * A drag carries a file that may be an image: its type says so, or it has none yet (some
+ * browsers type a file only on drop). The drop itself keeps the images only.
+ */
+function draggingImage(dt: DataTransfer): boolean {
+  return [...dt.items].some((i) => i.kind === "file" && (i.type === "" || i.type.startsWith("image/")));
+}
+
 export default function Stage(props: Props) {
   const { ref, view, svgUrl, editing, onEdit, dictated, palette, onNotice } = props;
   const deck = props.mode === "preview" ? null : props;
   const preview = deck === null;
   const {
     selected = null, cut = null, onSelect = ignore, onApply = ignore, overlay, readOnly = false,
-    showGhosts = false, packWidgets, onOpenWidget, hoverPreview,
+    showGhosts = false, packWidgets, onOpenWidget, hoverPreview, onDropImages,
   } = deck ?? ({} as Partial<DeckProps>);
   // En aperçu, un champ lié au deck se montre mais ne s'édite pas : ni Tab ni double-clic n'y mènent.
   const editable = preview ? { ...view, fields: view.fields.filter((f) => !f.bound) } : view;
@@ -376,6 +388,17 @@ export default function Stage(props: Props) {
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
           onPointerCancel={() => setDrag(null)}
+          onDragOver={(e) => {
+            if (!onDropImages || !draggingImage(e.dataTransfer)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
+          }}
+          onDrop={(e) => {
+            if (!onDropImages) return;
+            const r = e.currentTarget.getBoundingClientRect();
+            const at = dropPoint({ x: e.clientX, y: e.clientY }, r, scale, zone ?? null);
+            if (onDropImages([...e.dataTransfer.files], { at })) e.preventDefault();
+          }}
         >
           {svgUrl && <img src={svgUrl} alt={preview ? t("ui-widgets-preview") : t("ui-slide-alt", { n: view.page })} draggable={false} />}
           {liveCell && drag && hasMoved(drag) && zone && grid && <GridLayer zone={zone} grid={grid} scale={scale} target={liveCell} />}

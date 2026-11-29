@@ -71,6 +71,7 @@ import { useTrace } from "./useTrace";
 import { fromA2ui } from "./agent/quick";
 import { useAppKeys } from "./useAppKeys";
 import { type Clip, type ClipRef, useClipboard, useClipboardEvents } from "./useClipboard";
+import { useImageDrops } from "./useImageDrops";
 import { useSlideOps } from "./useSlideOps";
 import { useLayoutInsert } from "./useLayoutInsert";
 import { useCloseGuard } from "./closeGuards";
@@ -199,6 +200,7 @@ export default function App({
     api, snap, view, current, run, dropCut, setCurrent, setSelected, setEditing, editWhenShown,
     showSlide,
   });
+  const placeImages = useImageDrops({ api, snap, view, run, dropCut, setSelected, say });
 
   const [picking, setPicking] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -237,7 +239,7 @@ export default function App({
   };
   useClipboardEvents({
     tab, api, snap, snapRef, view, selected, editing, dialogOpen, packTab, themeTab, apply, pasteElement,
-    addElement, setSelected, say, share: onCopy, clip, setCutMark, dropCut,
+    addElement, placeImages, setSelected, say, share: onCopy, clip, setCutMark, dropCut,
   });
 
   const { open, autosave, saveCopy } = useFileActions({ api, snap, snapRef, run, say, onOpen, onImportPick });
@@ -474,6 +476,7 @@ export default function App({
             readOnly={locked}
             packWidgets={packWidgets}
             hoverPreview={previewStore}
+            onDropImages={locked ? undefined : placeImages}
             onOpenWidget={(kind) => {
               // A qualified kind (`namespace/name`): the pack pinned under that namespace opens.
               const gesture = widgetGesture(snap, kind);

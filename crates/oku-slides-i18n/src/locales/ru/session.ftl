@@ -696,6 +696,8 @@ session-attach-type-mismatch = Содержимое этого файла не �
 session-attach-document-deck-only = Документы можно прикреплять только во вкладке дека.
 session-attach-kept-full = Вложения черновика вместе были бы слишком большими: сначала отправьте или удалите некоторые из них.
 session-attach-name-empty = У этого документа нет имени.
+session-add-image-unsupported = На слайд можно поместить только изображения PNG, JPEG, GIF и WebP.
+session-add-image-too-many = Слишком много изображений сразу: добавляйте меньше за раз.
 session-asset-unknown = Этого изображения нет в этой презентации; возможно, оно из другой.
 session-sources-over-budget = Файлы презентации превысили бы { $limit } МиБ — максимум, при котором её можно снова открыть.
 

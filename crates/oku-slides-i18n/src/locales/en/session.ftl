@@ -687,6 +687,8 @@ session-attach-type-mismatch = This file's content does not match its name.
 session-attach-document-deck-only = Documents can be attached only in a deck tab.
 session-attach-kept-full = The draft's attachments would be too heavy together: send or remove some first.
 session-attach-name-empty = This document has no name.
+session-add-image-unsupported = Only PNG, JPEG, GIF and WebP images can be placed on a slide.
+session-add-image-too-many = Too many images at once: place fewer together.
 session-asset-unknown = This image is not in this deck; it may come from another deck.
 session-sources-over-budget = This would make the deck's files larger than { $limit } MiB, the most it can reopen.
 

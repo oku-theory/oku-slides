@@ -270,6 +270,7 @@ type Request =
   | { cmd: "slide"; id: string }
   | { cmd: "svg"; id: string }
   | { cmd: "apply"; label: string; ops: Op[]; merge: string | null }
+  | { cmd: "add_images"; label: string; images: string[]; ops: Op[] }
   | { cmd: "set_preview_theme"; theme: string }
   | { cmd: "undo" }
   | { cmd: "redo" }
@@ -387,6 +388,9 @@ export function tabApi(tab: string) {
       call<Snapshot>({ cmd: "edit_example_list", name, param, change }),
     apply: (label: string, ops: Op[], merge?: string) =>
       call<Snapshot>({ cmd: "apply", label, ops, merge: merge ?? null }),
+    /** Applies `ops` with the `images` (base64) they cite as new assets, in one undo step. */
+    addImages: (label: string, images: string[], ops: Op[]) =>
+      call<Snapshot>({ cmd: "add_images", label, images, ops }),
     /** Previews a pack tab's working deck in theme `theme` (a namespace), silently: no undo step. */
     setPreviewTheme: (theme: string) => call<Snapshot>({ cmd: "set_preview_theme", theme }),
     undo: () => call<Snapshot>({ cmd: "undo" }),

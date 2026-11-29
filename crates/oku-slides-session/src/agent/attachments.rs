@@ -16,10 +16,19 @@ use oku_slides_core::{Deck, WidgetRegistry};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{PasteSnafu, UnknownAssetSnafu};
+use crate::request_cap::ADD_IMAGES_BYTES;
 use crate::{Mode, Result, Session};
 
 /// The image types a paste accepts, those Typst draws as is; an agent is shown only these.
 pub const PASTE_TYPES: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+
+/// The length of `bytes` bytes once in base64 (padded), to refuse a payload before decoding it.
+///
+/// A length past `usize` bounds nothing (no string is that long): `usize::MAX` then.
+#[must_use]
+pub fn base64_len(bytes: usize) -> usize {
+    bytes.div_ceil(3).saturating_mul(4)
+}
 
 /// The longest attached document name kept, in characters.
 const NAME_MAX: usize = 255;
@@ -106,6 +115,10 @@ pub enum PasteReason {
     KeptFull,
     /// A document whose cleaned name is empty.
     NameEmpty,
+    /// A file placed on a slide that is not a PNG, JPEG, GIF or WebP image.
+    NotAnImage,
+    /// More images placed on a slide at once than `[paste] max_draft_images`.
+    TooManyImages,
 }
 
 impl PasteReason {
@@ -123,6 +136,8 @@ impl PasteReason {
             Self::DocumentDeckOnly => "session-attach-document-deck-only",
             Self::KeptFull => "session-attach-kept-full",
             Self::NameEmpty => "session-attach-name-empty",
+            Self::NotAnImage => "session-add-image-unsupported",
+            Self::TooManyImages => "session-add-image-too-many",
         }
     }
 
@@ -150,6 +165,11 @@ pub struct AttachLimits {
     pub draft_images: usize,
     /// Documents at most in one draft (`[paste] max_draft_documents`).
     pub draft_documents: usize,
+    /// Largest image dropped or pasted on a slide: `image_bytes`, within one request's cap.
+    pub slide_image_bytes: usize,
+    /// The bytes the images of one drop or paste may total, each counted in whole base64 blocks
+    /// of three bytes: what one request's cap leaves them.
+    pub slide_images_bytes: usize,
 }
 
 /// Bytes to attach, hashed and sniffed once: the agent host counts them toward the draft's
@@ -201,6 +221,11 @@ impl Upload {
         matches!(self.sniffed, Sniffed::Image(_))
     }
 
+    /// Its bytes, the upload consumed.
+    pub(crate) fn into_bytes(self) -> Vec<u8> {
+        self.bytes
+    }
+
     /// Whether [`sniff_document`] accepts it as a document.
     #[must_use]
     pub fn is_document(&self) -> bool {
@@ -233,6 +258,8 @@ impl Attachments {
             document_bytes: self.limits.max_document_bytes(),
             draft_images: self.limits.max_draft_images,
             draft_documents: self.limits.max_draft_documents.get(),
+            slide_image_bytes: self.limits.max_image_bytes().min(ADD_IMAGES_BYTES),
+            slide_images_bytes: ADD_IMAGES_BYTES,
         }
     }
 
@@ -268,16 +295,7 @@ impl Attachments {
     fn checked(&self, upload: &Upload, deck: bool) -> std::result::Result<AttachmentRef, PasteReason> {
         let (bytes, name, id) = (upload.bytes.as_slice(), upload.name.as_str(), upload.id.clone());
         let kind = match upload.sniffed {
-            Sniffed::Image(mime) => {
-                if bytes.len() > self.limits.max_image_bytes() {
-                    return Err(PasteReason::TooLarge);
-                }
-                let (width, height) = dimensions(bytes, mime).ok_or(PasteReason::Unreadable)?;
-                if u64::from(width) * u64::from(height) > self.limits.max_image_pixels {
-                    return Err(PasteReason::TooManyPixels);
-                }
-                return Ok(AttachmentRef::Image { id, mime: mime.to_owned(), width, height });
-            }
+            Sniffed::Image(_) => return self.checked_image(upload),
             // An SVG is UTF-8 text: never read as a text document either.
             Sniffed::Svg => return Err(PasteReason::Unsupported),
             Sniffed::Document(kind) => kind.map_err(PasteReason::of_document)?,
@@ -294,6 +312,25 @@ impl Attachments {
         }
         let name = super::bounds::label_within(last, NAME_MAX);
         Ok(AttachmentRef::Document { id, name, kind, bytes: oku_slides_core::num::count_u64(bytes.len()) })
+    }
+
+    /// The reference of `upload`, once checked as an image within the `[paste]` bounds.
+    ///
+    /// # Errors
+    /// `NotAnImage` for anything but one of [`PASTE_TYPES`], else as an attached image.
+    pub(crate) fn checked_image(&self, upload: &Upload) -> std::result::Result<AttachmentRef, PasteReason> {
+        let Sniffed::Image(mime) = upload.sniffed else {
+            return Err(PasteReason::NotAnImage);
+        };
+        let bytes = upload.bytes.as_slice();
+        if bytes.len() > self.limits.max_image_bytes() {
+            return Err(PasteReason::TooLarge);
+        }
+        let (width, height) = dimensions(bytes, mime).ok_or(PasteReason::Unreadable)?;
+        if u64::from(width) * u64::from(height) > self.limits.max_image_pixels {
+            return Err(PasteReason::TooManyPixels);
+        }
+        Ok(AttachmentRef::Image { id: upload.id.clone(), mime: mime.to_owned(), width, height })
     }
 
     /// Forgets the oldest, outside `keep` and `fresh`, while the total passes the limit.

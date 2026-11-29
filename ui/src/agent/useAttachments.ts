@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { errorText } from "../hostCall";
 import { t } from "../i18n";
 import type { AttachLimits, Attachment } from "./attachments";
-import { MIB, assetId, boundedName, isImageFile, toBase64 } from "./attachments";
+import { assetId, boundedName, isImageFile, sizeRefusal, toBase64 } from "./attachments";
 
 /** What the view shows of its attachments, and how it receives them. */
 export interface Attachments {
@@ -25,14 +25,6 @@ interface Held {
 
 const heldOf = (a: Attachment): Held =>
   a.type === "image" ? { id: a.id, image: true, bytes: null } : { id: a.id, image: false, bytes: a.bytes };
-
-/** Why `f` is refused before it is read, by its size; `null`: it may be read. */
-function sizeRefusal(f: File, limits: AttachLimits): string | null {
-  const name = boundedName(f.name);
-  if (f.size === 0) return t("ui-attach-empty", { name });
-  const max = isImageFile(f) ? limits.image_bytes : limits.document_bytes;
-  return f.size > max ? t("ui-attach-too-large", { name, mb: Math.round((max / MIB) * 10) / 10 }) : null;
-}
 
 /**
  * Sends attached files to the host (with their name) and keeps local image thumbnails.
@@ -102,7 +94,7 @@ export function useAttachments(
       // A failing file is reported and the chain goes on: the next file is still sent.
       queue.current = queue.current
         .then(async () => {
-          const refusal = sizeRefusal(f, limits);
+          const refusal = sizeRefusal(f, isImageFile(f) ? limits.image_bytes : limits.document_bytes);
           if (refusal) throw new Error(refusal);
           const image = isImageFile(f);
           const max = image ? limits.draft_images : limits.draft_documents;

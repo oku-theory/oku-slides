@@ -10,6 +10,7 @@ impl Request {
         matches!(
             self,
             Self::Apply { .. }
+                | Self::AddImages { .. }
                 | Self::DataEdit { .. }
                 | Self::DataAction { .. }
                 | Self::ChartKind { .. }
@@ -49,6 +50,7 @@ impl Request {
         match self {
             Self::Save { .. }
             | Self::Apply { .. }
+            | Self::AddImages { .. }
             | Self::EditTheme { .. }
             | Self::Undo
             | Self::Redo
@@ -122,6 +124,7 @@ impl Request {
         matches!(
             self,
             Self::Apply { .. }
+                | Self::AddImages { .. }
                 | Self::SetPreviewTheme { .. }
                 | Self::EditTheme { .. }
                 | Self::Undo
@@ -205,6 +208,7 @@ impl Request {
     pub(crate) fn writes_edited_draft(&self) -> bool {
         match self {
             Self::Apply { .. }
+            | Self::AddImages { .. }
             | Self::SetPreviewTheme { .. }
             | Self::EditTheme { .. }
             | Self::Undo
@@ -303,6 +307,7 @@ impl Request {
             | Self::LaterReceived { .. }
             | Self::SaveTheme { .. } => true,
             Self::Save { .. }
+            | Self::AddImages { .. }
             | Self::SetPreviewTheme { .. }
             | Self::EditTheme { .. }
             | Self::ChartKind { .. }

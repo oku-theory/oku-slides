@@ -74,6 +74,7 @@ pub fn check_agent_request(ws: &Workspace, tab: &str, req: &Request) -> Result<(
         | Request::Slide { .. }
         | Request::Search { .. }
         | Request::Apply { .. }
+        | Request::AddImages { .. }
         | Request::SetPreviewTheme { .. }
         | Request::Undo
         | Request::Redo

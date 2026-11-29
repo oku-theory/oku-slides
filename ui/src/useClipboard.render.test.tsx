@@ -104,14 +104,18 @@ describe("useClipboardEvents", () => {
     }) as unknown as Snapshot;
 
   /** Mounts a tab listening to the clipboard, pastes `text` on the window; the elements added. */
-  async function pasteIn(themeTab: boolean, text: string) {
+  async function pasteIn(themeTab: boolean, text: string, files: File[] = []) {
     const added: unknown[] = [];
     const s = snap(themeTab);
     function Probe() {
       const board = useClipboard({ current: null }, 0, s, view);
       useClipboardEvents({
         tab: "t", api: {} as TabApi, snap: s, snapRef: { current: s }, view, selected: null, editing: null,
-        dialogOpen: false, packTab: false, themeTab, apply: async () => true, pasteElement: async () => true, addElement: (w) => void added.push(w),
+        dialogOpen: false, packTab: false, themeTab, apply: async () => true, pasteElement: async () => true, addElement: (w) => void added.push(w), placeImages: (f, how) => {
+          if (f.length === 0) return false;
+          added.push({ images: f.length, paste: how.paste });
+          return true;
+        },
         setSelected: () => {}, say: () => {}, share: () => {}, clip: board.clip, setCutMark: board.setCutMark, dropCut: board.dropCut,
       });
       return null;
@@ -122,13 +126,18 @@ describe("useClipboardEvents", () => {
     mounted = { root, host };
     await act(async () => root.render(createElement(Probe)));
     const e = new Event("paste", { bubbles: true, cancelable: true });
-    Object.defineProperty(e, "clipboardData", { value: { getData: () => text } });
+    Object.defineProperty(e, "clipboardData", { value: { files, items: [], getData: () => text } });
     await act(async () => void document.body.dispatchEvent(e));
     return added;
   }
 
   test("useClipboardEvents in a deck pastes outside text as a text element", async () => {
     expect(await pasteIn(false, "Bonjour")).toHaveLength(1);
+  });
+
+  test("useClipboardEvents in a deck pastes a copied image as an image", async () => {
+    const image = new File([new Uint8Array([1])], "shot.png", { type: "image/png" });
+    expect(await pasteIn(false, "", [image])).toEqual([{ images: 1, paste: true }]);
   });
 
   test("useClipboardEvents in a theme tab pastes no element", async () => {

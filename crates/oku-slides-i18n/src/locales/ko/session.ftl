@@ -671,6 +671,8 @@ session-attach-type-mismatch = 이 파일의 내용이 이름과 맞지 않습�
 session-attach-document-deck-only = 문서는 덱 탭에서만 첨부할 수 있습니다.
 session-attach-kept-full = 초안의 첨부 파일을 합치면 너무 큽니다: 먼저 일부를 보내거나 제거하세요.
 session-attach-name-empty = 이 문서에는 이름이 없습니다.
+session-add-image-unsupported = 슬라이드에는 PNG, JPEG, GIF, WebP 이미지만 배치할 수 있습니다.
+session-add-image-too-many = 한 번에 이미지가 너무 많습니다. 더 적게 배치하세요.
 session-asset-unknown = 이 이미지는 이 프레젠테이션에 없습니다. 다른 프레젠테이션에서 온 것일 수 있습니다.
 session-sources-over-budget = 이렇게 하면 프레젠테이션 파일이 다시 열 수 있는 최대 크기인 { $limit } MiB를 넘게 됩니다.
 

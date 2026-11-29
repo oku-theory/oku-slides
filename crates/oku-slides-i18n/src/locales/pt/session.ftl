@@ -687,6 +687,8 @@ session-attach-type-mismatch = O conteúdo deste arquivo não corresponde ao nom
 session-attach-document-deck-only = Documentos só podem ser anexados em uma aba de deck.
 session-attach-kept-full = Os anexos do rascunho ficariam pesados demais juntos: envie ou remova alguns primeiro.
 session-attach-name-empty = Este documento não tem nome.
+session-add-image-unsupported = Apenas imagens PNG, JPEG, GIF e WebP podem ser colocadas num diapositivo.
+session-add-image-too-many = Demasiadas imagens de uma vez: coloque menos em conjunto.
 session-asset-unknown = Esta imagem não está nesta apresentação; talvez venha de outra.
 session-sources-over-budget = Os arquivos da apresentação passariam de { $limit } MiB, o máximo com que ela pode ser reaberta.
 

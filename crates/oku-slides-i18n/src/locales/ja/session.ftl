@@ -671,6 +671,8 @@ session-attach-type-mismatch = このファイルの内容は名前と一致し�
 session-attach-document-deck-only = 文書を添付できるのはデッキのタブだけです。
 session-attach-kept-full = 下書きの添付ファイルを合わせると大きすぎます: 先にいくつか送信するか削除してください。
 session-attach-name-empty = この文書には名前がありません。
+session-add-image-unsupported = スライドに配置できるのは PNG、JPEG、GIF、WebP 画像のみです。
+session-add-image-too-many = 一度に配置する画像が多すぎます。数を減らしてください。
 session-asset-unknown = この画像はこのプレゼンテーションにありません。別のプレゼンテーションのものかもしれません。
 session-sources-over-budget = これを行うとプレゼンテーションのファイルが { $limit } MiB を超え、再び開ける上限を超えてしまいます。
 

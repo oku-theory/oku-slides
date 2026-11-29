@@ -2,7 +2,10 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { applyMessages } from "../i18n";
 import { resetMessages } from "../test/messages";
-import { assetId, attachment, boundedName, clipboardFiles, documentSize, imageLabel, isImageFile, toBase64 } from "./attachments";
+import {
+  assetId, attachment, boundedName, clipboardFiles, documentSize, imageLabel, isImageFile, limitMegabytes,
+  toBase64,
+} from "./attachments";
 
 const ftl = (l: string) => readFileSync(`${import.meta.dir}/../../../crates/oku-slides-i18n/src/locales/${l}/ui.ftl`, "utf8");
 beforeAll(() => applyMessages({ locale: "en", resources: [ftl("en")], chosen: null }));
@@ -118,4 +121,8 @@ test("isImageFile image type counts as an image", () => {
 
 test("isImageFile extension the host does not attach as an image is a document", () => {
   expect([isImageFile({ type: "", name: "x.heic" }), isImageFile({ type: "application/pdf", name: "x.pdf" })]).toEqual([false, false]);
+});
+
+test("limitMegabytes a limit just under a whole megabyte is floored", () => {
+  expect([limitMegabytes(6 * 1024 * 1024 - 1), limitMegabytes(6 * 1024 * 1024)]).toEqual([5.9, 6]);
 });

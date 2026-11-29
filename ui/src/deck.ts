@@ -254,14 +254,25 @@ export function freeCell(slide: Slide, grid: GridSpec, span: { cols?: number; ro
  * sur la grille, la moitié gauche de la première ligne libre sous les autres ;
  * une slide à blocs (ou sans grille) reçoit un bloc de plus. `defaults` : le
  * cœur amorce ses listes avec le défaut du schéma (pas un collage).
+ *
+ * `at` (a drop point, relative to the zone, pt): on the grid, the element takes the cells nearest
+ * a frame of the default span centered on it, instead of the first free row.
  */
-export function newElementOps(view: SlideView, element: Element): Op[] {
+export function newElementOps(view: SlideView, element: Element, at?: { x: number; y: number }): Op[] {
   const slide = view.slide;
-  const g = view.zone?.grid;
-  if (g && slot(slide, "blocks").length === 0) {
-    return [{ op: "add_element", slot: { owner: { slide: slide.id }, param: "elements" }, defaults: true, element: { ...element, cell: freeCell(slide, g) } }];
+  const zone = view.zone;
+  const g = zone?.grid;
+  if (zone && g && slot(slide, "blocks").length === 0) {
+    const cell = at ? cellAround(zone, g, freeCell(slide, g), at) : freeCell(slide, g);
+    return [{ op: "add_element", slot: { owner: { slide: slide.id }, param: "elements" }, defaults: true, element: { ...element, cell } }];
   }
   return [{ op: "add_element", slot: { owner: { slide: slide.id }, param: "blocks" }, defaults: true, element }];
+}
+
+/** The cells nearest a frame of `cell`'s span centered on `at` (zone-relative, pt). */
+function cellAround(zone: ZoneView, g: GridSpec, cell: Cell, at: { x: number; y: number }): Cell {
+  const { w, h } = cellRect(zone, g, cell);
+  return snapRect(zone, g, { x: at.x - w / 2, y: at.y - h / 2, w, h });
 }
 
 /** Décalage d'un élément collé sur son original, hors grille (pt). */

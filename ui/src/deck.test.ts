@@ -458,6 +458,18 @@ describe("amorce des listes (defaults)", () => {
     expect(ops).toEqual([{ op: "add_element", slot: { owner: { slide: "s" }, param: "blocks" }, defaults: true, element: { id: "w-1", kind: "deck/frise" } }]);
   });
 
+  test("newElementOps dropped on a grid takes the cells around the point", () => {
+    // 4 × 3 cells of 250 × 200 pt: the default span (2 × 1) centered on (800, 450) snaps to col 2, row 2.
+    const ops = newElementOps(view({}), { id: "i-1", kind: "base/image" }, { x: 800, y: 450 });
+    expect(ops).toEqual([{ op: "add_element", slot: { owner: { slide: "s" }, param: "elements" }, defaults: true,
+      element: { id: "i-1", kind: "base/image", cell: { col: 2, row: 2, cols: 2, rows: 1 } } }]);
+  });
+
+  test("newElementOps dropped on a block slide appends a block", () => {
+    const ops = newElementOps(view({ blocks: [{ id: "b", kind: "base/text" }] }), { id: "i-1", kind: "base/image" }, { x: 10, y: 10 });
+    expect(ops).toEqual([{ op: "add_element", slot: { owner: { slide: "s" }, param: "blocks" }, defaults: true, element: { id: "i-1", kind: "base/image" } }]);
+  });
+
   test("pasteOps : une copie collée garde ses items, sans amorce", () => {
     const { ops } = pasteOps(view({ blocks: [] }), { id: "f", kind: "deck/frise", params: { etapes: [] } });
     expect(ops[0]).not.toHaveProperty("defaults");

@@ -41,6 +41,7 @@ use oku_slides_render::{PackSet, RenderError, RenderErrorKind};
 use oku_slides_render_worker::{RemoteCompiled, RenderSlot, RenderWorker};
 
 mod add_grid;
+mod add_images;
 pub mod agent;
 mod agent_window_allow;
 mod appearance;
@@ -448,7 +449,8 @@ pub struct Session {
     ui_order: Option<request::UiOrder>,
     /// Images collées dans le brouillon de l'agent de cet onglet (`[paste]`).
     attachments: agent::attachments::Attachments,
-    /// Assets apportés par le dernier élément collé depuis un autre onglet (`carried_assets`).
+    /// Assets the last element pasted from another tab brought (`carried_assets`), or the images
+    /// of an `add_images` during its apply.
     carried: carried_assets::HeldAssets,
     /// Images of the import being applied, by asset id; empty outside `knowledge_import_apply`.
     import_staged: BTreeMap<String, Vec<u8>>,

@@ -674,6 +674,8 @@ session-attach-type-mismatch = محتوى هذا الملف لا يطابق اس
 session-attach-document-deck-only = لا يمكن إرفاق المستندات إلا في علامة تبويب عرض.
 session-attach-kept-full = ستكون مرفقات المسودة أثقل من اللازم معًا: أرسل بعضها أو أزله أولًا.
 session-attach-name-empty = هذا المستند بلا اسم.
+session-add-image-unsupported = لا يمكن وضع سوى صور PNG وJPEG وGIF وWebP على الشريحة.
+session-add-image-too-many = صور كثيرة جدًا دفعة واحدة: ضع عددًا أقل معًا.
 session-asset-unknown = هذه الصورة ليست في هذا العرض التقديمي؛ ربما تأتي من عرض تقديمي آخر.
 session-sources-over-budget = ستتجاوز ملفات العرض التقديمي عندئذٍ { $limit } ميبيبايت، وهو الحد الأقصى الذي يمكن إعادة فتحه به.
 

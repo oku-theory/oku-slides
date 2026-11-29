@@ -89,7 +89,7 @@ impl Session {
         };
         ensure!(fits, WrongDocumentSnafu { kind });
         // Before any lease is taken: a refused op takes nothing and freezes nothing.
-        if let Request::Apply { ops, .. } = req {
+        if let Request::Apply { ops, .. } | Request::AddImages { ops, .. } = req {
             self.ensure_caller_ops(ops)?;
         }
         Ok(())

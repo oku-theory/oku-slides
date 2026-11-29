@@ -671,6 +671,8 @@ session-attach-type-mismatch = এই ফাইলের বিষয়বস�
 session-attach-document-deck-only = নথি শুধু একটি ডেক ট্যাবে সংযুক্ত করা যায়।
 session-attach-kept-full = খসড়ার সংযুক্তিগুলো একসঙ্গে অনেক বড় হয়ে যাবে: আগে কয়েকটি পাঠান বা সরান।
 session-attach-name-empty = এই নথির কোনো নাম নেই।
+session-add-image-unsupported = স্লাইডে শুধু PNG, JPEG, GIF ও WebP ছবি রাখা যায়।
+session-add-image-too-many = একসাথে অনেক বেশি ছবি: কম ছবি একসাথে রাখুন।
 session-asset-unknown = এই ছবিটি এই উপস্থাপনায় নেই; হয়তো এটি অন্য একটি উপস্থাপনা থেকে এসেছে।
 session-sources-over-budget = এতে উপস্থাপনার ফাইলগুলো { $limit } MiB-এর চেয়ে বড় হয়ে যাবে, যা এটি আবার খোলার সর্বোচ্চ সীমা।
 

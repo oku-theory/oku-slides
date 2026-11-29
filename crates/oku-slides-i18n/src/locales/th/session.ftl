@@ -671,6 +671,8 @@ session-attach-type-mismatch = เนื้อหาของไฟล์นี�
 session-attach-document-deck-only = แนบเอกสารได้เฉพาะในแท็บเด็คเท่านั้น
 session-attach-kept-full = ไฟล์แนบของฉบับร่างรวมกันจะใหญ่เกินไป: ส่งหรือนำบางไฟล์ออกก่อน
 session-attach-name-empty = เอกสารนี้ไม่มีชื่อ
+session-add-image-unsupported = วางบนสไลด์ได้เฉพาะรูปภาพ PNG, JPEG, GIF และ WebP เท่านั้น
+session-add-image-too-many = รูปภาพมากเกินไปในครั้งเดียว: วางให้น้อยลง
 session-asset-unknown = รูปภาพนี้ไม่ได้อยู่ในงานนำเสนอนี้ อาจมาจากงานนำเสนออื่น
 session-sources-over-budget = การทำเช่นนี้จะทำให้ไฟล์ของงานนำเสนอใหญ่เกิน { $limit } MiB ซึ่งเป็นขนาดสูงสุดที่ยังเปิดใหม่ได้
 

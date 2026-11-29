@@ -687,6 +687,8 @@ session-attach-type-mismatch = Der Inhalt dieser Datei passt nicht zu ihrem Name
 session-attach-document-deck-only = Dokumente können nur in einem Deck-Tab angehängt werden.
 session-attach-kept-full = Die Anhänge des Entwurfs wären zusammen zu groß: Senden oder entfernen Sie zuerst einige.
 session-attach-name-empty = Dieses Dokument hat keinen Namen.
+session-add-image-unsupported = Nur PNG-, JPEG-, GIF- und WebP-Bilder können auf einer Folie platziert werden.
+session-add-image-too-many = Zu viele Bilder auf einmal: Platzieren Sie weniger gleichzeitig.
 session-asset-unknown = Dieses Bild ist nicht in dieser Präsentation; vielleicht stammt es aus einer anderen.
 session-sources-over-budget = Die Dateien der Präsentation würden dann größer als { $limit } MiB, das Maximum, mit dem sie sich wieder öffnen lässt.
 

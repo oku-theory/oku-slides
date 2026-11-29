@@ -674,6 +674,8 @@ session-attach-type-mismatch = Bu dosyanın içeriği adıyla uyuşmuyor.
 session-attach-document-deck-only = Belgeler yalnızca bir sunum sekmesinde eklenebilir.
 session-attach-kept-full = Taslağın ekleri birlikte çok büyük olur: önce bazılarını gönderin veya kaldırın.
 session-attach-name-empty = Bu belgenin adı yok.
+session-add-image-unsupported = Bir slayta yalnızca PNG, JPEG, GIF ve WebP görüntüleri yerleştirilebilir.
+session-add-image-too-many = Aynı anda çok fazla görüntü: daha azını birlikte yerleştirin.
 session-asset-unknown = Bu görsel bu sunumda yok; başka bir sunumdan gelmiş olabilir.
 session-sources-over-budget = Sunumun dosyaları bu durumda { $limit } MiB'yi, yeniden açılabileceği en büyük boyutu aşardı.
 

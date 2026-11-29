@@ -86,6 +86,16 @@ pub enum Request {
         #[serde(default)]
         merge: Option<String>,
     },
+    /// Places images dropped or pasted on a slide: `ops` applied as one undo step named `label`,
+    /// with the `images` (base64) they cite, checked as pasted images (`Session::add_images`).
+    AddImages {
+        /// Label of the undo step, in the user's language.
+        label: String,
+        /// The images' bytes, in base64.
+        images: Vec<String>,
+        /// Ops applied together, in order; they cite the images by asset id.
+        ops: Vec<Op>,
+    },
     /// In a pack tab, previews the working deck in theme `theme`, silently.
     ///
     /// `theme`: its namespace, id or name, case-insensitive, as for [`crate::embed_theme`]. No undo step,
@@ -600,6 +610,7 @@ impl Session {
                 self.merge_file(&path)?;
             }
             Request::Apply { label, ops, merge } => self.apply_folding(&label, ops, merge.as_deref())?,
+            Request::AddImages { label, images, ops } => self.add_images(&label, &images, ops)?,
             Request::SetPreviewTheme { theme } => self.set_preview_theme(&theme)?,
             Request::HostToken { path, action, value } => self.host_token(path, action, value)?,
             Request::SetExampleValue { name, param, value } => {
@@ -687,6 +698,7 @@ impl Session {
                 req,
                 Request::Snapshot
                     | Request::Apply { .. }
+                    | Request::AddImages { .. }
                     | Request::SetPreviewTheme { .. }
                     | Request::SetEditedThemeExtends { .. }
                     | Request::EditThemeExtends { .. }

@@ -14,6 +14,15 @@ pub(crate) const MIB: usize = 1024 * 1024;
 /// The longest request, in bytes of JSON, that may apply ops: 8 MiB.
 pub const MAX_APPLY_BYTES: usize = 8 * MIB;
 
+/// Room an `add_images` request keeps for its label, ops and JSON: 64 KiB.
+const ADD_IMAGES_MARGIN: usize = 64 * 1024;
+
+/// The base64 the images of one `add_images` request may total, within [`MAX_APPLY_BYTES`].
+pub(crate) const ADD_IMAGES_BASE64: usize = MAX_APPLY_BYTES - ADD_IMAGES_MARGIN;
+
+/// The image bytes one `add_images` request may carry: [`ADD_IMAGES_BASE64`] decoded.
+pub(crate) const ADD_IMAGES_BYTES: usize = ADD_IMAGES_BASE64 / 4 * 3;
+
 /// Refuses a request whose JSON is longer than [`MAX_APPLY_BYTES`].
 ///
 /// # Errors

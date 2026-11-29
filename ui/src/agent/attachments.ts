@@ -48,12 +48,18 @@ export const isImage = (a: Attachment): a is ImageAttachment => a.type === "imag
 /** One mebibyte, the unit of the size bounds. */
 export const MIB = 1024 * 1024;
 
+/** `bytes` in megabytes, to one decimal. */
+export const megabytes = (bytes: number): number => Math.round((bytes / MIB) * 10) / 10;
+
+/** A limit of `bytes` in megabytes, floored to one decimal: never above the limit enforced. */
+export const limitMegabytes = (bytes: number): number => Math.floor((bytes / MIB) * 10) / 10;
+
 /** A document's size: kilobytes rounded up, from 1024 of them megabytes to one decimal. */
 export function documentSize(bytes: number): string {
   const kb = Math.ceil(bytes / 1024);
   return kb < 1024
     ? t("ui-attachment-size", { unit: "kb", size: kb })
-    : t("ui-attachment-size", { unit: "mb", size: Math.round((bytes / MIB) * 10) / 10 });
+    : t("ui-attachment-size", { unit: "mb", size: megabytes(bytes) });
 }
 
 /**
@@ -76,6 +82,10 @@ export interface AttachLimits {
   document_bytes: number;
   draft_images: number;
   draft_documents: number;
+  /** Largest image dropped or pasted on a slide: `image_bytes` within one request's cap. */
+  slide_image_bytes: number;
+  /** What the images of one drop or paste may total, each in whole base64 blocks of 3 bytes. */
+  slide_images_bytes: number;
 }
 
 /** The extensions of the images the host attaches (`PASTE_TYPES`: PNG, JPEG, GIF, WebP). */
@@ -90,6 +100,13 @@ export function isImageFile(f: { type: string; name: string }): boolean {
   if (f.type.startsWith("image/")) return true;
   const dot = f.name.lastIndexOf(".");
   return dot >= 0 && IMAGE_EXTENSIONS.includes(f.name.slice(dot + 1).toLowerCase());
+}
+
+/** Why `f` is refused before it is read, by its size against `max`; `null`: it may be read. */
+export function sizeRefusal(f: File, max: number): string | null {
+  const name = boundedName(f.name);
+  if (f.size === 0) return t("ui-attach-empty", { name });
+  return f.size > max ? t("ui-attach-too-large", { name, mb: limitMegabytes(max) }) : null;
 }
 
 /**

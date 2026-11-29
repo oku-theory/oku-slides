@@ -671,6 +671,8 @@ session-attach-type-mismatch = 此檔案的內容與其名稱不符。
 session-attach-document-deck-only = 只能在簡報分頁中附加文件。
 session-attach-kept-full = 草稿的附件合起來會太大：請先傳送或移除一些。
 session-attach-name-empty = 這份文件沒有名稱。
+session-add-image-unsupported = 只能將 PNG、JPEG、GIF 和 WebP 圖片放到投影片上。
+session-add-image-too-many = 一次放置的圖片太多：請減少數量。
 session-asset-unknown = 此圖片不在這份簡報中，可能來自另一份簡報。
 session-sources-over-budget = 這樣會使簡報的檔案超過 { $limit } MiB，即可以重新開啟的上限。
 

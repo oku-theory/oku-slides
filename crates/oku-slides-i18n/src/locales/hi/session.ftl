@@ -686,6 +686,8 @@ session-attach-type-mismatch = इस फ़ाइल की सामग्र�
 session-attach-document-deck-only = दस्तावेज़ केवल डेक टैब में संलग्न किए जा सकते हैं।
 session-attach-kept-full = ड्राफ़्ट के अटैचमेंट साथ में बहुत भारी हो जाएँगे: पहले कुछ भेजें या हटाएँ।
 session-attach-name-empty = इस दस्तावेज़ का कोई नाम नहीं है।
+session-add-image-unsupported = स्लाइड पर केवल PNG, JPEG, GIF और WebP छवियाँ रखी जा सकती हैं।
+session-add-image-too-many = एक साथ बहुत अधिक छवियाँ: कम छवियाँ एक साथ रखें।
 session-asset-unknown = यह छवि इस प्रस्तुति में नहीं है; शायद यह किसी दूसरी प्रस्तुति से आई है।
 session-sources-over-budget = इससे प्रस्तुति की फ़ाइलें { $limit } MiB से बड़ी हो जाएँगी, जो इसे फिर से खोलने की अधिकतम सीमा है।
 

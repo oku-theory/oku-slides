@@ -32,11 +32,72 @@ test("guardFileDrops drop taken by a drop zone keeps its effect", () => {
   expect(over.dataTransfer?.dropEffect).toBe("copy");
 });
 
-test("guardFileDrops drag without files is left alone", () => {
+test("guardFileDrops link dropped outside a drop zone is refused", () => {
   cleanup = guardFileDrops(window);
-  const drop = drag("drop", ["text/plain"]);
+  const over = drag("dragover", ["text/uri-list", "text/plain"]);
+  const drop = drag("drop", ["text/uri-list", "text/plain"]);
+  document.body.dispatchEvent(over);
   document.body.dispatchEvent(drop);
+  expect([over.defaultPrevented, drop.defaultPrevented]).toEqual([true, true]);
+});
+
+test("guardFileDrops text dropped on a text field is left alone", () => {
+  cleanup = guardFileDrops(window);
+  const field = document.body.appendChild(document.createElement("textarea"));
+  const drop = drag("drop", ["text/plain"]);
+  field.dispatchEvent(drop);
+  field.remove();
   expect(drop.defaultPrevented).toBe(false);
+});
+
+test("guardFileDrops text dragged over a text field is left alone", () => {
+  cleanup = guardFileDrops(window);
+  const field = document.body.appendChild(document.createElement("input"));
+  const over = drag("dragover", ["text/plain"]);
+  field.dispatchEvent(over);
+  field.remove();
+  expect([over.defaultPrevented, over.dataTransfer?.dropEffect]).toEqual([false, "copy"]);
+});
+
+test("guardFileDrops text dropped inside an editable block is left alone", () => {
+  cleanup = guardFileDrops(window);
+  const block = document.body.appendChild(document.createElement("div"));
+  block.setAttribute("contenteditable", "true");
+  const inner = block.appendChild(document.createElement("span"));
+  const drop = drag("drop", ["text/plain"]);
+  inner.dispatchEvent(drop);
+  block.remove();
+  expect(drop.defaultPrevented).toBe(false);
+});
+
+test("guardFileDrops text dropped on a text node of an editable block is left alone", () => {
+  cleanup = guardFileDrops(window);
+  const block = document.body.appendChild(document.createElement("div"));
+  block.setAttribute("contenteditable", "true");
+  const text = block.appendChild(document.createTextNode("hello"));
+  const drop = drag("drop", ["text/plain"]);
+  text.dispatchEvent(drop);
+  block.remove();
+  expect(drop.defaultPrevented).toBe(false);
+});
+
+test("guardFileDrops text dropped on a read-only block is refused", () => {
+  cleanup = guardFileDrops(window);
+  const block = document.body.appendChild(document.createElement("div"));
+  block.setAttribute("contenteditable", "false");
+  const drop = drag("drop", ["text/plain"]);
+  block.dispatchEvent(drop);
+  block.remove();
+  expect(drop.defaultPrevented).toBe(true);
+});
+
+test("guardFileDrops file dropped on a text field is refused", () => {
+  cleanup = guardFileDrops(window);
+  const field = document.body.appendChild(document.createElement("textarea"));
+  const drop = drag("drop", ["Files"]);
+  field.dispatchEvent(drop);
+  field.remove();
+  expect(drop.defaultPrevented).toBe(true);
 });
 
 test("guardFileDrops cleanup stops refusing", () => {

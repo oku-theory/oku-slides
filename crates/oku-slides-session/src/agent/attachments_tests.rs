@@ -151,9 +151,25 @@ fn snapshot_attach_limits_follow_the_paste_settings() {
     });
     let s = crate::test_support::session_with(settings);
     // The document size stays within its ceiling (47 MiB), as the host checks it.
-    let expected =
-        super::AttachLimits { image_bytes: 3 << 20, document_bytes: 47 << 20, draft_images: 5, draft_documents: 2 };
+    let expected = super::AttachLimits {
+        image_bytes: 3 << 20,
+        document_bytes: 47 << 20,
+        draft_images: 5,
+        draft_documents: 2,
+        slide_image_bytes: 3 << 20,
+        slide_images_bytes: crate::request_cap::ADD_IMAGES_BYTES,
+    };
     assert_that!(s.snapshot().attach_limits).is_equal_to(expected);
+}
+
+#[test]
+fn snapshot_slide_image_bytes_stay_within_one_request() {
+    let (_data, settings) = paste_settings(|p| p.max_image_mib = 20);
+    let limits = crate::test_support::session_with(settings).snapshot().attach_limits;
+    let bound = crate::request_cap::ADD_IMAGES_BYTES;
+    assert_that!((limits.slide_image_bytes, limits.slide_images_bytes)).is_equal_to((bound, bound));
+    // What one request's 8 MiB leave the images, less 64 KiB for the rest, decoded.
+    assert_that!(bound).is_equal_to((crate::MAX_APPLY_BYTES - (64 << 10)) / 4 * 3);
 }
 
 #[test]
