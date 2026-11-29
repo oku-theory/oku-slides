@@ -108,6 +108,7 @@ session-agent-form = AI 代理的請求無效：{ $reason }
 session-agent-form-too-long = { $at }：{ $count }個字元，最多 { $max }個
 session-agent-form-hidden-characters = { $at }：不允許使用不可見或雙向控制字元
 session-agent-form-count = { $at }：應有 { $min } 到 { $max }項，實際收到 { $count }項
+session-agent-chart-undrawn = 投影片 { $slide } 上的圖表 { $element } 未繪製：{ $reason }
 session-agent-form-too-many = { $at }：最多 { $max }項，實際收到 { $count }項
 session-agent-form-too-large = { $at }：最多 { $max } 位元組，實際收到 { $size } 位元組
 session-agent-form-empty = { $at }：不可為空

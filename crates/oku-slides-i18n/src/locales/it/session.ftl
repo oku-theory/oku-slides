@@ -108,6 +108,7 @@ session-agent-form = La richiesta dell'agente non è valida: { $reason }
 session-agent-form-too-long = { $at }: { $count } caratteri, al massimo { $max }
 session-agent-form-hidden-characters = { $at }: i caratteri di controllo invisibili o bidirezionali non sono ammessi
 session-agent-form-count = { $at }: attese da { $min } a { $max } voci, ricevute: { $count }
+session-agent-chart-undrawn = Il grafico { $element } della diapositiva { $slide } non viene disegnato: { $reason }
 session-agent-form-too-many = { $at }: al massimo { $max } voci, ricevute: { $count }
 session-agent-form-too-large = { $at }: al massimo { $max } byte, ricevuti: { $size }
 session-agent-form-empty = { $at }: non deve essere vuoto

@@ -108,6 +108,7 @@ session-agent-form = The agent's request is invalid: { $reason }
 session-agent-form-too-long = { $at }: { $count } characters, at most { $max }
 session-agent-form-hidden-characters = { $at }: invisible or bidirectional control characters are not allowed
 session-agent-form-count = { $at }: expected { $min } to { $max } entries, got { $count }
+session-agent-chart-undrawn = Chart { $element } on slide { $slide } is not drawn: { $reason }
 session-agent-form-too-many = { $at }: at most { $max } entries, got { $count }
 session-agent-form-too-large = { $at }: at most { $max } bytes, got { $size }
 session-agent-form-empty = { $at }: must not be empty

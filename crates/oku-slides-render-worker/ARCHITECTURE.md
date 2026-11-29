@@ -39,7 +39,7 @@ too much memory is killed without taking the app down.
 
 ## Extension point
 
-A new output of a page: a request in `protocol.rs`, its branch in `serve.rs`, a method on `RemoteCompiled` (`base_cells`: the base cells list views read).
+A new output of a page: a request in `protocol.rs`, its branch in `serve.rs`, a method on `RemoteCompiled` (`base_cells`: the base cells list views read; `undrawn_charts`: charts not drawn, with why).
 
 ## Dependencies
 

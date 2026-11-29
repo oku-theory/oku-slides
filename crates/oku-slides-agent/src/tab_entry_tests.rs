@@ -120,6 +120,7 @@ async fn agent_run_with_tab_already_closed_sends_no_queued_prompt() {
         app: Arc::new(oku_slides_session::agent::UnavailableApp),
         after: std::sync::mpsc::channel().0,
         prompt_limits: PromptImageLimits { max_bytes: 0, max_side: 0, total_bytes: 0 },
+        instructions: crate::instructions::InstructionSource::Embedded,
     };
     let (out, mut sent) = mpsc::unbounded_channel();
     // Le relais reste ouvert : un tour ouvert par la consigne se verrait sur le hub.
@@ -201,6 +202,7 @@ async fn agent_run_on_a_closed_tab_answers_unknown_tab() {
         app: Arc::new(oku_slides_session::agent::UnavailableApp),
         after: std::sync::mpsc::channel().0,
         prompt_limits: PromptImageLimits { max_bytes: 0, max_side: 0, total_bytes: 0 },
+        instructions: crate::instructions::InstructionSource::Embedded,
     };
     let (out, _sent) = mpsc::unbounded_channel();
     let relay = Relay {

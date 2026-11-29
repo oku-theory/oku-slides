@@ -260,9 +260,16 @@ deck languages are passed in its context, and it answers in yours.
 | Setting | Default |
 | --- | --- |
 | `[agent] selected` / `OKU_SLIDES_AGENT__SELECTED` | `claude` |
-| `[agent.presets.<id>]` `name`, `command`, `args` | Claude, Codex, Gemini (`npx`, pinned versions); omp (its installed `omp acp`) |
+| `[agent.presets.<id>]` `name`, `command`, `args` | Claude, Codex, Gemini (`npx`, pinned versions); omp (its installed `omp acp`, restricted to the Oku Slides tools with an Oku system prompt) |
 
 Any ACP agent that accepts MCP servers over HTTP works.
+
+The agent's instructions can be tuned without rebuilding: a file of the instructions folder
+(`instructions/` in the data dir, or `[paths] instructions`) replaces the built-in text of the
+same name: `agent.md` (core), `deck.md`, `knowledge.md`, `pack.md`, `theme.md`, `widgets.md`,
+`design.md`, `import.md`. The built-in texts are in `crates/oku-slides-agent/src/instructions/`.
+A file is read again at each new conversation; one that is unreadable or not UTF-8 is ignored
+(logged). The `system-prompt` of the omp preset is in its `args`.
 
 ```sh
 just agent-smoke fixtures/roadmap.json "Make the title of slide 2 punchier"   # real agent (network, account)

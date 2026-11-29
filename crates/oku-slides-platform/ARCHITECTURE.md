@@ -35,7 +35,7 @@ Startup: `telemetry::init` → `Platform::load` (settings → storage → `Local
 Three layers, the last wins: embedded `src/config.default.toml`, then `config.toml` in
 the data dir, then `OKU_SLIDES_<SECTION>__<KEY>` env vars (`OKU_SLIDES_STT__VAD__PAUSE`).
 `OKU_SLIDES_PATHS__DATA` also moves where `config.toml` is read. `PathSettings` puts the data dir at `~/Library/Application Support/me.dartiguenave.oku-slides` on macOS (XDG or
-`APPDATA` elsewhere), with `models/`, `bases/`, `widgets/`, `layouts/`, `themes/`, `config.toml`; decks in `~/Documents/Oku Slides`.
+`APPDATA` elsewhere), with `models/`, `bases/`, `widgets/`, `layouts/`, `themes/`, `instructions/` (agent prompt overrides, `paths.instructions`), `config.toml`; decks in `~/Documents/Oku Slides`.
 
 ## Extension points
 

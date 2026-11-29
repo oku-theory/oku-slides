@@ -108,6 +108,7 @@ session-agent-form = Yêu cầu của tác nhân AI không hợp lệ: { $reason
 session-agent-form-too-long = { $at }: { $count } ký tự, tối đa { $max }
 session-agent-form-hidden-characters = { $at }: không cho phép ký tự điều khiển vô hình hoặc hai chiều
 session-agent-form-count = { $at }: cần từ { $min } đến { $max } mục, nhận được: { $count }
+session-agent-chart-undrawn = Biểu đồ { $element } trên trang chiếu { $slide } không được vẽ: { $reason }
 session-agent-form-too-many = { $at }: tối đa { $max } mục, nhận được: { $count }
 session-agent-form-too-large = { $at }: tối đa { $max } byte, nhận được: { $size }
 session-agent-form-empty = { $at }: không được để trống

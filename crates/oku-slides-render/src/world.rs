@@ -18,7 +18,7 @@ use snafu::ResultExt;
 use oku_slides_chart::ChartLabels;
 use oku_slides_i18n::Localizer;
 
-use crate::charts::{Charts, DEFAULT_SIZE, ERROR_FIELD, SVG_FIELD, text_sizes};
+use crate::charts::{Charts, DEFAULT_SIZE, ERROR_FIELD, SVG_FIELD, UndrawnChart, text_sizes};
 use crate::diagnostic::{Diagnostic, Severity, SourceAt};
 use crate::error::{DeckJsonSnafu, PathSnafu, RenderError};
 use crate::fonts::Fonts;
@@ -340,6 +340,11 @@ impl OkuSlidesWorld {
 
     pub(crate) fn chart_palette(&self) -> &[String] {
         self.charts.palette()
+    }
+
+    /// The current deck's charts that could not be drawn.
+    pub(crate) fn undrawn_charts(&self) -> &[UndrawnChart] {
+        self.charts.undrawn()
     }
 
     /// Refait la source principale si elle a changé (Typst garde son cache sinon).

@@ -1,7 +1,12 @@
 use oku_slides_i18n::Localizer;
 use speculoos::prelude::*;
 
-use super::permission_note;
+use agent_client_protocol::schema::v1::ContentBlock;
+use oku_slides_platform::storage::Storage;
+use oku_slides_session::DocumentKind;
+
+use super::{first_turn_blocks, permission_note};
+use crate::instructions::InstructionSource;
 
 #[test]
 fn permission_note_without_received_guides_is_none() {
@@ -23,4 +28,34 @@ fn permission_note_is_translated() {
     let en = permission_note(&names, &Localizer::new(Some("en")));
     assert_that!(fr.clone()).is_not_equal_to(en);
     assert_that!(fr.unwrap_or_default()).contains("Acme");
+}
+
+fn texts(blocks: &[ContentBlock]) -> Vec<String> {
+    blocks
+        .iter()
+        .map(|b| match b {
+            ContentBlock::Text(t) => t.text.clone(),
+            other => panic!("not a text block: {other:?}"),
+        })
+        .collect()
+}
+
+/// The first turn of a deck tab sends the overridden core, paragraph, widget and design texts in that order (t-1867).
+#[test]
+fn first_turn_blocks_send_the_override_files() {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("temp dir: {e}"));
+    for (name, text) in [
+        ("agent.md", "Core."),
+        ("deck.md", "Deck."),
+        ("knowledge.md", "Knowledge."),
+        ("widgets.md", "Widgets."),
+        ("design.md", "Design."),
+    ] {
+        std::fs::write(dir.path().join(name), text).unwrap_or_else(|e| panic!("write: {e}"));
+    }
+    let storage = Storage::local().unwrap_or_else(|e| panic!("storage: {e}"));
+    let loaded = InstructionSource::Files { storage, dir: dir.path().to_owned() }.load();
+    let blocks = first_turn_blocks(&loaded, DocumentKind::Deck).unwrap_or_else(|e| panic!("blocks: {e}"));
+    assert_that!(texts(&blocks))
+        .is_equal_to(["Core.", "Deck.\n\nKnowledge.", "Widgets.", "Design."].map(str::to_owned).to_vec());
 }

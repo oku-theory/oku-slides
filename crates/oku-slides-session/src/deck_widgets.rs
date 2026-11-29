@@ -373,11 +373,13 @@ impl Session {
     ) -> Result<()> {
         let recording = self.turn_touches.recording();
         // Before the ops run: a removed element's widget is read from the deck before them.
-        let pending = recording.then(|| self.touches_of_batch(&ops));
+        let pending = recording.then(|| (self.touches_of_batch(&ops), self.undrawn_chart_ids()));
         // The files before the batch, diffed with those after it: ids follow moves and edits.
         let files = (recording && ops.iter().any(Op::is_knowledge)).then(|| self.doc.sources.deck().knowledge.clone());
         self.apply_ops_inner(label, ops, merge, pasted)?;
-        if let Some(touches) = pending {
+        if let Some((touches, undrawn)) = pending {
+            // The agent is told of the charts it broke or touched that do not draw (t-1865).
+            self.notice_undrawn_charts(&undrawn, &touches);
             self.turn_touches.record_all(touches);
         }
         if let Some(before) = files {

@@ -108,6 +108,7 @@ session-agent-form = 智能体的请求无效：{ $reason }
 session-agent-form-too-long = { $at }：{ $count }个字符，最多 { $max }个
 session-agent-form-hidden-characters = { $at }：不允许使用不可见或双向控制字符
 session-agent-form-count = { $at }：应有 { $min } 到 { $max }项，实际收到 { $count }项
+session-agent-chart-undrawn = 幻灯片 { $slide } 上的图表 { $element } 未绘制：{ $reason }
 session-agent-form-too-many = { $at }：最多 { $max }项，实际收到 { $count }项
 session-agent-form-too-large = { $at }：最多 { $max } 字节，实际收到 { $size } 字节
 session-agent-form-empty = { $at }：不能为空

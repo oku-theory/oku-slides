@@ -7,6 +7,7 @@
 //! The focused tab, its window's tabs and windows, for the agent host: `workspace_port` (`AgentWorkspace`).
 //! Updates and quitting, asked of the app: `app_port` (`AppPort`).
 //! What the agent's tools changed in a turn (elements, knowledge files): `turn_touches`, resolved by `traces` (`Trace`).
+//! Charts an agent's change left undrawn, told back to it: `undrawn`.
 
 mod address;
 pub mod app_port;
@@ -30,6 +31,7 @@ mod traces;
 pub(crate) mod turn_touches;
 pub(crate) mod turn_undo;
 pub mod turn_view;
+mod undrawn;
 mod usage_panel;
 pub(crate) mod usage_table;
 pub mod variants;

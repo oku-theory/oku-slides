@@ -16,6 +16,7 @@ use tokio::sync::{broadcast, mpsc};
 use tokio_util::sync::CancellationToken;
 
 use crate::after_turn::AfterTx;
+use crate::instructions::InstructionSource;
 use crate::keeper::{Keep, Keeper};
 use crate::settings_port::AppSettings;
 use crate::tab_agent::{ActorParts, Command, Instruction};
@@ -213,6 +214,10 @@ impl TabEntry {
             app: ports.app,
             after: ports.after,
             prompt_limits: platform.settings.paste.prompt_limits(),
+            instructions: InstructionSource::Files {
+                storage: platform.storage.clone(),
+                dir: platform.settings.paths.instructions(),
+            },
         };
         let relay = Relay {
             tab: tab.clone(),
@@ -369,6 +374,8 @@ struct Agent {
     after: AfterTx,
     /// Bounds of the images sent to the agent as image blocks.
     prompt_limits: PromptImageLimits,
+    /// Where the instruction texts are read.
+    instructions: InstructionSource,
 }
 
 impl Agent {
@@ -484,6 +491,7 @@ impl Agent {
             localizer: self.localizer,
             keeper: self.keeper,
             prompt_limits: self.prompt_limits,
+            instructions: self.instructions,
             kind,
             after: Some(self.after),
         };

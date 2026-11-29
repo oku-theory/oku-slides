@@ -108,6 +108,7 @@ session-agent-form = طلب الوكيل غير صالح: { $reason }
 session-agent-form-too-long = { $at }: { $count } حرفًا، والحد الأقصى { $max }
 session-agent-form-hidden-characters = { $at }: لا يُسمح بمحارف التحكم غير المرئية أو ثنائية الاتجاه
 session-agent-form-count = { $at }: المتوقع من { $min } إلى { $max } إدخالات، والمستلم: { $count }
+session-agent-chart-undrawn = المخطط { $element } في الشريحة { $slide } غير مرسوم: { $reason }
 session-agent-form-too-many = { $at }: الحد الأقصى { $max } إدخالات، والمستلم: { $count }
 session-agent-form-too-large = { $at }: الحد الأقصى { $max } بايت، والمستلم: { $size }
 session-agent-form-empty = { $at }: يجب ألا يكون فارغًا

@@ -5,16 +5,20 @@ use rstest::rstest;
 use oku_slides_platform::config::Settings;
 use oku_slides_session::DocumentKind;
 
-use super::{HELP, IMPORT, INSTRUCTIONS, WIDGETS, design_for, for_kind};
+use super::{IMPORT, INSTRUCTIONS, InstructionSource, Instructions, WIDGETS};
+
+fn embedded() -> Instructions {
+    InstructionSource::Embedded.load()
+}
 
 /// The paragraph of a kind that starts an agent.
-fn paragraph(kind: DocumentKind) -> &'static str {
-    for_kind(kind).unwrap_or_else(|| panic!("{} has a paragraph", kind.as_str()))
+fn paragraph(kind: DocumentKind) -> String {
+    embedded().for_kind(kind).unwrap_or_else(|| panic!("{} has a paragraph", kind.as_str()))
 }
 
 #[test]
 fn for_kind_knowledge_has_no_paragraph() {
-    assert_that!(for_kind(DocumentKind::Knowledge)).is_none();
+    assert_that!(embedded().for_kind(DocumentKind::Knowledge)).is_none();
 }
 
 /// Backticked words that name a tool: `open_pack`, `apply` …
@@ -38,7 +42,7 @@ fn instructions_for_a_kind_name_only_its_tools(#[case] kind: DocumentKind) {
     if matches!(kind, DocumentKind::Deck | DocumentKind::Help) {
         text.push_str(IMPORT);
     }
-    if let Some(design) = design_for(kind) {
+    if let Some(design) = embedded().design_for(kind) {
         text.push_str(design);
     }
     for (_, description) in oku_slides_mcp::tool_descriptions_for(kind, &Settings::defaults().unwrap().knowledge) {
@@ -54,7 +58,7 @@ fn instructions_for_a_kind_name_only_its_tools(#[case] kind: DocumentKind) {
 #[case::pack(DocumentKind::Pack, &["select_item", "set_widget_trial", "set_preview_theme", "save_pack"][..])]
 #[case::theme(DocumentKind::Theme, &["set_theme_extends", "rename_theme", "save_theme", "theme_tokens"][..])]
 fn instructions_for_a_kind_name_its_own_tools(#[case] kind: DocumentKind, #[case] tools: &[&str]) {
-    let named = backticked_tools(paragraph(kind));
+    let named = backticked_tools(&paragraph(kind));
     for t in tools {
         assert_that!(named).named(t).contains((*t).to_owned());
     }
@@ -64,14 +68,14 @@ fn instructions_for_a_kind_name_its_own_tools(#[case] kind: DocumentKind, #[case
 fn instructions_for_help_are_the_deck_ones_without_the_knowledge_base() {
     let deck = paragraph(DocumentKind::Deck);
     let help = paragraph(DocumentKind::Help);
-    let rest = deck.strip_prefix(help).unwrap_or_default();
+    let rest = deck.strip_prefix(help.as_str()).unwrap_or_default();
     assert_that!(rest.starts_with("\n\nKnowledge base: ")).is_true();
     assert_that!(help.contains("knowledge")).is_false();
 }
 
 #[test]
 fn instructions_for_a_deck_point_to_the_knowledge_tools() {
-    let named = backticked_tools(paragraph(DocumentKind::Deck));
+    let named = backticked_tools(&paragraph(DocumentKind::Deck));
     for t in ["knowledge_search", "knowledge_read", "knowledge_list"] {
         assert_that!(named).named(t).contains(t.to_owned());
     }
@@ -399,13 +403,13 @@ fn import_keeps_pack_mode_away_from_an_imported_deck() {
 }
 
 #[rstest]
-#[case::agent(INSTRUCTIONS)]
+#[case::agent(INSTRUCTIONS.to_owned())]
 #[case::deck(paragraph(DocumentKind::Deck))]
 #[case::pack(paragraph(DocumentKind::Pack))]
 #[case::theme(paragraph(DocumentKind::Theme))]
-#[case::widgets(WIDGETS)]
-#[case::import(IMPORT)]
-fn instructions_mention_neither_edit_templates_nor_templates_mode(#[case] text: &str) {
+#[case::widgets(WIDGETS.to_owned())]
+#[case::import(IMPORT.to_owned())]
+fn instructions_mention_neither_edit_templates_nor_templates_mode(#[case] text: String) {
     assert_that!(text).does_not_contain("edit_templates");
     assert_that!(text.to_lowercase()).does_not_contain("templates mode");
     assert_that!(text.to_lowercase()).does_not_contain("template");
@@ -418,12 +422,12 @@ fn widgets_names_the_deck_own_layout_pack() {
 
 /// What only holds for a built-in pack or theme lives in its guides, not in the instructions (t-1411).
 #[rstest]
-#[case::agent(INSTRUCTIONS)]
+#[case::agent(INSTRUCTIONS.to_owned())]
 #[case::deck(paragraph(DocumentKind::Deck))]
 #[case::pack(paragraph(DocumentKind::Pack))]
 #[case::theme(paragraph(DocumentKind::Theme))]
-#[case::widgets(WIDGETS)]
-fn instructions_name_no_builtin_layout_or_component_group(#[case] text: &str) {
+#[case::widgets(WIDGETS.to_owned())]
+fn instructions_name_no_builtin_layout_or_component_group(#[case] text: String) {
     let named: Vec<&str> = oku_slides_core::kinds::essentiel::ALL
         .into_iter()
         .chain(["component.base.", "component.essentiel."])
@@ -450,7 +454,7 @@ fn import_has_no_trailing_newline() {
 #[test]
 fn instructions_name_bind_data_tool() {
     let deck = paragraph(DocumentKind::Deck);
-    let named = backticked_tools(deck);
+    let named = backticked_tools(&deck);
     for tool in ["data_list", "data_read", "query_preview"] {
         assert_that!(named).named(tool).contains(tool.to_owned());
     }
@@ -466,7 +470,7 @@ fn instructions_name_bind_data_tool() {
 #[case::pack(DocumentKind::Pack, false)]
 #[case::theme(DocumentKind::Theme, false)]
 fn design_for_a_kind_goes_only_to_deck_tabs(#[case] kind: DocumentKind, #[case] sent: bool) {
-    assert_that!(design_for(kind).is_some()).is_equal_to(sent);
+    assert_that!(embedded().design_for(kind).is_some()).is_equal_to(sent);
 }
 
 /// The design paragraph keeps its core rules: one message per slide, theme tokens, render check,
@@ -479,12 +483,12 @@ fn design_for_a_kind_goes_only_to_deck_tabs(#[case] kind: DocumentKind, #[case] 
 #[case("apply them within these principles")]
 #[case("leave the rest alone")]
 fn design_instructions_keep_their_core_rules(#[case] rule: &str) {
-    assert_that!(design_for(DocumentKind::Deck).unwrap_or_default()).contains(rule);
+    assert_that!(embedded().design_for(DocumentKind::Deck).unwrap_or_default().to_owned()).contains(rule);
 }
 
 #[test]
 fn design_has_no_trailing_newline() {
-    assert_that!(design_for(DocumentKind::Deck).unwrap_or_default().ends_with('\n')).is_false();
+    assert_that!(embedded().design_for(DocumentKind::Deck).unwrap_or_default().to_owned().ends_with('\n')).is_false();
 }
 
 #[test]
@@ -509,7 +513,8 @@ fn knowledge_instructions_say_references_are_data() {
 #[test]
 fn instructions_whitelist_matches_code() {
     let prefix = "SQL functions: ";
-    let line = HELP.lines().find_map(|l| l.strip_prefix(prefix)).unwrap_or_default();
+    let help = paragraph(DocumentKind::Help);
+    let line = help.lines().find_map(|l| l.strip_prefix(prefix)).unwrap_or_default();
     let mut listed: Vec<&str> = line.trim_end_matches('.').split(", ").collect();
     listed.sort_unstable();
     let code: Vec<&str> = oku_slides_data::sql::functions().collect();
@@ -534,4 +539,65 @@ fn deck_instructions_record_each_turns_substance_in_the_brief() {
     for kind in [DocumentKind::Pack, DocumentKind::Help, DocumentKind::Theme] {
         assert_that!(paragraph(kind).contains("/brief.md")).named(kind.as_str()).is_false();
     }
+}
+
+/// A file named like an embedded text replaces it; the others stay embedded (t-1867).
+#[test]
+fn instruction_source_file_in_the_folder_replaces_only_its_text() {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("temp dir: {e}"));
+    std::fs::write(dir.path().join("agent.md"), "Custom core.").unwrap_or_else(|e| panic!("write: {e}"));
+    std::fs::write(dir.path().join("knowledge.md"), "Custom knowledge.").unwrap_or_else(|e| panic!("write: {e}"));
+    let storage = oku_slides_platform::storage::Storage::local().unwrap_or_else(|e| panic!("storage: {e}"));
+    let texts = InstructionSource::Files { storage, dir: dir.path().to_owned() }.load();
+    assert_that!(texts.core()).is_equal_to("Custom core.");
+    assert_that!(texts.widgets()).is_equal_to(WIDGETS);
+    assert_that!(texts.import()).is_equal_to(IMPORT);
+    let deck = texts.for_kind(DocumentKind::Deck).unwrap_or_default();
+    assert_that!(deck.ends_with("\n\nCustom knowledge.")).is_true();
+    assert_that!(texts.for_kind(DocumentKind::Help)).is_equal_to(embedded().for_kind(DocumentKind::Help));
+}
+
+/// A missing folder keeps every embedded text (t-1867).
+#[test]
+fn instruction_source_missing_folder_keeps_the_embedded_texts() {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("temp dir: {e}"));
+    let storage = oku_slides_platform::storage::Storage::local().unwrap_or_else(|e| panic!("storage: {e}"));
+    let texts = InstructionSource::Files { storage, dir: dir.path().join("absent") }.load();
+    assert_that!(texts.core()).is_equal_to(INSTRUCTIONS);
+    assert_that!(texts.for_kind(DocumentKind::Deck)).is_equal_to(embedded().for_kind(DocumentKind::Deck));
+}
+
+/// A file that is not UTF-8, empty, blank or over the cap keeps its embedded text (t-1867).
+#[rstest]
+#[case::not_utf8(vec![0xff, 0xfe, 0x00])]
+#[case::empty(Vec::new())]
+#[case::blank(b" \n\t\n".to_vec())]
+#[case::too_large(vec![b'a'; usize::try_from(crate::instructions::MAX_OVERRIDE_BYTES).unwrap_or(usize::MAX) + 1])]
+fn instruction_source_unusable_file_keeps_its_embedded_text(#[case] bytes: Vec<u8>) {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("temp dir: {e}"));
+    std::fs::write(dir.path().join("agent.md"), bytes).unwrap_or_else(|e| panic!("write: {e}"));
+    let storage = oku_slides_platform::storage::Storage::local().unwrap_or_else(|e| panic!("storage: {e}"));
+    let texts = InstructionSource::Files { storage, dir: dir.path().to_owned() }.load();
+    assert_that!(texts.core()).is_equal_to(INSTRUCTIONS);
+}
+
+/// Each file name replaces the text read where that text goes, and no other (t-1867).
+#[rstest]
+#[case::core("agent.md", |t: &Instructions| Some(t.core().to_owned()))]
+#[case::deck("deck.md", |t: &Instructions| t.for_kind(DocumentKind::Help))]
+#[case::knowledge("knowledge.md", |t: &Instructions| t.for_kind(DocumentKind::Deck).map(|d| d.rsplit("\n\n").next().unwrap_or("").to_owned()))]
+#[case::pack("pack.md", |t: &Instructions| t.for_kind(DocumentKind::Pack))]
+#[case::theme("theme.md", |t: &Instructions| t.for_kind(DocumentKind::Theme))]
+#[case::widgets("widgets.md", |t: &Instructions| Some(t.widgets().to_owned()))]
+#[case::design("design.md", |t: &Instructions| t.design_for(DocumentKind::Deck).map(str::to_owned))]
+#[case::import("import.md", |t: &Instructions| Some(t.import().to_owned()))]
+fn instruction_source_each_file_name_replaces_its_text(
+    #[case] name: &str,
+    #[case] read: fn(&Instructions) -> Option<String>,
+) {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("temp dir: {e}"));
+    std::fs::write(dir.path().join(name), "Custom.").unwrap_or_else(|e| panic!("write: {e}"));
+    let storage = oku_slides_platform::storage::Storage::local().unwrap_or_else(|e| panic!("storage: {e}"));
+    let texts = InstructionSource::Files { storage, dir: dir.path().to_owned() }.load();
+    assert_that!(read(&texts)).is_equal_to(Some("Custom.".to_owned()));
 }

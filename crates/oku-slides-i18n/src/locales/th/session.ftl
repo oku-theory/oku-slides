@@ -108,6 +108,7 @@ session-agent-form = คำขอของเอเจนต์ไม่ถู�
 session-agent-form-too-long = { $at }: { $count } อักขระ ไม่เกิน { $max }
 session-agent-form-hidden-characters = { $at }: ไม่อนุญาตอักขระควบคุมที่มองไม่เห็นหรืออักขระสองทิศทาง
 session-agent-form-count = { $at }: ต้องมี { $min } ถึง { $max } รายการ แต่ได้รับ { $count }
+session-agent-chart-undrawn = แผนภูมิ { $element } ในสไลด์ { $slide } ไม่ได้ถูกวาด: { $reason }
 session-agent-form-too-many = { $at }: ไม่เกิน { $max } รายการ แต่ได้รับ { $count }
 session-agent-form-too-large = { $at }: ไม่เกิน { $max } ไบต์ แต่ได้รับ { $size }
 session-agent-form-empty = { $at }: ต้องไม่ว่าง

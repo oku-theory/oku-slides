@@ -51,6 +51,7 @@ use typst_layout::PagedDocument;
 use oku_slides_core::{Deck, WidgetRegistry};
 
 pub use builtin_packs::{BuiltinPack, builtin_component_defaults, builtin_pack_set, is_never_blamed, is_trusted_pack};
+pub use charts::UndrawnChart;
 pub use diagnostic::{Diagnostic, Severity, SourceAt};
 use error::{BaseRegistrySnafu, CompileSnafu, ImageSnafu, NoPageSnafu, PdfSnafu};
 pub use error::{RegistryError, RegistryErrorKind, RenderError, RenderErrorKind};
@@ -333,6 +334,12 @@ impl Renderer {
     /// The base cells the current deck's list views read, by base.
     pub fn base_cells(&self) -> &[BaseCells] {
         &self.base_cells
+    }
+
+    /// The current deck's charts that could not be drawn: placeholder frames show instead.
+    #[must_use]
+    pub fn undrawn_charts(&self) -> &[UndrawnChart] {
+        self.world.undrawn_charts()
     }
 
     /// Theme tokens for the next renders (`None`: default tokens). They

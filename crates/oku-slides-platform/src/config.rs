@@ -116,6 +116,8 @@ pub struct PathSettings {
     pub fonts: Option<PathBuf>,
     /// Où s'enregistre de lui-même un deck qui n'a pas encore de fichier.
     pub decks: Option<PathBuf>,
+    /// Agent instruction overrides: a `<name>.md` here replaces the embedded text of that name.
+    pub instructions: Option<PathBuf>,
 }
 
 /// Undo history of the decks.
@@ -796,6 +798,12 @@ impl PathSettings {
     #[must_use]
     pub fn themes(&self) -> PathBuf {
         self.themes.clone().unwrap_or_else(|| self.data().join("themes"))
+    }
+
+    /// Agent instruction overrides (`agent.md`, `deck.md` …), read at each agent session's start.
+    #[must_use]
+    pub fn instructions(&self) -> PathBuf {
+        self.instructions.clone().unwrap_or_else(|| self.data().join("instructions"))
     }
 
     /// The versions whose guides the user approved (`guide-approvals.json`).

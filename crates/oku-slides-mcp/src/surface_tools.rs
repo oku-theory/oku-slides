@@ -276,12 +276,21 @@ impl Tools {
         let id = self.hub.next_id("report");
         let built = {
             let (spec, id, written) = (spec.clone(), id.clone(), self.hub.guide_writes(turn));
-            self.with_session(move |s| Ok((s.report_surface(&id, &spec, &written)?, written.len()))).await
+            self.with_session(move |s| {
+                Ok((s.report_surface(&id, &spec, &written)?, written.len(), s.undrawn_in_turn(turn)))
+            })
+            .await
         };
-        self.reply(built, |(report, listed)| {
+        self.reply(built, |(report, listed, undrawn)| {
             if self.hub.show_report(turn, report) {
                 self.hub.mark_guide_writes_listed(turn, listed);
-                self.json_result(&json!({ "shown": id }))
+                // The turn's charts that do not draw: the agent fixes them (t-1865).
+                if undrawn.is_empty() {
+                    self.json_result(&json!({ "shown": id }))
+                } else {
+                    // Each line quotes deck data (element ids, option field names): never instructions.
+                    self.json_result(&json!({ "shown": id, "untrusted": true, "undrawn": undrawn }))
+                }
             } else {
                 self.no_turn("report")
             }

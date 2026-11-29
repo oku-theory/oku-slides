@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use oku_slides_render::{BaseCells, Diagnostic, Layout, RenderError};
+use oku_slides_render::{BaseCells, Diagnostic, Layout, RenderError, UndrawnChart};
 
 use crate::client::{Deferred, RenderWorker, Shared, blame, unexpected};
 use crate::protocol::{CompiledHeader, Request, Response, SlotId};
@@ -44,6 +44,8 @@ pub struct RemoteCompiled {
     layout: Layout,
     /// The base cells the list views of this generation read.
     base_cells: Vec<BaseCells>,
+    /// The deck's charts it could not draw.
+    undrawn_charts: Vec<UndrawnChart>,
     /// `None` pour une copie de test, qui ne libère rien.
     _release: Option<Release>,
 }
@@ -70,7 +72,9 @@ impl RemoteCompiled {
         accuse: bool,
         header: CompiledHeader,
     ) -> Result<Self, RenderError> {
-        let CompiledHeader { generation, page_hashes, mut layout, tokens, warnings, base_cells, .. } = header;
+        let CompiledHeader {
+            generation, page_hashes, mut layout, tokens, warnings, base_cells, undrawn_charts, ..
+        } = header;
         // Créée d'abord : si l'en-tête est invalide, son `Drop` libère la génération.
         let release = Release { shared: worker.1.clone(), slot, generation, epoch };
         let hashes = page_hashes
@@ -88,6 +92,7 @@ impl RemoteCompiled {
             hashes,
             layout,
             base_cells,
+            undrawn_charts,
             _release: Some(release),
         })
     }
@@ -114,6 +119,12 @@ impl RemoteCompiled {
     #[must_use]
     pub fn base_cells(&self) -> &[BaseCells] {
         &self.base_cells
+    }
+
+    /// The deck's charts this generation could not draw.
+    #[must_use]
+    pub fn undrawn_charts(&self) -> &[UndrawnChart] {
+        &self.undrawn_charts
     }
 
     /// SVG of a page (0-based).
@@ -190,6 +201,7 @@ impl RemoteCompiled {
             hashes: self.hashes.clone(),
             layout: self.layout.clone(),
             base_cells: self.base_cells.clone(),
+            undrawn_charts: self.undrawn_charts.clone(),
             _release: None,
         }
     }

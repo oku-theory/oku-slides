@@ -18,9 +18,12 @@ use std::panic::AssertUnwindSafe;
 use std::sync::{Mutex, PoisonError};
 
 use oku_slides_chart::{
-    ChartLabels, ChartOption, ChartRenderer, ChartTheme, ChartsRsRenderer, NumberFormat, Size, require_data_in_chart,
+    ChartError, ChartLabels, ChartOption, ChartRenderer, ChartTheme, ChartsRsRenderer, NumberFormat, Size,
+    require_data_in_chart,
 };
 use oku_slides_core::{HostType, WidgetRegistry};
+use oku_slides_i18n::{Localize, Localizer};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 use typst::foundations::Bytes;
 use typst::syntax::FileId;
@@ -96,6 +99,17 @@ pub(crate) struct Charts {
     drawn: HashMap<String, Size>,
     /// Language of the failure frames' reasons; `None` is English.
     locale: Option<&'static str>,
+    /// The charts of the current deck that could not be drawn.
+    undrawn: Vec<UndrawnChart>,
+}
+
+/// A chart of the deck that could not be drawn: a placeholder frame shows instead.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UndrawnChart {
+    /// Element id.
+    pub element: String,
+    /// Why, localized in the renderer's language.
+    pub reason: String,
 }
 
 impl Charts {
@@ -136,6 +150,11 @@ impl Charts {
 
     pub(crate) fn palette(&self) -> &[String] {
         &self.palette
+    }
+
+    /// The charts of the last `attach` that could not be drawn.
+    pub(crate) fn undrawn(&self) -> &[UndrawnChart] {
+        &self.undrawn
     }
 
     /// Boîtes compilées `(élément, largeur, hauteur)` en pt. Celles des
@@ -179,6 +198,7 @@ impl Charts {
         let measured = &self.measured;
         let locale = self.locale;
         let mut drawn = HashMap::new();
+        let mut undrawn = Vec::new();
         for_each_element(deck, &mut |e| {
             // Une empreinte d'un rendu précédent ne vaut plus rien.
             e.remove(SVG_FIELD);
@@ -204,11 +224,15 @@ impl Charts {
                         slot.insert(Bytes::from_string(svg));
                     }
                     Err(failure) => {
-                        let element = e.get("id").and_then(Json::as_str).unwrap_or_default();
-                        tracing::warn!(element, reason = %failure, "graphique non dessiné");
-                        if let DrawFailure::TooManyValues(count) = failure {
-                            e.insert(ERROR_FIELD.to_owned(), Json::String(too_many_values(locale, count)));
+                        let element = e.get("id").and_then(Json::as_str).unwrap_or_default().to_owned();
+                        tracing::warn!(element, reason = %failure, "chart not drawn");
+                        let reason = localized(&failure, locale);
+                        if matches!(failure, DrawFailure::TooManyValues(_)) {
+                            e.insert(ERROR_FIELD.to_owned(), Json::String(reason.clone()));
                         }
+                        // The reason quotes the option (serde names its fields): bounded before it reaches the agent.
+                        let reason = bounded(reason);
+                        undrawn.push(UndrawnChart { element, reason });
                         return;
                     }
                 }
@@ -219,6 +243,7 @@ impl Charts {
         self.files.retain(|id, _| wanted.contains(id));
         self.measured.retain(|id, _| drawn.contains_key(id));
         self.drawn = drawn;
+        self.undrawn = undrawn;
         failure.map_or(Ok(()), Err)
     }
 }
@@ -262,30 +287,58 @@ fn register_font(fonts: &Fonts, family: &str) -> String {
     name
 }
 
-/// The failure frame's reason for `count` values, in `locale` (English when `None`).
-fn too_many_values(locale: Option<&'static str>, count: usize) -> String {
-    let args = [("count", count.into()), ("max", MAX_VALUES.into())];
-    let key = "render-chart-too-many-values";
+/// `text` in `locale`, English when `None`.
+fn localized(text: &impl Localize, locale: Option<&'static str>) -> String {
     match locale {
-        Some(locale) => oku_slides_i18n::Localizer::new(Some(locale)).tr_with(key, &args),
-        None => oku_slides_i18n::english().tr_with(key, &args),
+        Some(locale) => text.localize(&Localizer::new(Some(locale))),
+        None => text.localize(oku_slides_i18n::english()),
+    }
+}
+
+/// Longest undrawn reason kept, in characters: a serde message quotes the option's field names.
+const MAX_REASON_CHARS: usize = 300;
+
+/// `reason` cut to [`MAX_REASON_CHARS`] characters, an ellipsis marking the cut.
+fn bounded(reason: String) -> String {
+    match reason.char_indices().nth(MAX_REASON_CHARS) {
+        Some((at, _)) => format!("{}…", &reason[..at]),
+        None => reason,
     }
 }
 
 /// Why a chart is not drawn.
 #[derive(Debug)]
 enum DrawFailure {
-    /// Its option and resolved dataset hold more than [`MAX_VALUES`] values: the user is told.
+    /// Its option and resolved dataset hold more than [`MAX_VALUES`] values: its frame says so.
     TooManyValues(usize),
-    /// Any other reason, logged only.
-    Other(String),
+    /// Its option does not deserialize; serde names the faulty field.
+    Invalid(serde_json::Error),
+    /// The chart crate refused or failed to draw it.
+    Chart(ChartError),
+    /// The engine panicked or wrote an oversized SVG.
+    Engine(String),
 }
 
 impl std::fmt::Display for DrawFailure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::TooManyValues(n) => write!(f, "{n} values (max {MAX_VALUES})"),
-            Self::Other(reason) => f.write_str(reason),
+            Self::Invalid(e) => write!(f, "invalid option: {e}"),
+            Self::Chart(e) => write!(f, "{e}"),
+            Self::Engine(reason) => f.write_str(reason),
+        }
+    }
+}
+
+impl Localize for DrawFailure {
+    fn localize(&self, l: &Localizer) -> String {
+        match self {
+            Self::TooManyValues(count) => {
+                l.tr_with("render-chart-too-many-values", &[("count", (*count).into()), ("max", MAX_VALUES.into())])
+            }
+            Self::Invalid(e) => l.tr_with("chart-invalid-option", &[("reason", e.to_string().into())]),
+            Self::Chart(e) => e.localize(l),
+            Self::Engine(_) => l.tr("chart-render"),
         }
     }
 }
@@ -297,14 +350,13 @@ fn draw(renderer: &ChartsRsRenderer, option: &Json, size: Size) -> Result<String
     if values > MAX_VALUES {
         return Err(DrawFailure::TooManyValues(values));
     }
-    let other = |e: &dyn std::fmt::Display| DrawFailure::Other(e.to_string());
-    let option: ChartOption = serde_json::from_value(option.clone()).map_err(|e| other(&e))?;
-    require_data_in_chart(&option).map_err(|e| other(&e))?;
+    let option: ChartOption = serde_json::from_value(option.clone()).map_err(DrawFailure::Invalid)?;
+    require_data_in_chart(&option).map_err(DrawFailure::Chart)?;
     let svg = std::panic::catch_unwind(AssertUnwindSafe(|| renderer.render(&option, size)))
-        .map_err(|_| DrawFailure::Other("chart engine panicked".to_owned()))?
-        .map_err(|e| other(&e))?;
+        .map_err(|_| DrawFailure::Engine("chart engine panicked".to_owned()))?
+        .map_err(DrawFailure::Chart)?;
     if svg.len() > MAX_SVG_BYTES {
-        return Err(DrawFailure::Other(format!("SVG of {} bytes (max {MAX_SVG_BYTES})", svg.len())));
+        return Err(DrawFailure::Engine(format!("SVG of {} bytes (max {MAX_SVG_BYTES})", svg.len())));
     }
     Ok(svg)
 }

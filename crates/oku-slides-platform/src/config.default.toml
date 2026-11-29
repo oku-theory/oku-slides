@@ -15,6 +15,11 @@
 # decks = "…"
 # Polices supplémentaires (TTF/OTF), en plus de celles livrées avec l'app.
 # fonts = "…"
+# Agent instruction overrides (absent = <data>/instructions): a file named like an
+# embedded text (agent.md, deck.md, knowledge.md, pack.md, theme.md, widgets.md,
+# design.md, import.md) replaces it, read at each new agent conversation: tune the
+# agent without rebuilding. A missing file keeps the embedded text.
+# instructions = "…"
 
 [history]
 # Transactions gardées pour annuler.
@@ -275,10 +280,24 @@ args = ["-y", "@google/gemini-cli@0.63.0", "--acp"]
 
 # oh-my-pi, run from its own install: it only works once `omp login` has set up
 # providers under ~/.omp, so the installed binary is the one to launch (not pinned).
+# Its defaults make a coding agent: a coding system prompt, a shell that wraps MCP
+# tools as commands, and the work folder's AGENTS.md, skills and rules. `--tools=`
+# leaves it only the Oku Slides MCP tools, called directly; the other flags drop
+# context files, skills, rules, extensions and LSP; `--system-prompt` replaces the
+# coding prompt (the turn still carries the full instructions).
 [agent.presets.omp]
 name = "omp"
 command = "omp"
-args = ["acp"]
+args = [
+  "acp",
+  "--tools=",
+  "--no-context-files",
+  "--no-skills",
+  "--no-rules",
+  "--no-extensions",
+  "--no-lsp",
+  "--system-prompt=You are the agent of Oku Slides, a presentation editor: you edit the user's deck and run the app for them. You act only through the oku-slides MCP tools, called directly; you have no shell, files or code. Follow the instructions each turn carries.",
+]
 
 [updates]
 # Chercher une version plus récente au lancement, puis toutes les `check_interval_hours` heures

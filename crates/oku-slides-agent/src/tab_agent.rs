@@ -24,6 +24,7 @@ use tokio::sync::{broadcast, mpsc};
 use crate::after_turn::AfterTx;
 use crate::agent_switch::PromptGuard;
 use crate::error::{AgentError, RequestSnafu, StoppedSnafu, WorkDirSnafu, WorkDirTaskSnafu};
+use crate::instructions::InstructionSource;
 use crate::keeper::{Keep, Keeper};
 use crate::link::{Link, Live, Route};
 use crate::session_model::{Offered, model_options};
@@ -90,6 +91,8 @@ pub(crate) struct Ctx {
     pub kind: DocumentKind,
     /// Where ended turns' quit or install go; `None` outside the stack (logged and dropped).
     pub after: Option<AfterTx>,
+    /// Where the instruction texts are read, at each first or fine-tuning turn.
+    pub instructions: InstructionSource,
 }
 
 /// What a tab's actor starts from.
@@ -112,6 +115,8 @@ pub(crate) struct ActorParts {
     pub kind: DocumentKind,
     /// Where its ended turns' quit or install go; `None` outside the stack.
     pub after: Option<AfterTx>,
+    /// Where the instruction texts are read.
+    pub instructions: InstructionSource,
 }
 
 impl Ctx {
@@ -144,7 +149,8 @@ pub struct AgentHandle {
 }
 
 impl AgentHandle {
-    /// Starts the agent of tab `tab`, a tab of `kind`, in the current tokio runtime.
+    /// Starts the agent of tab `tab`, a tab of `kind`, in the current tokio runtime, with the
+    /// embedded instructions (the stack's agents read the override folder too).
     ///
     /// The shared agent (`link`) is started on the first prompt. Its conversation
     /// goes through `keeper`. Dropping every clone stops the actor (current turn
@@ -163,7 +169,11 @@ impl AgentHandle {
         prompt_limits: PromptImageLimits,
         kind: DocumentKind,
     ) -> Self {
-        Self::start(ActorParts { tab, hub, tools, link, localizer, keeper, prompt_limits, kind, after: None }, None)
+        let instructions = InstructionSource::Embedded;
+        Self::start(
+            ActorParts { tab, hub, tools, link, localizer, keeper, prompt_limits, kind, after: None, instructions },
+            None,
+        )
     }
 
     /// As [`AgentHandle::spawn`]; each request to the agent holds a guard of `voice`.
@@ -172,10 +182,21 @@ impl AgentHandle {
     }
 
     fn start(parts: ActorParts, voice: Option<Arc<AppVoice>>) -> Self {
-        let ActorParts { tab, hub, tools, link, localizer, keeper, prompt_limits, kind, after } = parts;
+        let ActorParts { tab, hub, tools, link, localizer, keeper, prompt_limits, kind, after, instructions } = parts;
         let (tx, rx) = mpsc::unbounded_channel();
         let (events, _) = broadcast::channel(256);
-        let ctx = Ctx { tab, hub, localizer, events: events.clone(), keeper, voice, prompt_limits, kind, after };
+        let ctx = Ctx {
+            tab,
+            hub,
+            localizer,
+            events: events.clone(),
+            keeper,
+            voice,
+            prompt_limits,
+            kind,
+            after,
+            instructions,
+        };
         tokio::spawn(TabAgent { ctx, tools, link, live: HashSet::new() }.run(rx));
         Self { tx, events }
     }

@@ -9,7 +9,7 @@ use oku_slides_session::DocumentKind;
 use tokio::sync::mpsc;
 
 use crate::events::as_text;
-use crate::instructions::{IMPORT, INSTRUCTIONS, WIDGETS, design_for, for_kind};
+use crate::instructions::Instructions;
 use crate::tab_agent::{Command, Ctx, Instruction};
 use crate::{AgentEvent, AgentState};
 
@@ -28,16 +28,37 @@ pub(crate) struct Pending {
     pub cut: bool,
 }
 
+/// The instruction blocks that open a turn: the first turn's, then a fine-tuning turn's import text.
+fn instruction_blocks(
+    texts: Result<Option<Instructions>, tokio::task::JoinError>,
+    kind: DocumentKind,
+    first: bool,
+    tune: bool,
+) -> agent_client_protocol::Result<Vec<ContentBlock>> {
+    let texts = texts.map_err(|e| {
+        tracing::error!(error = %e, "agent instructions: blocking task lost");
+        agent_client_protocol::util::internal_error("agent instructions: blocking task lost")
+    })?;
+    let mut blocks = Vec::with_capacity(9);
+    if let Some(texts) = texts.as_ref().filter(|_| first) {
+        blocks.extend(first_turn_blocks(texts, kind)?);
+    }
+    if let Some(texts) = texts.as_ref().filter(|_| tune) {
+        blocks.push(ContentBlock::Text(TextContent::new(texts.import())));
+    }
+    Ok(blocks)
+}
+
 /// The blocks only a session's first turn carries: the core, the tab kind's paragraph, then the
 /// widget text outside a theme tab and the kind's design text.
-fn first_turn_blocks(kind: DocumentKind) -> agent_client_protocol::Result<Vec<ContentBlock>> {
-    let mut blocks = vec![ContentBlock::Text(TextContent::new(INSTRUCTIONS))];
-    blocks.push(ContentBlock::Text(TextContent::new(kind_paragraph(kind)?)));
+fn first_turn_blocks(texts: &Instructions, kind: DocumentKind) -> agent_client_protocol::Result<Vec<ContentBlock>> {
+    let mut blocks = vec![ContentBlock::Text(TextContent::new(texts.core()))];
+    blocks.push(ContentBlock::Text(TextContent::new(kind_paragraph(texts, kind)?)));
     // A theme tab writes no widget.
     if kind != DocumentKind::Theme {
-        blocks.push(ContentBlock::Text(TextContent::new(WIDGETS)));
+        blocks.push(ContentBlock::Text(TextContent::new(texts.widgets())));
     }
-    if let Some(design) = design_for(kind) {
+    if let Some(design) = texts.design_for(kind) {
         blocks.push(ContentBlock::Text(TextContent::new(design)));
     }
     Ok(blocks)
@@ -75,6 +96,10 @@ pub(crate) async fn run(
     let text_for_begin = text.clone();
     // The guides and the knowledge index are sent again to an ACP session that does not hold them.
     let acp = session.0.to_string();
+    // Read at each first or fine-tuning turn: an edited override applies to the next session.
+    let source = (first || tune).then(|| ctx.instructions.clone());
+    // A lost task fails the turn below, once it has begun: the overrides are never dropped unseen.
+    let texts = tokio::task::spawn_blocking(move || source.map(|s| s.load())).await;
     let blocking = tokio::task::spawn_blocking(move || {
         tab.with(|s| {
             s.begin_turn(turn, &text_for_begin);
@@ -115,16 +140,10 @@ pub(crate) async fn run(
     ctx.hub.set_permission_note(permission_note(&received, &ctx.localizer.current()));
     ctx.emit(AgentEvent::Status { state: AgentState::Working });
     tracing::debug!(tab = %ctx.tab.tab(), kind = ctx.kind.as_str(), turn, "agent turn starts");
-    let mut blocks = Vec::with_capacity(9);
-    if first {
-        match first_turn_blocks(ctx.kind) {
-            Ok(first) => blocks.extend(first),
-            Err(e) => return (Pending::default(), Err(e)),
-        }
-    }
-    if tune {
-        blocks.push(ContentBlock::Text(TextContent::new(IMPORT)));
-    }
+    let mut blocks = match instruction_blocks(texts, ctx.kind, first, tune) {
+        Ok(blocks) => blocks,
+        Err(e) => return (Pending::default(), Err(e)),
+    };
     // Guides are untrusted advice, framed by the session; they come before the context on every turn they are sent.
     if let Some(guides) = guides {
         blocks.push(ContentBlock::Text(TextContent::new(guides.block)));
@@ -184,8 +203,8 @@ pub(crate) async fn run(
 /// The paragraph of the tab kind; a refusal for a kind that starts no agent.
 ///
 /// A knowledge tab starts no agent (`Workspace::document_kind` refuses it): a turn there is a bug.
-fn kind_paragraph(kind: DocumentKind) -> agent_client_protocol::Result<&'static str> {
-    for_kind(kind).ok_or_else(|| {
+fn kind_paragraph(texts: &Instructions, kind: DocumentKind) -> agent_client_protocol::Result<String> {
+    texts.for_kind(kind).ok_or_else(|| {
         tracing::error!(kind = kind.as_str(), "agent turn in a tab kind that starts no agent");
         agent_client_protocol::Error::invalid_request()
     })

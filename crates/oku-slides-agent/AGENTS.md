@@ -25,6 +25,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Call Stack after_change only for requests that change the deck. (t-249, t-252)
 - Keep started and closed tabs under one stack table lock so a closed tab never starts again. (t-253)
 - Send the import instructions only in a Tune turn, hidden before the context; the thread shows only its short text. (t-692)
+- Load every instruction text through InstructionSource, so a file of the same name in paths.instructions overrides it without a rebuild; list a new one in config.default.toml and docs/usage.md. (t-1867)
 - Start a Tune turn only from the host through Stack::tune; never deserialize AgentCommand::Tune from the UI. (t-692)
 - Ask the chosen agent model before a prompt only if the session offers it and uses another; never restart the agent for it. (plan:2026-10-29-modele-agent-acp, t-1257)
 - Let only the box choose the agent model; no MCP tool sends VoiceEvent::SelectAgentModel. (plan:2026-10-29-modele-agent-acp, t-1257)

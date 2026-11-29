@@ -8,7 +8,7 @@ use oku_slides_core::{
     kinds::{base, essentiel},
 };
 
-use super::{Charts, ERROR_FIELD, MAX_VALUES, SVG_FIELD, TextSizes, text_sizes};
+use super::{Charts, ERROR_FIELD, MAX_REASON_CHARS, MAX_VALUES, SVG_FIELD, TextSizes, bounded, text_sizes};
 use crate::fonts::Fonts;
 use crate::world::file_id;
 
@@ -285,4 +285,36 @@ fn view_without_dataset_draws_failure_frame() {
     charts.attach(&mut d, &Fonts::default(), &registry()).unwrap();
     assert_that!(key(&d)).is_none();
     assert_that!(chart_field(&d, ERROR_FIELD)).is_equal_to(serde_json::Value::Null);
+}
+
+#[test]
+fn attach_undrawn_chart_is_listed_with_its_localized_reason() {
+    let option = json!({ "xAxis": { "type": "category" }, "series": [{ "type": "bar" }] });
+    let fr = Localizer::new(Some("fr"));
+    let reason = {
+        use oku_slides_i18n::Localize;
+        let parsed: oku_slides_chart::ChartOption = serde_json::from_value(option.clone()).unwrap();
+        oku_slides_chart::require_data_in_chart(&parsed).unwrap_err().localize(&fr)
+    };
+    let mut charts = Charts::default();
+    charts.set_labels(ChartLabels::new(&fr), "fr");
+    charts.attach(&mut deck(&option, None), &Fonts::default(), &registry()).unwrap();
+    assert_that!(charts.undrawn().to_vec()).is_equal_to(vec![super::UndrawnChart { element: "g".to_owned(), reason }]);
+}
+
+#[test]
+fn attach_drawn_chart_clears_the_undrawn_list() {
+    let option = json!({ "xAxis": { "type": "category" }, "series": [{ "type": "bar" }] });
+    let mut charts = Charts::default();
+    charts.attach(&mut deck(&option, None), &Fonts::default(), &registry()).unwrap();
+    charts.attach(&mut deck(&bars(), None), &Fonts::default(), &registry()).unwrap();
+    assert_that!(charts.undrawn().to_vec()).is_empty();
+}
+
+#[rstest::rstest]
+#[case::short("unknown field `x`".to_owned(), "unknown field `x`".to_owned())]
+#[case::exact("é".repeat(MAX_REASON_CHARS), "é".repeat(MAX_REASON_CHARS))]
+#[case::long("é".repeat(MAX_REASON_CHARS + 5), format!("{}…", "é".repeat(MAX_REASON_CHARS)))]
+fn bounded_cuts_a_long_reason_on_a_char_boundary(#[case] reason: String, #[case] expected: String) {
+    assert_that!(bounded(reason)).is_equal_to(expected);
 }

@@ -215,7 +215,7 @@ fn default_tokens_have_no_component_and_the_four_frame_families() {
 }
 
 #[rstest]
-#[case(BuiltinPack::Base, 9)]
+#[case(BuiltinPack::Base, 10)]
 #[case(BuiltinPack::Essentiel, 4)]
 fn builtin_pack_shipped_versions_counts_each_line(#[case] pack: BuiltinPack, #[case] count: usize) {
     assert_that!(pack.shipped_versions().count()).is_equal_to(count);
@@ -247,4 +247,37 @@ fn builtin_component_defaults_lists_base_then_essentiel() {
 #[case::user_pack(PackWidgets::new("autre", ns("autre"), PackKind::Widgets, BTreeMap::default()).unwrap(), false)]
 fn is_never_blamed_covers_trusted_packs_and_any_base(#[case] pack: PackWidgets, #[case] expected: bool) {
     assert_that!(is_never_blamed(&pack)).is_equal_to(expected);
+}
+
+/// The chart options in base's use guide, one per fenced JSON block.
+fn guide_chart_options() -> Vec<Value> {
+    let manifest: Value = serde_json::from_slice(BuiltinPack::Base.manifest()).unwrap();
+    let guide = manifest["guides"]["use"].as_str().unwrap_or_default().to_owned();
+    guide
+        .split("```json")
+        .skip(1)
+        .map(|block| {
+            let code = block.split("```").next().unwrap_or_default();
+            serde_json::from_str(code.trim()).unwrap_or_else(|e| panic!("guide example is not JSON: {e}\n{code}"))
+        })
+        .collect()
+}
+
+/// Every chart example the agent copies from base's guide parses and draws (t-1866).
+#[test]
+fn base_guide_chart_examples_parse_and_draw() {
+    use oku_slides_chart::{ChartRenderer, ChartTheme, ChartsRsRenderer, Size, parse_option, require_data_in_chart};
+    let options = guide_chart_options();
+    let kinds: BTreeSet<String> =
+        options.iter().filter_map(|o| o["series"][0]["type"].as_str()).map(str::to_owned).collect();
+    let all = ["bar", "waterfall"].map(str::to_owned);
+    assert_that!(kinds).is_equal_to(BTreeSet::from(all));
+    let renderer = ChartsRsRenderer::new(ChartTheme::default());
+    for json in options {
+        let option = parse_option(&json).unwrap_or_else(|e| panic!("{json}: {e}"));
+        require_data_in_chart(&option).unwrap_or_else(|e| panic!("{json}: {e}"));
+        let svg =
+            renderer.render(&option, Size { width: 640.0, height: 360.0 }).unwrap_or_else(|e| panic!("{json}: {e}"));
+        assert_that!(svg.as_str()).starts_with("<svg");
+    }
 }

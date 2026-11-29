@@ -108,6 +108,7 @@ session-agent-form = 에이전트의 요청이 잘못되었습니다: { $reason 
 session-agent-form-too-long = { $at }: { $count }자, 최대 { $max }자
 session-agent-form-hidden-characters = { $at }: 보이지 않는 제어 문자나 양방향 제어 문자는 허용되지 않습니다
 session-agent-form-count = { $at }: { $min }~{ $max }개 항목이 필요하지만 { $count }개를 받았습니다
+session-agent-chart-undrawn = 슬라이드 { $slide }의 차트 { $element }이(가) 그려지지 않았습니다: { $reason }
 session-agent-form-too-many = { $at }: 최대 { $max }개 항목이지만 { $count }개를 받았습니다
 session-agent-form-too-large = { $at }: 최대 { $max }바이트이지만 { $size }바이트를 받았습니다
 session-agent-form-empty = { $at }: 비어 있으면 안 됩니다

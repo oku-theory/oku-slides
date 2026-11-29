@@ -44,7 +44,7 @@ args = ["--acp"]
 
 | Section | What it sets |
 | --- | --- |
-| `[paths]` | Folders: `data`, `models`, `widgets`, `layouts`, `themes`, `decks`, `fonts` |
+| `[paths]` | Folders: `data`, `models`, `widgets`, `layouts`, `themes`, `decks`, `fonts`, `instructions` (agent instruction overrides) |
 | `[history]` | `limit`: transactions kept for undo |
 | `[resume]` | `keep_failed`: unreadable restore files kept aside |
 | `[sources]` | Size caps of the sources read from a PDF; `compact_after_days` before deletions are purged |
@@ -80,6 +80,7 @@ the next change in the box. A file that does not parse is kept aside as
 | `OKU_SLIDES_PATHS__DECKS` | Where new decks are saved automatically (default `Documents/Oku Slides`) |
 | `OKU_SLIDES_PATHS__MODELS` | Dictation models folder |
 | `OKU_SLIDES_PATHS__FONTS` | Extra fonts (TTF/OTF) |
+| `OKU_SLIDES_PATHS__INSTRUCTIONS` | Agent instruction overrides (`agent.md`, `deck.md`…; default `<data>/instructions`) |
 | `OKU_SLIDES_STT__FAKE_MIC` | WAV file replayed instead of the microphone; refused at load without the `e2e-fakes` feature |
 | `OKU_SLIDES_STT__VAD__PAUSE` | Pause that ends a sentence (s), like any `[stt.vad]` key |
 | `OKU_SLIDES_SERVE__PORT` | Dev server port |

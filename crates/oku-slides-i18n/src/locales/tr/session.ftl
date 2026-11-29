@@ -108,6 +108,7 @@ session-agent-form = Ajanın isteği geçersiz: { $reason }
 session-agent-form-too-long = { $at }: { $count } karakter, en fazla { $max }
 session-agent-form-hidden-characters = { $at }: görünmez veya çift yönlü denetim karakterlerine izin verilmez
 session-agent-form-count = { $at }: { $min } ile { $max } arasında öğe bekleniyordu, alınan: { $count }
+session-agent-chart-undrawn = { $slide } slaytındaki { $element } grafiği çizilmedi: { $reason }
 session-agent-form-too-many = { $at }: en fazla { $max } öğe, alınan: { $count }
 session-agent-form-too-large = { $at }: en fazla { $max } bayt, alınan: { $size }
 session-agent-form-empty = { $at }: boş olmamalı

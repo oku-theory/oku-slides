@@ -108,6 +108,7 @@ session-agent-form = Het verzoek van de agent is ongeldig: { $reason }
 session-agent-form-too-long = { $at }: { $count } tekens, hoogstens { $max }
 session-agent-form-hidden-characters = { $at }: onzichtbare of bidirectionele stuurtekens zijn niet toegestaan
 session-agent-form-count = { $at }: { $min } tot { $max } items verwacht, ontvangen: { $count }
+session-agent-chart-undrawn = Grafiek { $element } op dia { $slide } wordt niet getekend: { $reason }
 session-agent-form-too-many = { $at }: hoogstens { $max } items, ontvangen: { $count }
 session-agent-form-too-large = { $at }: hoogstens { $max } bytes, ontvangen: { $size }
 session-agent-form-empty = { $at }: mag niet leeg zijn

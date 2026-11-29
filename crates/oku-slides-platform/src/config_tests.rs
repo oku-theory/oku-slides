@@ -123,6 +123,7 @@ fn paths_without_overrides_live_under_data_dir() {
     assert_that!(paths.widgets()).is_equal_to(PathBuf::from("/d/widgets"));
     assert_that!(paths.layouts()).is_equal_to(PathBuf::from("/d/layouts"));
     assert_that!(paths.themes()).is_equal_to(PathBuf::from("/d/themes"));
+    assert_that!(paths.instructions()).is_equal_to(PathBuf::from("/d/instructions"));
     assert_that!(paths.guide_approvals()).is_equal_to(PathBuf::from("/d/guide-approvals.json"));
 }
 
@@ -163,7 +164,10 @@ fn defaults_agent_presets_are_claude_codex_gemini_omp_with_claude_selected() {
     let omp = s.agent.preset("omp").unwrap();
     assert_that!(omp.name.as_str()).is_equal_to("omp");
     assert_that!(omp.command.as_str()).is_equal_to("omp");
-    assert_that!(omp.args.clone()).is_equal_to(vec!["acp".to_owned()]);
+    assert_that!(omp.args.first().map(String::as_str)).is_equal_to(Some("acp"));
+    assert_that!(omp.args.clone()).contains("--tools=".to_owned());
+    assert_that!(omp.args.clone()).contains("--no-context-files".to_owned());
+    assert_that!(omp.args.iter().any(|a| a.starts_with("--system-prompt="))).is_true();
     assert_that!(s.agent.locked).is_false();
 }
 

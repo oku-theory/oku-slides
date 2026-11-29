@@ -108,6 +108,7 @@ session-agent-form = エージェントのリクエストが無効です：{ $re
 session-agent-form-too-long = { $at }：{ $count }文字（最大 { $max }文字）
 session-agent-form-hidden-characters = { $at }：不可視の制御文字や双方向制御文字は使用できません
 session-agent-form-count = { $at }：{ $min }～{ $max }件が必要ですが、{ $count }件でした
+session-agent-chart-undrawn = スライド { $slide } のグラフ { $element } が描画されていません：{ $reason }
 session-agent-form-too-many = { $at }：最大 { $max }件ですが、{ $count }件でした
 session-agent-form-too-large = { $at }：最大 { $max } バイトですが、{ $size } バイトでした
 session-agent-form-empty = { $at }：空にはできません

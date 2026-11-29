@@ -564,6 +564,7 @@ fn compiled_header_with_a_malformed_page_hash_is_a_frame_error_and_releases_its_
         warnings: Vec::new(),
         chart_palette: Vec::new(),
         base_cells: Vec::new(),
+        undrawn_charts: Vec::new(),
     };
     let err = RemoteCompiled::from_header(w.clone(), 1, 0, true, header).unwrap_err();
     assert_that!(err.kind()).is_equal_to(RenderErrorKind::Frame);

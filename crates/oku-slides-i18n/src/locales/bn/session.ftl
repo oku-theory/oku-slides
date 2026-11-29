@@ -108,6 +108,7 @@ session-agent-form = এজেন্টের অনুরোধ অবৈধ: {
 session-agent-form-too-long = { $at }: { $count }টি অক্ষর, সর্বোচ্চ { $max }
 session-agent-form-hidden-characters = { $at }: অদৃশ্য বা দ্বিমুখী নিয়ন্ত্রণ অক্ষর অনুমোদিত নয়
 session-agent-form-count = { $at }: { $min } থেকে { $max }টি এন্ট্রি প্রত্যাশিত, পাওয়া গেছে: { $count }
+session-agent-chart-undrawn = স্লাইড { $slide }-এর চার্ট { $element } আঁকা হয়নি: { $reason }
 session-agent-form-too-many = { $at }: সর্বোচ্চ { $max }টি এন্ট্রি, পাওয়া গেছে: { $count }
 session-agent-form-too-large = { $at }: সর্বোচ্চ { $max } বাইট, পাওয়া গেছে: { $size }
 session-agent-form-empty = { $at }: খালি হওয়া চলবে না

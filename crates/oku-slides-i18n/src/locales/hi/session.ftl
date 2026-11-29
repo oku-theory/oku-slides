@@ -108,6 +108,7 @@ session-agent-form = एजेंट का अनुरोध अमान्�
 session-agent-form-too-long = { $at }: { $count } वर्ण, अधिकतम { $max }
 session-agent-form-hidden-characters = { $at }: अदृश्य या द्विदिश नियंत्रण वर्णों की अनुमति नहीं है
 session-agent-form-count = { $at }: { $min } से { $max } प्रविष्टियाँ अपेक्षित, मिलीं: { $count }
+session-agent-chart-undrawn = स्लाइड { $slide } पर चार्ट { $element } नहीं बना: { $reason }
 session-agent-form-too-many = { $at }: अधिकतम { $max } प्रविष्टियाँ, मिलीं: { $count }
 session-agent-form-too-large = { $at }: अधिकतम { $max } बाइट, मिले: { $size }
 session-agent-form-empty = { $at }: खाली नहीं होना चाहिए

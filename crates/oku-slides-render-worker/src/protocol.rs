@@ -219,6 +219,8 @@ pub(crate) struct CompiledHeader {
     pub(crate) chart_palette: Vec<String>,
     /// The base cells the list views of this generation read.
     pub(crate) base_cells: Vec<oku_slides_render::BaseCells>,
+    /// The deck's charts that could not be drawn.
+    pub(crate) undrawn_charts: Vec<oku_slides_render::UndrawnChart>,
 }
 
 /// Ce qu'a vu le travailleur en créant le canari de `Hello`.

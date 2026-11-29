@@ -108,6 +108,7 @@ session-agent-form = Żądanie agenta jest nieprawidłowe: { $reason }
 session-agent-form-too-long = { $at }: znaków: { $count }, najwyżej { $max }
 session-agent-form-hidden-characters = { $at }: niewidoczne lub dwukierunkowe znaki sterujące są niedozwolone
 session-agent-form-count = { $at }: oczekiwano od { $min } do { $max } pozycji, otrzymano: { $count }
+session-agent-chart-undrawn = Wykres { $element } na slajdzie { $slide } nie jest rysowany: { $reason }
 session-agent-form-too-many = { $at }: najwyżej { $max } pozycji, otrzymano: { $count }
 session-agent-form-too-large = { $at }: najwyżej { $max } bajtów, otrzymano: { $size }
 session-agent-form-empty = { $at }: nie może być puste

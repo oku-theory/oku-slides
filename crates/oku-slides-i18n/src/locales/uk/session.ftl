@@ -108,6 +108,7 @@ session-agent-form = Запит агента недійсний: { $reason }
 session-agent-form-too-long = { $at }: символів: { $count }, не більше { $max }
 session-agent-form-hidden-characters = { $at }: невидимі та двонапрямні керівні символи не допускаються
 session-agent-form-count = { $at }: очікується від { $min } до { $max } елементів, отримано: { $count }
+session-agent-chart-undrawn = Діаграму { $element } на слайді { $slide } не намальовано: { $reason }
 session-agent-form-too-many = { $at }: не більше { $max } елементів, отримано: { $count }
 session-agent-form-too-large = { $at }: не більше { $max } байтів, отримано: { $size }
 session-agent-form-empty = { $at }: не може бути порожнім
