@@ -49,6 +49,7 @@ tempfile.workspace = true
 tokio.workspace = true
 loro.workspace = true
 rstest.workspace = true
+json-patch.workspace = true
 zip.workspace = true
 tracing-subscriber.workspace = true
 

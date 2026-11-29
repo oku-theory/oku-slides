@@ -280,6 +280,7 @@ session-data-chart = Діаграма
 session-data-table = Таблиця
 session-undo-chart-kind = Змінити тип діаграми
 session-undo-chart-color = Задати колір ряду
+session-undo-chart-row-color = Задати колір стовпця
 session-undo-chart-stack = { $stacked ->
     [yes] Скласти ряди
    *[no] Розділити ряди
@@ -303,6 +304,11 @@ session-data-query-input-pending = Запит читає «{ $name }», запи
 session-data-query-no-state = Запит даних «{ $data }» не має стану; це помилка Oku Slides
 session-data-base-stale = Дані «{ $data }» змінилися під час читання збережених рядків; спробуйте ще раз
 session-data-view-unfollowed = Тут не можна додати чи видалити стовпці: подання { $view } не може за ними стежити
+session-chart-waterfall-increase = Зростання
+session-chart-waterfall-decrease = Спади
+session-chart-waterfall-total = Підсумки
+session-row-color-unknown-row = Цього рядка немає в даних діаграми, тож його не можна розфарбувати
+session-waterfall-kind-unknown = У каскадній діаграмі є лише зростання, спади та підсумки: такого виду стовпця немає
 session-data-user = { $element } на слайді { $slide }
 session-undo-show-as-table = Показати у вигляді таблиці
 session-undo-show-as-chart = Показати у вигляді діаграми

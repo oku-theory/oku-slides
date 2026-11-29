@@ -6,7 +6,7 @@ use super::entries::{lit, palette};
 use super::{Example, example};
 use crate::action::{Action, Dynamic};
 use crate::component::{Component, ComponentKind as K};
-use crate::data::{DataChoice, DataRef, DataRow, DataState, DataUser, QueryView, SeriesSwatch, TagRow};
+use crate::data::{DataChoice, DataRef, DataRow, DataState, DataUser, QueryView, RowColor, SeriesSwatch, TagRow};
 use crate::props::{PromptImage, SlideRef, StepStatus, TimelineStep, ToolCallDetail};
 
 /// The action a host data component sends after writing `/edit`.
@@ -129,6 +129,46 @@ pub(super) fn notice() -> Vec<Example> {
     )]
 }
 
+/// The waterfall example of `chart_grid`: its kinds and its rows, each with its automatic color.
+fn waterfall_chart() -> Example {
+    example(
+        "waterfall",
+        "A waterfall: swatches for its kinds and a color per row, each with its automatic color.",
+        false,
+        K::ChartData {
+            kind: Some("waterfall".into()),
+            source: vec![
+                vec![json!("Step"), json!("Amount"), json!("Total")],
+                vec![json!("Start"), json!(100), json!(true)],
+                vec![json!("Gain"), json!(30), json!(false)],
+                vec![json!("Loss"), json!(-20), json!(false)],
+            ],
+            row_ids: vec!["start".into(), "gain".into(), "loss".into()],
+            column_ids: vec!["step".into(), "amount".into(), "total".into()],
+            checkbox_columns: vec![2],
+            stacked: None,
+            series: vec![
+                SeriesSwatch { name: "Positives".into(), color: None, auto: Some("#2e7d32".into()) },
+                SeriesSwatch { name: "Negatives".into(), color: Some("#c62828".into()), auto: Some("#c62828".into()) },
+                SeriesSwatch { name: "Totals".into(), color: None, auto: Some("#1f4e79".into()) },
+            ],
+            row_colors: Some(vec![
+                RowColor { row: "start".into(), color: None, auto: Some("#1f4e79".into()) },
+                RowColor { row: "gain".into(), color: Some("#ef6c00".into()), auto: Some("#2e7d32".into()) },
+                RowColor { row: "loss".into(), color: None, auto: Some("#c62828".into()) },
+            ]),
+            palette: palette(),
+            data: DataRef { id: "bridge".into(), name: "bridge".into(), label: None, users: 1 },
+            choices: vec![DataChoice { id: "bridge".into(), name: "bridge".into(), label: None }],
+            query: None,
+            edit: Dynamic::path("/edit"),
+            action: data_action(),
+        },
+        vec![],
+        json!({ "edit": null }),
+    )
+}
+
 pub(super) fn chart_grid() -> Vec<Example> {
     vec![
         example(
@@ -147,9 +187,10 @@ pub(super) fn chart_grid() -> Vec<Example> {
                 checkbox_columns: vec![],
                 stacked: Some(false),
                 series: vec![
-                    SeriesSwatch { name: "Sales".into(), color: None },
-                    SeriesSwatch { name: "Target".into(), color: Some("#1f4e79".into()) },
+                    SeriesSwatch { name: "Sales".into(), color: None, auto: None },
+                    SeriesSwatch { name: "Target".into(), color: Some("#1f4e79".into()), auto: None },
                 ],
+                row_colors: None,
                 palette: palette(),
                 data: DataRef {
                     id: "sales".into(),
@@ -168,6 +209,7 @@ pub(super) fn chart_grid() -> Vec<Example> {
             vec![],
             json!({ "edit": null }),
         ),
+        waterfall_chart(),
         example(
             "query",
             "A chart over a query: its settings, the query's result and SQL read-only, a link to its sheet.",
@@ -179,7 +221,8 @@ pub(super) fn chart_grid() -> Vec<Example> {
                 column_ids: vec!["month".into(), "sales".into()],
                 checkbox_columns: vec![],
                 stacked: Some(false),
-                series: vec![SeriesSwatch { name: "sales".into(), color: None }],
+                series: vec![SeriesSwatch { name: "sales".into(), color: None, auto: None }],
+                row_colors: None,
                 palette: palette(),
                 data: DataRef { id: "top_sales".into(), name: "top_sales".into(), label: None, users: 1 },
                 choices: vec![

@@ -725,18 +725,31 @@ fn every_form() -> Vec<super::Surface> {
         super::data_surface(
             "host-data",
             "Graphique".into(),
-            crate::data_panel::chart_grid(
-                &json!({ "data": "d-ventes",
-                    "series": [{ "type": "bar" }, { "type": "bar", "stack": "total", "itemStyle": { "color": "#1F4E79" } }] }),
-                &covering_dataset(&json!([["Mois", "Ventes", "Objectif"], ["Jan", 3, 4]]), &["mois", "ventes", "objectif"]),
-                &["#1f4e79".into(), "#c2573a".into()],
-                oku_slides_a2ui::DataRef { id: "d-ventes".into(), name: "ventes".into(), label: Some("Ventes".into()), users: 2 },
-                vec![
-                    oku_slides_a2ui::DataChoice { id: "d-ventes".into(), name: "ventes".into(), label: Some("Ventes".into()) },
-                    oku_slides_a2ui::DataChoice { id: "d-budget".into(), name: "budget".into(), label: None },
-                ],
-                None,
-            ),
+            {
+                let chart = json!({ "data": "d-ventes",
+                    "series": [{ "type": "bar" }, { "type": "bar", "stack": "total", "itemStyle": { "color": "#1F4E79" } }] });
+                let dataset =
+                    covering_dataset(&json!([["Mois", "Ventes", "Objectif"], ["Jan", 3, 4]]), &["mois", "ventes", "objectif"]);
+                let palette = ["#1f4e79".to_owned(), "#c2573a".to_owned()];
+                let colors = crate::waterfall_edit::PaneColors::new(
+                    &chart,
+                    &dataset,
+                    &palette,
+                    &crate::waterfall_edit::swatch_names(&l),
+                    false,
+                );
+                crate::data_panel::chart_grid(
+                    &chart,
+                    &dataset,
+                    colors,
+                    oku_slides_a2ui::DataRef { id: "d-ventes".into(), name: "ventes".into(), label: Some("Ventes".into()), users: 2 },
+                    vec![
+                        oku_slides_a2ui::DataChoice { id: "d-ventes".into(), name: "ventes".into(), label: Some("Ventes".into()) },
+                        oku_slides_a2ui::DataChoice { id: "d-budget".into(), name: "budget".into(), label: None },
+                    ],
+                    None,
+                )
+            },
         ),
         super::data_surface(
             "host-data",

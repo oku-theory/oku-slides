@@ -25,6 +25,17 @@ fn en() -> &'static ChartLabels {
 }
 
 #[test]
+fn convert_waterfall_to_bars_drops_the_waterfall_colors() {
+    let w = opt(json!({
+        "dataset": { "source": [["Item", "Amount", "Total"], ["a", 1, false], ["t", null, true]] },
+        "series": [{ "type": "waterfall" }],
+        "waterfall": { "colors": { "total": "#000000" } }
+    }));
+    let bars = convert(&w, SeriesType::Bar, en()).unwrap();
+    assert_that!(bars.waterfall).is_none();
+}
+
+#[test]
 fn convert_bars_to_radar_keeps_the_table_and_the_title() {
     let radar = convert(&bars(), SeriesType::Radar, en()).unwrap();
     assert_that!(radar.dataset).is_equal_to(bars().dataset);
@@ -137,15 +148,18 @@ fn convert_bars_to_waterfall_keeps_the_first_value_column_and_adds_totals() {
 }
 
 #[test]
-fn convert_waterfall_to_bars_drops_the_total_column_and_empties_totals() {
+fn convert_waterfall_to_bars_drops_the_total_column_and_keeps_total_values() {
     let waterfall = opt(json!({
-        "dataset": { "source": [["Poste", "Montant", "Total"], ["Début", 100, false], ["Fin", 100, true]] },
+        "dataset": { "source": [
+            ["Poste", "Montant", "Total"], ["Début", 90, true], ["Hausse", 10, false], ["Fin", null, true]
+        ] },
         "series": [{ "type": "waterfall" }]
     }));
     let bars = convert(&waterfall, SeriesType::Bar, en()).unwrap();
     assert_that!(bars.dataset.map(|d| d.source)).is_equal_to(Some(vec![
         vec![DataCell::Text("Poste".into()), DataCell::Text("Montant".into())],
-        vec![DataCell::Text("Début".into()), DataCell::Number(100.0)],
+        vec![DataCell::Text("Début".into()), DataCell::Number(90.0)],
+        vec![DataCell::Text("Hausse".into()), DataCell::Number(10.0)],
         vec![DataCell::Text("Fin".into()), DataCell::Null],
     ]));
 }

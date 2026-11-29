@@ -22,6 +22,7 @@ fn version() -> oku_slides_core::PackVersion {
 #[case::chart_kind(Request::ChartKind { label: "x".into(), slide: "s".into(), element: "e".into(), kind: oku_slides_chart::SeriesType::Bar }, true)]
 #[case::show_as(Request::ShowAs { label: "x".into(), slide: "s".into(), element: "e".into(), view: View::Table }, true)]
 #[case::data_edit(Request::DataEdit { slide: "s".into(), element: "e".into(), edit: DataEdit::Stack { stacked: true } }, true)]
+#[case::data_edit_row_color(Request::DataEdit { slide: "s".into(), element: "e".into(), edit: DataEdit::RowColor { row: "r1".into(), color: None } }, true)]
 #[case::element_param(Request::ElementParam { slide: "s".into(), element: "e".into(), key: "k".into(), value: serde_json::Value::Null }, true)]
 #[case::element_list(Request::ElementList { slide: "s".into(), element: "e".into(), key: "k".into(), change: oku_slides_core::ListOp::Remove { item: "i".into() } }, true)]
 #[case::element_bind(Request::ElementBind { slide: "s".into(), element: "e".into(), key: "k".into(), data: "d".into() }, true)]

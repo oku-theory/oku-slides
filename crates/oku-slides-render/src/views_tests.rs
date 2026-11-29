@@ -108,6 +108,24 @@ fn resolve_projects_columns() {
     assert_that!(v.get("columns")).is_none();
 }
 
+#[rstest]
+#[case::row_colors(json!({ "rowColors": { "r1": "#000000" } }), Some(json!(["", "r0", "r1"])))]
+#[case::kind_colors_only(json!({ "colors": { "total": "#000000" } }), None)]
+#[case::empty_row_colors(json!({ "rowColors": {} }), None)]
+fn resolve_waterfall_keeps_row_ids_only_to_color_rows(#[case] style: Value, #[case] ids: Option<Value>) {
+    let option = json!({ "data": "d", "series": [{ "type": "waterfall" }], "waterfall": style });
+    let r = resolve_views(
+        &deck(table(2, 2, None), vec![view("g", base::CHART, option)]),
+        &registry(),
+        None,
+        &Results::new(),
+        &no_asset,
+    );
+    let v = resolved(&r, "g");
+    assert_that!(v["dataset"].get("ids").cloned()).is_equal_to(ids);
+    assert_that!(v["dataset"].get("columns")).is_none();
+}
+
 #[test]
 fn resolve_two_projections_of_one_data() {
     let mut a = chart("d");

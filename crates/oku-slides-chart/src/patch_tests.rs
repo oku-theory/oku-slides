@@ -13,6 +13,33 @@ fn option() -> ChartOption {
     .unwrap()
 }
 
+fn waterfall() -> ChartOption {
+    serde_json::from_value(json!({
+        "dataset": { "source": [["Item", "Amount", "Total"], ["a", 1, false]] },
+        "series": [{ "type": "waterfall" }],
+        "waterfall": { "colors": { "total": "#000000" }, "rowColors": { "r1": "#111111", "r2": "#222222" } }
+    }))
+    .unwrap()
+}
+
+#[test]
+fn apply_option_patch_null_row_color_deletes_that_key_only() {
+    let patch = json!({ "waterfall": { "rowColors": { "r1": null } } });
+    let (next, inverse) = apply_option_patch(&waterfall(), &patch).unwrap();
+    let style = next.waterfall.clone().unwrap_or_default();
+    assert_that!(style.row_colors.keys().cloned().collect::<Vec<_>>()).is_equal_to(vec!["r2".to_owned()]);
+    assert_that!(style.colors.and_then(|c| c.total)).is_equal_to(Some("#000000".to_owned()));
+    let (restored, _) = apply_option_patch(&next, &inverse).unwrap();
+    assert_that!(restored).is_equal_to(waterfall());
+}
+
+#[test]
+fn apply_option_patch_on_series_keeps_the_waterfall_colors() {
+    let patch = json!({ "series": [{ "type": "waterfall", "label": { "show": true } }] });
+    let (next, _) = apply_option_patch(&waterfall(), &patch).unwrap();
+    assert_that!(next.waterfall).is_equal_to(waterfall().waterfall);
+}
+
 #[test]
 fn apply_option_patch_then_inverse_restores_original() {
     let original = option();

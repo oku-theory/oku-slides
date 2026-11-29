@@ -255,6 +255,7 @@ session-data-chart = グラフ
 session-data-table = 表
 session-undo-chart-kind = グラフの種類を変更
 session-undo-chart-color = 系列に色を付ける
+session-undo-chart-row-color = 棒に色を付ける
 session-undo-chart-stack = { $stacked ->
     [yes] 系列を積み上げ
    *[no] 系列の積み上げを解除
@@ -278,6 +279,11 @@ session-data-query-input-pending = このクエリは「{ $name }」を読みま
 session-data-query-no-state = データ「{ $data }」のクエリに状態がありません。これは Oku Slides の不具合です
 session-data-base-stale = 保存された行の読み込み中にデータ「{ $data }」が変更されました。もう一度お試しください
 session-data-view-unfollowed = ここでは列を追加・削除できません：ビュー { $view } が追従できません
+session-chart-waterfall-increase = 増加
+session-chart-waterfall-decrease = 減少
+session-chart-waterfall-total = 合計
+session-row-color-unknown-row = この行はグラフのデータにないため、色を付けられません
+session-waterfall-kind-unknown = ウォーターフォールには増加・減少・合計しかありません。この種類のバーはありません
 session-data-user = スライド { $slide } の { $element }
 session-undo-show-as-table = 表として表示
 session-undo-show-as-chart = グラフとして表示

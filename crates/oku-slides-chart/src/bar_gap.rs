@@ -7,10 +7,12 @@
 //! thickness that leaves the requested gap free, bars touching. Value labels
 //! drawn after the bars follow their bar's centre.
 
-use snafu::ensure;
+use snafu::{OptionExt, ensure};
 
-use crate::error::{BarLayoutSnafu, Result};
+use crate::error::{BarLayoutSnafu, Result, SvgShapeSnafu};
 use crate::model::{Cartesian, CartesianMark};
+use crate::num::engine_f32;
+use crate::svg_rects::{attr, rects, with_attr};
 
 /// Band margin charts-rs leaves on each side of a category.
 const MARGIN: f32 = 5.0;
@@ -31,37 +33,40 @@ const TOLERANCE: f32 = 0.25;
 ///
 /// # Errors
 ///
-/// Fails if charts-rs drew another number of bars than `c` has values.
+/// Fails if charts-rs drew another number of bars than `c` has values, or a
+/// bar without the position or size attribute it is resized by.
 pub(crate) fn narrow(svg: String, c: &Cartesian) -> Result<String> {
     let Some(gap) = &c.bar_gap else { return Ok(svg) };
     let (slots, count) = slots(c);
-    let rects = bar_rects(&svg);
-    ensure!(rects.len() == slots.len(), BarLayoutSnafu { expected: slots.len(), found: rects.len() });
+    let bars = rects(&svg, "data-series");
+    ensure!(bars.len() == slots.len(), BarLayoutSnafu { expected: slots.len(), found: bars.len() });
     let axis = if c.horizontal { ("y", "height") } else { ("x", "width") };
-    let Some(thickness) = rects.first().and_then(|r| attr(&svg[r.clone()], axis.1)) else { return Ok(svg) };
+    let Some(first) = bars.first() else { return Ok(svg) };
+    let thickness = attr(&svg[first.clone()], axis.1).context(SvgShapeSnafu { what: axis.1 })?;
     if thickness <= MIN_THICKNESS {
         return Ok(svg);
     }
     let n = as_f32(count);
     let unit = n * thickness + 2.0 * MARGIN + SLOT_GAP * (n - 1.0);
-    let free = gap.resolve(f64::from(unit)).map_or(0.0, as_f32_lossy);
+    let free = gap.resolve(f64::from(unit)).map_or(0.0, engine_f32);
     let bar = ((unit - free) / n).max(MIN_BAR);
-    let mut moves = Vec::with_capacity(rects.len());
+    let mut moves = Vec::with_capacity(bars.len());
     let mut out = String::with_capacity(svg.len());
     let mut done = 0;
-    for (range, slot) in rects.iter().zip(slots) {
+    for (range, slot) in bars.iter().zip(slots) {
         let tag = &svg[range.clone()];
-        let pos = attr(tag, axis.0).unwrap_or_default();
+        let pos = attr(tag, axis.0).context(SvgShapeSnafu { what: axis.0 })?;
         let offset = as_f32(slot) - (n - 1.0) / 2.0;
         let centre = pos + thickness / 2.0 - offset * (thickness + SLOT_GAP);
         let new_centre = centre + offset * bar;
         moves.push((pos + thickness / 2.0, new_centre));
         out.push_str(&svg[done..range.start]);
-        out.push_str(&with_attr(&with_attr(tag, axis.0, new_centre - bar / 2.0), axis.1, bar));
+        let placed = with_attr(tag, axis.0, new_centre - bar / 2.0).context(SvgShapeSnafu { what: axis.0 })?;
+        out.push_str(&with_attr(&placed, axis.1, bar).context(SvgShapeSnafu { what: axis.1 })?);
         done = range.end;
     }
     out.push_str(&svg[done..]);
-    Ok(move_labels(&out, rects.first().map_or(0, |r| r.start), axis.0, &moves))
+    Ok(move_labels(&out, first.start, axis.0, &moves))
 }
 
 /// Slot of each bar charts-rs draws, in drawing order, and the slot count.
@@ -116,41 +121,6 @@ enum Rank {
     Plain(usize),
 }
 
-/// Byte ranges of the `<rect …>` tags carrying `data-series`.
-fn bar_rects(svg: &str) -> Vec<std::ops::Range<usize>> {
-    let mut out = Vec::new();
-    let mut from = 0;
-    while let Some(start) = svg[from..].find("<rect").map(|i| i + from) {
-        let end = svg[start..].find('>').map_or(svg.len(), |i| start + i + 1);
-        if svg[start..end].contains(" data-series=\"") {
-            out.push(start..end);
-        }
-        from = end;
-    }
-    out
-}
-
-/// Value of the numeric attribute `name` of `tag`.
-fn attr(tag: &str, name: &str) -> Option<f32> {
-    let key = format!(" {name}=\"");
-    let rest = &tag[tag.find(&key)? + key.len()..];
-    rest[..rest.find('"')?].parse().ok()
-}
-
-/// `tag` with attribute `name` set to `value`, written as charts-rs does (one decimal).
-fn with_attr(tag: &str, name: &str, value: f32) -> String {
-    let key = format!(" {name}=\"");
-    let Some(at) = tag.find(&key).map(|i| i + key.len()) else { return tag.to_owned() };
-    let end = tag[at..].find('"').map_or(tag.len(), |i| at + i);
-    format!("{}{}{}", &tag[..at], number(value), &tag[end..])
-}
-
-/// A coordinate with one decimal, `.0` dropped.
-fn number(v: f32) -> String {
-    let s = format!("{v:.1}");
-    s.strip_suffix(".0").map_or_else(|| s.clone(), str::to_owned)
-}
-
 /// Moves the `<text>`s after `from` whose `name` is a bar centre of `centres` to its new centre.
 fn move_labels(svg: &str, from: usize, name: &str, centres: &[(f32, f32)]) -> String {
     let mut out = String::with_capacity(svg.len());
@@ -167,7 +137,7 @@ fn move_labels(svg: &str, from: usize, name: &str, centres: &[(f32, f32)]) -> St
                 .filter(|(d, _)| *d <= TOLERANCE)
                 .min_by(|a, b| a.0.total_cmp(&b.0))
         };
-        let moved = attr(tag, name).and_then(nearest).map(|(_, after)| with_attr(tag, name, *after));
+        let moved = attr(tag, name).and_then(nearest).and_then(|(_, after)| with_attr(tag, name, *after));
         out.push_str(moved.as_deref().unwrap_or(tag));
         done = end;
     }
@@ -179,12 +149,6 @@ fn move_labels(svg: &str, from: usize, name: &str, centres: &[(f32, f32)]) -> St
 #[expect(clippy::cast_precision_loss, reason = "slot and series counts stay far below 2^24")]
 fn as_f32(n: usize) -> f32 {
     n as f32
-}
-
-/// A length in points as `f32`, the engine's precision.
-#[expect(clippy::cast_possible_truncation, reason = "charts-rs draws in f32: rounding is intended")]
-fn as_f32_lossy(x: f64) -> f32 {
-    x as f32
 }
 
 #[cfg(test)]

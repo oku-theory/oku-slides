@@ -6,16 +6,19 @@ use oku_slides_chart::{ChartOption, ColumnAlign, SeriesType, insert_column_serie
 use oku_slides_core::{
     Deck, Op, OpError, ParamValue, PlanOutcome, Target, ViewKind, ViewRef, WidgetRegistry, plan_views,
 };
-use oku_slides_data::{DataCell, DataId, TableOp};
+use oku_slides_data::{DataCell, DataId, TableOp, valid_id};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use snafu::{OptionExt, ResultExt};
+use snafu::{OptionExt, ResultExt, ensure};
 
-use crate::data_panel::{DataTarget, STACK_GROUP, data_missing, hex_color, manual_table, plan_columns, stackable};
+use crate::data_panel::{DataTarget, STACK_GROUP, data_missing, manual_table, plan_columns, stackable};
 use crate::data_paste::Paste;
-use crate::error::{HostKeySnafu, NoChartSnafu, NoTableSnafu, PrepareSnafu, ResponseSnafu, ViewUnfollowedSnafu};
+use crate::error::{
+    NoChartSnafu, NoTableSnafu, PrepareSnafu, ResponseSnafu, RowColorUnknownRowSnafu, ViewUnfollowedSnafu,
+};
 use crate::request::View;
+use crate::waterfall_edit::{hex_param, is_waterfall, kind_patch, row_patch};
 use crate::{Result, Session};
 
 /// An edit from the `host-data` surface, named by `edit`.
@@ -52,11 +55,20 @@ pub enum DataEdit {
         /// `true` to stack the series.
         stacked: bool,
     },
-    /// Colors the series `index`, or hands it back to the palette (`null`).
+    /// Colors the series `index`, or hands it back to the palette (`null`). On a waterfall,
+    /// `index` is 0 for the rises, 1 for the falls and 2 for the totals.
     Color {
         /// Index of the series, from 0.
         index: usize,
         /// Hexadecimal color, or `null` for the palette color.
+        color: Option<String>,
+    },
+    /// Colors the bar of waterfall row `row`, or hands it back to the color of its kind
+    /// (`null`); the color belongs to the chart, not to the data.
+    RowColor {
+        /// Id of the row, as the pane lists them.
+        row: String,
+        /// Hexadecimal color, or `null` for the color of its kind.
         color: Option<String>,
     },
     /// Turns a display option of a table on or off.
@@ -147,12 +159,29 @@ impl Session {
             }
             DataEdit::Color { index, color } => {
                 need(chart, false)?;
-                let color = match color {
-                    Some(c) => Some(hex_color(&Value::String(c.clone())).context(HostKeySnafu { key: c })?),
-                    None => None,
+                let color = hex_param(color)?;
+                let patch = if is_waterfall(&target.value) {
+                    kind_patch(&target.value, index, color.as_deref())?
+                } else {
+                    Some(color_patch(&target.value, index, color.as_deref()))
                 };
-                let op = chart_op(owner, &target, color_patch(&target.value, index, color.as_deref()));
+                let Some(patch) = patch else { return Ok(()) };
+                let op = chart_op(owner, &target, patch);
                 self.apply(&self.localizer.tr("session-undo-chart-color"), vec![op], None)
+            }
+            DataEdit::RowColor { row, color } => {
+                need(chart, false)?;
+                let color = hex_param(color)?;
+                let patch = {
+                    let deck = self.doc.sources.deck();
+                    let id = target.data()?;
+                    let table = manual_table(id, deck.data.get(id).ok_or_else(|| data_missing(id))?)?;
+                    ensure!(valid_id(&row) && table.rows.contains(&row), RowColorUnknownRowSnafu);
+                    row_patch(&target.value, &row, color.as_deref(), &table.rows)
+                };
+                let Some(patch) = patch else { return Ok(()) };
+                let op = chart_op(owner, &target, patch);
+                self.apply(&self.localizer.tr("session-undo-chart-row-color"), vec![op], None)
             }
             DataEdit::Flag { flag, on } => {
                 need(!chart, true)?;

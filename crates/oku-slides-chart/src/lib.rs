@@ -12,14 +12,17 @@
 //!
 //! This crate depends on neither Typst nor Tauri.
 
+mod bar_fill;
 mod bar_gap;
 mod canonical;
+mod color;
 mod convert;
 mod error;
 mod header;
 mod ids;
 mod labels;
 mod model;
+mod num;
 mod numbers;
 mod option;
 mod patch;
@@ -27,12 +30,15 @@ mod refs;
 mod render;
 mod scale;
 mod schema;
+mod svg_rects;
 mod table;
 mod table_convert;
 mod theme;
 mod used;
+mod waterfall_colors;
 
 pub use canonical::{canonicalize, insert_column_series, remove_column_series, sync_series_with_columns};
+pub use color::hex_color;
 pub use convert::convert;
 pub use error::{ChartError, ChartErrorKind, Result};
 pub use labels::ChartLabels;
@@ -49,3 +55,4 @@ pub use table::{
 };
 pub use table_convert::{chart_to_table, table_to_chart};
 pub use theme::ChartTheme;
+pub use waterfall_colors::{Fill, KindColors, WaterfallFills, colors_rows, effective_palette, waterfall_fills};

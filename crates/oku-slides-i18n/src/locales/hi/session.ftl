@@ -270,6 +270,7 @@ session-data-chart = चार्ट
 session-data-table = तालिका
 session-undo-chart-kind = चार्ट का प्रकार बदलें
 session-undo-chart-color = श्रृंखला को रंगें
+session-undo-chart-row-color = बार को रंगें
 session-undo-chart-stack = { $stacked ->
     [yes] श्रृंखलाओं को स्टैक करें
    *[no] श्रृंखलाओं को अलग करें
@@ -293,6 +294,11 @@ session-data-query-input-pending = क्वेरी “{ $name }” पढ़�
 session-data-query-no-state = डेटा “{ $data }” की क्वेरी की कोई स्थिति नहीं है; यह Oku Slides की एक गड़बड़ी है
 session-data-base-stale = सहेजी गई पंक्तियाँ पढ़ते समय डेटा “{ $data }” बदल गया; फिर से प्रयास करें
 session-data-view-unfollowed = यहाँ कॉलम जोड़े या हटाए नहीं जा सकते: व्यू { $view } उनका अनुसरण नहीं कर सकता
+session-chart-waterfall-increase = वृद्धि
+session-chart-waterfall-decrease = कमी
+session-chart-waterfall-total = कुल
+session-row-color-unknown-row = यह पंक्ति चार्ट के डेटा में नहीं है, इसलिए इसे रंगा नहीं जा सकता
+session-waterfall-kind-unknown = वॉटरफ़ॉल में केवल बढ़त, गिरावट और कुल होते हैं: इस प्रकार की पट्टी मौजूद नहीं है
 session-data-user = स्लाइड { $slide } पर { $element }
 session-undo-show-as-table = तालिका के रूप में दिखाएँ
 session-undo-show-as-chart = चार्ट के रूप में दिखाएँ

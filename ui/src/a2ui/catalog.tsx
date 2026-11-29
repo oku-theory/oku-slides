@@ -1,4 +1,4 @@
-// Oku Slides A2UI catalog (v8): dock settings and agent surfaces. Rendered by @a2ui/react;
+// Oku Slides A2UI catalog (v9): dock settings and agent surfaces. Rendered by @a2ui/react;
 // @a2ui/web_core validates messages against these zod schemas.
 //
 // Names and properties follow the v0.9 basic catalog; `RichTextField`, `Stepper`, `ListTable`,
@@ -29,7 +29,7 @@ import { ThemeChoice } from "./ThemeChoice";
 import { ChartData, DataList, DataSheet, TableData, TagList } from "./dataComponents";
 import { Badge, Disclosure, Markdown, Prompt, Receipt, Timeline } from "./turnComponents";
 
-export const CATALOG_ID = "urn:oku-slides:a2ui:catalog:v8";
+export const CATALOG_ID = "urn:oku-slides:a2ui:catalog:v9";
 
 const ColumnApi = { name: "Column", schema: z.object({ children: CommonSchemas.ChildList }).strict() };
 const CardApi = { name: "Card", schema: z.object({ child: CommonSchemas.ComponentId, tone: ToneSchema.optional() }).strict() };

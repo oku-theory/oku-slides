@@ -16,14 +16,20 @@ pub(crate) fn all_unique(list: &[String]) -> bool {
 
 /// Rejects identifiers that are misaligned, malformed or repeated.
 ///
-/// Empty lists are accepted: the dataset then has no identifiers.
+/// Empty lists are accepted: the dataset then has no identifiers. An empty
+/// header id is too (`ids[0]`, never a data row).
 pub(crate) fn validate_ids(d: &Dataset) -> Result<()> {
     let width = d.source.first().map_or(0, Vec::len);
     let aligned =
         (d.ids.is_empty() || d.ids.len() == d.source.len()) && (d.columns.is_empty() || d.columns.len() == width);
     ensure!(aligned, InconsistentSnafu { reason: Message::new("chart-ids-length") });
+    // The header row may have no id: a view's dataset leaves it empty.
+    let rows = match d.ids.split_first() {
+        Some((header, rows)) if header.is_empty() => rows,
+        _ => &d.ids[..],
+    };
     ensure!(
-        d.ids.iter().chain(&d.columns).all(|id| valid_id(id)),
+        rows.iter().chain(&d.columns).all(|id| valid_id(id)),
         InconsistentSnafu { reason: Message::new("chart-ids-invalid") }
     );
     ensure!(
@@ -32,3 +38,7 @@ pub(crate) fn validate_ids(d: &Dataset) -> Result<()> {
     );
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "ids_tests.rs"]
+mod ids_tests;

@@ -105,6 +105,32 @@ fn normalize_waterfall_rounds_the_axis_above_the_highest_running_sum() {
 }
 
 #[test]
+fn normalize_waterfall_total_with_a_value_restarts_the_running_sum() {
+    let w = waterfall_of(serde_json::json!({
+        "dataset": { "source": [
+            ["Poste", "Montant", "Total"], ["Début", 90, true], ["Hausse", 30, false], ["Fin", 0, true]
+        ] },
+        "series": [{ "type": "waterfall" }]
+    }))
+    .unwrap();
+    // Running sums 90 then 120, the 0 total keeping 120: 126 with the 5 % margin → 140.
+    assert_that!((w.value_min, w.value_max)).is_equal_to((Some(0.0), Some(140.0)));
+}
+
+#[test]
+fn normalize_waterfall_negative_total_mid_chart_lowers_the_running_sum() {
+    let w = waterfall_of(serde_json::json!({
+        "dataset": { "source": [
+            ["Poste", "Montant", "Total"], ["Début", 4, false], ["Reprise", -2, true], ["Hausse", 1, false]
+        ] },
+        "series": [{ "type": "waterfall" }]
+    }))
+    .unwrap();
+    // Running sums 4, then −2 from the total, then −1: −4 to 5 once widened and ticked by 1.
+    assert_that!((w.value_min, w.value_max)).is_equal_to((Some(-3.0), Some(5.0)));
+}
+
+#[test]
 fn normalize_waterfall_going_below_zero_rounds_the_axis_down() {
     let w = waterfall_of(serde_json::json!({
         "dataset": { "source": [["Poste", "Montant"], ["Début", 2], ["Perte", -5]] },
@@ -127,9 +153,9 @@ fn normalize_waterfall_keeps_declared_axis_bounds() {
 }
 
 #[test]
-fn normalize_waterfall_total_rows_ignore_their_value_for_the_axis() {
+fn normalize_waterfall_empty_total_keeps_the_axis_of_the_running_sum() {
     let w = waterfall_of(serde_json::json!({
-        "dataset": { "source": [["Poste", "Montant", "Total"], ["Début", 3, false], ["Fin", 900, true]] },
+        "dataset": { "source": [["Poste", "Montant", "Total"], ["Début", 3, false], ["Fin", null, true]] },
         "series": [{ "type": "waterfall" }]
     }))
     .unwrap();

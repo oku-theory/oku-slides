@@ -7,10 +7,10 @@
 //!   Slider, `ColorField`, Select, `ListTable`, `SlideThumb`, `ThemeChoice`, `DiffText`, Prompt,
 //!   Timeline, Receipt, Disclosure, Badge, Markdown, Notice, `ChartData`, `TableData`, `DataList`,
 //!   `DataSheet`, `TagList`), flat, linked by identifiers.
-//! - [`SeriesSwatch`]: a colorable series of a `ChartData`; [`DataRef`], [`DataChoice`]: the data a
-//!   view shows and those it can switch to; [`DataRow`], [`DataUser`], [`DataState`]: the deck's
-//!   data as its panel lists them; [`QueryView`]: a query data's SQL, state and inputs; [`TagRow`]: a
-//!   tag of the deck.
+//! - [`SeriesSwatch`], [`RowColor`]: a colorable series, a waterfall row of a `ChartData`;
+//!   [`DataRef`], [`DataChoice`]: the data a view shows and those it can switch to; [`DataRow`],
+//!   [`DataUser`], [`DataState`]: the deck's data as its panel lists them; [`QueryView`]: a query
+//!   data's SQL, state and inputs; [`TagRow`]: a tag of the deck.
 //! - [`TimelineStep`] / [`ToolCallDetail`]: the steps of a turn and the detail of their tool calls.
 //! - [`Dynamic`]: a literal value or a path (JSON Pointer) into the
 //!   surface's data model.
@@ -34,7 +34,7 @@ mod props;
 pub use action::{Action, Dynamic, Event};
 pub use button::ButtonBuilder;
 pub use component::{Component, ComponentKind};
-pub use data::{DataChoice, DataRef, DataRow, DataState, DataUser, QueryView, SeriesSwatch, TagRow};
+pub use data::{DataChoice, DataRef, DataRow, DataState, DataUser, QueryView, RowColor, SeriesSwatch, TagRow};
 pub use list::{ColumnKind, ListColumn, ListData, SubColumn, SubList, SubListFault};
 pub use message::{
     CATALOG_ID, CreateSurface, DeleteSurface, ServerBody, ServerMessage, UpdateComponents, UpdateDataModel, Version,

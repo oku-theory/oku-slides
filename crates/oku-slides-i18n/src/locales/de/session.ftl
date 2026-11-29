@@ -271,6 +271,7 @@ session-data-chart = Diagramm
 session-data-table = Tabelle
 session-undo-chart-kind = Diagrammtyp ändern
 session-undo-chart-color = Reihe einfärben
+session-undo-chart-row-color = Balken einfärben
 session-undo-chart-stack = { $stacked ->
     [yes] Reihen stapeln
    *[no] Reihen trennen
@@ -294,6 +295,11 @@ session-data-query-input-pending = Die Abfrage liest „{ $name }“, dessen Abf
 session-data-query-no-state = Die Abfrage der Daten „{ $data }“ hat keinen Zustand; das ist ein Fehler in Oku Slides
 session-data-base-stale = Die Daten „{ $data }“ haben sich beim Lesen ihrer gespeicherten Zeilen geändert; versuchen Sie es erneut
 session-data-view-unfollowed = Spalten können hier nicht hinzugefügt oder entfernt werden: Die Ansicht { $view } kann ihnen nicht folgen
+session-chart-waterfall-increase = Zuwächse
+session-chart-waterfall-decrease = Rückgänge
+session-chart-waterfall-total = Summen
+session-row-color-unknown-row = Diese Zeile gehört nicht zu den Daten des Diagramms und kann nicht eingefärbt werden
+session-waterfall-kind-unknown = Ein Wasserfall hat nur Anstiege, Rückgänge und Summen: Diese Balkenart gibt es nicht
 session-data-user = { $element } auf Folie { $slide }
 session-undo-show-as-table = Als Tabelle anzeigen
 session-undo-show-as-chart = Als Diagramm anzeigen

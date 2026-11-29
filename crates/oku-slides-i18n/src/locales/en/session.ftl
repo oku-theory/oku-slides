@@ -271,6 +271,7 @@ session-data-chart = Chart
 session-data-table = Table
 session-undo-chart-kind = Change the chart type
 session-undo-chart-color = Color a series
+session-undo-chart-row-color = Color a bar
 session-undo-chart-stack = { $stacked ->
     [yes] Stack the series
    *[no] Unstack the series
@@ -294,6 +295,11 @@ session-data-query-input-pending = The query reads “{ $name }”, whose query 
 session-data-query-no-state = The query of the data “{ $data }” has no state; this is a bug in Oku Slides
 session-data-base-stale = The data “{ $data }” changed while its stored rows were read; try again
 session-data-view-unfollowed = Columns cannot be added or removed here: the view { $view } cannot follow them
+session-chart-waterfall-increase = Positives
+session-chart-waterfall-decrease = Negatives
+session-chart-waterfall-total = Totals
+session-row-color-unknown-row = This row is not in the chart’s data, so it cannot be colored
+session-waterfall-kind-unknown = A waterfall has only rises, falls and totals: there is no such kind of bar
 session-data-user = { $element } on slide { $slide }
 session-undo-show-as-table = Show as a table
 session-undo-show-as-chart = Show as a chart

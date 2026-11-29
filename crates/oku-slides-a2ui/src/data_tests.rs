@@ -1,7 +1,9 @@
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
-use crate::{Action, Component, ComponentKind, DataChoice, DataRef, DataState, Dynamic, QueryView, SeriesSwatch};
+use crate::{
+    Action, Component, ComponentKind, DataChoice, DataRef, DataState, Dynamic, QueryView, RowColor, SeriesSwatch,
+};
 
 fn edit_action() -> Action {
     Action::event("data", [("edit", Dynamic::path("/edit"))])
@@ -28,7 +30,8 @@ fn chart() -> Component {
             column_ids: vec!["mois".into(), "ventes".into()],
             checkbox_columns: vec![],
             stacked: None,
-            series: vec![SeriesSwatch { name: "Ventes".into(), color: Some("#1f4e79".into()) }],
+            series: vec![SeriesSwatch { name: "Ventes".into(), color: Some("#1f4e79".into()), auto: None }],
+            row_colors: None,
             palette: vec!["#1f4e79".into()],
             data: data(),
             choices: choices(),
@@ -162,4 +165,34 @@ fn chart_grid_json_names_its_query_only_over_a_query() {
     let (own, json) = (serde_json::to_value(chart()).unwrap(), serde_json::to_value(&over).unwrap());
     assert_that!((own.get("query").is_none(), json["query"]["state"].clone())).is_equal_to((true, json!("ready")));
     assert_that!(serde_json::from_value::<Component>(json).ok()).is_equal_to(Some(over));
+}
+
+#[test]
+fn row_colors_json_round_trips_and_omits_absent_fields() {
+    let colors = vec![
+        RowColor { row: "gain".into(), color: Some("#ef6c00".into()), auto: Some("#2e7d32".into()) },
+        RowColor { row: "loss".into(), color: None, auto: None },
+    ];
+    let json = serde_json::to_value(&colors).unwrap();
+    let back: Vec<RowColor> = serde_json::from_value(json.clone()).unwrap();
+    assert_that!((json, back))
+        .is_equal_to((json!([{ "row": "gain", "color": "#ef6c00", "auto": "#2e7d32" }, { "row": "loss" }]), colors));
+}
+
+#[test]
+fn chart_grid_json_omits_absent_row_colors_and_round_trips_present_ones() {
+    let mut component = chart();
+    assert_that!(serde_json::to_value(&component).unwrap().get("row_colors")).is_none();
+    let ComponentKind::ChartData { row_colors, .. } = &mut component.kind else { panic!("chart() is a ChartData") };
+    *row_colors = Some(vec![RowColor { row: "jan".into(), color: None, auto: Some("#1f4e79".into()) }]);
+    let back: Component = serde_json::from_value(serde_json::to_value(&component).unwrap()).unwrap();
+    assert_that!(back).is_equal_to(component);
+}
+
+#[test]
+fn series_swatch_json_keeps_its_auto_color() {
+    let swatch = SeriesSwatch { name: "Totals".into(), color: None, auto: Some("#1f4e79".into()) };
+    let json = serde_json::to_value(&swatch).unwrap();
+    assert_that!(json.clone()).is_equal_to(json!({ "name": "Totals", "auto": "#1f4e79" }));
+    assert_that!(serde_json::from_value::<SeriesSwatch>(json).unwrap()).is_equal_to(swatch);
 }

@@ -99,10 +99,9 @@ fn table(option: &ChartOption, labels: &ChartLabels) -> Result<Table> {
             rows: r.indicators.into_iter().map(|(name, _)| name).collect(),
             columns: r.series.into_iter().map(|s| (s.name, s.values)).collect(),
         },
+        // A total keeps its own value; an empty one stays empty.
         ChartKind::Waterfall(w) => {
-            // Un total n'a pas de valeur propre : sa cellule devient vide.
-            let steps = w.steps.into_iter().zip(w.totals).map(|(step, total)| step.filter(|_| !total)).collect();
-            Table { label: w.category_label, rows: w.categories, columns: vec![(w.name, steps)] }
+            Table { label: w.category_label, rows: w.categories, columns: vec![(w.name, w.steps)] }
         }
         ChartKind::Pie(p) => {
             let (rows, values) = p.slices.into_iter().unzip();

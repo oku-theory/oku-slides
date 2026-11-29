@@ -1,14 +1,18 @@
 // A query data in the side panel's Data tab (surface `deck-data`) and the data pane (`data-sheet`):
 // a manual data added, a query added from the tab, its SQL written over that data and applied, its
 // result shown read-only; a chart over the query, selected: its data pane (`host-data`) keeps its
-// settings, a series color changed there, and shows the query's result and SQL read-only; a cell of the input edited in its own sheet, opened from that
-// pane's input link: the query's result, the chart's pane and the chart change. The data and the
+// settings, a series color changed there, and shows the query's result and SQL read-only; a cell
+// of the input edited in its own sheet, opened from that pane's input link: the query's result,
+// the chart's pane and the chart change. The chart is then bound to the manual data and made a
+// waterfall: a role color and a color on its last row are picked in the pane and read back on the
+// bar rects, undone, and the chart made a bar chart again (no `waterfall` left). The data and the
 // chart are removed at the end. Against `oku-slides serve fixtures/roadmap.json`. Run: just e2e
 // (after 150-data-panel.cjs, before 160-widgets.cjs: the tab is still in deck mode).
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const { post } = require('./lib/http.cjs');
-const { until } = require('./lib/until.cjs');
+const { until, untilValue } = require('./lib/until.cjs');
+const { stageSvg } = require('./lib/stage.cjs');
 const URL = process.env.E2E_URL ?? 'http://127.0.0.1:4870/';
 const LIST = '.side-body [data-surface-id="deck-data"]';
 const SHEET = '.data-pane [data-surface-id="data-sheet"]';
@@ -29,6 +33,15 @@ const paneData = async (p) => (await components(p, { cmd: 'data_panel', slide: '
   .find((c) => c.component === 'ChartData');
 /** The page hash of slide s-constat: it changes when its chart's rows do. */
 const hash = async (p) => (await api(p, { cmd: 'snapshot' })).slides.find((s) => s.id === 's-constat').hash;
+
+/** The fills (lowercase `#rrggbb`) of the `rows` bar rects of the chart drawn on the stage, in row order:
+ *  the slide may hold other charts, left by earlier specs; `[]` while none draws that many bars. */
+const barFills = async (p, rows) => {
+  const images = [...(await stageSvg(p)).matchAll(/href="data:image\/svg\+xml;base64,([^"]+)"/g)];
+  const charts = images.map(([, base64]) => Buffer.from(base64, 'base64').toString());
+  const fills = charts.map((c) => [...c.matchAll(/<rect\b[^>]*\sfill="(#[0-9a-fA-F]{6})"[^>]*\sdata-category=/g)].map((m) => m[1].toLowerCase()));
+  return fills.find((f) => f.length === rows) ?? [];
+};
 
 (async () => {
   const b = await chromium.launch({ channel: process.env.E2E_CHANNEL });
@@ -121,6 +134,71 @@ const hash = async (p) => (await api(p, { cmd: 'snapshot' })).slides.find((s) =>
   await until(p, async () => (await sheetOf(p, query.id))?.total === 2, "le résultat de la requête ne change pas");
   await until(p, async () => (await paneData(p))?.source.length === 3, 'le panneau du graphique ne change pas');
   await until(p, async () => (await hash(p)) !== drawn, 'le graphique sur la requête ne change pas');
+
+  // 8. The chart bound to the manual data and made a waterfall: its role colors and its rows' colors.
+  // The input's sheet replaced the chart's pane: closed, the pane is opened again from the inspector.
+  await p.locator('.data-pane').getByRole('button', { name: 'Fermer les données', exact: true }).click();
+  await p.waitForSelector('.data-pane', { state: 'detached' });
+  await p.locator('.inspector').getByRole('button', { name: 'Données', exact: true }).click();
+  await pane.locator('.data-pick select').selectOption(input.id);
+  await until(p, async () => (await paneData(p))?.query === undefined && (await paneData(p))?.data.id === input.id, "le graphique n'est pas lié aux données manuelles");
+  await pane.getByRole('button', { name: 'Cascade', exact: true }).click();
+  let waterfall;
+  await until(p, async () => (waterfall = await paneData(p))?.kind === 'waterfall', "le graphique n'est pas une cascade");
+  assert.deepEqual(waterfall.series.map((s) => s.name), ['Hausses', 'Baisses', 'Totaux']);
+  assert.equal(waterfall.row_colors.length, waterfall.row_ids.length);
+  assert.ok(waterfall.palette.length >= 3, 'the theme palette holds three colors');
+  const last = waterfall.row_ids.at(-1);
+  const rows = waterfall.row_ids.length;
+  // The first and last rows are rises (a positive value, not a total): the "Hausses" color applies to them.
+  for (const row of [waterfall.source[1], waterfall.source.at(-1)]) assert.ok(row[1] > 0 && row[2] === false, `a rise expected: ${JSON.stringify(row)}`);
+  // The bars before any pick: the automatic colors, once the waterfall is drawn (not the bar chart before it).
+  const automatic = waterfall.row_colors.map((c) => c.auto.toLowerCase());
+  const original = await untilValue(p, () => barFills(p, rows), (f) => f.join() === automatic.join(), 'les barres ne prennent pas les couleurs automatiques');
+
+  // A role color, the first of the palette that is not the bars' own: its bars take it.
+  // Swatch and menu entry `k + 1` is palette color `k`: entry 0 is Automatic.
+  const roleAt = waterfall.palette.findIndex((c) => c !== original[0]);
+  const role = waterfall.palette[roleAt];
+  await pane.getByRole('button', { name: /^Couleur de \W*Hausses\W*$/ }).click();
+  await pane.locator('.swatches .swatch').nth(roleAt + 1).click();
+  await untilValue(p, () => barFills(p, rows), (f) => f[0] === role, 'la couleur des hausses ne change pas la barre');
+  assert.equal((await paneData(p)).series[0].color, role);
+
+  // A row color on the last row: the menu lies in the viewport and the bar takes the pick.
+  const swatch = pane.getByTestId(`cdg-color-${last}`).getByRole('button');
+  await swatch.scrollIntoViewIfNeeded();
+  await swatch.click();
+  const menu = p.getByRole('menu');
+  await menu.waitFor();
+  const box = await menu.boundingBox();
+  const view = p.viewportSize();
+  assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width && box.y + box.height <= view.height, `the color menu leaves the window: ${JSON.stringify(box)}`);
+  // The row's pick differs from its fill before (the role's) and from the original.
+  const pickAt = waterfall.palette.findIndex((c) => c !== role && c !== original.at(-1));
+  const pick = waterfall.palette[pickAt];
+  assert.equal(await menu.getByRole('menuitem').count(), waterfall.palette.length + 1);
+  // A second click on the open button closes the menu, which is opened again.
+  await swatch.click();
+  await menu.waitFor({ state: 'detached' });
+  await swatch.click();
+  await menu.waitFor();
+  await menu.getByRole('menuitem').nth(pickAt + 1).click();
+  await menu.waitFor({ state: 'detached' });
+  await untilValue(p, () => barFills(p, rows), (f) => f.at(-1) === pick, 'la couleur de la ligne ne change pas la barre');
+  assert.equal((await paneData(p)).row_colors.at(-1).color, pick);
+
+  // Undone one gesture at a time, from the toolbar: the row's color, then the role's.
+  const undo = p.locator('[aria-label^="Annuler"]');
+  assert.match(await undo.getAttribute('aria-label'), /Colorer une barre/);
+  await undo.click();
+  await untilValue(p, () => barFills(p, rows), (f) => f.at(-1) === role, 'la couleur de la ligne reste après annulation');
+  await undo.click();
+  assert.deepEqual(await untilValue(p, () => barFills(p, rows), (f) => f.at(-1) === original.at(-1), 'la couleur du rôle reste après annulation'), original);
+
+  // Back to a bar chart: no waterfall left.
+  await pane.getByRole('button', { name: 'Barres', exact: true }).click();
+  await until(p, async () => (await paneData(p))?.kind === 'bar' && (await paneData(p)).row_colors === undefined, 'le graphique reste une cascade');
 
   // The pane and the inspector closed, the chart and both data removed, the Data tab folded.
   await p.locator('.data-pane').getByRole('button', { name: 'Fermer les données', exact: true }).click();

@@ -63,7 +63,7 @@ pub use hub::{
     HubErrorKind, McpEvent, STATIC_PER_TURN, ShowOutcome, SurfaceAction, SurfaceHub, THREAD_BYTES,
 };
 pub use lexicon::{ConfirmAction, ConfirmAsk, ConfirmVerb, Lexicon, Nav, YesNo};
-pub use server::ToolServer;
+pub use server::{MAX_TOOL_REQUEST_BYTES, ToolServer};
 pub use settings::{Applied, SettingsPort};
 #[cfg(any(test, feature = "test-support"))]
 pub use tab_port::NoTabs;

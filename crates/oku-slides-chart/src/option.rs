@@ -8,6 +8,8 @@
 //! `color` (palette des séries) et `series.itemStyle.color` (une série), en
 //! `#rgb` ou `#rrggbb`.
 
+use std::collections::BTreeMap;
+
 use oku_slides_data::{DataId, Dataset};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -47,6 +49,40 @@ pub struct ChartOption {
     /// Palette of the series, in order (`#rgb` or `#rrggbb`); the theme's if absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<Vec<String>>,
+    /// Waterfall only: colors of rises, falls and totals, and of single bars.
+    ///
+    /// Send `"waterfall": null` with a change to another series type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waterfall: Option<WaterfallStyle>,
+}
+
+/// Colors of a waterfall's bars (`#rgb` or `#rrggbb`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct WaterfallStyle {
+    /// Colors by kind of bar; the palette's (total 1st, fall 2nd, rise 3rd) if absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colors: Option<WaterfallColors>,
+    /// Color of single bars, by row id (`dataset.ids`); wins over `colors`.
+    ///
+    /// `data_read` gives the row ids of the chart's data; an id the data lacks colors nothing.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub row_colors: BTreeMap<String, String>,
+}
+
+/// Colors of a waterfall's rises, falls and totals.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WaterfallColors {
+    /// Bars that rise (a step of 0 or more).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub increase: Option<String>,
+    /// Bars that fall.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decrease: Option<String>,
+    /// Total bars (a total's own value, or the running sum when empty or 0).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<String>,
 }
 
 impl ChartOption {
@@ -187,7 +223,8 @@ pub enum SeriesType {
     ///
     /// A single series of variations on a category axis, read from `dataset`.
     /// The column after the values, if any, marks the totals: `true` draws the
-    /// running sum (the row's value is ignored).
+    /// row's value and restarts the running sum from it, or, empty or 0, draws
+    /// the running sum.
     Waterfall,
 }
 

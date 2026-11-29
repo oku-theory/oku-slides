@@ -72,3 +72,4 @@ mod issue_1690_view_conversion_reads_off_lock;
 mod issue_1744_received_knowledge_not_laundered;
 mod issue_1751_agent_write_does_not_launder;
 mod issue_1811_open_lifts_inline_lists;
+mod issue_1840_row_color_survives_sort;

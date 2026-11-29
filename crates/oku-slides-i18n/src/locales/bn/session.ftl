@@ -255,6 +255,7 @@ session-data-chart = চার্ট
 session-data-table = টেবিল
 session-undo-chart-kind = চার্টের ধরন বদলান
 session-undo-chart-color = সিরিজে রং দিন
+session-undo-chart-row-color = বারে রং দিন
 session-undo-chart-stack = { $stacked ->
     [yes] সিরিজগুলো স্তূপ করুন
    *[no] সিরিজগুলো আলাদা করুন
@@ -278,6 +279,11 @@ session-data-query-input-pending = কোয়েরিটি “{ $name }” �
 session-data-query-no-state = ডেটা “{ $data }”-এর কোয়েরির কোনো অবস্থা নেই; এটি Oku Slides-এর একটি ত্রুটি
 session-data-base-stale = সংরক্ষিত সারি পড়ার সময় ডেটা “{ $data }” বদলে গেছে; আবার চেষ্টা করুন
 session-data-view-unfollowed = এখানে কলাম যোগ বা সরানো যাবে না: ভিউ { $view } সেগুলো অনুসরণ করতে পারে না
+session-chart-waterfall-increase = বৃদ্ধি
+session-chart-waterfall-decrease = হ্রাস
+session-chart-waterfall-total = মোট
+session-row-color-unknown-row = এই সারিটি চার্টের ডেটায় নেই, তাই এতে রং দেওয়া যাবে না
+session-waterfall-kind-unknown = ওয়াটারফলে শুধু বৃদ্ধি, হ্রাস ও মোট থাকে: এই ধরনের বার নেই
 session-data-user = স্লাইড { $slide }-এ { $element }
 session-undo-show-as-table = টেবিল হিসেবে দেখান
 session-undo-show-as-chart = চার্ট হিসেবে দেখান

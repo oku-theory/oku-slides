@@ -12,14 +12,16 @@ use serde_json::json;
 
 use snafu::ResultExt;
 
-use crate::bar_gap;
 use crate::error::{RenderSnafu, Result};
 use crate::header::{Header, append};
 use crate::labels::ChartLabels;
 use crate::model::{CartesianMark, CartesianSeries, ChartKind, ChartModel, Pie, RadarModel, Waterfall, normalize};
+use crate::num::engine_f32;
 use crate::numbers::{NumberFormat, numeric_texts};
 use crate::option::ChartOption;
 use crate::theme::{ChartTheme, color, transparent};
+use crate::waterfall_colors::{self, effective_palette};
+use crate::{bar_fill, bar_gap};
 
 /// Share of the chart's size left around its plot area, as in LibreOffice (t-1514).
 const PLOT_INSET: f32 = 0.02;
@@ -197,7 +199,8 @@ impl ChartsRsRenderer {
     }
 
     /// Waterfall: the charts-rs `WaterfallChart`. Its axis can only be set
-    /// through `from_json`; rise, fall and total take the palette.
+    /// through `from_json`; rise, fall and total take their set colors, else
+    /// the palette; a row color repaints its bar afterwards.
     fn waterfall(&self, w: &Waterfall, model: &ChartModel, size: Size, keep: &HashSet<String>) -> Result<String> {
         let t = &self.theme;
         let mut axis = json!({
@@ -220,32 +223,31 @@ impl ChartsRsRenderer {
             .steps
             .iter()
             .zip(&w.totals)
-            .map(|(step, total)| match total {
-                // Valeur 0 : charts-rs calcule la somme courante.
-                true => WaterfallData { value: 0.0, is_total: true },
-                false => WaterfallData { value: engine_f32(step.unwrap_or(0.0)), is_total: false },
-            })
+            // A total's own value, or 0: charts-rs then draws the running sum.
+            .map(|(step, total)| WaterfallData { value: engine_f32(step.unwrap_or(0.0)), is_total: *total })
             .collect();
         chart.x_axis_data.clone_from(&w.categories);
         self.frame(&mut chart.base, &mut [], model, size);
         chart.label_show = w.label;
-        let palette = |i: usize| self.palette(model).get(i).map(|c| color(c));
-        if let Some(c) = palette(0) {
-            chart.total_color = c;
-        }
-        if let Some(c) = palette(1) {
-            chart.decrease_color = c;
-        }
-        if let Some(c) = palette(2) {
-            chart.increase_color = c;
+        let fills = waterfall_colors::fills(w, self.palette(model));
+        let kinds = [
+            (&mut chart.total_color, &fills.kinds.total),
+            (&mut chart.decrease_color, &fills.kinds.decrease),
+            (&mut chart.increase_color, &fills.kinds.increase),
+        ];
+        for (slot, fill) in kinds {
+            if let Some(c) = fill.drawn() {
+                *slot = color(c);
+            }
         }
         let header = self.header(&mut chart.base, model);
-        Ok(append(self.numbers.localize_svg(&chart.svg().context(RenderSnafu)?, keep), &header))
+        let svg = bar_fill::paint(chart.svg().context(RenderSnafu)?, &w.colors.rows)?;
+        Ok(append(self.numbers.localize_svg(&svg, keep), &header))
     }
 
-    /// Palette des séries : celle des options, sinon celle du thème.
+    /// Series palette: the option's, else the theme's.
     fn palette<'a>(&'a self, model: &'a ChartModel) -> &'a [String] {
-        model.palette.as_deref().filter(|p| !p.is_empty()).unwrap_or(&self.theme.palette)
+        effective_palette(model.palette.as_deref(), &self.theme.palette)
     }
 
     /// Couleur de chaque série : la sienne, sinon la palette (en boucle).
@@ -327,15 +329,6 @@ fn cartesian_series(s: &CartesianSeries) -> Series {
         out.category = Some(SeriesCategory::Line);
     }
     out
-}
-
-/// Value passed to charts-rs, which draws in `f32`.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "charts-rs only takes f32: rounding is intended, an out-of-range value becomes infinite"
-)]
-fn engine_f32(x: f64) -> f32 {
-    x as f32
 }
 
 fn set_bounds(axes: &mut [YAxisConfig], min: Option<f64>, max: Option<f64>, splits: Option<usize>) {

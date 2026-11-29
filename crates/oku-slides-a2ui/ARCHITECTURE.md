@@ -1,7 +1,7 @@
 # oku-slides-a2ui
 
 The A2UI v0.9 protocol messages the session sends to the UI, and the catalog
-`urn:oku-slides:a2ui:catalog:v8` (`CATALOG_ID`). The crate only describes data: no state, no
+`urn:oku-slides:a2ui:catalog:v9` (`CATALOG_ID`). The crate only describes data: no state, no
 rendering, no disk access.
 
 ## Key types
@@ -24,7 +24,7 @@ rendering, no disk access.
   data-bound input, refused by `render`), `without_action` (the component without its action, or
   nothing), `agent_allowed` (allowed in `render`; `Prompt`, `Timeline`, `Receipt`, `SlideThumb`,
   `Notice`, `ThemeChoice`, `ChartData`, `TableData`, `DataList`, `DataSheet`, `TagList` are reserved to the host).
-- `data.rs`: `SeriesSwatch` (a `ChartData` series); `ChartData`/`TableData` carry a view's data, `DataList`
+- `data.rs`: `SeriesSwatch`, `RowColor` (a `ChartData` series, a waterfall row: `color`, `auto`); `ChartData`/`TableData` carry a view's data, `DataList`
   (`DataRow`, `DataUser`, `DataState`) the deck's, `TagList` (`TagRow`) its tags, `DataSheet` a page of one data's rows (a query's
   `QueryView`: SQL, state, error, inputs, also a view's `query` over one); the UI writes one edit at `edit`, then sends `action`.
 

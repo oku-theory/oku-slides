@@ -271,6 +271,7 @@ session-data-chart = Graphique
 session-data-table = Tableau
 session-undo-chart-kind = Changer le type du graphique
 session-undo-chart-color = Colorer une série
+session-undo-chart-row-color = Colorer une barre
 session-undo-chart-stack = { $stacked ->
     [yes] Empiler les séries
    *[no] Séparer les séries
@@ -294,6 +295,11 @@ session-data-query-input-pending = La requête lit « { $name } », dont la requ
 session-data-query-no-state = La requête de la donnée « { $data } » n’a pas d’état ; c’est un bogue d’Oku Slides
 session-data-base-stale = La donnée « { $data } » a changé pendant la lecture de ses lignes enregistrées ; réessayez
 session-data-view-unfollowed = Impossible d’ajouter ou de supprimer une colonne ici : la vue { $view } ne peut pas suivre
+session-chart-waterfall-increase = Hausses
+session-chart-waterfall-decrease = Baisses
+session-chart-waterfall-total = Totaux
+session-row-color-unknown-row = Cette ligne n’est pas dans les données du graphique : elle ne peut pas être colorée
+session-waterfall-kind-unknown = Une cascade n’a que des hausses, des baisses et des totaux : ce type de barre n’existe pas
 session-data-user = { $element } sur la slide { $slide }
 session-undo-show-as-table = Afficher en tableau
 session-undo-show-as-chart = Afficher en graphique

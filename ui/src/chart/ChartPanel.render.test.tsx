@@ -1,4 +1,4 @@
-// Rendu de la vue des données d'un graphique dans un DOM happy-dom.
+// A chart's data view rendered in a happy-dom DOM.
 
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import "../test/dom";
@@ -6,7 +6,7 @@ import { resetMessages } from "../test/messages";
 import type { QueryView } from "../DataSheet";
 import type { DataEdit } from "./dataEdit";
 
-// Voir ../a2ui/catalog.render.test.tsx : React se charge après le DOM.
+// See ../a2ui/catalog.render.test.tsx: React loads after the DOM.
 const { act, createElement } = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { ChartDataView } = await import("./ChartPanel");
@@ -28,7 +28,7 @@ afterEach(async () => {
   m.host.remove();
 });
 
-type Swatch = { name: string; color?: string };
+type Swatch = { name: string; color?: string; auto?: string };
 
 async function mount({
   kind = "bar" as string | undefined,
@@ -36,6 +36,7 @@ async function mount({
   stacked = undefined as boolean | undefined,
   series = [{ name: "Série 1" }] as Swatch[],
   query = undefined as QueryView | undefined,
+  rowColors = undefined as { row: string; color?: string; auto?: string }[] | undefined,
 } = {}) {
   const host = document.createElement("div");
   document.body.append(host);
@@ -45,7 +46,7 @@ async function mount({
   const opened: string[] = [];
   await act(async () => {
     root.render(createElement(ChartDataView, {
-      kind, source, rowIds: ["r1"], columnIds: ["c0", "c1", "c2"], checkboxColumns: [], stacked, series, palette: ["#0077b6", "#e76f51"],
+      kind, source, rowIds: ["r1"], columnIds: ["c0", "c1", "c2"], checkboxColumns: [], stacked, series, rowColors, palette: ["#0077b6", "#e76f51"],
       data: { id: "d1", name: "ventes", users: 1 }, choices: [{ id: "d1", name: "ventes" }], query,
       onEdit: (e: DataEdit) => edits.push(e), onOpen: (d: string) => opened.push(d),
     }));
@@ -111,6 +112,32 @@ describe("ChartDataView", () => {
     await click(host.querySelector(".series-chip"));
     await click(host.querySelectorAll(".swatches .swatch")[2]);
     expect(edits).toEqual([{ edit: "color", index: 0, color: "#e76f51" }]);
+  });
+
+  test("ChartDataView a waterfall shows its three role swatches, named, and a pick sends the role color edit", async () => {
+    const roles = [{ name: "Positives", auto: "#2a9d8f" }, { name: "Negatives", auto: "#e76f51" }, { name: "Totals", auto: "#0077b6", color: "#123456" }];
+    const { host, edits } = await mount({ kind: "waterfall", series: roles });
+    const chips = [...host.querySelectorAll(".series-chip")];
+    expect(chips.map((c) => c.getAttribute("aria-label"))).toEqual(roles.map(({ name }) => t("ui-chart-color-of", { name })));
+    await click(chips[2]);
+    await click(host.querySelectorAll(".swatches .swatch")[2]);
+    await click(chips[1]);
+    await click(host.querySelectorAll(".swatches .swatch")[0]);
+    expect(edits).toEqual([{ edit: "color", index: 2, color: "#e76f51" }]);
+  });
+
+  test("ChartDataView a waterfall colors a row from its color cell and sends a row_color edit", async () => {
+    const { host, edits } = await mount({
+      kind: "waterfall", source: [["Étape", "Montant"], ["a", 3]], rowColors: [{ row: "r1", auto: "#2a9d8f" }],
+    });
+    await click(host.querySelector('[data-testid="cdg-color-r1"] button'));
+    await click(document.querySelectorAll('[role="menuitem"]')[2]);
+    expect(edits).toEqual([{ edit: "row_color", row: "r1", color: "#e76f51" }]);
+  });
+
+  test("ChartDataView without row colors shows no color column", async () => {
+    const { host } = await mount({ kind: "bar" });
+    expect(host.querySelector(".cdg-color")).toBeNull();
   });
 
   test("ChartDataView show-as-table button shows an icon and sends a show_as edit", async () => {

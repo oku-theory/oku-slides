@@ -6,6 +6,8 @@ use crate::model::{Deck, Paragraph};
 use crate::params::{ParamValue, Params};
 
 /// True for `#rgb`, `#rrggbb` or `#rrggbbaa` (ASCII hex digits).
+///
+/// Theme colors may carry alpha; chart colors may not (`oku_slides_chart::hex_color`).
 #[must_use]
 pub fn is_hex_color(s: &str) -> bool {
     s.strip_prefix('#').is_some_and(|h| matches!(h.len(), 3 | 6 | 8) && h.bytes().all(|b| b.is_ascii_hexdigit()))

@@ -176,6 +176,10 @@ pub(crate) enum SessionInner {
     BaseStale { data: String, backtrace: Backtrace },
     #[snafu(display("view {} cannot follow a column change of its data", label(view)))]
     ViewUnfollowed { view: String, backtrace: Backtrace },
+    #[snafu(display("a row color names a row the chart's data lacks"))]
+    RowColorUnknownRow { backtrace: Backtrace },
+    #[snafu(display("a waterfall has no such kind of bar"))]
+    WaterfallKindUnknown { backtrace: Backtrace },
     #[snafu(display("query data {data} has no result yet"))]
     QueryNoResult { data: String, backtrace: Backtrace },
     #[snafu(display("query data {data} has no result to paste"))]
@@ -334,13 +338,14 @@ impl SessionError {
             PackNotMakeCurrent, PackOfferExpired, PackOpenInTab, PackPinMismatch, PackTabNotFresh, PackTokens,
             PackVersionMissing, Paste, Pdf, Prepare, QueryInputPending, QueryNoResult, QueryPasteNoResult,
             QueryReadNoResult, Read, ReadOnly, ReceivedParentMissing, Registry, Render, ReplicaFull, RequestTooLarge,
-            RequiresCycle, Response, SingleDocument, Sources, SourcesOverBudget, TargetExists, ThemeClosure,
-            ThemeCycle, ThemeExtendsDuplicate, ThemeExtendsMove, ThemeIdMismatch, ThemeJson, ThemeNotOutdated,
-            ThemeOpenInTab, ThemeVersionMissing, TokenInUse, TooManyWidgets, TrialEncode, TrialFixed, TrialTooLong,
-            TrialUndeclared, TrialValue, TrustedPackBroken, Tune, TurnNotOnTop, UndoCompensationFailed, UndoInPackTab,
-            UnknownAsset, UnknownField, UnknownNamespace, UnknownOwner, UnknownPack, UnknownTab, UnknownTheme,
-            UnknownWidget, UnknownWindow, Unsaved, Version, ViewUnfollowed, WidgetExists, WidgetHasNul, WidgetInUse,
-            WidgetInvalid, WidgetOrderMismatch, WidgetTooLarge, Write, WrongDocument,
+            RequiresCycle, Response, RowColorUnknownRow, SingleDocument, Sources, SourcesOverBudget, TargetExists,
+            ThemeClosure, ThemeCycle, ThemeExtendsDuplicate, ThemeExtendsMove, ThemeIdMismatch, ThemeJson,
+            ThemeNotOutdated, ThemeOpenInTab, ThemeVersionMissing, TokenInUse, TooManyWidgets, TrialEncode, TrialFixed,
+            TrialTooLong, TrialUndeclared, TrialValue, TrustedPackBroken, Tune, TurnNotOnTop, UndoCompensationFailed,
+            UndoInPackTab, UnknownAsset, UnknownField, UnknownNamespace, UnknownOwner, UnknownPack, UnknownTab,
+            UnknownTheme, UnknownWidget, UnknownWindow, Unsaved, Version, ViewUnfollowed, WaterfallKindUnknown,
+            WidgetExists, WidgetHasNul, WidgetInUse, WidgetInvalid, WidgetOrderMismatch, WidgetTooLarge, Write,
+            WrongDocument,
         };
         match *self.0 {
             Read { .. } | Write { .. } | GuideApprovalsWrite { .. } | Bases { .. } => SessionErrorKind::File,
@@ -432,6 +437,8 @@ impl SessionError {
             ReplicaFull { .. } => SessionErrorKind::ReplicaFull,
             BaseStale { .. } => SessionErrorKind::BaseStale,
             ViewUnfollowed { .. } => SessionErrorKind::ViewUnfollowed,
+            RowColorUnknownRow { .. } => SessionErrorKind::RowColorUnknownRow,
+            WaterfallKindUnknown { .. } => SessionErrorKind::WaterfallKindUnknown,
             QueryNoResult { .. } => SessionErrorKind::QueryNoResult,
             QueryPasteNoResult { .. } => SessionErrorKind::QueryPasteNoResult,
             QueryReadNoResult { .. } => SessionErrorKind::QueryReadNoResult,
@@ -622,13 +629,14 @@ impl Localize for SessionError {
             PackNotMakeCurrent, PackOfferExpired, PackOpenInTab, PackPinMismatch, PackTabNotFresh, PackTokens,
             PackVersionMissing, Paste, Pdf, Prepare, QueryInputPending, QueryNoResult, QueryPasteNoResult,
             QueryReadNoResult, Read, ReadOnly, ReceivedParentMissing, Registry, Render, ReplicaFull, RequestTooLarge,
-            RequiresCycle, Response, SingleDocument, Sources, SourcesOverBudget, TargetExists, ThemeClosure,
-            ThemeCycle, ThemeExtendsDuplicate, ThemeExtendsMove, ThemeIdMismatch, ThemeJson, ThemeNotOutdated,
-            ThemeOpenInTab, ThemeVersionMissing, TokenInUse, TooManyWidgets, TrialEncode, TrialFixed, TrialTooLong,
-            TrialUndeclared, TrialValue, TrustedPackBroken, Tune, TurnNotOnTop, UndoCompensationFailed, UndoInPackTab,
-            UnknownAsset, UnknownField, UnknownNamespace, UnknownOwner, UnknownPack, UnknownTab, UnknownTheme,
-            UnknownWidget, UnknownWindow, Unsaved, Version, ViewUnfollowed, WidgetExists, WidgetHasNul, WidgetInUse,
-            WidgetInvalid, WidgetOrderMismatch, WidgetTooLarge, Write, WrongDocument,
+            RequiresCycle, Response, RowColorUnknownRow, SingleDocument, Sources, SourcesOverBudget, TargetExists,
+            ThemeClosure, ThemeCycle, ThemeExtendsDuplicate, ThemeExtendsMove, ThemeIdMismatch, ThemeJson,
+            ThemeNotOutdated, ThemeOpenInTab, ThemeVersionMissing, TokenInUse, TooManyWidgets, TrialEncode, TrialFixed,
+            TrialTooLong, TrialUndeclared, TrialValue, TrustedPackBroken, Tune, TurnNotOnTop, UndoCompensationFailed,
+            UndoInPackTab, UnknownAsset, UnknownField, UnknownNamespace, UnknownOwner, UnknownPack, UnknownTab,
+            UnknownTheme, UnknownWidget, UnknownWindow, Unsaved, Version, ViewUnfollowed, WaterfallKindUnknown,
+            WidgetExists, WidgetHasNul, WidgetInUse, WidgetInvalid, WidgetOrderMismatch, WidgetTooLarge, Write,
+            WrongDocument,
         };
         let path_arg = |path: &PathBuf| [("path", path.display().to_string().into())];
         match &*self.0 {
@@ -784,6 +792,8 @@ impl Localize for SessionError {
             ReplicaFull { max_mib, .. } => l.tr_with("op-replica-full", &[("max", (*max_mib).into())]),
             BaseStale { data, .. } => l.tr_with("session-data-base-stale", &[("data", data.as_str().into())]),
             ViewUnfollowed { view, .. } => l.tr_with("session-data-view-unfollowed", &[("view", label(view).into())]),
+            RowColorUnknownRow { .. } => l.tr("session-row-color-unknown-row"),
+            WaterfallKindUnknown { .. } => l.tr("session-waterfall-kind-unknown"),
             QueryNoResult { data, .. } => l.tr_with("session-data-query-no-result", &[("data", data.as_str().into())]),
             QueryPasteNoResult { data, .. } => {
                 l.tr_with("session-data-query-paste-no-result", &[("data", data.as_str().into())])

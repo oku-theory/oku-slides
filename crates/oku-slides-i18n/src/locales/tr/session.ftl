@@ -258,6 +258,7 @@ session-data-chart = Grafik
 session-data-table = Tablo
 session-undo-chart-kind = Grafik türünü değiştir
 session-undo-chart-color = Seriyi renklendir
+session-undo-chart-row-color = Çubuğu renklendir
 session-undo-chart-stack = { $stacked ->
     [yes] Serileri yığ
    *[no] Serileri ayır
@@ -281,6 +282,11 @@ session-data-query-input-pending = Sorgu “{ $name }” verisini okuyor, onun s
 session-data-query-no-state = “{ $data }” verisinin sorgusunun durumu yok; bu bir Oku Slides hatası
 session-data-base-stale = “{ $data }” verisi kayıtlı satırları okunurken değişti; yeniden deneyin
 session-data-view-unfollowed = Burada sütun eklenemez veya kaldırılamaz: { $view } görünümü bunları izleyemez
+session-chart-waterfall-increase = Artışlar
+session-chart-waterfall-decrease = Azalışlar
+session-chart-waterfall-total = Toplamlar
+session-row-color-unknown-row = Bu satır grafiğin verilerinde yok, bu yüzden renklendirilemez
+session-waterfall-kind-unknown = Şelale grafiğinde yalnızca artışlar, azalışlar ve toplamlar vardır: böyle bir çubuk türü yok
 session-data-user = Slayt { $slide } üzerindeki { $element }
 session-undo-show-as-table = Tablo olarak göster
 session-undo-show-as-chart = Grafik olarak göster

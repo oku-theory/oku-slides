@@ -255,6 +255,7 @@ session-data-chart = 차트
 session-data-table = 표
 session-undo-chart-kind = 차트 유형 변경
 session-undo-chart-color = 계열 색 지정
+session-undo-chart-row-color = 막대 색 지정
 session-undo-chart-stack = { $stacked ->
     [yes] 계열 누적
    *[no] 계열 누적 해제
@@ -278,6 +279,11 @@ session-data-query-input-pending = 쿼리가 “{ $name }”을(를) 읽지만 �
 session-data-query-no-state = 데이터 “{ $data }”의 쿼리에 상태가 없습니다. Oku Slides의 버그입니다
 session-data-base-stale = 저장된 행을 읽는 동안 데이터 “{ $data }”이(가) 변경되었습니다. 다시 시도하세요
 session-data-view-unfollowed = 여기서는 열을 추가하거나 제거할 수 없습니다: 보기 { $view }이(가) 따라갈 수 없습니다
+session-chart-waterfall-increase = 증가
+session-chart-waterfall-decrease = 감소
+session-chart-waterfall-total = 합계
+session-row-color-unknown-row = 이 행은 차트의 데이터에 없으므로 색을 지정할 수 없습니다
+session-waterfall-kind-unknown = 폭포 차트에는 증가, 감소, 합계만 있습니다. 이런 종류의 막대는 없습니다
 session-data-user = 슬라이드 { $slide }의 { $element }
 session-undo-show-as-table = 표로 표시
 session-undo-show-as-chart = 차트로 표시

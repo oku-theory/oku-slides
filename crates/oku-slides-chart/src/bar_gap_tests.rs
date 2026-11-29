@@ -123,14 +123,18 @@ fn narrow_bar_count_off_fails_as_a_render_error() {
     assert_that!(err).is_equal_to(Some(crate::ChartErrorKind::Render));
 }
 
+#[rstest::rstest]
+#[case::no_width(r#"<rect x="5" data-series="0"/>"#)]
+#[case::no_x(r#"<rect width="90" data-series="0"/>"#)]
+fn narrow_bar_without_its_attribute_fails_as_a_render_error(#[case] svg: &str) {
+    let c = cartesian(vec![series(None, vec![Some(1.0)])], "60%");
+    let err = narrow(svg.to_owned(), &c).err().map(|e| e.kind());
+    assert_that!(err).is_equal_to(Some(crate::ChartErrorKind::Render));
+}
+
 #[test]
 fn narrow_without_gap_returns_the_svg_unchanged() {
     let mut c = cartesian(vec![series(None, vec![Some(1.0), Some(2.0)])], "60%");
     c.bar_gap = None;
     assert_that!(narrow("<svg/>".into(), &c).ok()).is_equal_to(Some("<svg/>".to_owned()));
-}
-
-#[test]
-fn number_writes_one_decimal_without_trailing_zero() {
-    assert_that!((number(30.0), number(12.34))).is_equal_to(("30".into(), "12.3".into()));
 }

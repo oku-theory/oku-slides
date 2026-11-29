@@ -280,6 +280,7 @@ session-data-chart = Wykres
 session-data-table = Tabela
 session-undo-chart-kind = Zmień typ wykresu
 session-undo-chart-color = Pokoloruj serię
+session-undo-chart-row-color = Pokoloruj słupek
 session-undo-chart-stack = { $stacked ->
     [yes] Skumuluj serie
    *[no] Rozdziel serie
@@ -303,6 +304,11 @@ session-data-query-input-pending = Zapytanie odczytuje „{ $name }”, którego
 session-data-query-no-state = Zapytanie danych „{ $data }” nie ma stanu; to błąd w Oku Slides
 session-data-base-stale = Dane „{ $data }” zmieniły się podczas odczytu zapisanych wierszy; spróbuj ponownie
 session-data-view-unfollowed = Nie można tu dodać ani usunąć kolumn: widok { $view } nie może za nimi podążać
+session-chart-waterfall-increase = Wzrosty
+session-chart-waterfall-decrease = Spadki
+session-chart-waterfall-total = Sumy
+session-row-color-unknown-row = Tego wiersza nie ma w danych wykresu, więc nie można go pokolorować
+session-waterfall-kind-unknown = Wykres kaskadowy ma tylko wzrosty, spadki i sumy: taki rodzaj słupka nie istnieje
 session-data-user = { $element } na slajdzie { $slide }
 session-undo-show-as-table = Pokaż jako tabelę
 session-undo-show-as-chart = Pokaż jako wykres

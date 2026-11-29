@@ -11,6 +11,17 @@ fn chart(v: serde_json::Value) -> ChartOption {
 }
 
 #[test]
+fn table_to_chart_round_trip_keeps_the_waterfall_colors() {
+    let w = chart(json!({
+        "dataset": { "source": [["Item", "Amount", "Total"], ["a", 1, false], ["t", null, true]], "ids": ["", "r-a", "r-t"] },
+        "series": [{ "type": "waterfall" }],
+        "waterfall": { "colors": { "increase": "#00ff00" }, "rowColors": { "r-t": "#123456" } }
+    }));
+    let back = table_to_chart(&chart_to_table(&w).unwrap(), ChartLabels::english()).unwrap();
+    assert_that!(back.waterfall).is_equal_to(w.waterfall);
+}
+
+#[test]
 fn chart_to_table_keeps_the_dataset_with_header_column() {
     let c = chart(json!({ "dataset": { "source": [["M", "A"], ["x", 1]] }, "xAxis": { "type": "category" },
         "series": [{ "type": "bar" }] }));

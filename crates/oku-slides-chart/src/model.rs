@@ -1,20 +1,23 @@
-//! Normalisation : options ECharts → [`ChartModel`], indépendant du moteur.
+//! Normalization: ECharts options → [`ChartModel`], independent of the engine.
 //!
-//! Tous les moteurs (charts-rs aujourd'hui, charming éventuellement) partent
-//! de ce modèle. C'est ici que se résolvent `dataset` + `encode`, les données
-//! en ligne et les valeurs par défaut d'ECharts.
+//! Every engine (charts-rs today, maybe charming later) starts from this
+//! model. This is where `dataset` + `encode`, inline data and the ECharts
+//! defaults get resolved.
 
 use oku_slides_data::{DataCell, Dataset};
 
+use crate::color::check_hex;
 use crate::error::{ChartError, InconsistentSnafu, InvalidOptionSnafu, Result};
 use crate::ids::validate_ids;
 use crate::labels::ChartLabels;
+use crate::num::engine_f32;
 use crate::option::{
     Axis, AxisType, ChartOption, ColumnRef, DataItem, HAlign, ItemValue, Length, NamedItem, Radius, RoseType, Series,
     SeriesType,
 };
 use crate::refs::{check_columns, check_ref_null};
 use crate::scale::{check_axis, stacked_extent, value_scale};
+use crate::waterfall_colors::{WaterfallColorsSet, check_style};
 use oku_slides_i18n::Message;
 use snafu::{ResultExt, ensure};
 
@@ -101,21 +104,25 @@ pub struct CartesianSeries {
     pub color: Option<String>,
 }
 
-/// Cascade : une variation par catégorie ; `totals[i]` fait de la barre `i`
-/// un total (la somme courante), dont la variation est ignorée.
+/// Waterfall: one change per category; `totals[i]` makes bar `i` a total that
+/// draws its own value and restarts the running sum, or, empty or 0, draws the
+/// running sum.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Waterfall {
     pub category_label: String,
     pub categories: Vec<String>,
     pub name: String,
-    /// Variations ; une valeur vide compte pour 0.
+    /// Changes, or a total's own value; an empty one counts as 0.
     pub steps: Vec<Option<f64>>,
+    /// Bars drawn as totals, from the column after the values.
     pub totals: Vec<bool>,
     pub label: bool,
     pub value_min: Option<f64>,
     pub value_max: Option<f64>,
     /// Intervals of the value axis, from its `interval`.
     pub value_splits: Option<usize>,
+    /// Colors set by bar kind and by row.
+    pub(crate) colors: WaterfallColorsSet,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -202,6 +209,7 @@ pub fn require_data_in_chart(option: &ChartOption) -> Result<()> {
 fn check_shape(option: &ChartOption) -> Result<()> {
     ensure!(!option.series.is_empty(), InconsistentSnafu { reason: Message::new("chart-no-series") });
     check_colors(option)?;
+    check_style(option)?;
     check_axis(option.x_axis.as_ref())?;
     check_axis(option.y_axis.as_ref())?;
     check_bar_gap(option)
@@ -271,17 +279,11 @@ fn series_color(s: &Series) -> Option<String> {
     s.item_style.as_ref().and_then(|i| i.color.clone())
 }
 
-/// Les couleurs de la palette et des séries sont en `#rgb` ou `#rrggbb`.
+/// The palette and series colors are `#rgb` or `#rrggbb`.
 fn check_colors(option: &ChartOption) -> Result<()> {
-    let is_hex = |c: &str| {
-        c.strip_prefix('#').is_some_and(|h| matches!(h.len(), 3 | 6) && h.chars().all(|ch| ch.is_ascii_hexdigit()))
-    };
     let palette = option.color.iter().flatten();
     let series = option.series.iter().filter_map(|s| s.item_style.as_ref()?.color.as_ref());
-    match palette.chain(series).find(|c| !is_hex(c)) {
-        Some(bad) => Err(inconsistent(Message::new("chart-bad-color").arg("color", bad.as_str()))),
-        None => Ok(()),
-    }
+    check_hex(palette.chain(series))
 }
 
 pub(crate) fn inconsistent(reason: Message) -> ChartError {
@@ -446,6 +448,14 @@ fn waterfall(option: &ChartOption, table: Option<&Table<'_>>) -> Result<Waterfal
     let name = s.name.clone().unwrap_or_else(|| t.headers[col].clone());
     let steps = t.numbers(col);
     let totals = t.rows.iter().map(|r| r.get(col + 1).is_some_and(DataCell::is_checked)).collect::<Vec<_>>();
+    let ids = option.dataset.as_ref().map_or(&[][..], |d| d.ids.as_slice());
+    let style = option.waterfall.as_ref();
+    let colors = WaterfallColorsSet::resolve(
+        style.and_then(|w| w.colors.as_ref()),
+        style.map(|w| &w.row_colors),
+        ids,
+        steps.len(),
+    );
     let val_axis = option.y_axis.as_ref();
     // Where the engine keeps its own scale (no automatic step), charts-rs stops the
     // axis right at the highest bar and cuts its label: round beyond the running sums.
@@ -461,6 +471,7 @@ fn waterfall(option: &ChartOption, table: Option<&Table<'_>>) -> Result<Waterfal
         value_max: scale.max.or_else(|| (high > 0.0).then(|| nice_above(high))),
         value_splits: scale.splits,
         steps,
+        colors,
     })
 }
 
@@ -614,14 +625,20 @@ fn radar(option: &ChartOption, table: Option<&Table<'_>>) -> Result<RadarModel> 
     Ok(RadarModel { indicator_label, indicators, series, area: s.area_style.is_some() })
 }
 
-/// Plus basse et plus haute somme courante d'une cascade (0 compris) ; une
-/// barre de total reprend la somme courante sans la changer.
+/// Lowest and highest running sum of a waterfall, 0 included. A total with a
+/// value other than 0 restarts the sum from it; an empty or 0 one keeps it, as
+/// charts-rs draws them.
 fn running_extent(steps: &[Option<f64>], totals: &[bool]) -> (f64, f64) {
     let mut sum = 0.0_f64;
     let (mut low, mut high) = (0.0_f64, 0.0_f64);
-    let changes = steps.iter().zip(totals).filter(|(_, total)| !**total).filter_map(|(step, _)| *step);
-    for step in changes {
-        sum += step;
+    for (step, total) in steps.iter().zip(totals) {
+        match (step, total) {
+            // Compared as drawn: a total that rounds to 0 in f32 draws the running sum.
+            (Some(v), true) if engine_f32(*v) != 0.0 => sum = *v,
+            (Some(v), false) => sum += v,
+            // An empty step, or an empty or 0 total, keeps the running sum.
+            _ => continue,
+        }
         low = low.min(sum);
         high = high.max(sum);
     }

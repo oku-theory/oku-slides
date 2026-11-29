@@ -30,6 +30,11 @@ use crate::error::{BindSnafu, McpError, TokenSnafu};
 /// ouverts (l'agent est arrêté), qui ne finissent jamais d'eux-mêmes.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(1);
 
+/// The longest tool request body, in bytes: 4 MiB; a longer one is answered 413.
+///
+/// It bounds every agent write, chart options included, before any JSON is parsed.
+pub const MAX_TOOL_REQUEST_BYTES: usize = 4 * 1024 * 1024;
+
 /// Le serveur en marche : son adresse et son jeton.
 pub struct ToolServer {
     url: String,
@@ -72,7 +77,8 @@ impl ToolServer {
         });
         // Seul le condensat de l'en-tête attendu reste en mémoire du middleware.
         let expected = digest(format!("Bearer {token}").as_bytes());
-        let app = mcp_routes(state, &McpMountOptions::default(), McpHttpHandler::new(None, vec![], None))
+        let mount = McpMountOptions { max_request_body_size: MAX_TOOL_REQUEST_BYTES, ..McpMountOptions::default() };
+        let app = mcp_routes(state, &mount, McpHttpHandler::new(None, vec![], None))
             .layer(middleware::from_fn_with_state(expected, require_bearer));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.context(BindSnafu)?;
         let addr = listener.local_addr().context(BindSnafu)?;

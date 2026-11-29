@@ -255,6 +255,7 @@ session-data-chart = Biểu đồ
 session-data-table = Bảng
 session-undo-chart-kind = Đổi loại biểu đồ
 session-undo-chart-color = Tô màu một chuỗi
+session-undo-chart-row-color = Tô màu một cột
 session-undo-chart-stack = { $stacked ->
     [yes] Xếp chồng các chuỗi
    *[no] Tách các chuỗi
@@ -278,6 +279,11 @@ session-data-query-input-pending = Truy vấn đọc “{ $name }”, mà truy v
 session-data-query-no-state = Truy vấn của dữ liệu “{ $data }” không có trạng thái; đây là lỗi của Oku Slides
 session-data-base-stale = Dữ liệu “{ $data }” đã thay đổi trong khi đọc các hàng đã lưu; hãy thử lại
 session-data-view-unfollowed = Không thể thêm hoặc xóa cột ở đây: chế độ xem { $view } không thể theo kịp
+session-chart-waterfall-increase = Tăng
+session-chart-waterfall-decrease = Giảm
+session-chart-waterfall-total = Tổng
+session-row-color-unknown-row = Hàng này không có trong dữ liệu của biểu đồ nên không thể tô màu
+session-waterfall-kind-unknown = Biểu đồ thác nước chỉ có mức tăng, mức giảm và tổng: không có loại cột này
 session-data-user = { $element } trên trang chiếu { $slide }
 session-undo-show-as-table = Hiển thị dưới dạng bảng
 session-undo-show-as-chart = Hiển thị dưới dạng biểu đồ

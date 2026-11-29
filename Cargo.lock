@@ -6703,6 +6703,7 @@ dependencies = [
  "getrandom 0.3.4",
  "hex",
  "insta",
+ "json-patch",
  "loro",
  "oku-slides-a2ui",
  "oku-slides-chart",

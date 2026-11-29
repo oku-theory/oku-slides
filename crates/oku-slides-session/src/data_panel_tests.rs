@@ -4,7 +4,8 @@ use rstest::rstest;
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
-use super::{chart_grid, hex_color, table_grid};
+use super::{chart_grid, table_grid};
+use crate::waterfall_edit::{PaneColors, swatch_names};
 
 /// A dataset with header `header`, one row `r1` and column ids `c0`, `c1`, ...
 fn dataset(header: &[&str]) -> Dataset {
@@ -23,35 +24,40 @@ fn data() -> DataRef {
     DataRef { id: "d1".into(), name: "ventes".into(), label: None, users: 1 }
 }
 
-#[rstest]
-#[case::short(json!("#ABC"), Some("#aabbcc"))]
-#[case::long(json!(" #1F4E79 "), Some("#1f4e79"))]
-#[case::named(json!("red"), None)]
-#[case::bad_length(json!("#abcd"), None)]
-#[case::not_hex(json!("#ggg"), None)]
-#[case::not_text(json!(3), None)]
-fn hex_color_normalizes_or_refuses(#[case] value: Value, #[case] expected: Option<&str>) {
-    assert_that!(hex_color(&value)).is_equal_to(expected.map(str::to_owned));
+/// `ChartData` of `option` over `dataset` with `palette`, as the pane builds it.
+fn grid(option: &Value, dataset: &Dataset, palette: &[String]) -> ComponentKind {
+    let names = swatch_names(&oku_slides_i18n::Localizer::new(Some("en")));
+    chart_grid(option, dataset, PaneColors::new(option, dataset, palette, &names, false), data(), Vec::new(), None)
 }
 
 #[test]
 fn chart_grid_scatter_names_series_by_their_first_column() {
     let option = json!({ "series": [{ "type": "scatter" }, { "type": "scatter" }] });
-    let ComponentKind::ChartData { series, .. } =
-        chart_grid(&option, &dataset(&["x1", "y1", "x2", "y2"]), &[], data(), Vec::new(), None)
-    else {
+    let ComponentKind::ChartData { series, .. } = grid(&option, &dataset(&["x1", "y1", "x2", "y2"]), &[]) else {
         panic!("ChartData expected")
     };
     let names: Vec<String> = series.into_iter().map(|s| s.name).collect();
     assert_that!(names).is_equal_to(vec!["y1".to_owned(), "y2".to_owned()]);
 }
 
+#[rstest]
+#[case::upper(json!("#1F4E79"), Some("#1f4e79"))]
+#[case::padded(json!(" #1f4e79 "), None)]
+#[case::not_text(json!(3), None)]
+#[case::named(json!("red"), None)]
+fn chart_grid_swatch_color_is_strict_hex_text_or_none(#[case] color: Value, #[case] expected: Option<&str>) {
+    let option = json!({ "series": [{ "type": "bar", "itemStyle": { "color": color } }] });
+    let ComponentKind::ChartData { series, .. } = grid(&option, &dataset(&["M", "V"]), &[]) else {
+        panic!("ChartData expected")
+    };
+    let colors: Vec<Option<String>> = series.into_iter().map(|s| s.color).collect();
+    assert_that!(colors).is_equal_to(vec![expected.map(str::to_owned)]);
+}
+
 #[test]
 fn chart_grid_pie_has_no_colourable_series() {
     let option = json!({ "series": [{ "type": "pie" }] });
-    let ComponentKind::ChartData { series, .. } =
-        chart_grid(&option, &dataset(&["M", "V"]), &[], data(), Vec::new(), None)
-    else {
+    let ComponentKind::ChartData { series, .. } = grid(&option, &dataset(&["M", "V"]), &[]) else {
         panic!("ChartData expected")
     };
     assert_that!(series).is_empty();
@@ -60,9 +66,7 @@ fn chart_grid_pie_has_no_colourable_series() {
 #[test]
 fn chart_grid_shared_stack_group_is_stacked() {
     let option = json!({ "series": [{ "type": "bar", "stack": "total" }, { "type": "line", "stack": "total" }] });
-    let ComponentKind::ChartData { stacked, .. } =
-        chart_grid(&option, &dataset(&["M", "A", "B"]), &[], data(), Vec::new(), None)
-    else {
+    let ComponentKind::ChartData { stacked, .. } = grid(&option, &dataset(&["M", "A", "B"]), &[]) else {
         panic!("ChartData expected")
     };
     assert_that!(stacked).is_equal_to(Some(true));
@@ -70,14 +74,9 @@ fn chart_grid_shared_stack_group_is_stacked() {
 
 #[test]
 fn chart_grid_keeps_only_valid_palette_colours() {
-    let ComponentKind::ChartData { palette, .. } = chart_grid(
-        &json!({ "series": [] }),
-        &Dataset::default(),
-        &["#ABC".into(), "x".into()],
-        data(),
-        Vec::new(),
-        None,
-    ) else {
+    let ComponentKind::ChartData { palette, .. } =
+        grid(&json!({ "series": [] }), &Dataset::default(), &["#ABC".into(), "x".into()])
+    else {
         panic!("ChartData expected")
     };
     assert_that!(palette).is_equal_to(vec!["#aabbcc".to_owned()]);
@@ -96,7 +95,7 @@ fn table_grid_without_flags_takes_the_defaults() {
 #[test]
 fn chart_grid_carries_the_row_and_column_ids_without_the_header() {
     let ComponentKind::ChartData { row_ids, column_ids, .. } =
-        chart_grid(&json!({ "series": [{ "type": "bar" }] }), &dataset(&["M", "V"]), &[], data(), Vec::new(), None)
+        grid(&json!({ "series": [{ "type": "bar" }] }), &dataset(&["M", "V"]), &[])
     else {
         panic!("ChartData expected")
     };

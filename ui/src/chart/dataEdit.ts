@@ -17,6 +17,8 @@ export type DataEdit =
   | { edit: "kind"; kind: ChartKind }
   | { edit: "stack"; stacked: boolean }
   | { edit: "color"; index: number; color: string | null }
+  /** A waterfall bar's color, by row id; `null` removes it. */
+  | { edit: "row_color"; row: string; color: string | null }
   | { edit: "flag"; flag: TableFlag; on: boolean }
   | { edit: "align"; column: number; align: ColumnAlign }
   | { edit: "show_as"; view: View }

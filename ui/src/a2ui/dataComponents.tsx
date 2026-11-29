@@ -29,6 +29,25 @@ const QueryViewSchema = z
   .object({ sql: z.string(), state: DataStateSchema, error: z.string().optional(), inputs: DataChoicesSchema })
   .strict();
 
+/** Most `row_colors` entries: the session's pane rows (`PANE_ROWS` in `data_panel.rs`). */
+const MAX_ROW_COLORS = 99;
+
+/** A row id, as `oku_slides_data::valid_id` accepts it. */
+const RowId = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z0-9_-]+$/);
+
+/** A waterfall row's own color and the automatic one it takes without. */
+const RowColorSchema = z
+  .object({
+    row: RowId,
+    color: Hex.optional(),
+    auto: Hex.optional(),
+  })
+  .strict();
+
 /** `ChartData` schema: the host always sends literals, except `edit` (`/edit`). */
 export const ChartDataApi = {
   name: "ChartData",
@@ -40,7 +59,8 @@ export const ChartDataApi = {
       column_ids: Ids,
       checkbox_columns: z.array(z.number().int().nonnegative()),
       stacked: z.boolean().optional(),
-      series: z.array(z.object({ name: z.string(), color: Hex.optional() }).strict()),
+      series: z.array(z.object({ name: z.string(), color: Hex.optional(), auto: Hex.optional() }).strict()),
+      row_colors: z.array(RowColorSchema).max(MAX_ROW_COLORS).optional(),
       palette: z.array(Hex).readonly(),
       data: DataRefSchema,
       choices: DataChoicesSchema,
@@ -48,7 +68,17 @@ export const ChartDataApi = {
       edit: CommonSchemas.DynamicValue,
       action: CommonSchemas.Action,
     })
-    .strict(),
+    .strict()
+    .superRefine((chart, ctx) => {
+      const known = new Set(chart.row_ids);
+      const seen = new Set<string>();
+      chart.row_colors?.forEach(({ row }, index) => {
+        const path = ["row_colors", index, "row"];
+        if (seen.has(row)) ctx.addIssue({ code: "custom", path, message: "repeated row" });
+        if (!known.has(row)) ctx.addIssue({ code: "custom", path, message: "row outside row_ids" });
+        seen.add(row);
+      });
+    }),
 };
 
 /** `TableData` schema, like `ChartData`. */
@@ -166,6 +196,7 @@ export const ChartData = createComponentImplementation(ChartDataApi, ({ props })
       checkboxColumns={props.checkbox_columns}
       stacked={props.stacked}
       series={props.series}
+      rowColors={props.row_colors}
       palette={props.palette}
       data={props.data}
       choices={props.choices}

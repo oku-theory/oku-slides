@@ -14,7 +14,7 @@ use speculoos::prelude::*;
 use super::{DATA_SHEET, DECK_DATA, DataAction, data_list};
 use crate::agent::Surface;
 use crate::test_support::{fresh_dir, session, session_on, undo_label, workspace_on};
-use crate::{Request, Session, Workspace};
+use crate::{Request, Session, SessionErrorKind, Workspace};
 
 const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/roadmap.json");
 
@@ -435,6 +435,24 @@ fn paste_action_spreads_a_block_across_cells_and_adds_rows_and_columns() {
     // The chart reads every column: the added one gets its series.
     assert_that!(series_types(&s)).is_equal_to(vec![json!("bar"), json!("line"), json!("line")]);
     assert_that!(undo_label(&s)).is_equal_to(Some(s.localizer.tr("session-undo-data-edit")));
+}
+
+#[test]
+fn color_edit_trims_and_normalizes_the_color() {
+    let mut s = with_data(data_and_chart());
+    let edit = crate::data_edit::DataEdit::Color { index: 0, color: Some(" #1F4E79 ".into()) };
+    s.data_edit("s-libre".into(), "ch1", edit).unwrap_or_else(|e| panic!("color: {}", e.one_line()));
+    assert_that!(chart_option(&s)["series"][0]["itemStyle"]["color"].clone()).is_equal_to(json!("#1f4e79"));
+}
+
+#[test]
+fn color_edit_refuses_a_color_that_is_not_hex() {
+    let mut s = with_data(data_and_chart());
+    let edit = crate::data_edit::DataEdit::Color { index: 0, color: Some("bleu".into()) };
+    let Err(e) = s.data_edit("s-libre".into(), "ch1", edit) else { panic!("a color name was accepted") };
+    assert_that!(e.kind()).is_equal_to(SessionErrorKind::HostKey);
+    assert_that!(e.localize(&Localizer::new(Some("fr"))).as_str()).contains("bleu");
+    assert_that!(chart_option(&s)["series"][0]["itemStyle"].is_null()).is_true();
 }
 
 /// A column edit of a based data, from the data sheet or from the chart's pane.

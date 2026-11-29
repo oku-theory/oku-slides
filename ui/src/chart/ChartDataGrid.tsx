@@ -17,6 +17,7 @@ import { formatNumber, parseNumber } from "../table/numbers";
 import type { ColumnType, TableOp } from "../slideTypes";
 import type { Cell } from "./chartTypes";
 import type { DataEdit } from "./dataEdit";
+import { RowColorCell, type RowColorView } from "./RowColorCell";
 import "./ChartDataGrid.css";
 
 type Row = { index: number; id: string; cells: Cell[] };
@@ -45,6 +46,12 @@ export type ChartDataGridProps = {
   columnTypes?: readonly ColumnType[];
   /** Changes a column's type, from a menu in its header; no menu without it. */
   onType?: (column: string, type: ColumnType) => void;
+  /** A waterfall's bar colors, one per row; the color column shows with `onRowColor`. */
+  rowColors?: readonly RowColorView[];
+  /** The theme's chart palette, as `#rrggbb`, offered by the color column. */
+  palette?: readonly string[];
+  /** The color picked for a row, by id; `null` removes its own. */
+  onRowColor?: (row: string, color: string | null) => void;
 };
 
 /** Each column type, with its label's key. */
@@ -67,6 +74,7 @@ const kindOfType = (ty: ColumnType | undefined): CellKind =>
 const seriesName = (n: number) => tPlain("ui-chart-series", { n });
 
 const NO_CHECKBOXES: readonly number[] = [];
+const NO_COLORS: readonly string[] = [];
 
 export function ChartDataGrid({
   source,
@@ -78,6 +86,9 @@ export function ChartDataGrid({
   newColumnName = seriesName,
   columnTypes,
   onType,
+  rowColors,
+  palette = NO_COLORS,
+  onRowColor,
 }: ChartDataGridProps) {
   const lang = useNumberLang();
   const onOp = useCallback((change: TableOp) => onEdit({ edit: "cells", change }), [onEdit]);
@@ -87,6 +98,10 @@ export function ChartDataGrid({
     () => source.slice(1).map((cells, i) => ({ index: i + 1, id: rowIds[i] ?? "", cells })),
     [source, rowIds],
   );
+
+  const colorOf = useMemo(() => new Map(rowColors?.map((c) => [c.row, c])), [rowColors]);
+  // No palette, nothing to pick from: no column.
+  const withColors = rowColors !== undefined && onRowColor !== undefined && palette.length > 0;
 
   const kindOf = useCallback(
     (col: number): CellKind =>
@@ -182,6 +197,9 @@ export function ChartDataGrid({
                     <table.FlexRender header={h} />
                   </th>
                 ))}
+                {withColors && (
+                  <th scope="col" className="cdg-color"><span className="cdg-sr">{t("ui-chart-row-color-header")}</span></th>
+                )}
                 <th className="cdg-gutter" />
               </tr>
             ))}
@@ -194,6 +212,11 @@ export function ChartDataGrid({
                     <table.FlexRender cell={cell} />
                   </td>
                 ))}
+                {/* Keyed by row id (the `tr` is keyed by position): an open menu must not move to the row that takes its place. */}
+                {withColors && (
+                  <RowColorCell key={row.original.id} entry={colorOf.get(row.original.id)} number={row.original.index}
+                    colors={palette} onRowColor={onRowColor} />
+                )}
                 <td className="cdg-gutter">
                   <button
                     className="cdg-remove"

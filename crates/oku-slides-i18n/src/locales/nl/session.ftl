@@ -271,6 +271,7 @@ session-data-chart = Grafiek
 session-data-table = Tabel
 session-undo-chart-kind = Grafiektype wijzigen
 session-undo-chart-color = Reeks kleuren
+session-undo-chart-row-color = Balk kleuren
 session-undo-chart-stack = { $stacked ->
     [yes] Reeksen stapelen
    *[no] Reeksen scheiden
@@ -294,6 +295,11 @@ session-data-query-input-pending = De query leest ‘{ $name }’, waarvan de qu
 session-data-query-no-state = De query van de gegevens ‘{ $data }’ heeft geen status; dit is een fout in Oku Slides
 session-data-base-stale = De gegevens ‘{ $data }’ zijn gewijzigd tijdens het lezen van de opgeslagen rijen; probeer het opnieuw
 session-data-view-unfollowed = Hier kunnen geen kolommen worden toegevoegd of verwijderd: de weergave { $view } kan ze niet volgen
+session-chart-waterfall-increase = Stijgingen
+session-chart-waterfall-decrease = Dalingen
+session-chart-waterfall-total = Totalen
+session-row-color-unknown-row = Deze rij staat niet in de gegevens van de grafiek en kan dus niet worden gekleurd
+session-waterfall-kind-unknown = Een waterval heeft alleen stijgingen, dalingen en totalen: dit soort balk bestaat niet
 session-data-user = { $element } op dia { $slide }
 session-undo-show-as-table = Weergeven als tabel
 session-undo-show-as-chart = Weergeven als grafiek

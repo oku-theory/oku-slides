@@ -14,11 +14,15 @@ Charts (ECharts options to SVG) and tables (model only: Typst renders them, in a
 - `ChartRenderer` (charts-rs) produces the SVG, its plot area inset by 2 % of the chart on each side as in LibreOffice, 5 pt at least (t-1514).
 - `scale`: a value axis `interval` becomes exact bounds and a split count; without it, missing bounds follow PowerPoint's and
   LibreOffice's automatic scale (5 % margin, 1/2/5 step, at most 10 ticks, t-1493); `splitLine.show: false` hides the grid (transparent stroke);
-  `bar_gap` resizes charts-rs's bar `<rect>`s (and their value labels) to `barCategoryGap`, which charts-rs 1.1 lacks (t-1384).
+  SVG post-passes on charts-rs's `<rect>`s (found by `svg_rects`): `bar_gap` resizes bars and their value labels to `barCategoryGap` (t-1384); `bar_fill` repaints waterfall bars with a row color (t-1840), both missing from charts-rs 1.1.
 
 ## Identifiers
 
-`Dataset.ids` (one per row, header included) and `Dataset.columns` (one per column), types of `oku-slides-data`; `ids.rs` checks them aligned, well formed and unique (`chart-ids-*`). Series find their column by id (`canonical.rs`).
+`Dataset.ids` (one per row, header included) and `Dataset.columns` (one per column), types of `oku-slides-data`; `ids.rs` checks them aligned, well formed (the header's may be empty, as a view's dataset leaves it) and unique (`chart-ids-*`). Series find their column by id (`canonical.rs`).
+
+## Colors
+
+`color.rs`: `hex_color` takes `#rgb` or `#rrggbb` to lowercase `#rrggbb`, refusing anything else (no trim, no alpha); `check_colors` and the session share it. `waterfall_colors.rs`: the `waterfall` option colors rises, falls and totals (else palette 2, 1, 0) and single bars by row id (`rowColors`, an unknown id colors nothing); `waterfall_fills` gives each kind's and bar's set and automatic color to the data pane.
 
 ## Data references
 

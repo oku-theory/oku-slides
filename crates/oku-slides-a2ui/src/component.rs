@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::action::{Action, Dynamic};
-use crate::data::{DataChoice, DataRef, DataRow, QueryView, SeriesSwatch, TagRow};
+use crate::data::{DataChoice, DataRef, DataRow, QueryView, RowColor, SeriesSwatch, TagRow};
 use crate::list::{ListColumn, ListData};
 use crate::props::{ButtonIcon, ChoiceOption, DiffSegment, PromptImage, SlideRef, TextVariant, TimelineStep, Tone};
 
@@ -356,6 +356,9 @@ pub enum ComponentKind {
         stacked: Option<bool>,
         /// The series that can be colored.
         series: Vec<SeriesSwatch>,
+        /// The waterfall rows that can be colored; absent for any other chart.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        row_colors: Option<Vec<RowColor>>,
         /// The theme's chart palette, as `#rrggbb`.
         palette: Vec<String>,
         /// The data the chart shows.

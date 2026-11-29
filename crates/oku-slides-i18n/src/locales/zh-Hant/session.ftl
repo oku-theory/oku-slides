@@ -255,6 +255,7 @@ session-data-chart = 圖表
 session-data-table = 表格
 session-undo-chart-kind = 變更圖表類型
 session-undo-chart-color = 為系列設定顏色
+session-undo-chart-row-color = 為長條著色
 session-undo-chart-stack = { $stacked ->
     [yes] 堆疊系列
    *[no] 取消堆疊系列
@@ -278,6 +279,11 @@ session-data-query-input-pending = 查詢讀取「{ $name }」，而它的查詢
 session-data-query-no-state = 資料「{ $data }」的查詢沒有狀態；這是 Oku Slides 的缺陷
 session-data-base-stale = 讀取已儲存的列時資料「{ $data }」已變更；請重試
 session-data-view-unfollowed = 此處無法新增或刪除欄：檢視 { $view } 無法跟隨
+session-chart-waterfall-increase = 增加
+session-chart-waterfall-decrease = 減少
+session-chart-waterfall-total = 合計
+session-row-color-unknown-row = 此列不在圖表的資料中，無法著色
+session-waterfall-kind-unknown = 瀑布圖只有增加、減少和合計：沒有這種類型的長條
 session-data-user = 投影片 { $slide } 上的 { $element }
 session-undo-show-as-table = 顯示為表格
 session-undo-show-as-chart = 顯示為圖表

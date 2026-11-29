@@ -5,7 +5,7 @@ and holds the tab's A2UI surfaces (`SurfaceHub`): thread, dock, popovers and ins
 
 ## Modules
 
-- `server` : `ToolServer`, the HTTP server (system-chosen port, token compared by SHA-256 in `token_matches`, bounded by `[serve]` limits and `SHUTDOWN_GRACE`). `caller`: `McpCaller`, the client of the fake agent and tests (JSON-RPC on one shared HTTP client).
+- `server` : `ToolServer`, the HTTP server (system-chosen port, token compared by SHA-256 in `token_matches`, bounded by `[serve]` limits, `SHUTDOWN_GRACE` and a 4 MiB body, `MAX_TOOL_REQUEST_BYTES`). `caller`: `McpCaller`, the client of the fake agent and tests (JSON-RPC on one shared HTTP client).
 - `handler` : the `ServerHandler`, listing `Tools::listed`; `Tools::call` dispatches a call to its tool.
 - `tools` : `Tools`, `list_for(kind)`: the tab's kind, read once when its agent starts; an unlisted tool is
   `UnknownTool` (`tool_kinds`: `Kinds`; a theme tab lists no `widgets`, `packs` or `ask_rewrite`); input schemas (`nest_schema`: MCP 1.x); `parse`, `with_session`, `reply`.

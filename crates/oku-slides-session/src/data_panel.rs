@@ -10,7 +10,8 @@ use std::collections::BTreeSet;
 use std::ops::Range;
 use std::sync::Arc;
 
-use oku_slides_a2ui::{Action, ComponentKind, DataChoice, DataRef, Dynamic, QueryView, SeriesSwatch};
+use oku_slides_a2ui::{Action, ComponentKind, DataChoice, DataRef, Dynamic, QueryView};
+use oku_slides_chart::KindColors;
 use oku_slides_core::{Deck, Op, OpError, PlanOutcome, ViewKind, ViewPlan, WidgetRegistry, bind_choices, plan_views};
 use oku_slides_data::limits::MAX_TEXT_BYTES;
 use oku_slides_data::{Data, DataCell, DataError, DataId, Dataset, Table};
@@ -22,6 +23,7 @@ use crate::agent::Surface;
 use crate::agent::forms::data_surface;
 use crate::data_read::RowsRead;
 use crate::error::{NoChartSnafu, OpSnafu, PrepareSnafu, QueryNoResultSnafu};
+use crate::waterfall_edit::{PaneColors, is_waterfall, swatch_names};
 use crate::{Result, Session, SessionError};
 
 /// The surface of the selected element's data.
@@ -134,6 +136,8 @@ pub(crate) struct PaneRead {
     title: String,
     /// The deck's chart palette, for a chart's series swatches.
     palette: Vec<String>,
+    /// The names of a waterfall's swatches.
+    names: KindColors<String>,
     /// The data the view shows.
     data: DataRef,
     /// The data it can switch to.
@@ -153,9 +157,12 @@ impl PaneRead {
                 return None;
             }
         };
-        let data = match self.target.kind {
-            ViewKind::Table => table_grid(&self.target.value, &dataset, self.data, self.choices, self.query),
-            _ => chart_grid(&self.target.value, &dataset, &self.palette, self.data, self.choices, self.query),
+        let data = if self.target.kind == ViewKind::Table {
+            table_grid(&self.target.value, &dataset, self.data, self.choices, self.query)
+        } else {
+            let colors =
+                PaneColors::new(&self.target.value, &dataset, &self.palette, &self.names, self.query.is_some());
+            chart_grid(&self.target.value, &dataset, colors, self.data, self.choices, self.query)
         };
         Some(data_surface(HOST_DATA, self.title, data))
     }
@@ -201,7 +208,7 @@ impl Session {
         };
         let palette = self.appearance.chart_palette.clone();
         let (data, choices) = binding(deck, &target)?;
-        Some(PaneRead { target, read, query, title, palette, data, choices })
+        Some(PaneRead { target, read, query, title, palette, names: swatch_names(&self.localizer), data, choices })
     }
 
     /// The read of the columns `target` reads of `result`, the ready result of its query data
@@ -381,16 +388,16 @@ pub(crate) fn row_ids(dataset: &Dataset) -> Vec<String> {
     dataset.ids.iter().skip(1).cloned().collect()
 }
 
-fn series(option: &Value) -> &[Value] {
+pub(crate) fn series(option: &Value) -> &[Value] {
     option.get("series").and_then(Value::as_array).map_or(&[], Vec::as_slice)
 }
 
-fn kind_of(s: &Value) -> Option<&str> {
+pub(crate) fn kind_of(s: &Value) -> Option<&str> {
     s.get("type").and_then(Value::as_str)
 }
 
 /// Bars or lines: stacking and per-column color make sense.
-fn cartesian(s: &Value) -> bool {
+pub(crate) fn cartesian(s: &Value) -> bool {
     matches!(kind_of(s), Some("bar" | "line"))
 }
 
@@ -405,50 +412,6 @@ fn stacked(option: &Value) -> bool {
     let all = series(option);
     let first = all.first().and_then(|s| s.get("stack")).and_then(Value::as_str);
     first.is_some() && all.iter().all(|s| s.get("stack").and_then(Value::as_str) == first)
-}
-
-/// A `#rgb` or `#rrggbb` color as lowercase `#rrggbb`; `None` for any other value.
-pub(crate) fn hex_color(value: &Value) -> Option<String> {
-    let s = value.as_str()?.trim();
-    let digits = s.strip_prefix('#')?;
-    if !matches!(digits.len(), 3 | 6) || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
-        return None;
-    }
-    let lower = digits.to_ascii_lowercase();
-    let full = if lower.len() == 3 { lower.chars().flat_map(|c| [c, c]).collect() } else { lower };
-    Some(format!("#{full}"))
-}
-
-/// The series one can color, named by their header: bars and lines read column i + 1, a
-/// scatter the pair (2i, 2i + 1); pie, radar and waterfall follow the palette.
-fn swatches(option: &Value, header: &[Value]) -> Vec<SeriesSwatch> {
-    let all = series(option);
-    let column = |i: usize| -> Option<usize> {
-        if all.iter().all(cartesian) {
-            Some(i + 1)
-        } else if all.iter().all(|s| kind_of(s) == Some("scatter")) {
-            Some(2 * i + 1)
-        } else {
-            None
-        }
-    };
-    let name = |col: usize| header.get(col).map(cell_text).unwrap_or_default();
-    all.iter()
-        .enumerate()
-        .filter_map(|(i, s)| {
-            let color = s.pointer("/itemStyle/color").and_then(hex_color);
-            column(i).map(|col| SeriesSwatch { name: name(col), color })
-        })
-        .collect()
-}
-
-/// The text of a header cell.
-fn cell_text(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        Value::Null => String::new(),
-        other => other.to_string(),
-    }
 }
 
 /// The data `target` shows and those it can switch to (`bind_choices`); `None`, logged, for a
@@ -473,12 +436,12 @@ fn binding(deck: &Deck, target: &DataTarget) -> Option<(DataRef, Vec<DataChoice>
     Some((data, choices))
 }
 
-/// `ChartData` of a chart option showing `dataset`, with the theme's palette and the data it
-/// shows, and can switch to; `query` over a query data.
+/// `ChartData` of a chart option showing `dataset`, with its `colors` and the data it shows,
+/// and can switch to; `query` over a query data.
 pub(crate) fn chart_grid(
     option: &Value,
     dataset: &Dataset,
-    palette: &[String],
+    colors: PaneColors,
     data: DataRef,
     choices: Vec<DataChoice>,
     query: Option<QueryView>,
@@ -486,14 +449,14 @@ pub(crate) fn chart_grid(
     let source = source(dataset);
     let kind = series(option).first().and_then(kind_of).map(str::to_owned);
     let width = source.first().map_or(0, Vec::len);
-    let checkbox_columns = if kind.as_deref() == Some("waterfall") && width > 2 { vec![2] } else { Vec::new() };
-    let header = source.first().cloned().unwrap_or_default();
+    let checkbox_columns = if is_waterfall(option) && width > 2 { vec![2] } else { Vec::new() };
     ComponentKind::ChartData {
         kind,
         checkbox_columns,
         stacked: stackable(option).then(|| stacked(option)),
-        series: swatches(option, &header),
-        palette: palette.iter().filter_map(|c| hex_color(&Value::String(c.clone()))).collect(),
+        series: colors.series,
+        row_colors: colors.row_colors,
+        palette: colors.palette,
         source,
         row_ids: row_ids(dataset),
         column_ids: dataset.columns.clone(),

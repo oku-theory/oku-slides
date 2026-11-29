@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
 use std::sync::Arc;
 
-use oku_slides_chart::MAX_TABLE_CELL_CHARS;
+use oku_slides_chart::{MAX_TABLE_CELL_CHARS, colors_rows};
 use oku_slides_core::{Deck, PlanOutcome, ViewKind, ViewPlan, WidgetRegistry, fill_lists, plan_views};
 use oku_slides_core::{ParamValue, Params};
 use oku_slides_data::{Data, DataError, DataId, Dataset, Source, Table};
@@ -129,8 +129,8 @@ fn dataset(deck: &Deck, plan: &ViewPlan, bases: Option<&dyn BaseRead>) -> Option
     };
     match read {
         Ok(mut dataset) => {
-            // Row and column ids serve edits, not drawing; the header's placeholder id would be refused.
-            dataset.ids.clear();
+            // Column ids serve edits, not drawing; row ids stay for the options that color
+            // rows by id, and `visit` drops them from the others.
             dataset.columns.clear();
             serde_json::to_value(dataset)
                 .inspect_err(
@@ -172,7 +172,13 @@ fn visit(
             option.remove("data");
             option.remove("columns");
             if let Some(Some(dataset)) = datasets.get(&(slide, owner, p.name.as_str())) {
-                option.insert("dataset".to_owned(), dataset.clone());
+                let mut dataset = dataset.clone();
+                if !colors_rows(option)
+                    && let Some(d) = dataset.as_object_mut()
+                {
+                    d.remove("ids");
+                }
+                option.insert("dataset".to_owned(), dataset);
             }
         }
     }

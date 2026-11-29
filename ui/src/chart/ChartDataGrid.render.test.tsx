@@ -7,7 +7,7 @@ const { act, createElement } = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { ChartDataGrid } = await import("./ChartDataGrid");
 const { NumberLangContext } = await import("../a2ui/numberLang");
-const { locale } = await import("../i18n");
+const { locale, t } = await import("../i18n");
 const { formatNumber } = await import("../table/numbers");
 
 type Root = ReturnType<typeof createRoot>;
@@ -163,5 +163,178 @@ describe("ChartDataGrid", () => {
   test("ChartDataGrid without onType shows no type menu", async () => {
     await mount("en");
     expect(document.querySelector("select.cdg-type")).toBeNull();
+  });
+});
+
+describe("ChartDataGrid color column", () => {
+  const COLORS_SOURCE = [["Mois", "A", "B", "Total"], ["Jan", 1, 2, false], ["Fév", 3, 4, true], ["Mar", 5, 6, false]];
+  const IDS = ["r1", "r2", "r3"];
+  const COLUMNS = ["c0", "c1", "c2", "c3"];
+  const PALETTE = ["#0077b6", "#e76f51"];
+  const COLORS = [{ row: "r1", auto: "#aaaaaa" }, { row: "r2", color: "#e76f51", auto: "#bbbbbb" }, { row: "r3", auto: "#cccccc" }];
+
+  type Props = Record<string, unknown>;
+  async function mountColors(over: Props = {}) {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    mounted = { root, host };
+    const edits: unknown[] = [];
+    const colored: [string, string | null][] = [];
+    const props = (extra: Props) => ({
+      source: COLORS_SOURCE, rowIds: IDS, columnIds: COLUMNS, checkboxColumns: [3], onEdit: (e: unknown) => edits.push(e),
+      rowColors: COLORS, palette: PALETTE, onRowColor: (row: string, color: string | null) => colored.push([row, color]), ...over, ...extra,
+    });
+    const render = (extra: Props = {}) => act(async () => root.render(createElement(ChartDataGrid, props(extra))));
+    await render();
+    return { host, edits, colored, render };
+  }
+
+  const trigger = (host: HTMLElement, row: string) => host.querySelector(`[data-testid="cdg-color-${row}"] button`) as HTMLButtonElement;
+  const menu = () => document.querySelector('[role="menu"]') as HTMLElement | null;
+  const items = () => [...(menu()?.querySelectorAll('[role="menuitem"]') ?? [])] as HTMLButtonElement[];
+  const open = async (host: HTMLElement, row: string) => {
+    trigger(host, row).focus();
+    await act(async () => trigger(host, row).click());
+  };
+  const key = (k: string) => act(async () => void document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })));
+
+  test("ChartDataGrid color cell sits after the three data columns and before the delete cell", async () => {
+    const { host } = await mountColors({ source: [["Mois", "A", "B"], ["Jan", 1, 2]], rowIds: ["r1"], columnIds: ["c0", "c1", "c2"], checkboxColumns: [], rowColors: [{ row: "r1" }] });
+    expect([...host.querySelectorAll("tbody tr:first-child td")].map((c) => c.className)).toEqual(["", "", "", "cdg-color", "cdg-gutter"]);
+    const head = [...host.querySelectorAll("thead th")].map((c) => [c.className, c.getAttribute("scope")]);
+    expect(head.slice(-2)).toEqual([["cdg-color", "col"], ["cdg-gutter", null]]);
+  });
+
+  test("ChartDataGrid color header is a labelled, visually hidden column header", async () => {
+    const { host } = await mountColors();
+    expect(host.querySelector("th.cdg-color")?.textContent).toBe(t("ui-chart-row-color-header"));
+  });
+
+  test("ChartDataGrid shows no color column off a waterfall", async () => {
+    const { host } = await mountColors({ rowColors: undefined });
+    expect([host.querySelector(".cdg-color"), host.querySelector("[data-testid^=cdg-color-]")]).toEqual([null, null]);
+  });
+
+  test("ChartDataGrid color button names its row like the cells do and shows own then automatic color", async () => {
+    const { host } = await mountColors();
+    const first = trigger(host, "r1");
+    expect([first.getAttribute("aria-label"), first.getAttribute("aria-haspopup"), first.getAttribute("aria-expanded")]).toEqual([t("ui-chart-row-color-of", { row: 1 }), "menu", "false"]);
+    const dots = ["r1", "r2", "r3"].map((r) => (trigger(host, r).querySelector(".swatch") as HTMLElement).style.background);
+    expect(dots).toEqual(["#aaaaaa", "#e76f51", "#cccccc"]);
+  });
+
+  test("ChartDataGrid a row missing from the colors has a cell and no button", async () => {
+    const { host } = await mountColors({ rowColors: [COLORS[0], COLORS[2]] });
+    expect(host.querySelectorAll("tbody td.cdg-color")).toHaveLength(3);
+    expect(host.querySelectorAll("tbody td.cdg-color button")).toHaveLength(2);
+    expect(host.querySelector('[data-testid="cdg-color-r2"]')).toBeNull();
+  });
+
+  test("ChartDataGrid pasting at the last data column still anchors on its row and column ids", async () => {
+    const { host, edits } = await mountColors({ source: [["Mois", "A", "B"], ["Jan", 1, 2], ["Fév", 3, 4], ["Mar", 5, 6]], columnIds: ["c0", "c1", "c2"], checkboxColumns: [] });
+    const last = host.querySelector('[data-testid="cdg-cell-2-2"]') as HTMLInputElement;
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, "clipboardData", { value: { getData: () => "7\t8" } });
+    await act(async () => void last.dispatchEvent(paste));
+    expect(edits).toEqual([{ edit: "paste", row: "r2", column: "c2", cells: [[7, 8]], names: [expect.any(String)] }]);
+  });
+
+  test("ChartDataGrid picking a color sends the row id and the color, closes the menu and refocuses the button", async () => {
+    const { host, colored } = await mountColors();
+    await open(host, "r3");
+    expect(items()).toHaveLength(3);
+    expect(document.activeElement).toBe(items()[0]);
+    await act(async () => items()[2].click());
+    expect(colored).toEqual([["r3", "#e76f51"]]);
+    expect([menu(), document.activeElement === trigger(host, "r3")]).toEqual([null, true]);
+  });
+
+  test("ChartDataGrid picking Automatic on a colored row sends null; the color it already has sends nothing", async () => {
+    const { host, colored } = await mountColors();
+    await open(host, "r2");
+    expect(items().map((b) => b.getAttribute("aria-current"))).toEqual([null, null, "true"]);
+    await act(async () => items()[2].click());
+    await open(host, "r2");
+    await act(async () => items()[0].click());
+    expect(colored).toEqual([["r2", null]]);
+  });
+
+  test("ChartDataGrid Escape closes the menu and gives the focus back to the button", async () => {
+    const { host, colored } = await mountColors();
+    await open(host, "r1");
+    expect(trigger(host, "r1").getAttribute("aria-expanded")).toBe("true");
+    await key("Escape");
+    expect([menu(), document.activeElement === trigger(host, "r1"), colored]).toEqual([null, true, []]);
+  });
+
+  test("ChartDataGrid a second click on the button closes the menu instead of reopening it", async () => {
+    const { host } = await mountColors();
+    await open(host, "r1");
+    const trig = trigger(host, "r1");
+    // The pointer down must not reach the menu's own listener, or it would close and the click reopen.
+    await act(async () => void trig.dispatchEvent(new Event("pointerdown", { bubbles: true })));
+    expect(menu()).not.toBeNull();
+    await act(async () => trig.click());
+    expect([menu(), trig.getAttribute("aria-expanded")]).toEqual([null, "false"]);
+  });
+
+  test("ChartDataGrid opening another row's menu leaves exactly one menu open, the second's", async () => {
+    const { host } = await mountColors();
+    await open(host, "r1");
+    const other = trigger(host, "r2");
+    await act(async () => void other.dispatchEvent(new Event("pointerdown", { bubbles: true })));
+    await act(async () => other.click());
+    expect([document.querySelectorAll('[role="menu"]').length, trigger(host, "r1").getAttribute("aria-expanded"), other.getAttribute("aria-expanded")]).toEqual([1, "false", "true"]);
+  });
+
+  test("ChartDataGrid a keyboard click without a pointer down opens then closes the menu", async () => {
+    const { host } = await mountColors();
+    const trig = trigger(host, "r1");
+    await act(async () => trig.click());
+    expect(menu()).not.toBeNull();
+    await act(async () => trig.click());
+    expect(menu()).toBeNull();
+  });
+
+  test("ChartDataGrid focuses the button on click so Escape gives the focus back where no click focuses", async () => {
+    const { host } = await mountColors();
+    await act(async () => trigger(host, "r1").click());
+    await key("Escape");
+    expect([menu(), document.activeElement === trigger(host, "r1")]).toEqual([null, true]);
+  });
+
+  test("ChartDataGrid a pointer down elsewhere closes the menu", async () => {
+    const { host } = await mountColors();
+    await open(host, "r1");
+    await act(async () => void document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })));
+    expect(menu()).toBeNull();
+  });
+
+  test("ChartDataGrid the menu closes when the grid scrolls and when the window is resized", async () => {
+    const { host } = await mountColors();
+    await open(host, "r1");
+    await act(async () => void (host.querySelector(".cdg-scroll") as HTMLElement).dispatchEvent(new Event("scroll")));
+    expect(menu()).toBeNull();
+    await open(host, "r1");
+    await act(async () => void window.dispatchEvent(new Event("resize")));
+    expect(menu()).toBeNull();
+  });
+
+  test("ChartDataGrid the menu closes when its row goes, and stays closed for the row that takes its place", async () => {
+    const { host, render } = await mountColors();
+    await open(host, "r1");
+    await render({ source: [COLORS_SOURCE[0], ...COLORS_SOURCE.slice(2)], rowIds: ["r2", "r3"], rowColors: COLORS.slice(1) });
+    expect([menu(), host.querySelectorAll("tbody tr").length]).toEqual([null, 2]);
+    expect(trigger(host, "r2").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("ChartDataGrid the menu closes when its row loses its color entry and stays closed when it returns", async () => {
+    const { host, render } = await mountColors();
+    await open(host, "r2");
+    await render({ rowColors: [COLORS[0], COLORS[2]] });
+    expect(menu()).toBeNull();
+    await render();
+    expect([menu(), trigger(host, "r2").getAttribute("aria-expanded")]).toEqual([null, "false"]);
   });
 });

@@ -258,6 +258,7 @@ session-data-chart = المخطط
 session-data-table = جدول
 session-undo-chart-kind = تغيير نوع المخطط
 session-undo-chart-color = تلوين سلسلة
+session-undo-chart-row-color = تلوين عمود
 session-undo-chart-stack = { $stacked ->
     [yes] تكديس السلاسل
    *[no] فصل السلاسل
@@ -281,6 +282,11 @@ session-data-query-input-pending = يقرأ الاستعلام «{ $name }»، �
 session-data-query-no-state = استعلام البيانات «{ $data }» بلا حالة؛ هذا خلل في Oku Slides
 session-data-base-stale = تغيّرت البيانات «{ $data }» أثناء قراءة صفوفها المحفوظة؛ أعد المحاولة
 session-data-view-unfollowed = لا يمكن إضافة أعمدة أو إزالتها هنا: لا يمكن للعرض { $view } متابعتها
+session-chart-waterfall-increase = الزيادات
+session-chart-waterfall-decrease = الانخفاضات
+session-chart-waterfall-total = الإجماليات
+session-row-color-unknown-row = هذا الصف ليس ضمن بيانات المخطط، لذا لا يمكن تلوينه
+session-waterfall-kind-unknown = المخطط الشلالي لا يحتوي إلا على الزيادات والانخفاضات والمجاميع: هذا النوع من الأعمدة غير موجود
 session-data-user = { $element } في الشريحة { $slide }
 session-undo-show-as-table = عرض على شكل جدول
 session-undo-show-as-chart = عرض على شكل رسم بياني

@@ -86,6 +86,52 @@ describe("catalog v5", () => {
     }
   });
 
+  describe("ChartData row_colors", () => {
+    const base = {
+      kind: "waterfall", source: [["S", "A"], ["a", 1], ["b", 2]], row_ids: ["a", "b"], column_ids: ["s", "a"], checkbox_columns: [],
+      series: [{ name: "Positives", auto: "#2e7d32" }], palette: ["#0077b6"], data: { id: "d1", name: "d", users: 1 }, choices: [],
+      edit: { path: "/edit" }, action: { event: { name: "data" } },
+    };
+    const parses = (extra: Record<string, unknown>) => catalog.components.get("ChartData")?.schema.safeParse({ ...base, ...extra }).success;
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ row: `r${i}` }));
+
+    test.each([
+      ["a color and an auto color", [{ row: "a", color: "#ef6c00", auto: "#2e7d32" }]],
+      ["a row with neither", [{ row: "b" }]],
+      ["a short hex color, as Hex allows", [{ row: "a", color: "#ABC", auto: "#abc" }]],
+      ["an alpha color, as Hex allows", [{ row: "a", color: "#ef6c0080" }]],
+    ])("accepts %s", (_, row_colors) => {
+      expect(parses({ row_colors })).toBe(true);
+    });
+
+    test("accepts a chart without row_colors", () => {
+      expect(parses({})).toBe(true);
+    });
+
+    test("accepts 99 entries over 99 rows", () => {
+      expect(parses({ row_ids: rows(99).map((r) => r.row), row_colors: rows(99) })).toBe(true);
+    });
+
+    test.each([
+      ["a duplicate row", [{ row: "a" }, { row: "a" }]],
+      ["a bad hex color", [{ row: "a", color: "red" }]],
+      ["a bad hex auto color", [{ row: "a", auto: "#12" }]],
+      ["a row outside row_ids", [{ row: "zz" }]],
+      ["a __proto__ row outside row_ids", [{ row: "__proto__" }]],
+      ["a 65-char row id", [{ row: "a".repeat(65) }]],
+      ["an empty row id", [{ row: "" }]],
+      ["a row with a forbidden character", [{ row: "a b" }]],
+      ["an extra key", [{ row: "a", colour: "#ffffff" }]],
+    ])("refuses %s", (_, row_colors) => {
+      // Ids the id rule refuses are in row_ids, so only that rule can refuse them.
+      expect(parses({ row_ids: ["a", "b", "a".repeat(65), "", "a b"], row_colors })).toBe(false);
+    });
+
+    test("refuses 100 entries", () => {
+      expect(parses({ row_ids: rows(100).map((r) => r.row), row_colors: rows(100) })).toBe(false);
+    });
+  });
+
   test("accepte les composants de l'agent", () => {
     expect(
       typesOf([
@@ -125,7 +171,7 @@ describe("catalog v5", () => {
   });
 
   test("v5 surface with a remove icon button is accepted", () => {
-    expect(CATALOG_ID).toBe("urn:oku-slides:a2ui:catalog:v8");
+    expect(CATALOG_ID).toBe("urn:oku-slides:a2ui:catalog:v9");
     expect(
       typesOf([
         { id: "root", component: "Row", children: ["up", "down", "rm"] },

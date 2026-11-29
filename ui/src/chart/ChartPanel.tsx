@@ -14,6 +14,7 @@ import { CHART_KINDS, type ChartKind, asChartKind } from "./chartDeck";
 import type { Cell, DataChoice, DataRef } from "./chartTypes";
 import type { DataEdit } from "./dataEdit";
 import { DataPick } from "./DataPick";
+import type { RowColorView } from "./RowColorCell";
 import { SeriesColors } from "./SeriesColors";
 
 const kindLabel = (kind: ChartKind) => t("ui-chart-kind", { kind });
@@ -28,11 +29,11 @@ const KIND_ICON: Record<ChartKind, ReactNode> = {
   waterfall: stroke(<><path d="M4 20h16" /><path d="M6 20v-8M10 12V7M14 7v5M18 12v8" /><path d="M6 12h4M10 7h4M14 12h4" /></>),
 };
 
-/** A series one can color: its name and its own color (absent: the palette). */
-export type SeriesSwatch = { name: string; color?: string };
+/** A series one can color: its name, its own color (absent: the palette) and the automatic one. */
+export type SeriesSwatch = { name: string; color?: string; auto?: string };
 
 /** A chart's data and settings; each gesture is sent as an edit (`onEdit`). */
-export function ChartDataView({ kind, source, rowIds, columnIds, checkboxColumns, stacked, series, palette, data, choices, query, onEdit, onOpen }: {
+export function ChartDataView({ kind, source, rowIds, columnIds, checkboxColumns, stacked, series, rowColors, palette, data, choices, query, onEdit, onOpen }: {
   /** Type of the first series; absent without data. */
   kind?: string;
   /** dataset.source: row 0 = headers; empty without data. */
@@ -46,6 +47,8 @@ export function ChartDataView({ kind, source, rowIds, columnIds, checkboxColumns
   /** Stacked series; absent when stacking makes no sense. */
   stacked?: boolean;
   series: readonly SeriesSwatch[];
+  /** A waterfall's bar colors, one per row; absent off a waterfall and over a query. */
+  rowColors?: readonly RowColorView[];
   /** The theme's chart palette, as `#rrggbb`. */
   palette: readonly string[];
   /** The data the chart shows. */
@@ -80,11 +83,18 @@ export function ChartDataView({ kind, source, rowIds, columnIds, checkboxColumns
         <ShowAsButton view="table" onShowAs={(view) => onEdit({ edit: "show_as", view })} disabled={!convertible} />
       </div>
       <SeriesColors series={series} colors={palette} onColor={(index, color) => onEdit({ edit: "color", index, color })} />
-      {current === "waterfall" && <p className="a2ui-hint">{t("ui-chart-waterfall-hint")}</p>}
+      {current === "waterfall" && (
+        <p className="a2ui-hint">
+          {t("ui-chart-waterfall-hint")}
+          {/* The color column exists only with row colors (not over a query). */}
+          {rowColors !== undefined && ` ${t("ui-chart-waterfall-hint-colors")}`}
+        </p>
+      )}
       {query ? (
         <QueryInView data={data.id} query={query} source={source} onOpen={onOpen} />
       ) : hasData ? (
-        <ChartDataGrid source={source} rowIds={rowIds} columnIds={columnIds} checkboxColumns={checkboxColumns} onEdit={onEdit} />
+        <ChartDataGrid source={source} rowIds={rowIds} columnIds={columnIds} checkboxColumns={checkboxColumns} onEdit={onEdit}
+          rowColors={rowColors} palette={palette} onRowColor={(row, color) => onEdit({ edit: "row_color", row, color })} />
       ) : (
         <p className="a2ui-hint">{t("ui-chart-no-data")}</p>
       )}

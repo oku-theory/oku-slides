@@ -255,6 +255,7 @@ session-data-chart = แผนภูมิ
 session-data-table = ตาราง
 session-undo-chart-kind = เปลี่ยนประเภทแผนภูมิ
 session-undo-chart-color = กำหนดสีชุดข้อมูล
+session-undo-chart-row-color = กำหนดสีแท่ง
 session-undo-chart-stack = { $stacked ->
     [yes] ซ้อนชุดข้อมูล
    *[no] แยกชุดข้อมูล
@@ -278,6 +279,11 @@ session-data-query-input-pending = คิวรีนี้อ่าน “{ $na
 session-data-query-no-state = คิวรีของข้อมูล “{ $data }” ไม่มีสถานะ นี่เป็นข้อบกพร่องของ Oku Slides
 session-data-base-stale = ข้อมูล “{ $data }” เปลี่ยนไประหว่างอ่านแถวที่บันทึกไว้ โปรดลองอีกครั้ง
 session-data-view-unfollowed = เพิ่มหรือลบคอลัมน์ที่นี่ไม่ได้ มุมมอง { $view } ตามคอลัมน์ไม่ได้
+session-chart-waterfall-increase = เพิ่มขึ้น
+session-chart-waterfall-decrease = ลดลง
+session-chart-waterfall-total = ยอดรวม
+session-row-color-unknown-row = แถวนี้ไม่อยู่ในข้อมูลของแผนภูมิ จึงกำหนดสีไม่ได้
+session-waterfall-kind-unknown = แผนภูมิน้ำตกมีเพียงส่วนเพิ่ม ส่วนลด และยอดรวม: ไม่มีแท่งชนิดนี้
 session-data-user = { $element } ในสไลด์ { $slide }
 session-undo-show-as-table = แสดงเป็นตาราง
 session-undo-show-as-chart = แสดงเป็นแผนภูมิ

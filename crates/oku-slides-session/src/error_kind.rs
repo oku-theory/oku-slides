@@ -158,6 +158,10 @@ pub enum SessionErrorKind {
     BaseStale,
     /// A column insert or remove meets a view of its data that cannot follow it.
     ViewUnfollowed,
+    /// A row color names a row the chart's data lacks.
+    RowColorUnknownRow,
+    /// A color edit names a kind of waterfall bar there is not.
+    WaterfallKindUnknown,
     /// A view bound to a query data whose result is pending or failed.
     QueryNoResult,
     /// A query data pasted into another deck has no ready result to copy.
