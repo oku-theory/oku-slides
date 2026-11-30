@@ -15,3 +15,5 @@ Claude outputs/
 crates/oku-slides-stt/swift/.build/
 # README and docs images are committed.
 !docs/images/*.png
+
+/data/
