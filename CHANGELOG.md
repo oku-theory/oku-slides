@@ -5,6 +5,16 @@ All notable changes to Oku Slides are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [13.2.0] - 2026-11-30
+
+### Added
+
+- *(ui,session)* drop or paste an image on a slide as an image widget (t-1861, t-1862)
+- *(agent,ui)* knowledge receipts and sent documents (t-1792, t-1831, t-1832, t-1833, t-1834)
+- *(agent,session,render,mcp,platform)* frame the agent: omp preset, undrawn charts, chart examples, instruction overrides (t-1863, t-1864, t-1865, t-1866, t-1867)
+- *(session,ui)* deck warnings menu and refused list cells (t-1855, t-1857, t-1859, t-1868, t-1869, t-1870, t-1871, t-1872, t-1873)
+- *(core,session,cli)* open and upgrade decks written by app v12 or later (t-1875, t-1876, t-1877, t-1878, t-1879, t-1880)
+
 ## [13.1.1] - 2026-11-29
 
 ### Fixed
