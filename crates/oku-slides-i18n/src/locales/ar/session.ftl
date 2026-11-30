@@ -252,6 +252,14 @@ session-widget-no-params = لا توجد معلمات لهذه الأداة.
 session-widget-param-fixed = { $name }: غير قابل للضبط في المعاينة
 session-element-param-fixed = { $name }: غير قابل للضبط هنا
 session-element-param-pending = { $name }: بياناته قيد القراءة، تظهر عناصره بعد العرض التالي
+session-element-notes-more = { $count ->
+    [zero] { $count } مشكلة أخرى
+    [one] { $count } مشكلة أخرى
+    [two] { $count } مشكلتان أخريان
+    [few] { $count } مشكلات أخرى
+    [many] { $count } مشكلة أخرى
+   *[other] { $count } مشكلة أخرى
+}
 session-element-param-data-missing = { $name }: بياناته مفقودة من العرض، لا شيء لتعديله هنا
 session-element-data-only = عدّل بياناته باستخدام زر البيانات.
 session-widget-invalid-file = ملف غير صالح: الإعدادات غير متاحة

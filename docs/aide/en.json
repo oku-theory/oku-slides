@@ -183,6 +183,18 @@
           }
          ],
          "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "Shared data",
+           "bold": true
+          },
+          {
+           "t": ": undoing an edit to data that several lists, tables or charts show changes all of them."
+          }
+         ],
+         "list": "bullet"
         }
        ]
       }

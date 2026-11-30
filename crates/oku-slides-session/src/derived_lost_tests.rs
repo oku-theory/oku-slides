@@ -26,7 +26,7 @@ fn lost_worker_query_computes_again_then_lands_ready() {
     s.settle_queries();
 
     assert_that!(rows(&s, "q")).is_equal_to(1);
-    assert_that!(s.query_issues()).is_empty();
+    assert_that!(s.deck_issues()).is_empty();
 }
 
 #[test]
@@ -44,7 +44,9 @@ fn lost_worker_query_fails_after_bounded_attempts() {
         other => panic!("q not failed: {other:?}"),
     }
     assert_that!(s.query_jobs()).is_empty();
-    assert_that!(s.query_issues()).has_length(1);
+    let issues = s.deck_issues();
+    let ids: Vec<&str> = issues.iter().map(|i| i.message.id()).collect();
+    assert_that!(ids).is_equal_to(vec!["issue-data-query-failed"]);
 }
 
 #[test]

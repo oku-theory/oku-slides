@@ -67,6 +67,13 @@ export type HostType = "chart" | "table" | "path";
 /** Paramètres d'hôte des widgets d'élément : kind, puis type d'hôte, puis nom du paramètre. */
 export type HostParams = Record<string, Partial<Record<HostType, string>>>;
 
+/** A deck warning, with the slide and element it concerns when it has them. */
+export interface SnapshotWarning {
+  slide: string | null;
+  element: string | null;
+  text: string;
+}
+
 export interface Snapshot {
   path: string | null;
   name: string;
@@ -90,7 +97,10 @@ export interface Snapshot {
   redo_label: string | null;
   /** Le tour de l'agent dont l'étape est au sommet de la pile d'annulation : son reçu propose de l'annuler. */
   undo_turn: number | null;
-  warnings: string[];
+  /** The kept warnings, anchored ones first, at most 500. */
+  warnings: SnapshotWarning[];
+  /** How many warnings the deck has, the kept ones included. */
+  warnings_count: number;
   notice: string | null;
   /** Le dernier enregistrement n'a rien écrit : le fichier est devenu un autre deck (vrai une fois). */
   disk_replaced: boolean;

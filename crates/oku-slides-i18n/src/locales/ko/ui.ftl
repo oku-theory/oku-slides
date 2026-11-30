@@ -24,6 +24,14 @@ ui-caption-pack = { $kind ->
 ui-caption-slides = { $count ->
    *[other] 슬라이드 { $count }개
 } · { $status }
+ui-warnings-count = { $count ->
+   *[other] 경고 { $count }개
+}
+ui-warnings-more = { $count ->
+   *[other] 경고 { $count }개 더
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = 프레젠테이션: { $text }
 ui-confirm-quit-pack = 수정한 팩을 저장하지 않고 종료할까요?
 ui-confirm-quit-theme = 수정한 테마를 저장하지 않고 종료할까요?
 ui-confirm-quit-read-only-theme = { $theme }은(는) 여기서 저장할 수 없습니다. 이 탭을 닫고 변경 사항을 잃을까요?
@@ -145,6 +153,14 @@ ui-list-data-header = 목록 데이터
 ui-list-data-shared = 뷰 { $count }개에서 공유
 ui-list-data-bind = 데이터
 ui-list-data-read-only = 쿼리 결과: 읽기 전용
+ui-list-cell-refused = 이 값은 이 필드에 맞지 않아 슬라이드의 이 자리에 아무것도 표시되지 않습니다. 값을 편집해 고치세요.
+ui-list-cell-refused-query = 이 값은 이 필드에 맞지 않아 슬라이드의 이 자리에 아무것도 표시되지 않습니다. 값은 쿼리가 정합니다.
+ui-list-cell-refused-unread = 이 값은 이 필드에 맞지 않으며 너무 길어 여기에 표시할 수 없습니다.
+ui-list-cell-refused-empty = (거부된 값)
+ui-list-cell-refused-asset = 이 파일은 이 필드에 맞지 않아 슬라이드의 이 자리에 아무것도 표시되지 않습니다.
+ui-list-cells-refused-more = { $count ->
+   *[other] 맞지 않는 셀 { $count }개 더 있음
+}
 ui-undo-list-move = { $item } 이동
 ui-agent-color-other = 다른 색
 ui-agent-thread = 에이전트

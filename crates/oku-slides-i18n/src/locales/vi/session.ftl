@@ -249,6 +249,7 @@ session-widget-no-params = Tiện ích này không có tham số.
 session-widget-param-fixed = { $name }: không chỉnh được trong bản xem trước
 session-element-param-fixed = { $name }: không chỉnh được ở đây
 session-element-param-pending = { $name }: dữ liệu vẫn đang được đọc, các mục sẽ hiện sau lần kết xuất tiếp theo
+session-element-notes-more = { $count } vấn đề khác
 session-element-param-data-missing = { $name }: dữ liệu của nó không có trong bản trình bày, không có gì để sửa ở đây
 session-element-data-only = Sửa dữ liệu bằng nút Dữ liệu.
 session-widget-invalid-file = Tệp không hợp lệ: không có cài đặt

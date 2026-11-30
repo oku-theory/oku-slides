@@ -13,9 +13,9 @@
 //! A ready result is a base the store keeps leased (the worker's adoption) until its state is
 //! replaced. A view of a pending or failed query draws its failure frame; a failed one also
 //! raises `issue-data-query-failed`. A ready result's views raise the view issues planned over
-//! it ([`Session::query_issues`]). A query reading a failed input fails too, naming it
-//! (`data-query-input-failed`), and computes again once the input's key changes. A query
-//! reading a pending or broken input stays pending: the input says why.
+//! it, among the deck's issues (`Session::deck_issues`). A query reading a failed input fails
+//! too, naming it (`data-query-input-failed`), and computes again once the input's key changes.
+//! A query reading a pending or broken input stays pending: the input says why.
 //!
 //! A job whose worker was lost, replaced or timed out ([`QueryReply::Lost`]) is not the query's
 //! fault: its query stays pending and computes again, at most [`QUERY_ATTEMPTS`] times for one
@@ -27,16 +27,15 @@
 //! read so computes there too, as an internal job whose state is kept apart
 //! ([`Derived::at_tags`]), never shown, cached in the deck file like the others ([`cache`]).
 
-use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use oku_slides_core::{Deck, DeckReplica, Issue, SourceBundle, Tag, TagFrontier, TagId, ViewRef, plan_views};
+use oku_slides_core::{Deck, DeckReplica, Issue, SourceBundle, Tag, TagFrontier, TagId, ViewRef};
 use oku_slides_data::sql::{EngineQuery, parse_query};
 use oku_slides_data::{BaseId, Data, DataError, DataErrorKind, DataId, Source, Table};
 use oku_slides_i18n::{Localize, Message};
 use oku_slides_platform::bases::BaseStore;
-use oku_slides_render::{RenderErrorKind, Results, with_results};
+use oku_slides_render::{RenderErrorKind, Results};
 use oku_slides_render_worker::{DataResult, DataWorker, QueryOut};
 
 pub(crate) use self::keys::{AtTagDeck, Input, Keyed, Reads, keyed_in, unkeyed};
@@ -676,21 +675,6 @@ impl Session {
     #[must_use]
     pub fn query_state(&self, id: &DataId) -> Option<&QueryState> {
         self.derived.states.get(id)
-    }
-
-    /// The issues the query results raise: `issue-data-query-failed` for each query whose
-    /// result failed for its current inputs, then the view issues the ready results raise
-    /// (missing column, truncated, render budget) that the deck alone does not, since a query
-    /// view plans as derived without its result.
-    #[must_use]
-    pub fn query_issues(&self) -> Vec<Issue> {
-        let deck = self.doc.sources.deck();
-        let mut issues = self.derived.failed_issues(deck, &self.doc.sources);
-        if let Cow::Owned(over) = with_results(deck, &self.query_results(deck)) {
-            let stored = plan_views(deck, &self.registry).1;
-            issues.extend(plan_views(&over, &self.registry).1.into_iter().filter(|i| !stored.contains(i)));
-        }
-        issues
     }
 
     /// The results `deck`'s views read: each query data's ready result for its current inputs,

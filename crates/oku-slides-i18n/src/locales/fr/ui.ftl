@@ -27,6 +27,16 @@ ui-caption-slides = { $count ->
     [one] { $count } slide
    *[other] { $count } slides
 } · { $status }
+ui-warnings-count = { $count ->
+    [one] { $count } avertissement
+   *[other] { $count } avertissements
+}
+ui-warnings-more = { $count ->
+    [one] { $count } autre avertissement
+   *[other] { $count } autres avertissements
+}
+ui-warnings-entry = { $slide } : { $text }
+ui-warnings-entry-deck = Deck : { $text }
 ui-confirm-quit-pack = Quitter sans enregistrer le pack modifié ?
 ui-confirm-quit-theme = Quitter sans enregistrer le thème modifié ?
 ui-confirm-quit-read-only-theme = { $theme } ne peut pas être enregistré ici. Fermer cet onglet et perdre ses modifications ?
@@ -151,6 +161,15 @@ ui-list-data-shared = Partagées par { $count ->
 }
 ui-list-data-bind = Données
 ui-list-data-read-only = Issues d'une requête : lecture seule
+ui-list-cell-refused = Cette valeur ne convient pas à ce champ : la diapositive n'affiche rien ici. Modifiez-la pour corriger.
+ui-list-cell-refused-query = Cette valeur ne convient pas à ce champ : la diapositive n'affiche rien ici. C'est la requête qui la fournit.
+ui-list-cell-refused-unread = Cette valeur ne convient pas à ce champ et elle est trop longue pour être affichée ici.
+ui-list-cell-refused-empty = (valeur refusée)
+ui-list-cell-refused-asset = Ce fichier ne convient pas à ce champ : la diapositive n'affiche rien ici.
+ui-list-cells-refused-more = { $count ->
+    [one] { $count } autre cellule ne convient pas
+   *[other] { $count } autres cellules ne conviennent pas
+}
 ui-undo-list-move = Déplacer { $item }
 ui-agent-color-other = Autre couleur
 ui-agent-thread = Agent

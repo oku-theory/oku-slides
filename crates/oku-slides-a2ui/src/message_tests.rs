@@ -74,7 +74,7 @@ fn delete_surface_names_the_surface() {
 
 #[test]
 fn catalog_id_is_the_current_urn() {
-    assert_that!(CATALOG_ID).is_equal_to("urn:oku-slides:a2ui:catalog:v9");
+    assert_that!(CATALOG_ID).is_equal_to("urn:oku-slides:a2ui:catalog:v10");
 }
 
 #[test]

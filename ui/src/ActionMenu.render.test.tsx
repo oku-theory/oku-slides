@@ -104,4 +104,60 @@ describe("menu d'actions", () => {
     const { trigger } = await mount({ triggerClass: "object token" });
     expect(trigger().className).toBe("object token action-menu-trigger");
   });
+
+  test("ActionMenu disabled entry does not call onSelect", async () => {
+    const picked: string[] = [];
+    const { trigger, items, menu } = await mount({
+      entries: [{ label: "Grisée", disabled: true }, { label: "Aide", onSelect: () => picked.push("help") }],
+    });
+    await act(async () => trigger().click());
+    expect(items()[0].getAttribute("aria-disabled")).toBe("true");
+    await act(async () => items()[0].click());
+    expect(picked).toEqual([]);
+    expect(menu()).not.toBeNull();
+  });
+
+  test("ActionMenu arrow keys reach disabled entries", async () => {
+    const { trigger, items, menu } = await mount({
+      entries: [{ label: "Aide", onSelect: () => {} }, { label: "Grisée", disabled: true }],
+    });
+    await act(async () => trigger().click());
+    await act(async () => key(menu() as Element, "ArrowDown"));
+    expect(document.activeElement).toBe(items()[1]);
+  });
+
+  test("ActionMenu no entries focuses the list", async () => {
+    const { trigger, menu } = await mount({ entries: [] });
+    await act(async () => trigger().click());
+    expect(document.activeElement).toBe(menu());
+  });
+
+  test("ActionMenu entries replaced while open keep focus in the menu", async () => {
+    const { trigger, items, menu, host } = await mount();
+    await act(async () => trigger().click());
+    await act(async () => key(menu() as Element, "ArrowDown"));
+    expect(document.activeElement).toBe(items()[1]);
+    await act(async () => {
+      mounted?.root.render(
+        createElement(ActionMenu, {
+          label: "Menu",
+          triggerClass: "token ghost",
+          entries: [{ key: "other", label: "Autre", onSelect: () => {} }],
+        }),
+      );
+    });
+    expect(host.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).toBe(items()[0]);
+  });
+
+  test("ActionMenu custom trigger replaces the burger", async () => {
+    const { trigger } = await mount({ trigger: createElement("span", { className: "count" }, "3") });
+    expect(trigger().querySelector("svg")).toBeNull();
+    expect(trigger().textContent).toBe("3");
+  });
+
+  test("ActionMenu className goes on the root", async () => {
+    const { host } = await mount({ className: "warnings-menu" });
+    expect(host.firstElementChild?.className).toBe("action-menu warnings-menu");
+  });
 });

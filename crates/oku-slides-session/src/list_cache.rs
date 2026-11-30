@@ -27,6 +27,11 @@ impl ListCache {
         }
     }
 
+    /// The kept cell of `base` (hexadecimal id) at `row` and data column `data_column`.
+    pub(crate) fn cell(&self, base: &str, row: &str, data_column: &str) -> Option<&DataCell> {
+        self.bases.get(base)?.get(&CellKey { row: row.to_owned(), column: data_column.to_owned() })
+    }
+
     /// Forgets every cell: another deck is installed.
     pub(crate) fn clear(&mut self) {
         self.bases.clear();

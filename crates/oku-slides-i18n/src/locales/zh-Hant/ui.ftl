@@ -27,6 +27,14 @@ ui-caption-slides = { $count ->
     [one] { $count }張投影片
    *[other] { $count }張投影片
 } · { $status }
+ui-warnings-count = { $count ->
+   *[other] { $count }則警告
+}
+ui-warnings-more = { $count ->
+   *[other] 另外{ $count }則警告
+}
+ui-warnings-entry = { $slide }：{ $text }
+ui-warnings-entry-deck = 簡報：{ $text }
 ui-confirm-quit-pack = 要結束而不儲存已修改的套件嗎？
 ui-confirm-quit-theme = 要結束而不儲存已修改的主題嗎？
 ui-confirm-quit-read-only-theme = 無法在此儲存 { $theme }。要關閉此分頁並遺失其變更嗎？
@@ -148,6 +156,14 @@ ui-list-data-header = 清單資料
 ui-list-data-shared = 由 { $count }個檢視共用
 ui-list-data-bind = 資料
 ui-list-data-read-only = 來自查詢：唯讀
+ui-list-cell-refused = 此值不符合該欄位，因此投影片在此處不顯示任何內容。請編輯以修正。
+ui-list-cell-refused-query = 此值不符合該欄位，因此投影片在此處不顯示任何內容。該值由查詢決定。
+ui-list-cell-refused-unread = 此值不符合該欄位，且過長，無法在此顯示。
+ui-list-cell-refused-empty = （被拒絕的值）
+ui-list-cell-refused-asset = 此檔案不符合該欄位，因此投影片在此處不顯示任何內容。
+ui-list-cells-refused-more = { $count ->
+   *[other] 另有{ $count }個儲存格不符合
+}
 ui-undo-list-move = 移動{ $item }
 ui-agent-color-other = 其他顏色
 ui-agent-thread = AI 代理

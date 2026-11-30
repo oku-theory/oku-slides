@@ -109,7 +109,7 @@ fn paste_list_with_missing_asset_cell_keeps_issue() {
     ];
     t.on(&t.a.clone(), |s| s.apply("galerie", ops, None)).unwrap_or_else(|e| panic!("{}", e.one_line()));
     ok(t.paste(&t.a, &t.b, &[add(galerie("ga", "d8"))]));
-    let issues = t.on(&t.b.clone(), |s| s.list_issues());
+    let issues = t.on(&t.b.clone(), |s| s.deck_issues());
     let ids: Vec<&str> = issues.iter().map(|i| i.message.id()).collect();
     assert_that!(ids).is_equal_to(vec!["issue-list-cell-invalid"]);
     assert_that!(t.on(&t.b.clone(), |s| s.doc.sources.assets.contains_key(&missing))).is_false();
@@ -131,7 +131,7 @@ fn paste_list_asset_cited_by_no_other_element_is_carried() {
     assert_that!(t.on(&t.a.clone(), |s| s.doc.sources.assets.get(&asset).cloned())).is_equal_to(Some(bytes.clone()));
     ok(t.paste(&t.a, &t.b, &[add(galerie("ga", "d8"))]));
     assert_that!(t.on(&t.b.clone(), |s| s.doc.sources.assets.get(&asset).cloned())).is_equal_to(Some(bytes));
-    assert_that!(t.on(&t.b.clone(), |s| s.list_issues())).is_empty();
+    assert_that!(t.on(&t.b.clone(), |s| s.deck_issues())).is_empty();
 }
 
 #[test]

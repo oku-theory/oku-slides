@@ -249,6 +249,7 @@ session-widget-no-params = วิดเจ็ตนี้ไม่มีพา�
 session-widget-param-fixed = { $name }: ปรับไม่ได้ในตัวอย่าง
 session-element-param-fixed = { $name }: ปรับไม่ได้ที่นี่
 session-element-param-pending = { $name }: กำลังอ่านข้อมูล รายการจะแสดงหลังการเรนเดอร์ครั้งถัดไป
+session-element-notes-more = อีก { $count } ปัญหา
 session-element-param-data-missing = { $name }: ข้อมูลหายไปจากงานนำเสนอ ไม่มีอะไรให้แก้ไขที่นี่
 session-element-data-only = แก้ไขข้อมูลด้วยปุ่มข้อมูล
 session-widget-invalid-file = ไฟล์ไม่ถูกต้อง: ไม่มีการตั้งค่าให้ใช้

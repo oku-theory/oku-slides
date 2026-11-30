@@ -265,6 +265,10 @@ session-widget-no-params = Este widget no tiene parámetros.
 session-widget-param-fixed = { $name }: no ajustable en la vista previa
 session-element-param-fixed = { $name }: no ajustable aquí
 session-element-param-pending = { $name }: sus datos aún se están leyendo, sus elementos aparecerán tras el próximo renderizado
+session-element-notes-more = { $count ->
+    [one] { $count } problema más
+   *[other] { $count } problemas más
+}
 session-element-param-data-missing = { $name }: sus datos faltan en la presentación, nada que editar aquí
 session-element-data-only = Edita sus datos con el botón Datos.
 session-widget-invalid-file = Archivo no válido: ajustes no disponibles

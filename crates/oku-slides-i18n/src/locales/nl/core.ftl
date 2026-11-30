@@ -399,7 +399,10 @@ issue-data-missing = { $element } noemt de gegevens ‘{ $data }’, die niet in
 issue-view-column-missing = { $element } leest de kolom ‘{ $column }’, die niet in zijn gegevens staat
 issue-view-unreadable = { $element } wordt niet getekend: de opties zijn niet leesbaar
 issue-list-cut = { $element } toont slechts een deel van zijn gegevens als lijst (rijen: { $shown } van { $rows })
-issue-list-cell-invalid = { $element } laat het veld ‘{ $column }’ van rij { $row } weg: de cel past niet bij dat veld
+issue-list-cell-invalid = { $element } laat het veld ‘{ $column }’ weg in { $count ->
+    [one] { $count } rij
+   *[other] { $count } rijen
+} (eerste: { $row }): de cellen passen niet bij dat veld
 issue-list-pending = { $element } wacht tot zijn gegevens gelezen zijn: de items verschijnen na de volgende weergave
 issue-list-inline-kept = Lijst ‘{ $param }’ kon niet in gegevens worden omgezet: ze houdt haar eigen items, alleen-lezen weergegeven
 op-replica-full = De geschiedenis van de presentatie nadert { $max } MiB, het maximum om haar te heropenen: verwijder inhoud voordat je meer toevoegt.

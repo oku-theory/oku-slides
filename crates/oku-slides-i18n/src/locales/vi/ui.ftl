@@ -24,6 +24,14 @@ ui-caption-pack = { $kind ->
 ui-caption-slides = { $count ->
    *[other] { $count } trang chiếu
 } · { $status }
+ui-warnings-count = { $count ->
+   *[other] { $count } cảnh báo
+}
+ui-warnings-more = { $count ->
+   *[other] { $count } cảnh báo khác
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = Bản trình bày: { $text }
 ui-confirm-quit-pack = Thoát mà không lưu gói đã sửa?
 ui-confirm-quit-theme = Thoát mà không lưu chủ đề đã sửa?
 ui-confirm-quit-read-only-theme = Không thể lưu { $theme } ở đây. Đóng thẻ này và mất các thay đổi của nó?
@@ -145,6 +153,14 @@ ui-list-data-header = Dữ liệu của danh sách
 ui-list-data-shared = Được chia sẻ bởi { $count } chế độ xem
 ui-list-data-bind = Dữ liệu
 ui-list-data-read-only = Từ một truy vấn: chỉ đọc
+ui-list-cell-refused = Giá trị này không phù hợp với trường này nên trang chiếu không hiển thị gì ở đây. Hãy sửa giá trị để khắc phục.
+ui-list-cell-refused-query = Giá trị này không phù hợp với trường này nên trang chiếu không hiển thị gì ở đây. Truy vấn quyết định giá trị này.
+ui-list-cell-refused-unread = Giá trị này không phù hợp với trường này và quá dài để hiển thị ở đây.
+ui-list-cell-refused-empty = (giá trị bị từ chối)
+ui-list-cell-refused-asset = Tệp này không phù hợp với trường này nên trang chiếu không hiển thị gì ở đây.
+ui-list-cells-refused-more = { $count ->
+   *[other] Còn { $count } ô khác không phù hợp
+}
 ui-undo-list-move = Di chuyển { $item }
 ui-agent-color-other = Màu khác
 ui-agent-thread = Tác nhân AI

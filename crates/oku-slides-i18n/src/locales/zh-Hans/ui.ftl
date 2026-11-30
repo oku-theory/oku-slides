@@ -27,6 +27,14 @@ ui-caption-slides = { $count ->
     [one] { $count }张幻灯片
    *[other] { $count }张幻灯片
 } · { $status }
+ui-warnings-count = { $count ->
+   *[other] { $count }条警告
+}
+ui-warnings-more = { $count ->
+   *[other] 另外{ $count }条警告
+}
+ui-warnings-entry = { $slide }：{ $text }
+ui-warnings-entry-deck = 演示文稿：{ $text }
 ui-confirm-quit-pack = 不保存已修改的包就退出吗？
 ui-confirm-quit-theme = 不保存已修改的主题就退出吗？
 ui-confirm-quit-read-only-theme = 无法在此保存 { $theme }。要关闭此标签页并丢失其更改吗？
@@ -148,6 +156,14 @@ ui-list-data-header = 列表数据
 ui-list-data-shared = 由 { $count }个视图共享
 ui-list-data-bind = 数据
 ui-list-data-read-only = 来自查询：只读
+ui-list-cell-refused = 此值不符合该字段，因此幻灯片在此处不显示任何内容。请编辑以修正。
+ui-list-cell-refused-query = 此值不符合该字段，因此幻灯片在此处不显示任何内容。该值由查询决定。
+ui-list-cell-refused-unread = 此值不符合该字段，且过长，无法在此显示。
+ui-list-cell-refused-empty = （被拒绝的值）
+ui-list-cell-refused-asset = 此文件不符合该字段，因此幻灯片在此处不显示任何内容。
+ui-list-cells-refused-more = { $count ->
+   *[other] 另有{ $count }个单元格不符合
+}
 ui-undo-list-move = 移动{ $item }
 ui-agent-color-other = 其他颜色
 ui-agent-thread = 智能体

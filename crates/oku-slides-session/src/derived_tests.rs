@@ -163,7 +163,7 @@ fn failed_query_view_shows_placeholder_and_issue_fr() {
     };
     let fr = Localizer::new(Some("fr"));
     let reason = error.localize(&fr);
-    let issues = s.query_issues();
+    let issues = s.deck_issues();
     assert_that!(issues.iter().map(|i| i.message.id()).collect::<Vec<_>>())
         .is_equal_to(vec!["issue-data-query-failed"]);
     assert_that!(issues[0].localize(&fr))
@@ -176,12 +176,12 @@ fn ready_query_view_reading_a_column_its_result_lacks_raises_issue() {
     let (mut s, _dir) = with_query(TOP);
     s.settle_queries();
     bind(&mut s, &["a", "b"]).unwrap_or_else(|e| panic!("bind: {}", e.one_line()));
-    assert_that!(s.query_issues().is_empty()).is_true();
+    assert_that!(s.deck_issues().is_empty()).is_true();
 
     apply(&mut s, vec![json!({ "op": "set_query", "data": "q", "sql": "SELECT a FROM ventes WHERE b > 0" })]);
     s.settle_queries();
 
-    let issues = s.query_issues();
+    let issues = s.deck_issues();
     let fr = Localizer::new(Some("fr"));
     assert_that!(issues.iter().map(|i| i.message.id()).collect::<Vec<_>>())
         .is_equal_to(vec!["issue-view-column-missing"]);
@@ -212,7 +212,7 @@ fn ready_query_table_past_its_rows_raises_truncated_issue() {
     s.settle_queries();
     assert_that!(rows(&s, "q3")).is_equal_to(120);
 
-    let issues = s.query_issues();
+    let issues = s.deck_issues();
 
     assert_that!(issues.iter().map(|i| i.message.id()).collect::<Vec<_>>()).is_equal_to(vec!["issue-view-truncated"]);
     assert_that!(issues[0].element.as_deref()).is_equal_to(Some("tb"));
@@ -227,7 +227,7 @@ fn pending_query_view_has_no_issue() {
     assert_that!(jobs.len()).is_equal_to(1);
 
     assert_that!(matches!(s.query_state(&id("q")), Some(QueryState::Pending))).is_true();
-    assert_that!(s.query_issues().is_empty()).is_true();
+    assert_that!(s.deck_issues().is_empty()).is_true();
     assert_that!(s.query_results(s.deck()).get(&id("q"))).is_equal_to(Some(&None));
 }
 
@@ -308,7 +308,7 @@ fn query_reading_failed_input_fails_naming_it_then_recomputes_on_recovery() {
     let reason = error.localize(&fr);
     assert_that!(reason.as_str()).is_equal_to(DataError::query_input_failed("top").localize(&fr).as_str());
     assert_that!(reason.as_str()).contains("top");
-    let issues: Vec<String> = s.query_issues().iter().map(|i| i.localize(&fr)).collect();
+    let issues: Vec<String> = s.deck_issues().iter().map(|i| i.localize(&fr)).collect();
     let named = fr.tr_with("issue-data-query-failed", &[("data", "big".into()), ("reason", reason.clone().into())]);
     assert_that!(issues).contains(named);
 
@@ -323,7 +323,7 @@ fn query_reading_failed_input_fails_naming_it_then_recomputes_on_recovery() {
     s.settle_queries();
 
     assert_that!(rows(&s, "a2")).is_equal_to(1);
-    assert_that!(s.query_issues().is_empty()).is_true();
+    assert_that!(s.deck_issues().is_empty()).is_true();
 }
 
 #[test]
@@ -497,7 +497,7 @@ fn plan_is_built_once_per_deck_revision() {
     for _ in 0..3 {
         assert_that!(s.query_statuses().len()).is_equal_to(1);
         assert_that!(s.query_results(s.deck()).len()).is_equal_to(1);
-        assert_that!(s.query_issues()).is_empty();
+        assert_that!(s.deck_issues()).is_empty();
         assert_that!(s.query_jobs()).is_empty();
     }
     assert_that!(s.derived.plans_built()).is_equal_to(built);
@@ -509,7 +509,7 @@ fn plan_is_built_once_per_deck_revision() {
     assert_that!(edited).is_greater_than(built);
     for _ in 0..3 {
         assert_that!(s.query_statuses().len()).is_equal_to(1);
-        assert_that!(s.query_issues()).is_empty();
+        assert_that!(s.deck_issues()).is_empty();
     }
     assert_that!(s.derived.plans_built()).is_equal_to(edited);
 }

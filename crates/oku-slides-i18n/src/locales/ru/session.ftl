@@ -274,6 +274,12 @@ session-widget-no-params = У этого виджета нет параметр�
 session-widget-param-fixed = { $name }: не настраивается в предпросмотре
 session-element-param-fixed = { $name }: здесь не настраивается
 session-element-param-pending = { $name }: данные ещё читаются, элементы появятся после следующей отрисовки
+session-element-notes-more = { $count ->
+    [one] { $count } ещё проблема
+    [few] { $count } ещё проблемы
+    [many] { $count } ещё проблем
+   *[other] { $count } ещё проблемы
+}
 session-element-param-data-missing = { $name }: его данные отсутствуют в презентации, здесь нечего изменить
 session-element-data-only = Изменяйте его данные кнопкой «Данные».
 session-widget-invalid-file = Недопустимый файл: настройки недоступны

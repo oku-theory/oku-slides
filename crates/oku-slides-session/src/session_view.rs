@@ -1,13 +1,32 @@
 //! What the interface shows of a session: its snapshot, a slide's SVG and its detail.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use oku_slides_i18n::Localize;
 use snafu::OptionExt;
 
 use crate::error::NoSlideSnafu;
-use crate::views::{PageHash, SlideSummary, SlideView, Snapshot, Target};
+use crate::views::{PageHash, SlideSummary, SlideView, Snapshot, Target, Warning};
 use crate::{Mode, Result, Session, SessionError, color_warnings, fields, interp, items, views};
+
+/// The most warnings a snapshot carries; `Snapshot.warnings_count` counts the others too.
+/// Past it the unanchored warnings (failed queries, Typst, unknown colours) are the ones cut.
+pub(crate) const WARNINGS_MAX: usize = 500;
+
+/// The warnings a snapshot keeps of `all`, and how many there are: those anchored on a slide
+/// first, in the order of the deck's slides `slides` (stable within a slide), then the others
+/// in their order, the first [`WARNINGS_MAX`] kept.
+fn kept_warnings(all: Vec<Warning>, slides: &[&str]) -> (Vec<Warning>, u32) {
+    let count = u32::try_from(all.len()).unwrap_or(u32::MAX);
+    let (mut kept, unanchored): (Vec<Warning>, Vec<Warning>) = all.into_iter().partition(|w| w.slide.is_some());
+    let position: HashMap<&str, usize> = slides.iter().enumerate().map(|(i, id)| (*id, i)).collect();
+    // Every anchored warning comes from the same deck: a slide it does not hold sorts last.
+    kept.sort_by_key(|w| w.slide.as_deref().and_then(|id| position.get(id).copied()).unwrap_or(usize::MAX));
+    kept.extend(unanchored);
+    kept.truncate(WARNINGS_MAX);
+    (kept, count)
+}
 
 impl Session {
     /// The full state the interface shows, read without touching the disk.
@@ -36,14 +55,21 @@ impl Session {
             })
             .collect();
         let name = self.document_name(doc);
-        let mut warnings: Vec<String> = compiled
+        let mut all: Vec<Warning> = compiled
             .map(|c| {
                 let typst = c.warnings.iter().map(|w| w.localize(&self.localizer));
                 let tokens = c.layout().tokens.as_ref();
-                typst.chain(color_warnings::unknown_color_warnings(deck, tokens, &self.localizer)).collect()
+                let colors = color_warnings::unknown_color_warnings(deck, tokens, &self.localizer);
+                typst.chain(colors).map(|text| Warning { slide: None, element: None, text }).collect()
             })
             .unwrap_or_default();
-        warnings.extend(self.list_issues().iter().map(|i| i.localize(&self.localizer)));
+        all.extend(self.deck_issues().into_iter().map(|i| Warning {
+            text: i.message.localize(&self.localizer),
+            slide: i.slide,
+            element: i.element,
+        }));
+        let order: Vec<&str> = deck.slides.iter().map(|s| s.id.as_str()).collect();
+        let (warnings, warnings_count) = kept_warnings(all, &order);
         Snapshot {
             path: doc.path.as_deref(),
             name,
@@ -62,6 +88,7 @@ impl Session {
             redo_label: doc.sources.replica().redo_label(),
             undo_turn: self.undo_turn(),
             warnings,
+            warnings_count,
             notice: doc.notice.as_deref(),
             disk_replaced: doc.disk_replaced,
             appearance: &self.appearance,
@@ -149,3 +176,7 @@ impl Session {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "session_view_tests.rs"]
+pub(crate) mod session_view_tests;

@@ -414,7 +414,12 @@ issue-data-missing = { $element } посилається на дані «{ $data
 issue-view-column-missing = { $element } читає стовпець «{ $column }», якого немає в його даних
 issue-view-unreadable = { $element } не намальовано: його параметри не читаються
 issue-list-cut = { $element } показує в списку лише частину своїх даних (рядки: { $shown } з { $rows })
-issue-list-cell-invalid = { $element } пропускає поле «{ $column }» рядка { $row }: його клітинка не підходить для цього поля
+issue-list-cell-invalid = { $element } пропускає поле «{ $column }» у { $count ->
+    [one] { $count } рядку
+    [few] { $count } рядках
+    [many] { $count } рядках
+   *[other] { $count } рядка
+} (перший: { $row }): його клітинки не підходять для цього поля
 issue-list-pending = { $element } чекає на читання своїх даних: елементи з’являться після наступного рендерингу
 issue-list-inline-kept = Список «{ $param }» не вдалося перетворити на дані: він зберігає власні елементи, доступні лише для читання
 op-replica-full = Історія презентації майже досягла { $max } МіБ — максимуму, за якого її можна знову відкрити: видаліть вміст, перш ніж додавати новий.

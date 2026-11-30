@@ -56,7 +56,7 @@ pub use diagnostic::{Diagnostic, Severity, SourceAt};
 use error::{BaseRegistrySnafu, CompileSnafu, ImageSnafu, NoPageSnafu, PdfSnafu};
 pub use error::{RegistryError, RegistryErrorKind, RenderError, RenderErrorKind};
 pub use fonts::Fonts;
-pub use list_views::{BaseCells, resolve_lists};
+pub use list_views::{BaseCells, ReadLists, read_lists};
 pub use palette::{chart_palette, resolve_color};
 pub use probe_cache::FileProbeCache;
 pub use registry::{

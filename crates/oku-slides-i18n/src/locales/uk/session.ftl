@@ -274,6 +274,12 @@ session-widget-no-params = Цей віджет не має параметрів.
 session-widget-param-fixed = { $name }: не налаштовується в попередньому перегляді
 session-element-param-fixed = { $name }: тут не налаштовується
 session-element-param-pending = { $name }: дані ще зчитуються, елементи з’являться після наступного рендерингу
+session-element-notes-more = { $count ->
+    [one] { $count } ще одна проблема
+    [few] { $count } ще проблеми
+    [many] { $count } ще проблем
+   *[other] { $count } ще проблем
+}
 session-element-param-data-missing = { $name }: його дані відсутні в презентації, тут нічого змінити
 session-element-data-only = Змінюйте його дані кнопкою «Дані».
 session-widget-invalid-file = Недійсний файл: налаштування недоступні

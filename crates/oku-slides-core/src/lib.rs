@@ -108,7 +108,10 @@ pub use knowledge::{
 pub use layout_profile::{Arrangement, LayoutProfile, SlideRole};
 pub use link::encode_link_url;
 pub use list_binding::{ListBinding, list_bind_choices, list_fields};
-pub use list_view::{ListCell, ResolvedList, ResolvedLists, ViewKey, fill_lists, list_cell, view_binding};
+pub use list_view::{
+    LIST_INVALID_MAX, ListCell, RefusedByView, RefusedCell, RefusedCells, ResolvedList, ResolvedLists, ViewKey,
+    fill_lists, list_cell, view_binding,
+};
 pub use localized_text::LocalizedText;
 pub use locate::{Located, MAX_SLOT_DEPTH, Walk, slot_depth};
 pub use model::*;

@@ -404,12 +404,12 @@ impl Session {
     /// same way, as do those a bound list's asset cells name. Another asset a param newly cites,
     /// absent from the bundle, is refused (`UnknownAsset`), whatever the cells name: an attached
     /// document is not an asset. One only a list cell names stays missing, the list's issue
-    /// (`issue-list-cell-invalid`). An asset a param cited already missing before the op (an
-    /// imported deck) is left to `validate`. The images
-    /// that knowledge files newly cite (`knowledge_asset_refs`, new minus before) enter too when
-    /// attached, staged by an import (`knowledge_import`) or carried; one that is neither stays
-    /// missing, shown so by the knowledge views. New assets past the sources budget
-    /// are refused (`SourcesOverBudget`), none added.
+    /// (`issue-list-cell-invalid`, one per column). An asset a param cited already missing
+    /// before the op (an imported deck) is left to `validate`. The images that knowledge files
+    /// newly cite (`knowledge_asset_refs`, new minus before) enter too when attached, staged by
+    /// an import (`knowledge_import`) or carried; one that is neither stays missing, shown so by
+    /// the knowledge views. New assets past the sources budget are refused (`SourcesOverBudget`),
+    /// none added.
     pub(crate) fn embed_op_assets(&mut self, next: &Deck, registry: &WidgetRegistry) -> Result<()> {
         let deck = self.doc.sources.deck();
         let before = oku_slides_core::asset_refs(deck, registry);

@@ -702,6 +702,26 @@ Choices the phase 3 plan made within this design:
 - MCP gains `tags_list` and `data_read` at a tag; the Data panel lists tags (catalog v7) and the
   history bar marks tagged versions.
 
+## Plan calls (follow-up B plan, 2026-11-29)
+
+Choices the follow-up B plan (warnings and refused cells) made within this design:
+
+- Refused cells raise one issue per (list, column) with a count, never one per cell; the cell
+  marks in ListTable carry the per-cell detail (`ListData.invalid`, A2UI catalog v10: main had
+  taken v9 for waterfall colors).
+- A refused cell travels as its row and column only. The panel reads the raw text for its own
+  element, rich columns only, whole and never cut; a refused number, choice or asset cell is
+  only marked.
+- Past `INVALID_MAX = 256` per list, refused cells are counted (`ListData.invalid_count`) and
+  the UI says how many more there are.
+- The view-plan issues of every view kind are shown, not only lists'; query failures reach the
+  warnings.
+- The snapshot keeps at most `WARNINGS_MAX = 500` warnings, anchored first, plus
+  `warnings_count`; one panel's raw texts stop at `INVALID_TEXT_BYTES = 256 * 1024`, later
+  refused cells being marked without text.
+- The warnings menu lists anchored warnings first, so its `WARNINGS_SHOWN = 50` cut never hides
+  a clickable one behind unanchored ones.
+
 ## Left to the builder
 
 Type and module names, the exact function whitelist, cache file format details, the worker link

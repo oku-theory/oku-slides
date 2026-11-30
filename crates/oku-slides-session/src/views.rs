@@ -51,6 +51,18 @@ pub struct SlideSummary<'a> {
     pub hash: PageHash,
 }
 
+/// A deck warning: Typst's, an unknown color or a deck issue, with the slide and element it
+/// concerns when it has them.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Warning {
+    /// The slide concerned; `None` for the whole deck.
+    pub slide: Option<String>,
+    /// The element concerned on that slide; `None` for the slide itself or the whole deck.
+    pub element: Option<String>,
+    /// The message in the user's language, without its place.
+    pub text: String,
+}
+
 /// The state of the open deck sent to the interface after each request.
 #[derive(Debug, Serialize)]
 #[expect(clippy::struct_excessive_bools, reason = "independent flags of the JSON format the interface reads (api.ts)")]
@@ -87,8 +99,11 @@ pub struct Snapshot<'a> {
     pub redo_label: Option<String>,
     /// Le tour de l'agent dont l'étape est au sommet de la pile d'annulation : son reçu propose de l'annuler.
     pub undo_turn: Option<u32>,
-    /// The render's warnings, then the bound lists' issues (`list_issues`), in the user's language.
-    pub warnings: Vec<String>,
+    /// The deck's warnings in the user's language: anchored ones first in slide order, then
+    /// the others, at most `WARNINGS_MAX` (`session_view.rs`).
+    pub warnings: Vec<Warning>,
+    /// How many warnings the deck has, those past the cap included.
+    pub warnings_count: u32,
     /// Signalé à l'ouverture : le PDF a été modifié par un autre outil, ou
     /// des parties du deck étaient illisibles et ont été mises de côté.
     pub notice: Option<&'a str>,

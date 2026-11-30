@@ -27,6 +27,16 @@ ui-caption-slides = { $count ->
     [one] { $count } स्लाइड
    *[other] { $count } स्लाइड
 } · { $status }
+ui-warnings-count = { $count ->
+    [one] { $count } चेतावनी
+   *[other] { $count } चेतावनियाँ
+}
+ui-warnings-more = { $count ->
+    [one] { $count } और चेतावनी
+   *[other] { $count } और चेतावनियाँ
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = प्रस्तुति: { $text }
 ui-confirm-quit-pack = बदला गया पैक सहेजे बिना बाहर निकलें?
 ui-confirm-quit-theme = बदली गई थीम सहेजे बिना बाहर निकलें?
 ui-confirm-quit-read-only-theme = { $theme } को यहाँ सहेजा नहीं जा सकता। यह टैब बंद करें और इसके बदलाव खो दें?
@@ -151,6 +161,15 @@ ui-list-data-shared = { $count ->
 }
 ui-list-data-bind = डेटा
 ui-list-data-read-only = क्वेरी से: केवल पढ़ने के लिए
+ui-list-cell-refused = यह मान इस फ़ील्ड में फ़िट नहीं होता, इसलिए स्लाइड यहाँ कुछ नहीं दिखाती। ठीक करने के लिए इसे संपादित करें।
+ui-list-cell-refused-query = यह मान इस फ़ील्ड में फ़िट नहीं होता, इसलिए स्लाइड यहाँ कुछ नहीं दिखाती। इसे क्वेरी तय करती है।
+ui-list-cell-refused-unread = यह मान इस फ़ील्ड में फ़िट नहीं होता और यहाँ दिखाने के लिए बहुत लंबा है।
+ui-list-cell-refused-empty = (अस्वीकृत मान)
+ui-list-cell-refused-asset = यह फ़ाइल इस फ़ील्ड में फ़िट नहीं होती, इसलिए स्लाइड यहाँ कुछ नहीं दिखाती।
+ui-list-cells-refused-more = { $count ->
+    [one] { $count } और सेल फ़िट नहीं होता
+   *[other] { $count } और सेल फ़िट नहीं होते
+}
 ui-undo-list-move = { $item } खिसकाएँ
 ui-agent-color-other = अन्य रंग
 ui-agent-thread = एजेंट

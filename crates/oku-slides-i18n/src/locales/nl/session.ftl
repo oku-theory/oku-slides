@@ -265,6 +265,10 @@ session-widget-no-params = Deze widget heeft geen parameters.
 session-widget-param-fixed = { $name }: niet instelbaar in de voorvertoning
 session-element-param-fixed = { $name }: hier niet instelbaar
 session-element-param-pending = { $name }: de gegevens worden nog gelezen, de items verschijnen na de volgende weergave
+session-element-notes-more = { $count ->
+    [one] { $count } ander probleem
+   *[other] { $count } andere problemen
+}
 session-element-param-data-missing = { $name }: de gegevens ontbreken in de presentatie, hier niets te bewerken
 session-element-data-only = Bewerk de gegevens met de knop Gegevens.
 session-widget-invalid-file = Ongeldig bestand: instellingen niet beschikbaar

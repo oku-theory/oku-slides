@@ -249,6 +249,7 @@ session-widget-no-params = 此小组件没有参数。
 session-widget-param-fixed = { $name }：无法在预览中调整
 session-element-param-fixed = { $name }：此处无法调整
 session-element-param-pending = { $name }：数据仍在读取中，项目将在下次渲染后显示
+session-element-notes-more = { $count }个其他问题
 session-element-param-data-missing = { $name }：演示文稿中缺少其数据，此处无可编辑
 session-element-data-only = 使用“数据”按钮编辑其数据。
 session-widget-invalid-file = 文件无效：设置不可用

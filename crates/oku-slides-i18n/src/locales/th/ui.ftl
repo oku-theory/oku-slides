@@ -24,6 +24,14 @@ ui-caption-pack = { $kind ->
 ui-caption-slides = { $count ->
    *[other] { $count } สไลด์
 } · { $status }
+ui-warnings-count = { $count ->
+   *[other] คำเตือน { $count } รายการ
+}
+ui-warnings-more = { $count ->
+   *[other] คำเตือนอีก { $count } รายการ
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = งานนำเสนอ: { $text }
 ui-confirm-quit-pack = ออกโดยไม่บันทึกชุดที่แก้ไขหรือไม่
 ui-confirm-quit-theme = ออกโดยไม่บันทึกธีมที่แก้ไขหรือไม่
 ui-confirm-quit-read-only-theme = ไม่สามารถบันทึก { $theme } ที่นี่ได้ ปิดแท็บนี้และทิ้งการแก้ไขหรือไม่
@@ -145,6 +153,14 @@ ui-list-data-header = ข้อมูลของรายการ
 ui-list-data-shared = ใช้ร่วมกันโดยมุมมอง { $count } มุมมอง
 ui-list-data-bind = ข้อมูล
 ui-list-data-read-only = จากคิวรี: อ่านอย่างเดียว
+ui-list-cell-refused = ค่านี้ไม่ตรงกับฟิลด์นี้ สไลด์จึงไม่แสดงอะไรตรงนี้ แก้ไขค่าเพื่อแก้ปัญหา
+ui-list-cell-refused-query = ค่านี้ไม่ตรงกับฟิลด์นี้ สไลด์จึงไม่แสดงอะไรตรงนี้ คิวรีเป็นตัวกำหนดค่านี้
+ui-list-cell-refused-unread = ค่านี้ไม่ตรงกับฟิลด์นี้และยาวเกินกว่าจะแสดงตรงนี้
+ui-list-cell-refused-empty = (ค่าที่ถูกปฏิเสธ)
+ui-list-cell-refused-asset = ไฟล์นี้ไม่ตรงกับฟิลด์นี้ สไลด์จึงไม่แสดงอะไรตรงนี้
+ui-list-cells-refused-more = { $count ->
+   *[other] อีก { $count } เซลล์ไม่ตรงกับฟิลด์
+}
 ui-undo-list-move = ย้าย{ $item }
 ui-agent-color-other = สีอื่น
 ui-agent-thread = เอเจนต์

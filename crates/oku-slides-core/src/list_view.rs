@@ -50,6 +50,51 @@ pub enum ResolvedList {
 /// The resolved list views of a deck.
 pub type ResolvedLists = BTreeMap<ViewKey, ResolvedList>;
 
+/// Most refused cells a list view lists; the rest are only counted ([`RefusedCells::count`]).
+pub const LIST_INVALID_MAX: usize = 256;
+
+/// A list cell its field refuses: the row id and the list field (schema column) name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RefusedCell {
+    /// Row id.
+    pub row: String,
+    /// List field name.
+    pub column: String,
+}
+
+/// The cells a list view's fields refuse: the first [`LIST_INVALID_MAX`] in row order, and
+/// how many there are in all.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RefusedCells {
+    cells: Vec<RefusedCell>,
+    count: u32,
+}
+
+impl RefusedCells {
+    /// The first refused cells, in row order then schema column order.
+    #[must_use]
+    pub fn cells(&self) -> &[RefusedCell] {
+        &self.cells
+    }
+
+    /// Every refused cell, [`cells`](Self::cells) included.
+    #[must_use]
+    pub fn count(&self) -> u32 {
+        self.count
+    }
+
+    /// Counts the cell of `row` in field `column`, listing it while under the cap.
+    pub fn push(&mut self, row: &str, column: &str) {
+        if self.cells.len() < LIST_INVALID_MAX {
+            self.cells.push(RefusedCell { row: row.to_owned(), column: column.to_owned() });
+        }
+        self.count = self.count.saturating_add(1);
+    }
+}
+
+/// The refused cells of each list view that has some.
+pub type RefusedByView = BTreeMap<ViewKey, RefusedCells>;
+
 /// What a data cell gives a list item field.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ListCell {

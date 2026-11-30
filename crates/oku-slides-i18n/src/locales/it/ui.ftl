@@ -27,6 +27,16 @@ ui-caption-slides = { $count ->
     [one] { $count } diapositiva
    *[other] { $count } diapositive
 } · { $status }
+ui-warnings-count = { $count ->
+    [one] { $count } avviso
+   *[other] { $count } avvisi
+}
+ui-warnings-more = { $count ->
+    [one] { $count } altro avviso
+   *[other] altri { $count } avvisi
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = Presentazione: { $text }
 ui-confirm-quit-pack = Uscire senza salvare il pacchetto modificato?
 ui-confirm-quit-theme = Uscire senza salvare il tema modificato?
 ui-confirm-quit-read-only-theme = { $theme } non può essere salvato qui. Chiudere questa scheda e perdere le sue modifiche?
@@ -151,6 +161,15 @@ ui-list-data-shared = Condivisi da { $count ->
 }
 ui-list-data-bind = Dati
 ui-list-data-read-only = Da una query: sola lettura
+ui-list-cell-refused = Questo valore non è adatto a questo campo, quindi la slide qui non mostra nulla. Modificalo per correggerlo.
+ui-list-cell-refused-query = Questo valore non è adatto a questo campo, quindi la slide qui non mostra nulla. Lo decide la query.
+ui-list-cell-refused-unread = Questo valore non è adatto a questo campo ed è troppo lungo per mostrarlo qui.
+ui-list-cell-refused-empty = (valore rifiutato)
+ui-list-cell-refused-asset = Questo file non è adatto a questo campo, quindi la slide qui non mostra nulla.
+ui-list-cells-refused-more = { $count ->
+    [one] Ancora { $count } cella non è adatta
+   *[other] Ancora { $count } celle non sono adatte
+}
 ui-undo-list-move = Sposta { $item }
 ui-agent-color-other = Altro colore
 ui-agent-thread = Agente

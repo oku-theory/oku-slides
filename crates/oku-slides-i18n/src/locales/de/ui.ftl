@@ -27,6 +27,16 @@ ui-caption-slides = { $count ->
     [one] { $count } Folie
    *[other] { $count } Folien
 } · { $status }
+ui-warnings-count = { $count ->
+    [one] { $count } Warnung
+   *[other] { $count } Warnungen
+}
+ui-warnings-more = { $count ->
+    [one] { $count } weitere Warnung
+   *[other] { $count } weitere Warnungen
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = Präsentation: { $text }
 ui-confirm-quit-pack = Beenden, ohne das geänderte Paket zu speichern?
 ui-confirm-quit-theme = Beenden, ohne das geänderte Design zu speichern?
 ui-confirm-quit-read-only-theme = { $theme } kann hier nicht gespeichert werden. Diesen Tab schließen und seine Änderungen verlieren?
@@ -151,6 +161,15 @@ ui-list-data-shared = Geteilt von { $count ->
 }
 ui-list-data-bind = Daten
 ui-list-data-read-only = Aus einer Abfrage: schreibgeschützt
+ui-list-cell-refused = Dieser Wert passt nicht zu diesem Feld, daher zeigt die Folie hier nichts. Bearbeiten Sie ihn, um das zu beheben.
+ui-list-cell-refused-query = Dieser Wert passt nicht zu diesem Feld, daher zeigt die Folie hier nichts. Die Abfrage bestimmt ihn.
+ui-list-cell-refused-unread = Dieser Wert passt nicht zu diesem Feld und ist zu lang, um ihn hier anzuzeigen.
+ui-list-cell-refused-empty = (abgelehnter Wert)
+ui-list-cell-refused-asset = Diese Datei passt nicht zu diesem Feld, daher zeigt die Folie hier nichts.
+ui-list-cells-refused-more = { $count ->
+    [one] { $count } weitere Zelle passt nicht
+   *[other] { $count } weitere Zellen passen nicht
+}
 ui-undo-list-move = { $item } verschieben
 ui-agent-color-other = Andere Farbe
 ui-agent-thread = Agent

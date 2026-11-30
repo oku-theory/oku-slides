@@ -387,7 +387,10 @@ issue-data-missing = { $element } डेटा “{ $data }” का नाम 
 issue-view-column-missing = { $element } कॉलम “{ $column }” पढ़ता है, जो उसके डेटा में नहीं है
 issue-view-unreadable = { $element } नहीं बनाया गया: उसके विकल्प पढ़े नहीं जा सकते
 issue-list-cut = { $element } अपने डेटा का केवल एक हिस्सा सूची में दिखाता है (पंक्तियाँ: { $rows } में से { $shown })
-issue-list-cell-invalid = { $element } पंक्ति { $row } का फ़ील्ड “{ $column }” छोड़ देता है: उसका सेल इस फ़ील्ड के अनुकूल नहीं है
+issue-list-cell-invalid = { $element } { $count ->
+    [one] { $count } पंक्ति
+   *[other] { $count } पंक्तियों
+} में फ़ील्ड “{ $column }” छोड़ देता है (पहली: { $row }): इसके सेल इस फ़ील्ड के अनुकूल नहीं हैं
 issue-list-pending = { $element } अपने डेटा के पढ़े जाने की प्रतीक्षा कर रहा है: इसके आइटम अगले रेंडर के बाद दिखेंगे
 issue-list-inline-kept = सूची “{ $param }” को डेटा में नहीं बदला जा सका: यह अपने आइटम रखती है, जो केवल पढ़ने के लिए दिखते हैं
 op-replica-full = प्रस्तुति का इतिहास लगभग { $max } MiB तक पहुँच गया है, जो इसे फिर से खोलने की अधिकतम सीमा है: और जोड़ने से पहले सामग्री हटाएँ।

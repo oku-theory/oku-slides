@@ -20,7 +20,7 @@ const SNAP = {
   path: null, name: "Papier", dirty: false, theme: null, theme_pins: {}, theme_name: null, themes: [],
   title: "Papier", title_source: "Papier", lang: "fr", slides: SLIDES,
   can_undo: false, undo_label: null, can_redo: false, redo_label: null, undo_turn: null,
-  warnings: [], notice: null, disk_replaced: false,
+  warnings: [], warnings_count: 0, notice: null, disk_replaced: false,
   appearance: { scheme: "light", slide: {}, app: {}, variants: {}, metrics: {}, font_display: [], font_body: [], chart_palette: [] },
   widgets: {}, layouts: {}, editing: null, deck_pack: false, pack_updates: 0, pack_widgets: [], add_packs: [],
   free_slots: { "essentiel/content": null }, widget_trials: 0, history: null, read_only: false, host_params: {}, guides: null, knowledge: null,

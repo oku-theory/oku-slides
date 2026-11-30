@@ -20,6 +20,10 @@ pub struct ListData {
     pub choices: Vec<DataChoice>,
     /// True when the data is a query's result: its items cannot be edited.
     pub read_only: bool,
+    /// The cells their field refuses, which the slide leaves out: the first [`Self::INVALID_MAX`].
+    pub invalid: Vec<CellRef>,
+    /// How many cells their field refuses, `invalid` past its cap included.
+    pub invalid_count: u32,
     /// Sent after the picked data id is written into `change`.
     pub bind_action: Action,
 }
@@ -29,6 +33,23 @@ impl ListData {
     pub const VIEWS_MAX: usize = 64;
     /// Most data a header offers, as the UI schema allows.
     pub const CHOICES_MAX: usize = 256;
+    /// Most refused cells a header lists, as the UI schema allows.
+    pub const INVALID_MAX: usize = 256;
+}
+
+/// A cell of a [`ListData`]'s list: its row id and its column key.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CellRef {
+    /// Row id.
+    pub row: String,
+    /// Column key, as [`ListColumn::key`].
+    pub column: String,
+}
+
+impl CellRef {
+    /// Most characters of a row id or a column key, as the UI schema allows.
+    pub const ID_MAX: usize = 256;
 }
 
 /// A column of a [`ComponentKind::ListTable`](crate::ComponentKind::ListTable): the item key, its

@@ -470,6 +470,8 @@ fn steps_data() -> ListData {
         view_count: 2,
         choices: vec![DataChoice { id: "d7".into(), name: "steps".into(), label: None }],
         read_only: false,
+        invalid: vec![],
+        invalid_count: 0,
         bind_action: Action::named("bind"),
     }
 }
@@ -480,7 +482,7 @@ fn list_table_carries_its_data_header() {
     assert_that!(json["data"]).is_equal_to(json!({
         "name": "steps", "views": ["fr on slide 1", "fr2 on slide 2"], "view_count": 2,
         "choices": [{ "id": "d7", "name": "steps" }], "read_only": false,
-        "bind_action": { "event": { "name": "bind" } }
+        "invalid": [], "invalid_count": 0, "bind_action": { "event": { "name": "bind" } }
     }));
 }
 
@@ -505,7 +507,7 @@ fn frozen_list_table_drops_its_data_header() {
 #[test]
 fn list_data_refuses_an_unknown_key() {
     let raw = json!({ "name": "s", "views": [], "view_count": 0, "choices": [], "read_only": true,
-        "bind_action": { "event": { "name": "bind" } }, "extra": 1 });
+        "invalid": [], "invalid_count": 0, "bind_action": { "event": { "name": "bind" } }, "extra": 1 });
     assert_that!(serde_json::from_value::<ListData>(raw).is_err()).is_true();
 }
 

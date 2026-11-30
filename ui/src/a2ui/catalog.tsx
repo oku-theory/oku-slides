@@ -1,4 +1,4 @@
-// Oku Slides A2UI catalog (v9): dock settings and agent surfaces. Rendered by @a2ui/react;
+// Oku Slides A2UI catalog (v10): dock settings and agent surfaces. Rendered by @a2ui/react;
 // @a2ui/web_core validates messages against these zod schemas.
 //
 // Names and properties follow the v0.9 basic catalog; `RichTextField`, `Stepper`, `ListTable`,
@@ -29,7 +29,7 @@ import { ThemeChoice } from "./ThemeChoice";
 import { ChartData, DataList, DataSheet, TableData, TagList } from "./dataComponents";
 import { Badge, Disclosure, Markdown, Prompt, Receipt, Timeline } from "./turnComponents";
 
-export const CATALOG_ID = "urn:oku-slides:a2ui:catalog:v9";
+export const CATALOG_ID = "urn:oku-slides:a2ui:catalog:v10";
 
 const ColumnApi = { name: "Column", schema: z.object({ children: CommonSchemas.ChildList }).strict() };
 const CardApi = { name: "Card", schema: z.object({ child: CommonSchemas.ComponentId, tone: ToneSchema.optional() }).strict() };
@@ -177,7 +177,7 @@ const SwitchApi = {
     .strict(),
 };
 const ListColumnBase = {
-  key: z.string(),
+  key: z.string().max(256),
   label: z.string(),
   kind: z.enum(["text", "rich", "number", "flag", "select", "asset", "list"]),
   options: Options,
@@ -202,8 +202,9 @@ const ListColumnSchema = z
   })
   .strict();
 /**
- * A bound list's data header: its data, the views showing it, the data it can switch to, and
- * whether it is a query's (read-only). `bind_action` sends the picked data's id.
+ * A bound list's data header: its data, the views showing it, the data it can switch to,
+ * whether it is a query's (read-only), and the cells their field refuses (the first 256, and
+ * how many in all). `bind_action` sends the picked data's id.
  */
 const ListDataSchema = z
   .object({
@@ -212,9 +213,14 @@ const ListDataSchema = z
     view_count: z.number().int().nonnegative(),
     choices: DataChoicesSchema.refine((cs) => cs.length <= 256, { message: "too many data choices" }),
     read_only: z.boolean(),
+    invalid: z
+      .array(z.object({ row: z.string().max(256), column: z.string().max(256) }).strict())
+      .max(256),
+    invalid_count: z.number().int().nonnegative(),
     bind_action: CommonSchemas.Action,
   })
-  .strict();
+  .strict()
+  .refine((d) => d.invalid_count >= d.invalid.length, { message: "invalid_count below invalid" });
 const ListTableApi = {
   name: "ListTable",
   schema: z
@@ -637,6 +643,8 @@ const ListTableField = createComponentImplementation(ListTableApi, ({ props }) =
           viewCount: data.view_count,
           choices: data.choices,
           readOnly: data.read_only,
+          invalid: data.invalid,
+          invalidCount: data.invalid_count,
           onBind: (id) => {
             setChange(id);
             // The binder resolves a nested `Action` into a closure; its type keeps the raw schema.

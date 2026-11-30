@@ -153,7 +153,7 @@ describe("ListTable, liste imbriquée", () => {
 
   test("nested ListTable shows no data header", async () => {
     const data = {
-      name: "steps", views: ["pl on slide 1"], view_count: 1, choices: [{ id: "d7", name: "steps" }], read_only: false,
+      name: "steps", views: ["pl on slide 1"], view_count: 1, choices: [{ id: "d7", name: "steps" }], read_only: false, invalid: [], invalid_count: 0,
       bind_action: { event: { name: "bind", context: { field: 0, key: "etapes", data: { path: "/f0-change" } } } },
     };
     const { host } = await mount(ROWS, {}, data);

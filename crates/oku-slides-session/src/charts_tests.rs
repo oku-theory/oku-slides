@@ -9,9 +9,9 @@ use serde_json::{Value, json};
 use speculoos::prelude::*;
 
 use super::lift_inline_data;
-use crate::Session;
 use crate::lib_tests_support::{Data, add_frise_to, data_dir, fixture_path, session_in};
 use crate::test_support::FRISE_TEST;
+use crate::{Session, Warning};
 
 /// The timeline `fr` of `deck` on `s-constat`.
 fn frise_mut(deck: &mut Deck) -> &mut Element {
@@ -96,7 +96,7 @@ fn open_checks_the_assets_of_a_lifted_list_as_data_cells() {
     let data = data_dir();
     let path = saved_with_inline(&data, &source, &json!([{ "id": "a", "texte": "Création", "img": missing }]));
     let s = reopen(&data, &path);
-    let issues: Vec<String> = s.list_issues().iter().map(|i| i.message.id().to_owned()).collect();
+    let issues: Vec<String> = s.deck_issues().iter().map(|i| i.message.id().to_owned()).collect();
     assert_that!(issues).is_equal_to(vec!["issue-list-cell-invalid".to_owned()]);
 }
 
@@ -127,10 +127,14 @@ fn assert_kept_inline(source: &str, items: &Value, texts: &[(&str, &str)]) {
         element: Some("fr".to_owned()),
         message: Message::new("issue-list-inline-kept").arg("param", "etapes"),
     };
-    assert_that!(s.list_issues()).is_equal_to(vec![kept.clone()]);
+    assert_that!(s.deck_issues()).is_equal_to(vec![kept.clone()]);
     let fr = kept.localize(&Localizer::new(Some("fr")));
     assert_that!((fr.contains("etapes"), fr.contains("lecture seule"))).is_equal_to((true, true));
-    assert_that!(s.snapshot().warnings).contains(&fr);
+    let text = kept.message.localize(&Localizer::new(Some("fr")));
+    let warning = Warning { slide: kept.slide.clone(), element: kept.element.clone(), text };
+    assert_that!(s.snapshot().warnings).contains(&warning);
+    // The element's panel shows it as a note.
+    assert_that!(crate::element_panel::element_panel_tests::notes(&s, "s-constat", "fr")).contains(&warning.text);
     // Re-lifting changes nothing and sets nothing aside.
     let mut deck = s.deck().clone();
     assert_that!(lift_inline_data(&mut deck, &s.chart_labels, &s.registry)).is_empty();

@@ -183,6 +183,18 @@
           }
          ],
          "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "Données partagées",
+           "bold": true
+          },
+          {
+           "t": " : annuler une modification de données que montrent plusieurs listes, tableaux ou graphiques les change toutes."
+          }
+         ],
+         "list": "bullet"
         }
        ]
       }

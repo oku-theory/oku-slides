@@ -62,7 +62,7 @@ describe("catalog v5", () => {
   test("ListTable schema refuses an unknown key in data", () => {
     const data = {
       name: "steps", views: [], view_count: 0, choices: [{ id: "d7", name: "steps" }], read_only: false,
-      bind_action: { event: { name: "bind" } },
+      invalid: [], invalid_count: 0, bind_action: { event: { name: "bind" } },
     };
     const table = (d: unknown) => ({
       label: "l", rows: [], change: "", markdown: "", columns: [], min: 0, palette: [], data: d,
@@ -73,6 +73,52 @@ describe("catalog v5", () => {
     expect(catalog.components.get("ListTable")?.schema.safeParse(table({ ...data, choices: dup })).success).toBe(false);
     const many = Array.from({ length: 257 }, (_, i) => ({ id: `d${i}`, name: `n${i}` }));
     expect(catalog.components.get("ListTable")?.schema.safeParse(table({ ...data, choices: many })).success).toBe(false);
+  });
+
+  describe("ListData refused cells", () => {
+    const data = {
+      name: "steps", views: [], view_count: 0, choices: [{ id: "d7", name: "steps" }], read_only: false,
+      invalid: [{ row: "r1", column: "texte" }], invalid_count: 1, bind_action: { event: { name: "bind" } },
+    };
+    const parses = (d: unknown) =>
+      catalog.components.get("ListTable")?.schema.safeParse({
+        label: "l", rows: [], change: "", markdown: "", columns: [], min: 0, palette: [], data: d,
+      }).success;
+
+    test("ListData schema accepts listed refused cells", () => {
+      expect(parses(data)).toBe(true);
+    });
+
+    test("ListData schema accepts exactly 256 invalid cells", () => {
+      const invalid = Array.from({ length: 256 }, (_, i) => ({ row: `r${i}`, column: "texte" }));
+      expect(parses({ ...data, invalid, invalid_count: 256 })).toBe(true);
+    });
+
+    test("ListData schema accepts a 256-char row", () => {
+      expect(parses({ ...data, invalid: [{ row: "r".repeat(256), column: "texte" }] })).toBe(true);
+    });
+
+    test("ListData schema rejects a 257-char column", () => {
+      expect(parses({ ...data, invalid: [{ row: "r1", column: "c".repeat(257) }] })).toBe(false);
+    });
+
+    test("ListData schema rejects 257 invalid cells", () => {
+      const invalid = Array.from({ length: 257 }, (_, i) => ({ row: `r${i}`, column: "texte" }));
+      expect(parses({ ...data, invalid, invalid_count: 257 })).toBe(false);
+    });
+
+    test("ListData schema rejects a 257-char row", () => {
+      expect(parses({ ...data, invalid: [{ row: "r".repeat(257), column: "texte" }] })).toBe(false);
+    });
+
+    test("ListData schema rejects count below cells", () => {
+      expect(parses({ ...data, invalid_count: 0 })).toBe(false);
+    });
+
+    test("ListData schema rejects invalidCount", () => {
+      const { invalid_count: count, ...rest } = data;
+      expect(parses({ ...rest, invalidCount: count })).toBe(false);
+    });
   });
 
   test("ChartData and TableData from the Rust session pass their schemas", () => {
@@ -171,7 +217,7 @@ describe("catalog v5", () => {
   });
 
   test("v5 surface with a remove icon button is accepted", () => {
-    expect(CATALOG_ID).toBe("urn:oku-slides:a2ui:catalog:v9");
+    expect(CATALOG_ID).toBe("urn:oku-slides:a2ui:catalog:v10");
     expect(
       typesOf([
         { id: "root", component: "Row", children: ["up", "down", "rm"] },

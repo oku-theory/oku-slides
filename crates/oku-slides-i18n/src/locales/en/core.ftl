@@ -402,7 +402,10 @@ issue-data-missing = { $element } names the data “{ $data }”, which is not i
 issue-view-column-missing = { $element } reads the column “{ $column }”, which its data does not have
 issue-view-unreadable = { $element } is not drawn: its options cannot be read
 issue-list-cut = { $element } lists only part of its data (rows: { $shown } of { $rows })
-issue-list-cell-invalid = { $element } leaves out the field “{ $column }” of row { $row }: its cell does not fit that field
+issue-list-cell-invalid = { $element } leaves out the field “{ $column }” in { $count ->
+    [one] { $count } row
+   *[other] { $count } rows
+} (first: { $row }): its cells do not fit that field
 issue-list-pending = { $element } waits for its data to be read: its items appear after the next render
 issue-list-inline-kept = List “{ $param }” could not be turned into data: it keeps its own items, shown read-only
 op-replica-full = The deck's history is nearly { $max } MiB, the most it can reopen: remove content before adding more.

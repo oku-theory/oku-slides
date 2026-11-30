@@ -164,7 +164,7 @@ impl Builder {
                 name: TOKEN_EVENT,
                 context: vec![("token", lit(json!(f.path))), ("action", lit(json!("set")))],
             };
-            let (component, entries) = field_components(&f.key, &f.field, &event, palette);
+            let (component, entries) = field_components(&f.key, &f.field, &event, palette, None);
             self.components.push(component);
             self.data.extend(entries);
             children.push(f.key);

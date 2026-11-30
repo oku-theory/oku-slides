@@ -249,6 +249,7 @@ session-widget-no-params = このウィジェットにはパラメーターが�
 session-widget-param-fixed = { $name }：プレビューでは調整できません
 session-element-param-fixed = { $name }：ここでは調整できません
 session-element-param-pending = { $name }：データを読み込み中です。次のレンダリング後に項目が表示されます
+session-element-notes-more = { $count }件の問題がほかにあります
 session-element-param-data-missing = { $name }: データがプレゼンテーションにないため、ここで編集できるものはありません
 session-element-data-only = データはデータボタンで編集します。
 session-widget-invalid-file = 無効なファイル：設定を利用できません

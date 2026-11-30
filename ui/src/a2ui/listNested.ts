@@ -26,6 +26,17 @@ export function lift(row: string, key: string, change: Change): Change | null {
   return { op: "nested", path: `${row}/${key}`, change };
 }
 
+/**
+ * The markdown of the cell of `row` in column `column`, an own string of `markdown` only: a row
+ * id or column key such as `__proto__` or `constructor` reads nothing inherited.
+ */
+export function markdownOf(markdown: Record<string, Record<string, string>>, row: string, column: string): string | undefined {
+  const cells: unknown = Object.hasOwn(markdown, row) ? markdown[row] : undefined;
+  if (typeof cells !== "object" || cells === null || !Object.hasOwn(cells, column)) return undefined;
+  const text: unknown = (cells as Record<string, unknown>)[column];
+  return typeof text === "string" ? text : undefined;
+}
+
 /** Le markdown des cellules riches de la liste imbriquée `key` de `row` : clés `ligne/colonne/sous-id`. */
 export function subMarkdown(
   markdown: Record<string, Record<string, string>>,

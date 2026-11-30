@@ -27,6 +27,14 @@ ui-caption-slides = { $count ->
     [one] スライド { $count }枚
    *[other] スライド { $count }枚
 } · { $status }
+ui-warnings-count = { $count ->
+   *[other] 警告 { $count }件
+}
+ui-warnings-more = { $count ->
+   *[other] ほかに警告 { $count }件
+}
+ui-warnings-entry = { $slide }：{ $text }
+ui-warnings-entry-deck = プレゼンテーション：{ $text }
 ui-confirm-quit-pack = 変更したパックを保存せずに終了しますか？
 ui-confirm-quit-theme = 変更したテーマを保存せずに終了しますか？
 ui-confirm-quit-read-only-theme = { $theme } はここでは保存できません。このタブを閉じて変更を失いますか？
@@ -148,6 +156,14 @@ ui-list-data-header = リストのデータ
 ui-list-data-shared = { $count }個のビューで共有
 ui-list-data-bind = データ
 ui-list-data-read-only = クエリから：読み取り専用
+ui-list-cell-refused = この値はこのフィールドに合わないため、スライドのここには何も表示されません。編集して修正してください。
+ui-list-cell-refused-query = この値はこのフィールドに合わないため、スライドのここには何も表示されません。値はクエリで決まります。
+ui-list-cell-refused-unread = この値はこのフィールドに合わず、長すぎるためここには表示できません。
+ui-list-cell-refused-empty = （拒否された値）
+ui-list-cell-refused-asset = このファイルはこのフィールドに合わないため、スライドのここには何も表示されません。
+ui-list-cells-refused-more = { $count ->
+   *[other] ほかに{ $count }個のセルが合いません
+}
 ui-undo-list-move = { $item }を移動
 ui-agent-color-other = その他の色
 ui-agent-thread = エージェント

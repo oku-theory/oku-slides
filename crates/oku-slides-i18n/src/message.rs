@@ -88,6 +88,15 @@ impl Message {
             Arg::Text(_) | Arg::Message(_) => None,
         })
     }
+
+    /// The text given as parameter `name`; `None` when absent or given as a number or message.
+    #[must_use]
+    pub fn text(&self, name: &str) -> Option<&str> {
+        self.args.iter().find(|(n, _)| *n == name).and_then(|(_, v)| match v {
+            Arg::Text(s) => Some(s.as_str()),
+            Arg::Number(_) | Arg::Message(_) => None,
+        })
+    }
 }
 
 impl Localize for Message {

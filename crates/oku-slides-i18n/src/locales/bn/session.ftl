@@ -249,6 +249,10 @@ session-widget-no-params = এই উইজেটের কোনো প্য�
 session-widget-param-fixed = { $name }: প্রিভিউতে সমন্বয়যোগ্য নয়
 session-element-param-fixed = { $name }: এখানে সমন্বয়যোগ্য নয়
 session-element-param-pending = { $name }: এর ডেটা এখনও পড়া হচ্ছে, পরবর্তী রেন্ডারের পরে আইটেমগুলি দেখা যাবে
+session-element-notes-more = { $count ->
+    [one] { $count } টি আরও সমস্যা
+   *[other] { $count } টি আরও সমস্যা
+}
 session-element-param-data-missing = { $name }: এর ডেটা উপস্থাপনায় নেই, এখানে সম্পাদনার কিছু নেই
 session-element-data-only = ডেটা বোতাম দিয়ে এর ডেটা সম্পাদনা করুন।
 session-widget-invalid-file = অবৈধ ফাইল: সেটিংস অনুপলব্ধ

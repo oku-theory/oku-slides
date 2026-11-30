@@ -412,7 +412,14 @@ issue-data-missing = يشير { $element } إلى البيانات «{ $data }»
 issue-view-column-missing = يقرأ { $element } العمود «{ $column }» غير الموجود في بياناته
 issue-view-unreadable = لم يُرسم { $element }: لا يمكن قراءة خياراته
 issue-list-cut = يعرض { $element } جزءًا فقط من بياناته في القائمة (الصفوف: { $shown } من { $rows })
-issue-list-cell-invalid = يُسقط { $element } الحقل «{ $column }» من الصف { $row }: خليته لا تناسب هذا الحقل
+issue-list-cell-invalid = يُسقط { $element } الحقل «{ $column }» في { $count ->
+    [zero] { $count } صف
+    [one] { $count } صف
+    [two] { $count } صفين
+    [few] { $count } صفوف
+    [many] { $count } صفًا
+   *[other] { $count } صف
+} (الأول: { $row }): خلاياه لا تناسب هذا الحقل
 issue-list-pending = ينتظر { $element } قراءة بياناته: ستظهر عناصره بعد العرض التالي
 issue-list-inline-kept = تعذّر تحويل القائمة «{ $param }» إلى بيانات: تحتفظ بعناصرها الخاصة، وتُعرض للقراءة فقط
 op-replica-full = يقترب سجل العرض من { $max } ميبيبايت، وهو الحد الأقصى لإعادة فتحه: أزل محتوى قبل إضافة المزيد.

@@ -27,6 +27,16 @@ ui-caption-slides = { $count ->
     [one] { $count } dia
    *[other] { $count } dia's
 } · { $status }
+ui-warnings-count = { $count ->
+    [one] { $count } waarschuwing
+   *[other] { $count } waarschuwingen
+}
+ui-warnings-more = { $count ->
+    [one] nog { $count } waarschuwing
+   *[other] nog { $count } waarschuwingen
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = Presentatie: { $text }
 ui-confirm-quit-pack = Afsluiten zonder het gewijzigde pakket op te slaan?
 ui-confirm-quit-theme = Afsluiten zonder het gewijzigde thema op te slaan?
 ui-confirm-quit-read-only-theme = { $theme } kan hier niet worden opgeslagen. Dit tabblad sluiten en de wijzigingen verliezen?
@@ -151,6 +161,15 @@ ui-list-data-shared = Gedeeld door { $count ->
 }
 ui-list-data-bind = Gegevens
 ui-list-data-read-only = Uit een query: alleen-lezen
+ui-list-cell-refused = Deze waarde past niet bij dit veld, dus de dia toont hier niets. Bewerk de waarde om dit op te lossen.
+ui-list-cell-refused-query = Deze waarde past niet bij dit veld, dus de dia toont hier niets. De query bepaalt de waarde.
+ui-list-cell-refused-unread = Deze waarde past niet bij dit veld en is te lang om hier te tonen.
+ui-list-cell-refused-empty = (geweigerde waarde)
+ui-list-cell-refused-asset = Dit bestand past niet bij dit veld, dus de dia toont hier niets.
+ui-list-cells-refused-more = { $count ->
+    [one] Nog { $count } cel past niet
+   *[other] Nog { $count } cellen passen niet
+}
 ui-undo-list-move = { $item } verplaatsen
 ui-agent-color-other = Andere kleur
 ui-agent-thread = Agent

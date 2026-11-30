@@ -414,7 +414,12 @@ issue-data-missing = { $element } wskazuje dane „{ $data }”, których nie ma
 issue-view-column-missing = { $element } czyta kolumnę „{ $column }”, której nie ma w jego danych
 issue-view-unreadable = { $element } nie jest rysowany: nie można odczytać jego opcji
 issue-list-cut = { $element } wyświetla na liście tylko część swoich danych (wiersze: { $shown } z { $rows })
-issue-list-cell-invalid = { $element } pomija pole „{ $column }” w wierszu { $row }: jego komórka nie pasuje do tego pola
+issue-list-cell-invalid = { $element } pomija pole „{ $column }” w { $count ->
+    [one] { $count } wierszu
+    [few] { $count } wierszach
+    [many] { $count } wierszach
+   *[other] { $count } wiersza
+} (pierwszy: { $row }): jego komórki nie pasują do tego pola
 issue-list-pending = { $element } czeka na odczyt swoich danych: elementy pojawią się po następnym renderowaniu
 issue-list-inline-kept = Nie udało się przekształcić listy „{ $param }” w dane: zachowuje własne elementy, wyświetlane tylko do odczytu
 op-replica-full = Historia prezentacji zbliża się do { $max } MiB, maksimum pozwalającego ją ponownie otworzyć: usuń zawartość, zanim dodasz więcej.

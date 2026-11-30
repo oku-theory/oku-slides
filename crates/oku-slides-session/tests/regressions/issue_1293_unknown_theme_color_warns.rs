@@ -2,7 +2,7 @@
 //! switched to Pro, which has no such color. It now renders, and the deck
 //! warnings name the color drawn in `ink-muted` instead.
 
-use serde_json::{Value, json};
+use serde_json::json;
 use speculoos::prelude::*;
 
 use crate::common::{Isolated, fixture_path, req, session, set_theme, snapshot_json};
@@ -24,7 +24,12 @@ fn colored_under(theme: &str) -> Isolated {
 /// The deck warnings naming `accent-soft`.
 fn accent_soft_warnings(s: &mut Isolated) -> Vec<String> {
     let warnings = snapshot_json(s)["warnings"].as_array().cloned().unwrap_or_default();
-    warnings.iter().filter_map(Value::as_str).filter(|w| w.contains("accent-soft")).map(str::to_owned).collect()
+    warnings
+        .iter()
+        .filter_map(|w| w["text"].as_str())
+        .filter(|w| w.contains("accent-soft"))
+        .map(str::to_owned)
+        .collect()
 }
 
 #[test]

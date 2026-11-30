@@ -2,7 +2,7 @@
 //!
 //! A flat `list` param holds a binding to deck data ([`oku_slides_core::ListBinding`]); fields,
 //! item boxes, list handles and the element panel read its items. The session resolves them
-//! itself at each read (`resolve_lists`), over the query results and the base cells the last
+//! itself at each read (`read_lists`), over the query results and the base cells the last
 //! renders read ([`ListCache`](crate::list_cache::ListCache)), so a read never waits for a
 //! render and never shows an older value: a list whose base cells are not cached yet is pending,
 //! its items absent with `issue-list-pending` (a snapshot warning), offered for no edit. The
@@ -12,8 +12,8 @@
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
-use oku_slides_core::{Deck, Issue, ResolvedList, ViewKey, ViewKind, fill_lists, plan_views};
-use oku_slides_render::{resolve_lists, with_results};
+use oku_slides_core::{Deck, Issue, RefusedByView, ResolvedList, ViewKey, ViewKind, fill_lists, plan_views};
+use oku_slides_render::{read_lists, with_results};
 
 use crate::Session;
 
@@ -21,12 +21,15 @@ use crate::Session;
 pub(crate) struct ListRead<'a> {
     /// The deck, each bound list replaced by its items (removed when empty or pending).
     pub(crate) deck: Cow<'a, Deck>,
-    /// The lists' issues: pending bases, invalid cells, rows cut.
+    /// The views' plan issues (lists cut, views truncated, columns or data missing, over
+    /// budget), then the lists' read issues (pending bases, refused cells).
     pub(crate) issues: Vec<Issue>,
     /// The list views over a query data: read-only, like the query grid.
     pub(crate) derived: BTreeSet<ViewKey>,
     /// The list views whose base cells are not read yet: no items, nothing to edit.
     pub(crate) pending: BTreeSet<ViewKey>,
+    /// The cells each list view's fields refuse, for the views that have some.
+    pub(crate) refused: RefusedByView,
 }
 
 impl ListRead<'_> {
@@ -58,32 +61,39 @@ impl Session {
         let deck = self.doc.sources.deck();
         let results = self.query_results(deck);
         let over = with_results(deck, &results);
-        let (plans, _) = plan_views(&over, &self.registry);
+        let (plans, mut issues) = plan_views(&over, &self.registry);
         let assets = &self.doc.sources.assets;
-        let (lists, issues) = resolve_lists(&over, &self.registry, &plans, Some(&self.list_cache), &results, &|id| {
-            assets.contains_key(id)
-        });
+        let read =
+            read_lists(&over, &self.registry, &plans, Some(&self.list_cache), &results, &|id| assets.contains_key(id));
         let derived = plans
             .iter()
             .filter(|p| p.kind == ViewKind::List && deck.data.get(p.data.as_str()).is_some_and(|d| d.sql().is_some()))
             .map(|p| ViewKey::of(&p.view))
             .collect();
         let pending =
-            lists.iter().filter(|(_, l)| matches!(l, ResolvedList::Pending)).map(|(k, _)| k.clone()).collect();
-        ListRead { deck: fill_lists(deck, &lists), issues, derived, pending }
+            read.lists.iter().filter(|(_, l)| matches!(l, ResolvedList::Pending)).map(|(k, _)| k.clone()).collect();
+        issues.extend(read.issues);
+        ListRead { deck: fill_lists(deck, &read.lists), issues, derived, pending, refused: read.refused }
     }
 
-    /// The issues reading the deck's lists raises: a list over a base no render read yet
-    /// (`issue-list-pending`), a cell its field refuses, rows past the list's bound, a flat list
-    /// still holding inline items (`issue-list-inline-kept`). The snapshot shows them among its
-    /// warnings.
-    pub(crate) fn list_issues(&self) -> Vec<Issue> {
-        let mut issues = self.list_read().issues;
-        issues.extend(crate::charts::inline_lists(self.doc.sources.deck(), &self.registry));
+    /// Every issue of the deck's data and views, the snapshot's warnings: each failed query
+    /// (`issue-data-query-failed`), then the views' plan issues over the ready query results and
+    /// the lists' read issues ([`ListRead::issues`]), then each flat list still holding inline
+    /// items (`issue-list-inline-kept`).
+    pub(crate) fn deck_issues(&self) -> Vec<Issue> {
+        self.deck_issues_with(&self.list_read())
+    }
+
+    /// [`deck_issues`](Self::deck_issues) with the lists already read in `read`.
+    pub(crate) fn deck_issues_with(&self, read: &ListRead<'_>) -> Vec<Issue> {
+        let deck = self.doc.sources.deck();
+        let mut issues = self.derived.failed_issues(deck, &self.doc.sources);
+        issues.extend(read.issues.iter().cloned());
+        issues.extend(crate::charts::inline_lists(deck, &self.registry));
         issues
     }
 }
 
 #[cfg(test)]
 #[path = "list_read_tests.rs"]
-mod list_read_tests;
+pub(crate) mod list_read_tests;

@@ -628,7 +628,8 @@ fn every_form() -> Vec<super::Surface> {
     let host_keys = ["source".to_owned(), "body".to_owned(), "etapes".to_owned()];
     let host_notes = ["logo : non réglable dans l'aperçu".to_owned()];
     let host_extras = FormExtras { lists: &[], keys: &host_keys, notes: &host_notes, closable: false };
-    // Settings of a deck element: keyed fields, a list under its data header, no note, no close button.
+    // Settings of a deck element: keyed fields, a list under its data header with refused cells,
+    // no note, no close button.
     let element = ShowParams {
         title: "Paramètres de Forme".into(),
         slide: "s-4".into(),
@@ -640,13 +641,22 @@ fn every_form() -> Vec<super::Surface> {
             },
             ParamField {
                 op_template: serde_json::Value::Null,
-                columns: vec![ListColumn {
-                    key: "date".into(),
-                    label: "Date".into(),
-                    kind: ColumnKind::Text,
-                    options: vec![],
-                    list: None,
-                }],
+                columns: vec![
+                    ListColumn {
+                        key: "date".into(),
+                        label: "Date".into(),
+                        kind: ColumnKind::Text,
+                        options: vec![],
+                        list: None,
+                    },
+                    ListColumn {
+                        key: "texte".into(),
+                        label: "Texte".into(),
+                        kind: ColumnKind::Rich,
+                        options: vec![],
+                        list: None,
+                    },
+                ],
                 ..field("Étapes", FieldKind::List, json!([{ "id": "r1", "date": "2019" }]))
             },
         ],
@@ -659,6 +669,13 @@ fn every_form() -> Vec<super::Surface> {
         view_count: 2,
         choices: vec![DataChoice { id: "d7".into(), name: "steps".into(), label: None }],
         read_only: false,
+        // Two refused cells, one listed; the rich one brings its raw text.
+        invalid: vec![oku_slides_a2ui::CellRef { row: "r1".into(), column: "texte".into() }],
+        invalid_count: 2,
+        invalid_text: std::collections::BTreeMap::from([(
+            "r1".to_owned(),
+            std::collections::BTreeMap::from([("texte".to_owned(), "**non fermé".to_owned())]),
+        )]),
     }];
     let element_extras = FormExtras { lists: &element_lists, keys: &element_keys, notes: &[], closable: false };
     vec![

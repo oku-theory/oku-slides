@@ -7,7 +7,8 @@
 // poignée et « × » sont hors des colonnes du schéma. Une colonne `list` (liste
 // imbriquée) ouvre sous le tableau un ListTable de détail (`listNested.ts`).
 // A list bound to a data shows the data's header above it (`ListDataHeader`); over a query's
-// data it is read-only: no handle, remove, add nor cell editor.
+// data it is read-only: no handle, remove, add nor cell editor. The cells its field refuses are
+// marked and explained (`listRefused`).
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table";
@@ -20,8 +21,9 @@ import { formatNumber, parseNumber } from "../table/numbers";
 import { useFieldHelp } from "../primitives";
 import { useNumberLang } from "./numberLang";
 import { RichTextField } from "./RichTextField";
-import { lift, subMarkdown, subRows, type Change, type Row } from "./listNested";
+import { lift, markdownOf, subMarkdown, subRows, type Change, type Row } from "./listNested";
 import { ListDataHeader, type ListData } from "./ListDataHeader";
+import { RefusedMore, RefusedNote, RefusedRich, useRefused } from "./listRefused";
 import { popoverPlace } from "../popoverPlace";
 import "./ListTable.css";
 
@@ -108,6 +110,7 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
   const item = itemLabel ?? t("ui-list-item");
   const full = max !== null && rows.length >= max;
   const [invalid, flagged] = useInvalid();
+  const refused = useRefused(data, columns, markdown);
   const [rich, setRich] = useState<string | null>(null);
   /** La liste imbriquée ouverte en détail : `ligne/colonne`. */
   const [sub, setSub] = useState<string | null>(null);
@@ -167,17 +170,24 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
     const row = ctx.row.original;
     const r = ctx.row.index;
     const value = ctx.getValue();
-    if (readOnly) return <span className="lt-read">{cellText(c, value, lang)}</span>;
+    const note = refused.note(row.id, r, ci);
+    // A named control shows its reason in `title` too: the description wins, it is read once.
+    const why = note ? refused.why(row.id, c) : undefined;
+    const marked = note ? { "aria-invalid": true, "aria-describedby": note, title: why } : {};
+    if (readOnly) {
+      const reach = note ? { tabIndex: 0, "aria-describedby": note } : {};
+      return <span className="lt-read" {...reach}>{cellText(c, value, lang)}</span>;
+    }
     switch (c.kind) {
       case "flag":
         return (
-          <input type="checkbox" className="lt-check" aria-label={c.label} checked={value === true}
+          <input type="checkbox" className="lt-check" aria-label={c.label} checked={value === true} {...marked}
             onChange={(e) => void set(row, c, e.currentTarget.checked)} />
         );
       case "select": {
         const known = c.options.some((o) => o.id === value);
         return (
-          <select className="lt-select" aria-label={c.label} value={known ? String(value) : ""}
+          <select className="lt-select" aria-label={c.label} value={known ? String(value) : ""} {...marked}
             onChange={(e) => void set(row, c, e.currentTarget.value)}>
             {!known && <option value="" disabled />}
             {c.options.map((o, i) => <option key={`${i}-${o.id}`} value={o.id}>{o.label}</option>)}
@@ -187,6 +197,13 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
       case "rich": {
         const paragraphs = Array.isArray(value) ? (value as Paragraph[]) : [];
         const where = at(row.id, c.key);
+        if (note) {
+          return (
+            <RefusedRich where={where} label={c.label} note={note}
+              text={markdownOf(markdown, row.id, c.key)} open={rich === where}
+              onToggle={() => setRich(rich === where ? null : where)} />
+          );
+        }
         return (
           <button type="button" className="lt-rich" data-list-rich={where} aria-label={c.label} aria-expanded={rich === where}
             onClick={() => setRich(rich === where ? null : where)}>
@@ -196,7 +213,8 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
       }
       case "asset": {
         const id = typeof value === "string" ? value : "";
-        return <span className="lt-asset" title={id}>{assetLabel(id)}</span>;
+        const reach = note ? { tabIndex: 0, "aria-describedby": note } : {};
+        return <span className="lt-asset" title={id} {...reach}>{assetLabel(id)}</span>;
       }
       case "list": {
         const where = at(row.id, c.key);
@@ -212,6 +230,7 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
           <CellText
             value={value}
             column={c}
+            refusal={note && why ? { note, why } : undefined}
             onCommit={(v) => set(row, c, v)}
             onInvalid={() => flagged([at(row.id, c.key)])}
             onEnter={() => r === rows.length - 1 && add()}
@@ -392,12 +411,16 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
                     ⋮⋮
                   </button>}
                 </td>
-                {row.getAllCells().map((cell) => (
-                  <td key={cell.id} data-col={cell.column.id}
-                    data-invalid={invalid.has(at(row.original.id, cell.column.id)) ? "" : undefined}>
-                    <table.FlexRender cell={cell} />
-                  </td>
-                ))}
+                {row.getAllCells().map((cell, ci) => {
+                  const note = refused.note(row.original.id, row.index, ci);
+                  const flaggedCell = invalid.has(at(row.original.id, cell.column.id));
+                  return (
+                    <td key={cell.id} data-col={cell.column.id} data-invalid={flaggedCell || note ? "" : undefined}>
+                      <table.FlexRender cell={cell} />
+                      {note && <RefusedNote id={note} message={refused.why(row.original.id, columns[ci])} />}
+                    </td>
+                  );
+                })}
                 <td className="lt-gutter">
                   {!readOnly && <button
                     type="button"
@@ -450,13 +473,15 @@ export function ListTable({ label, help, rows, columns, min, max, itemLabel, pal
           anchor={rich ?? ""}
           container={lt}
           label={open.column.label}
-          value={markdown[open.row.id]?.[open.column.key] ?? plainText(open.row[open.column.key])}
+          value={markdownOf(markdown, open.row.id, open.column.key) ?? plainText(open.row[open.column.key])}
+          help={refused.has(open.row.id, open.column.key) ? refused.why(open.row.id, open.column) : undefined}
           source={Array.isArray(open.row[open.column.key]) ? (open.row[open.column.key] as Paragraph[]) : []}
           palette={palette}
           onCommit={(paragraphs) => void set(open.row, open.column, paragraphs)}
           onClose={() => setRich(null)}
         />
       )}
+      <RefusedMore data={data} />
       {!readOnly && <button
         type="button"
         className="token ghost lt-add"
@@ -562,6 +587,8 @@ function display(v: unknown, lang: string): string {
 type CellTextProps = {
   value: unknown;
   column: ListColumn;
+  /** Why the field refuses this cell (`why`) and the id of its note; none if it does not. */
+  refusal: { note: string; why: string } | undefined;
   /** Enregistre la valeur ; rend `false` si la session l'a refusée. */
   onCommit: (value: unknown) => Promise<boolean>;
   onInvalid: () => void;
@@ -574,7 +601,7 @@ type CellTextProps = {
  * refusée (invalide, ou par la session) revient à la valeur des lignes ; Entrée ne
  * passe à la suite (`onEnter`) qu'une fois la saisie enregistrée.
  */
-function CellText({ value, column, onCommit, onInvalid, onEnter, onPasteGrid }: CellTextProps) {
+function CellText({ value, column, refusal, onCommit, onInvalid, onEnter, onPasteGrid }: CellTextProps) {
   const lang = useNumberLang();
   const shown = display(value, lang);
   const number = column.kind === "number";
@@ -621,6 +648,9 @@ function CellText({ value, column, onCommit, onInvalid, onEnter, onPasteGrid }: 
       key={shown}
       defaultValue={shown}
       aria-label={column.label}
+      aria-invalid={refusal ? true : undefined}
+      aria-describedby={refusal?.note}
+      title={refusal?.why}
       className={number ? "lt-input lt-number" : "lt-input"}
       inputMode={number ? "decimal" : "text"}
       onBlur={(e) => {
@@ -638,6 +668,8 @@ type RichPopoverProps = {
   /** Le tableau, dont il ne déborde pas. */
   container: RefObject<HTMLDivElement | null>;
   label: string;
+  /** Why the cell is refused, shown above the editor. */
+  help?: string;
   value: string;
   source: Paragraph[];
   palette: string[];
@@ -649,7 +681,7 @@ type RichPopoverProps = {
  * Popover d'une cellule riche, sous sa cellule et dans le tableau ; un clic ailleurs le ferme
  * (le champ valide à sa sortie).
  */
-function RichPopover({ anchor, container, label, value, source, palette, onCommit, onClose }: RichPopoverProps) {
+function RichPopover({ anchor, container, label, help, value, source, palette, onCommit, onClose }: RichPopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   // Placé sous la cellule, borné au tableau ; replacé quand le tableau défile.
@@ -678,7 +710,8 @@ function RichPopover({ anchor, container, label, value, source, palette, onCommi
   }, []);
   return (
     <div ref={ref} className="lt-popover" data-anchor={anchor} style={place ?? undefined}>
-      <RichTextField label={label} value={value} source={source} palette={palette} onCommit={(_md, paragraphs) => onCommit(paragraphs)} />
+      <RichTextField label={label} help={help} value={value} source={source} palette={palette}
+        onCommit={(_md, paragraphs) => onCommit(paragraphs)} />
     </div>
   );
 }

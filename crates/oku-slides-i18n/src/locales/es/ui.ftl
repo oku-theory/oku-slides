@@ -27,6 +27,16 @@ ui-caption-slides = { $count ->
     [one] { $count } diapositiva
    *[other] { $count } diapositivas
 } · { $status }
+ui-warnings-count = { $count ->
+    [one] { $count } advertencia
+   *[other] { $count } advertencias
+}
+ui-warnings-more = { $count ->
+    [one] { $count } advertencia más
+   *[other] { $count } advertencias más
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = Presentación: { $text }
 ui-confirm-quit-pack = ¿Salir sin guardar el paquete modificado?
 ui-confirm-quit-theme = ¿Salir sin guardar el tema modificado?
 ui-confirm-quit-read-only-theme = { $theme } no se puede guardar aquí. ¿Cerrar esta pestaña y perder sus cambios?
@@ -151,6 +161,15 @@ ui-list-data-shared = Compartidos por { $count ->
 }
 ui-list-data-bind = Datos
 ui-list-data-read-only = De una consulta: solo lectura
+ui-list-cell-refused = Este valor no encaja en este campo, así que la diapositiva no muestra nada aquí. Edítalo para corregirlo.
+ui-list-cell-refused-query = Este valor no encaja en este campo, así que la diapositiva no muestra nada aquí. Lo decide la consulta.
+ui-list-cell-refused-unread = Este valor no encaja en este campo y es demasiado largo para mostrarlo aquí.
+ui-list-cell-refused-empty = (valor rechazado)
+ui-list-cell-refused-asset = Este archivo no encaja en este campo, así que la diapositiva no muestra nada aquí.
+ui-list-cells-refused-more = { $count ->
+    [one] { $count } celda más no encaja
+   *[other] { $count } celdas más no encajan
+}
 ui-undo-list-move = Mover { $item }
 ui-agent-color-other = Otro color
 ui-agent-thread = Agente

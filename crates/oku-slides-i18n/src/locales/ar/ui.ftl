@@ -39,6 +39,24 @@ ui-caption-slides = { $count ->
     [many] { $count } شريحة
    *[other] { $count } شريحة
 } · { $status }
+ui-warnings-count = { $count ->
+    [zero] { $count } تحذير
+    [one] { $count } تحذير
+    [two] { $count } تحذيران
+    [few] { $count } تحذيرات
+    [many] { $count } تحذيرًا
+   *[other] { $count } تحذير
+}
+ui-warnings-more = { $count ->
+    [zero] { $count } تحذير آخر
+    [one] { $count } تحذير آخر
+    [two] { $count } تحذيران آخران
+    [few] { $count } تحذيرات أخرى
+    [many] { $count } تحذيرًا آخر
+   *[other] { $count } تحذير آخر
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = العرض التقديمي: { $text }
 ui-confirm-quit-pack = هل تريد الخروج دون حفظ الحزمة المعدّلة؟
 ui-confirm-quit-theme = هل تريد الخروج دون حفظ السمة المعدّلة؟
 ui-confirm-quit-read-only-theme = لا يمكن حفظ { $theme } هنا. هل تريد إغلاق هذا التبويب وفقدان تعديلاته؟
@@ -167,6 +185,19 @@ ui-list-data-shared = مشتركة بين { $count ->
 }
 ui-list-data-bind = البيانات
 ui-list-data-read-only = من استعلام: للقراءة فقط
+ui-list-cell-refused = هذه القيمة لا تناسب هذا الحقل، لذا لا تعرض الشريحة شيئًا هنا. عدّلها لإصلاح ذلك.
+ui-list-cell-refused-query = هذه القيمة لا تناسب هذا الحقل، لذا لا تعرض الشريحة شيئًا هنا. الاستعلام هو الذي يحددها.
+ui-list-cell-refused-unread = هذه القيمة لا تناسب هذا الحقل وهي أطول من أن تُعرض هنا.
+ui-list-cell-refused-empty = (قيمة مرفوضة)
+ui-list-cell-refused-asset = هذا الملف لا يناسب هذا الحقل، لذا لا تعرض الشريحة شيئًا هنا.
+ui-list-cells-refused-more = { $count ->
+    [zero] { $count } خلية أخرى غير مناسبة
+    [one] { $count } خلية أخرى غير مناسبة
+    [two] { $count } خلية أخرى غير مناسبة
+    [few] { $count } خلايا أخرى غير مناسبة
+    [many] { $count } خلية أخرى غير مناسبة
+   *[other] { $count } خلية أخرى غير مناسبة
+}
 ui-undo-list-move = نقل { $item }
 ui-agent-color-other = لون آخر
 ui-agent-thread = الوكيل

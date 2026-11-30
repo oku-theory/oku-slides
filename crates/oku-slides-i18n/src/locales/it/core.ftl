@@ -402,7 +402,10 @@ issue-data-missing = { $element } indica i dati «{ $data }», che non sono nell
 issue-view-column-missing = { $element } legge la colonna «{ $column }», che i suoi dati non hanno
 issue-view-unreadable = { $element } non viene disegnato: le sue opzioni non sono leggibili
 issue-list-cut = { $element } elenca solo una parte dei suoi dati (righe: { $shown } su { $rows })
-issue-list-cell-invalid = { $element } omette il campo «{ $column }» della riga { $row }: la sua cella non è adatta a quel campo
+issue-list-cell-invalid = { $element } omette il campo «{ $column }» in { $count ->
+    [one] { $count } riga
+   *[other] { $count } righe
+} (la prima: { $row }): le sue celle non sono adatte a quel campo
 issue-list-pending = { $element } attende la lettura dei suoi dati: i suoi elementi appariranno al prossimo rendering
 issue-list-inline-kept = Non è stato possibile convertire l'elenco «{ $param }» in dati: conserva i propri elementi, mostrati in sola lettura
 op-replica-full = La cronologia della presentazione sta per raggiungere { $max } MiB, il massimo per riaprirla: rimuovi contenuti prima di aggiungerne altri.

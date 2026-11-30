@@ -27,6 +27,16 @@ ui-caption-slides = { $count ->
     [one] { $count } slide
    *[other] { $count } slides
 } · { $status }
+ui-warnings-count = { $count ->
+    [one] { $count } warning
+   *[other] { $count } warnings
+}
+ui-warnings-more = { $count ->
+    [one] { $count } more warning
+   *[other] { $count } more warnings
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = Deck: { $text }
 ui-confirm-quit-pack = Quit without saving the modified pack?
 ui-confirm-quit-theme = Quit without saving the modified theme?
 ui-confirm-quit-read-only-theme = { $theme } cannot be saved here. Close this tab and lose its changes?
@@ -151,6 +161,15 @@ ui-list-data-shared = Shared by { $count ->
 }
 ui-list-data-bind = Data
 ui-list-data-read-only = From a query: read-only
+ui-list-cell-refused = This value does not fit this field, so the slide shows nothing here. Edit it to fix it.
+ui-list-cell-refused-query = This value does not fit this field, so the slide shows nothing here. The query decides it.
+ui-list-cell-refused-unread = This value does not fit this field and is too long to show here.
+ui-list-cell-refused-empty = (refused value)
+ui-list-cell-refused-asset = This file does not fit this field, so the slide shows nothing here.
+ui-list-cells-refused-more = { $count ->
+    [one] { $count } more cell does not fit
+   *[other] { $count } more cells do not fit
+}
 ui-undo-list-move = Move { $item }
 ui-agent-color-other = Other color
 ui-agent-thread = Agent

@@ -27,6 +27,16 @@ ui-caption-slides = { $count ->
     [one] { $count }টি স্লাইড
    *[other] { $count }টি স্লাইড
 } · { $status }
+ui-warnings-count = { $count ->
+    [one] { $count }টি সতর্কতা
+   *[other] { $count }টি সতর্কতা
+}
+ui-warnings-more = { $count ->
+    [one] আরও { $count }টি সতর্কতা
+   *[other] আরও { $count }টি সতর্কতা
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = উপস্থাপনা: { $text }
 ui-confirm-quit-pack = পরিবর্তিত প্যাক সংরক্ষণ না করেই বেরিয়ে যাবেন?
 ui-confirm-quit-theme = পরিবর্তিত থিম সংরক্ষণ না করেই বেরিয়ে যাবেন?
 ui-confirm-quit-read-only-theme = { $theme } এখানে সংরক্ষণ করা যাবে না। এই ট্যাবটি বন্ধ করে এর পরিবর্তনগুলো হারাবেন?
@@ -148,6 +158,15 @@ ui-list-data-header = তালিকার ডেটা
 ui-list-data-shared = { $count }টি ভিউ দ্বারা শেয়ার করা
 ui-list-data-bind = ডেটা
 ui-list-data-read-only = কোয়েরি থেকে: শুধু পড়ার জন্য
+ui-list-cell-refused = এই মানটি এই ফিল্ডে খাপ খায় না, তাই স্লাইড এখানে কিছু দেখায় না। ঠিক করতে এটি সম্পাদনা করুন।
+ui-list-cell-refused-query = এই মানটি এই ফিল্ডে খাপ খায় না, তাই স্লাইড এখানে কিছু দেখায় না। এটি কোয়েরি ঠিক করে।
+ui-list-cell-refused-unread = এই মানটি এই ফিল্ডে খাপ খায় না এবং এখানে দেখানোর জন্য খুব লম্বা।
+ui-list-cell-refused-empty = (প্রত্যাখ্যাত মান)
+ui-list-cell-refused-asset = এই ফাইলটি এই ফিল্ডে খাপ খায় না, তাই স্লাইড এখানে কিছু দেখায় না।
+ui-list-cells-refused-more = { $count ->
+    [one] আরও { $count }টি সেল খাপ খায় না
+   *[other] আরও { $count }টি সেল খাপ খায় না
+}
 ui-undo-list-move = { $item } সরিয়ে নিন
 ui-agent-color-other = অন্য রং
 ui-agent-thread = এজেন্ট

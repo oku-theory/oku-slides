@@ -252,6 +252,10 @@ session-widget-no-params = Bu widget'ın parametresi yok.
 session-widget-param-fixed = { $name }: önizlemede ayarlanamaz
 session-element-param-fixed = { $name }: burada ayarlanamaz
 session-element-param-pending = { $name }: verileri hâlâ okunuyor, öğeleri bir sonraki işlemeden sonra görünecek
+session-element-notes-more = { $count ->
+    [one] { $count } sorun daha
+   *[other] { $count } sorun daha
+}
 session-element-param-data-missing = { $name }: verileri sunuda yok, burada düzenlenecek bir şey yok
 session-element-data-only = Verilerini Veriler düğmesiyle düzenleyin.
 session-widget-invalid-file = Geçersiz dosya: ayarlar kullanılamıyor

@@ -418,6 +418,8 @@ fn list_table() -> Vec<Example> {
             DataChoice { id: "d2".into(), name: "releases".into(), label: None },
         ],
         read_only: false,
+        invalid: vec![],
+        invalid_count: 0,
         bind_action: Action::named("bind"),
     };
     vec![

@@ -18,8 +18,15 @@ export type ListData = {
   /** The data the list can switch to, the current one included. */
   choices: readonly DataChoice[];
   readOnly: boolean;
+  /** The cells their field refuses, which the slide leaves out: the first ones, up to a cap. */
+  invalid: readonly CellRef[];
+  /** How many cells their field refuses, those past `invalid` included. */
+  invalidCount: number;
   onBind: (data: string) => Promise<boolean>;
 };
+
+/** A list cell: its row id and its column key. */
+export type CellRef = { row: string; column: string };
 
 /** A data's shown name: its label, else its name. */
 const shown = (d: { name: string; label?: string }) => d.label ?? d.name;

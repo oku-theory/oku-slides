@@ -77,6 +77,7 @@ import { useLayoutInsert } from "./useLayoutInsert";
 import { useCloseGuard } from "./closeGuards";
 import { usePackWidgets } from "./usePackWidgets";
 import { ToolsTray } from "./ToolsTray";
+import { WarningsMenu } from "./WarningsMenu";
 import { createPreviewCache } from "./widgetPreviewCache";
 
 /** Un onglet : le deck de la session `tab`. */
@@ -411,9 +412,19 @@ export default function App({
           display={snap.title ?? snap.name}
           onCommit={(v) => apply(t("ui-undo-rename-deck"), [{ op: "set_deck_param", key: "title", value: v }])}
         />
-        <span className="caption" role="status">
-          {snap.path ? `${snap.name}.oku-slides.pdf · ` : ""}{t("ui-caption-slides", { count: snap.slides.length, status })}
-        </span>
+        <div className="label-line">
+          <span className="caption" role="status">
+            {snap.path ? `${snap.name}.oku-slides.pdf · ` : ""}{t("ui-caption-slides", { count: snap.slides.length, status })}
+          </span>
+          {/* Choosing a warning closes the menu: focus leaves it for the page, where the stage's keys act. */}
+          <WarningsMenu
+            warnings={snap.warnings} total={snap.warnings_count} slides={snap.slides} locked={locked}
+            onShow={(slide, element) => {
+              showSlide(slide);
+              setSelected(element);
+            }}
+          />
+        </div>
       </header>
 
       <ToolsTray

@@ -10,7 +10,7 @@
 //!
 //! A query data's views read its result ([`Results`]), a table over the result's base; a
 //! query whose result is pending or failed has none, and its views draw the failure frame.
-//! A bound list param gets its items ([`crate::resolve_lists`]) in place of its binding.
+//! A bound list param gets its items ([`crate::read_lists`]) in place of its binding.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};

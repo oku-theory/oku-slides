@@ -402,7 +402,10 @@ issue-data-missing = { $element } nomme les données « { $data } », absentes d
 issue-view-column-missing = { $element } lit la colonne « { $column } », absente de ses données
 issue-view-unreadable = { $element } n’est pas dessiné : ses options sont illisibles
 issue-list-cut = { $element } ne liste qu’une partie de ses données (lignes : { $shown } sur { $rows })
-issue-list-cell-invalid = { $element } omet le champ « { $column } » de la ligne { $row } : sa cellule ne convient pas à ce champ
+issue-list-cell-invalid = { $element } omet le champ « { $column } » dans { $count ->
+    [one] { $count } ligne
+   *[other] { $count } lignes
+} (première : { $row }) : ses cellules ne conviennent pas à ce champ
 issue-list-pending = { $element } attend la lecture de ses données : ses items apparaîtront au prochain rendu
 issue-list-inline-kept = La liste « { $param } » n'a pas pu être convertie en données : elle garde ses propres items, affichés en lecture seule
 op-replica-full = L'historique du deck approche { $max } Mio, le maximum qu'il peut rouvrir : retirez du contenu avant d'en ajouter.

@@ -7,9 +7,11 @@
 //! {index}`, `dismiss`, `answer {text}` (réponse dictée à une question en
 //! attente).
 
+use std::collections::BTreeMap;
+
 use oku_slides_a2ui::{
-    Action, ChoiceOption, ColumnKind, Component, ComponentKind, DataChoice, Dynamic, ListColumn, ListData, ServerBody,
-    ServerMessage, TextVariant,
+    Action, CellRef, ChoiceOption, ColumnKind, Component, ComponentKind, DataChoice, Dynamic, ListColumn, ListData,
+    ServerBody, ServerMessage, TextVariant,
 };
 use oku_slides_core::{Op, Paragraph, paragraphs_to_markdown};
 use oku_slides_i18n::Localizer;
@@ -404,7 +406,17 @@ pub(crate) struct ListHeader {
     pub choices: Vec<DataChoice>,
     /// A query's result: the items are shown, not edited.
     pub read_only: bool,
+    /// The cells their field refuses: the first `ListData::INVALID_MAX`.
+    pub invalid: Vec<CellRef>,
+    /// How many cells their field refuses, `invalid` past its cap included.
+    pub invalid_count: u32,
+    /// The raw text of refused rich cells: the markdown the parser refused, shown whole for
+    /// editing.
+    pub invalid_text: RefusedText,
 }
+
+/// The raw text of a list's refused rich cells, by row then field.
+pub(crate) type RefusedText = BTreeMap<String, BTreeMap<String, String>>;
 
 /// Host settings extras: field keys, list headers, read-only lines, the close button.
 pub(crate) struct FormExtras<'a> {
@@ -445,7 +457,8 @@ pub(crate) fn params_with(
         }
         let header = extras.keys.get(i).and_then(|k| extras.lists.iter().find(|h| &h.key == k));
         let event = FieldEvent { name: "param", context };
-        let (mut component, entries) = field_components(&key, f, &event, palette);
+        let invalid_text = header.map(|h| &h.invalid_text);
+        let (mut component, entries) = field_components(&key, f, &event, palette, invalid_text);
         if let (Some(h), ComponentKind::ListTable { data, action, .. }) = (header, &mut component.kind) {
             // A query's items are shown only: no change can be sent.
             if h.read_only {
@@ -457,6 +470,8 @@ pub(crate) fn params_with(
                 view_count: h.view_count,
                 choices: h.choices.clone(),
                 read_only: h.read_only,
+                invalid: h.invalid.clone(),
+                invalid_count: h.invalid_count,
                 bind_action: FieldEvent { name: "bind", context: event.context.clone() }
                     .action("data", &format!("/{key}-change")),
             });
@@ -499,12 +514,14 @@ impl FieldEvent<'_> {
 /// A field's `key` component and its data model entries.
 ///
 /// The value sits under `key`, plus the side entries of a rich text or a list; the field's
-/// help, if any, rides on the component itself.
+/// help, if any, rides on the component itself. A bound list's `invalid_text` joins its
+/// items' markdown.
 pub(crate) fn field_components(
     key: &str,
     f: &ParamField,
     event: &FieldEvent<'_>,
     palette: &[String],
+    invalid_text: Option<&RefusedText>,
 ) -> (Component, serde_json::Map<String, Value>) {
     let mut data = serde_json::Map::new();
     let path = format!("/{key}");
@@ -551,7 +568,7 @@ pub(crate) fn field_components(
         FieldKind::List => {
             let change = format!("{path}-change");
             data.insert(format!("{key}-change"), Value::Null);
-            data.insert(format!("{key}-markdown"), rich_markdown(&f.value, &f.columns));
+            data.insert(format!("{key}-markdown"), rich_markdown(&f.value, &f.columns, invalid_text));
             ComponentKind::ListTable {
                 label,
                 help,
@@ -572,40 +589,63 @@ pub(crate) fn field_components(
     (Component::new(key, kind), data)
 }
 
-/// Markdown d'édition des cellules `rich` des items `rows` : `{id: {colonne: markdown}}` ;
-/// ceux d'une liste imbriquée sous la clé `id/colonne/sous-id`.
-fn rich_markdown(rows: &Value, columns: &[ListColumn]) -> Value {
+/// The editing markdown of the `rich` cells of items `rows`: `{id: {column: markdown}}`; a
+/// nested list's under the key `id/column/sub-id`. A refused cell has no item value: its raw
+/// text (`invalid_text`) is edited as is, never escaped.
+fn rich_markdown(rows: &Value, columns: &[ListColumn], invalid_text: Option<&RefusedText>) -> Value {
     let mut out = serde_json::Map::new();
+    let mut refused: BTreeMap<&str, &BTreeMap<String, String>> =
+        invalid_text.into_iter().flatten().map(|(row, fields)| (row.as_str(), fields)).collect();
     let rich = columns.iter().filter(|c| c.kind == ColumnKind::Rich).map(|c| c.key.as_str());
-    cells_markdown(rows, &rich.collect::<Vec<_>>(), "", &mut out);
+    cells_markdown(rows, &rich.collect::<Vec<_>>(), "", &mut refused, &mut out);
     for row in rows.as_array().into_iter().flatten() {
         let Some(id) = row.get("id").and_then(Value::as_str) else { continue };
-        // Liste imbriquée (un niveau) : ses items, sous `id/colonne/`.
+        // A nested list (one level): its items, under `id/column/`.
         for c in columns.iter().filter(|c| c.kind == ColumnKind::List) {
             if let (Some(sub), Some(nested)) = (&c.list, row.get(&c.key)) {
                 let rich = sub.columns.iter().filter(|s| s.kind == ColumnKind::Rich).map(|s| s.key.as_str());
-                cells_markdown(nested, &rich.collect::<Vec<_>>(), &format!("{id}/{}/", c.key), &mut out);
+                let prefix = format!("{id}/{}/", c.key);
+                cells_markdown(nested, &rich.collect::<Vec<_>>(), &prefix, &mut BTreeMap::new(), &mut out);
             }
         }
+    }
+    // A refused row is an item; one that is not still keeps its text.
+    for (row, fields) in refused {
+        out.insert(row.to_owned(), Value::Object(texts(fields)));
     }
     Value::Object(out)
 }
 
-/// Markdown des colonnes riches `rich` des items `rows`, aux clés préfixées de `prefix`.
-fn cells_markdown(rows: &Value, rich: &[&str], prefix: &str, out: &mut serde_json::Map<String, Value>) {
+/// The markdown of the rich columns `rich` of items `rows`, under keys prefixed by `prefix`,
+/// with the raw text `refused` holds for a row (taken from it).
+fn cells_markdown(
+    rows: &Value,
+    rich: &[&str],
+    prefix: &str,
+    refused: &mut BTreeMap<&str, &BTreeMap<String, String>>,
+    out: &mut serde_json::Map<String, Value>,
+) {
     for row in rows.as_array().into_iter().flatten() {
         let Some(id) = row.get("id").and_then(Value::as_str) else { continue };
-        let cells: serde_json::Map<String, Value> = rich
+        let mut cells: serde_json::Map<String, Value> = rich
             .iter()
             .filter_map(|&k| {
                 let paragraphs: Vec<Paragraph> = serde_json::from_value(row.get(k)?.clone()).ok()?;
                 Some((k.to_owned(), Value::from(paragraphs_to_markdown(&paragraphs))))
             })
             .collect();
+        if let Some(fields) = refused.remove(id) {
+            cells.extend(texts(fields));
+        }
         if !cells.is_empty() {
             out.insert(format!("{prefix}{id}"), Value::Object(cells));
         }
     }
+}
+
+/// `fields`' raw texts as model values.
+fn texts(fields: &BTreeMap<String, String>) -> serde_json::Map<String, Value> {
+    fields.iter().map(|(field, text)| (field.clone(), Value::from(text.as_str()))).collect()
 }
 
 /// `show_variants` : tiroir de miniatures ; `variant {index}` au clic.

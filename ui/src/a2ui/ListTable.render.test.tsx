@@ -28,6 +28,8 @@ const DATA = {
   view_count: 2,
   choices: [{ id: "d7", name: "steps" }, { id: "d8", name: "other", label: "Other" }],
   read_only: false,
+  invalid: [] as { row: string; column: string }[],
+  invalid_count: 0,
   bind_action: { event: { name: "bind", context: { field: 0, key: "etapes", data: { path: "/f0-change" } } } },
 };
 
@@ -687,6 +689,159 @@ describe("ListTable", () => {
       expect(host.querySelector("a")).toBeNull();
       expect(host.querySelector("[data-list-data-name]")?.textContent).toBe(name);
       expect(host.querySelector("[data-list-shared] li")?.textContent).toBe(view);
+    });
+  });
+
+  describe("refused cells", () => {
+    const RICH = { key: "texte", label: "Texte", kind: "rich", options: [] };
+    const NUMBER = { key: "n", label: "n", kind: "number", options: [] };
+    const listed = (...cells: [string, string][]) => ({
+      ...DATA,
+      invalid: cells.map(([row, column]) => ({ row, column })),
+      invalid_count: cells.length,
+    });
+    /** The text of the element the control `el` names in `aria-describedby`. */
+    const description = (host: HTMLElement, el: Element) =>
+      host.querySelector(`[id="${el.getAttribute("aria-describedby")}"]`)?.textContent;
+    const marked = (host: HTMLElement) => [...host.querySelectorAll("[data-invalid]")];
+
+    test("ListTable refused cell is marked and its popover explains", async () => {
+      const rows = [{ id: "r1", texte: [] }];
+      const markdown = { r1: { texte: "bad *text" } };
+      const { host } = await mount(table({ rows, columns: [RICH], markdown, data: listed(["r1", "texte"]) }));
+      const td = cell(host, 0, "texte");
+      expect(td.hasAttribute("data-invalid")).toBe(true);
+      const button = td.querySelector("[data-list-rich]") as HTMLButtonElement;
+      expect(button.getAttribute("aria-invalid")).toBe("true");
+      expect(button.textContent).toBe("bad *text");
+      // Named by its column; the reason is its description.
+      expect(button.getAttribute("aria-label")).toBe("Texte");
+      expect(description(host, button)).toBe(t("ui-list-cell-refused"));
+      await click(button);
+      const help = host.querySelector(".lt-popover .field-help") as HTMLElement;
+      expect(help.textContent).toBe(t("ui-list-cell-refused"));
+      const content = host.querySelector(".lt-popover .rich-field .cm-content") as HTMLElement;
+      expect(content.getAttribute("aria-describedby")).toBe(help.id);
+      expect(EditorView.findFromDOM(content)!.state.doc.toString()).toBe("bad *text");
+    });
+
+    test("ListTable refused cell message is its description and its title", async () => {
+      const rows = [{ id: "r1", date: "2019", texte: "x" }];
+      const { host } = await mount(table({ rows, data: listed(["r1", "date"]) }));
+      const field = input(host, 0, "date");
+      expect(field.getAttribute("aria-invalid")).toBe("true");
+      expect(description(host, field)).toBe(t("ui-list-cell-refused"));
+      expect(field.getAttribute("title")).toBe(t("ui-list-cell-refused"));
+      expect(input(host, 0, "texte").hasAttribute("title")).toBe(false);
+      expect(input(host, 0, "texte").hasAttribute("aria-invalid")).toBe(false);
+    });
+
+    test("ListTable refused number cell is marked without a popover", async () => {
+      const rows = [{ id: "r1", n: 1 }];
+      const { host } = await mount(table({ rows, columns: [NUMBER], data: listed(["r1", "n"]) }));
+      expect(cell(host, 0, "n").hasAttribute("data-invalid")).toBe(true);
+      expect(input(host, 0, "n").getAttribute("aria-invalid")).toBe("true");
+      // The empty box says why on hover too.
+      expect(input(host, 0, "n").getAttribute("title")).toBe(t("ui-list-cell-refused"));
+      expect(cell(host, 0, "n").querySelector("button")).toBeNull();
+      expect(host.querySelector(".lt-popover")).toBeNull();
+    });
+
+    test("ListTable refused cell of a query list says the query decides and opens no popover", async () => {
+      const rows = [{ id: "1", texte: [] }];
+      const data = { ...listed(["1", "texte"]), read_only: true };
+      const { host } = await mount(table({ rows, columns: [RICH], data }));
+      const read = cell(host, 0, "texte").querySelector(".lt-read") as HTMLElement;
+      expect(read.tabIndex).toBe(0);
+      expect(description(host, read)).toBe(t("ui-list-cell-refused-query"));
+      expect(cell(host, 0, "texte").querySelector("button")).toBeNull();
+      expect(host.querySelector(".lt-popover")).toBeNull();
+    });
+
+    test("ListTable refused asset cell says it has no editor here", async () => {
+      const columns = [{ key: "logo", label: "Logo", kind: "asset", options: [] }];
+      const rows = [{ id: "r1", logo: "sha256:00" }];
+      const { host } = await mount(table({ rows, columns, data: listed(["r1", "logo"]) }));
+      const asset = cell(host, 0, "logo").querySelector(".lt-asset") as HTMLElement;
+      expect(cell(host, 0, "logo").hasAttribute("data-invalid")).toBe(true);
+      expect(asset.tabIndex).toBe(0);
+      expect(description(host, asset)).toBe(t("ui-list-cell-refused-asset"));
+    });
+
+    test("ListTable refused cell hostile text shows as plain text", async () => {
+      const raw = "<img src=x onerror=alert(1)> [x](javascript:alert(1))";
+      const rows = [{ id: "r1", texte: [] }];
+      const { host } = await mount(table({ rows, columns: [RICH], markdown: { r1: { texte: raw } }, data: listed(["r1", "texte"]) }));
+      const button = cell(host, 0, "texte").querySelector("[data-list-rich]") as HTMLButtonElement;
+      expect(button.textContent).toBe(raw);
+      await click(button);
+      // CodeMirror's own widget buffers are the only images.
+      expect(host.querySelector("img:not(.cm-widgetBuffer), img[src]")).toBeNull();
+      expect(host.querySelector('a[href^="javascript"]')).toBeNull();
+      const content = host.querySelector(".lt-popover .rich-field .cm-content") as HTMLElement;
+      expect(EditorView.findFromDOM(content)!.state.doc.toString()).toBe(raw);
+      // The editor hides a link's target until the caret enters it; the markup stays text.
+      expect(content.textContent?.startsWith("<img src=x onerror=alert(1)> x")).toBe(true);
+    });
+
+    test("ListTable refused rich cell without text is a placeholder, not a button", async () => {
+      const rows = [{ id: "r1", texte: [] }];
+      const { host } = await mount(table({ rows, columns: [RICH], data: listed(["r1", "texte"]) }));
+      const placeholder = cell(host, 0, "texte").querySelector(".lt-refused-empty") as HTMLElement;
+      expect(placeholder.tagName).toBe("SPAN");
+      expect(placeholder.textContent).toBe(t("ui-list-cell-refused-empty"));
+      expect(placeholder.tabIndex).toBe(0);
+      expect(description(host, placeholder)).toBe(t("ui-list-cell-refused-unread"));
+      expect(cell(host, 0, "texte").querySelector("button, [data-list-rich]")).toBeNull();
+      await click(placeholder);
+      expect(host.querySelector(".lt-popover")).toBeNull();
+    });
+
+    test("ListTable row __proto__ column constructor reads no inherited markdown", async () => {
+      const columns = [{ ...RICH, key: "constructor", label: "C" }, { ...RICH, key: "toString", label: "S" }];
+      const rows = [{ id: "__proto__", constructor: [], toString: [{ runs: [{ t: "plain" }] }] }];
+      const data = listed(["__proto__", "constructor"]);
+      const { host } = await mount(table({ rows, columns, data }));
+      // Refused, its text unsent: the placeholder, not an inherited function.
+      const placeholder = cell(host, 0, "constructor").querySelector(".lt-refused-empty") as HTMLElement;
+      expect(description(host, placeholder)).toBe(t("ui-list-cell-refused-unread"));
+      // Not refused: its popover falls back to the item's own text.
+      await click(cell(host, 0, "toString").querySelector("[data-list-rich]") as HTMLButtonElement);
+      const content = host.querySelector(".lt-popover .rich-field .cm-content") as HTMLElement;
+      expect(EditorView.findFromDOM(content)!.state.doc.toString()).toBe("plain");
+    });
+
+    test("ListTable cell both flagged and listed has one marker", async () => {
+      const rows = [{ id: "r1", n: 1 }];
+      const { host } = await mount(table({ rows, columns: [NUMBER], data: listed(["r1", "n"]) }));
+      const field = input(host, 0, "n");
+      await typeInto(field, "abc");
+      await blur(field);
+      expect(cell(host, 0, "n").hasAttribute("data-invalid")).toBe(true);
+      expect(marked(host)).toEqual([cell(host, 0, "n")]);
+    });
+
+    test("ListTable row id with a slash is marked alone", async () => {
+      const columns = [TEXT("c"), TEXT("b/c")];
+      const rows = [{ id: "a/b", c: "1", "b/c": "2" }, { id: "a", c: "3", "b/c": "4" }];
+      const { host } = await mount(table({ rows, columns, data: listed(["a/b", "c"]) }));
+      expect(marked(host)).toEqual([cell(host, 0, "c")]);
+    });
+
+    test("ListTable shorter invalid list unmarks the cell", async () => {
+      const rows = [{ id: "r1", date: "2019", texte: "x" }];
+      const { host, extend } = await mount(table({ rows, data: listed(["r1", "date"]) }));
+      expect(marked(host)).toHaveLength(1);
+      await extend([table({ rows, data: listed() })[1]]);
+      expect(marked(host)).toEqual([]);
+      expect(input(host, 0, "date").hasAttribute("aria-invalid")).toBe(false);
+      expect(host.querySelector(".lt-refused-note")).toBeNull();
+    });
+
+    test("ListTable refused cells past the cap show the more hint", async () => {
+      const rows = [{ id: "r1", date: "2019", texte: "x" }];
+      const { host } = await mount(table({ rows, data: { ...listed(["r1", "date"]), invalid_count: 5 } }));
+      expect(host.querySelector(".lt-refused-more")?.textContent).toBe(t("ui-list-cells-refused-more", { count: 4 }));
     });
   });
 });

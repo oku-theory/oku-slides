@@ -4,14 +4,15 @@ use std::sync::Arc;
 
 use oku_slides_core::ops::{Op, SlotRef, Target, apply_all};
 use oku_slides_core::{
-    Deck, Issue, ListItem, ParamValue, Params, ResolvedList, ResolvedLists, ViewKey, WidgetRegistry, plan_views,
+    Deck, Issue, LIST_INVALID_MAX, ListItem, ParamValue, Params, RefusedCell, ResolvedList, ResolvedLists, ViewKey,
+    WidgetRegistry, plan_views,
 };
 use oku_slides_data::{BaseId, BaseRef, CellKey, DataCell, DataError, DataId, Dataset, NewTable, Table};
 use oku_slides_i18n::Message;
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
-use super::{BaseCells, read_lists, resolve_lists};
+use super::{BaseCells, ReadLists, read_lists};
 use crate::views::{BaseRead, Results, with_results};
 
 /// The `test-list/fiche` element: one flat list `lignes` with a column of each kind.
@@ -20,7 +21,7 @@ const FICHE: &str = r#"{
     "category": "element",
     "params": [{ "name": "lignes", "type": "list", "item": [
         { "name": "t", "type": "plain" },
-        { "name": "n", "type": "number" },
+        { "name": "n", "type": "number", "min": 0, "max": 100 },
         { "name": "ch", "type": "choice", "values": ["bas", "haut"] },
         { "name": "r", "type": "rich" },
         { "name": "img", "type": "asset" },
@@ -96,14 +97,38 @@ fn table_mut<'d>(deck: &'d mut Deck, id: &str) -> &'d mut Table {
     Arc::make_mut(deck.data.get_mut(&did(id)).unwrap()).table_mut().unwrap()
 }
 
-/// What the lists of `deck` resolve to, the plan's issues and the lists' own.
-fn lists(deck: &Deck, bases: Option<&dyn BaseRead>, results: &Results) -> (ResolvedLists, Vec<Message>, Vec<Message>) {
+/// What [`read_lists`] reads of `deck`, and the plan's issues.
+fn read(deck: &Deck, bases: Option<&dyn BaseRead>, results: &Results) -> (ReadLists, Vec<Issue>) {
     let registry = registry();
     let (plans, plan_issues) = plan_views(&with_results(deck, results), &registry);
     let has_asset = |id: &str| id == ASSET;
-    let (lists, issues) = resolve_lists(deck, &registry, &plans, bases, results, &has_asset);
+    (read_lists(deck, &registry, &plans, bases, results, &has_asset), plan_issues)
+}
+
+/// What the lists of `deck` resolve to, the plan's issues and the lists' own.
+fn lists(deck: &Deck, bases: Option<&dyn BaseRead>, results: &Results) -> (ResolvedLists, Vec<Message>, Vec<Message>) {
+    let (read, plan_issues) = read(deck, bases, results);
     let messages = |issues: Vec<Issue>| issues.into_iter().map(|i| i.message).collect();
-    (lists, messages(plan_issues), messages(issues))
+    (read.lists, messages(plan_issues), messages(read.issues))
+}
+
+/// The refused cells [`read_lists`] lists for the view of `l` in `deck`, and their count.
+fn refused(deck: &Deck) -> Option<(Vec<RefusedCell>, u32)> {
+    read(deck, None, &Results::new()).0.refused.get(&key()).map(|r| (r.cells().to_vec(), r.count()))
+}
+
+/// A deck over `rows` rows `r0`… whose cell of `row` in column `column` is `cell`.
+fn with_refused(rows: usize, cells: &[(&str, &str, DataCell)]) -> Deck {
+    let rows: Vec<Row> = (0..rows).map(|_| row("a")).collect();
+    let mut d = deck(fiche_table(&rows), binding("d"));
+    for (row, column, cell) in cells {
+        table_mut(&mut d, "d").cells.insert(CellKey { row: (*row).into(), column: (*column).into() }, cell.clone());
+    }
+    d
+}
+
+fn cell(row: &str, column: &str) -> RefusedCell {
+    RefusedCell { row: row.into(), column: column.into() }
 }
 
 fn key() -> ViewKey {
@@ -122,8 +147,12 @@ fn fields(items: &[ListItem]) -> Vec<Vec<&str>> {
     items.iter().map(|i| i.values.iter().map(|(name, _)| name).collect()).collect()
 }
 
-fn invalid(column: &str, row: &str) -> Message {
-    Message::new("issue-list-cell-invalid").arg("element", "l").arg("column", column).arg("row", row)
+fn invalid(column: &str, count: u32, row: &str) -> Message {
+    Message::new("issue-list-cell-invalid")
+        .arg("element", "l")
+        .arg("column", column)
+        .arg("count", count)
+        .arg("row", row)
 }
 
 const ALL: [&str; 6] = ["f", "ch", "img", "n", "r", "t"];
@@ -173,14 +202,14 @@ fn list_view_renders_each_row_as_an_item() {
 #[test]
 fn list_view_choice_outside_options_is_absent_with_issue() {
     let (lists, _, issues) = with_cell("ch", json!("moyen"));
-    assert_that!(issues).is_equal_to(vec![invalid("ch", "r1")]);
+    assert_that!(issues).is_equal_to(vec![invalid("ch", 1, "r1")]);
     assert_only_left_out(&lists, "ch");
 }
 
 #[test]
 fn list_view_plain_over_length_is_absent_with_issue() {
     let (lists, _, issues) = with_cell("t", json!("x".repeat(oku_slides_core::PLAIN_MAX + 1)));
-    assert_that!(issues).is_equal_to(vec![invalid("t", "r1")]);
+    assert_that!(issues).is_equal_to(vec![invalid("t", 1, "r1")]);
     assert_only_left_out(&lists, "t");
 }
 
@@ -190,7 +219,7 @@ fn list_view_non_finite_number_is_absent_with_issue() {
     let key = CellKey { row: "r1".into(), column: "n".into() };
     table_mut(&mut d, "d").cells.insert(key, DataCell::Number(f64::INFINITY));
     let (lists, _, issues) = lists(&d, None, &Results::new());
-    assert_that!(issues).is_equal_to(vec![invalid("n", "r1")]);
+    assert_that!(issues).is_equal_to(vec![invalid("n", 1, "r1")]);
     assert_only_left_out(&lists, "n");
 }
 
@@ -213,7 +242,7 @@ fn list_view_bad_rich_cell_is_absent_with_issue() {
         let key = CellKey { row: "r1".into(), column: "r".into() };
         table_mut(&mut d, "d").cells.insert(key, DataCell::Text(bad));
         let (lists, _, issues) = lists(&d, None, &Results::new());
-        assert_that!(issues).is_equal_to(vec![invalid("r", "r1")]);
+        assert_that!(issues).is_equal_to(vec![invalid("r", 1, "r1")]);
         assert_only_left_out(&lists, "r");
     }
 }
@@ -221,14 +250,14 @@ fn list_view_bad_rich_cell_is_absent_with_issue() {
 #[test]
 fn list_view_missing_asset_is_absent_with_issue() {
     let (lists, _, issues) = with_cell("img", json!(OTHER_ASSET));
-    assert_that!(issues).is_equal_to(vec![invalid("img", "r1")]);
+    assert_that!(issues).is_equal_to(vec![invalid("img", 1, "r1")]);
     assert_only_left_out(&lists, "img");
 }
 
 #[test]
 fn list_view_asset_traversal_value_is_absent_with_issue() {
     let (lists, _, issues) = with_cell("img", json!("../x"));
-    assert_that!(issues).is_equal_to(vec![invalid("img", "r1")]);
+    assert_that!(issues).is_equal_to(vec![invalid("img", 1, "r1")]);
     assert_only_left_out(&lists, "img");
 }
 
@@ -238,18 +267,32 @@ fn list_view_retyped_column_is_absent_with_issue() {
     // Retyped to number since the bind: its text cells no longer fit a plain field.
     table_mut(&mut d, "d").columns.iter_mut().find(|c| c.id == "t").unwrap().ty = oku_slides_data::ColumnType::Number;
     let (lists, _, issues) = lists(&d, None, &Results::new());
-    assert_that!(issues).is_equal_to(vec![invalid("t", "r0"), invalid("t", "r1")]);
+    assert_that!(issues).is_equal_to(vec![invalid("t", 2, "r0")]);
     assert_that!(fields(items(&lists))).is_equal_to(vec![all_but("t"), all_but("t")]);
 }
 
 #[test]
-fn list_view_invalid_cell_cites_row_id_cut_to_64_chars() {
+fn list_view_invalid_cell_cites_whole_row_id() {
     let long = "r".repeat(64);
     let mut t = fiche_table(&[row("a")]);
     t.rows[0].id = Some(long.clone());
     t.rows[0].cells[2] = DataCell::Text("moyen".into());
     let (_, _, issues) = lists(&deck(t, binding("d")), None, &Results::new());
-    assert_that!(issues).is_equal_to(vec![invalid("ch", &long)]);
+    assert_that!(issues).is_equal_to(vec![invalid("ch", 1, &long)]);
+}
+
+#[test]
+fn read_lists_refused_cells_raise_one_issue_per_column() {
+    let over_bytes = "x".repeat(oku_slides_core::RICH_BYTES_MAX + 1);
+    let mut d = deck(fiche_table(&[row("a"), row("b"), row("c"), row("d")]), binding("d"));
+    let cells = &mut table_mut(&mut d, "d").cells;
+    for r in ["r1", "r2", "r3"] {
+        cells.insert(CellKey { row: r.into(), column: "r".into() }, DataCell::Text(over_bytes.clone()));
+    }
+    cells.insert(CellKey { row: "r2".into(), column: "ch".into() }, DataCell::Text("moyen".into()));
+    let (lists, _, issues) = lists(&d, None, &Results::new());
+    assert_that!(issues).is_equal_to(vec![invalid("ch", 1, "r2"), invalid("r", 3, "r1")]);
+    assert_that!(items(&lists).len()).is_equal_to(4);
 }
 
 #[test]
@@ -288,8 +331,8 @@ fn list_view_with_huge_cells_is_cut_with_issue() {
     let cut = Message::new("issue-list-cut").arg("element", "l").arg("shown", shown).arg("rows", shown + 4);
     assert_that!(plan).is_equal_to(vec![cut]);
     assert_that!(items(&lists).len()).is_equal_to(shown);
-    assert_that!(issues).has_length(shown);
-    assert_that!(issues[0]).is_equal_to(invalid("t", "r0"));
+    let shown_count = u32::try_from(shown).unwrap_or(u32::MAX);
+    assert_that!(issues).is_equal_to(vec![invalid("t", shown_count, "r0")]);
     assert_that!(fields(items(&lists))[shown - 1]).is_equal_to(all_but("t"));
 }
 
@@ -423,7 +466,10 @@ fn base_cells_round_trip_with_column_ids_of_any_name() {
 fn list_view_cut_issue_is_localized() {
     use oku_slides_i18n::Localizer;
     let cases: [(&str, Vec<(&str, oku_slides_i18n::FluentValue<'_>)>); 2] = [
-        ("issue-list-cell-invalid", vec![("element", "l".into()), ("column", "t".into()), ("row", "r1".into())]),
+        (
+            "issue-list-cell-invalid",
+            vec![("element", "l".into()), ("column", "t".into()), ("count", 3.into()), ("row", "r1".into())],
+        ),
         ("issue-list-pending", vec![("element", "l".into())]),
     ];
     let (en, fr) = (Localizer::new(Some("en")), Localizer::new(Some("fr")));
@@ -446,4 +492,87 @@ fn bound_list_param_is_filled_by_resolve_views() {
     let Some(ParamValue::List(items)) = element.params.get("lignes") else { panic!("{:?}", element.params) };
     assert_that!(items.iter().map(|i| i.id.as_str()).collect::<Vec<_>>()).is_equal_to(vec!["r0"]);
     let _: &Params = &items[0].values;
+}
+
+#[test]
+fn read_lists_refused_rich_cell_is_listed() {
+    let over = DataCell::Text("x".repeat(oku_slides_core::RICH_BYTES_MAX + 1));
+    let d = with_refused(2, &[("r1", "r", over)]);
+    assert_that!(refused(&d)).is_equal_to(Some((vec![cell("r1", "r")], 1)));
+}
+
+#[test]
+fn read_lists_out_of_range_number_is_listed_refused() {
+    let d = with_refused(2, &[("r0", "n", DataCell::Number(101.0))]);
+    assert_that!(refused(&d)).is_equal_to(Some((vec![cell("r0", "n")], 1)));
+}
+
+#[test]
+fn read_lists_refused_choice_and_asset_cells_are_listed() {
+    let d = with_refused(
+        2,
+        &[("r1", "ch", DataCell::Text("moyen".into())), ("r1", "img", DataCell::Text(OTHER_ASSET.into()))],
+    );
+    // Row order, then schema column order.
+    let cells = vec![cell("r1", "ch"), cell("r1", "img")];
+    assert_that!(refused(&d)).is_equal_to(Some((cells, 2)));
+}
+
+#[test]
+fn read_lists_empty_cell_is_not_refused() {
+    let d = with_refused(2, &[("r1", "n", DataCell::Null), ("r1", "r", DataCell::Null)]);
+    assert_that!(refused(&d)).is_none();
+}
+
+#[test]
+fn read_lists_refused_cells_past_the_cap_are_counted() {
+    let cells: Vec<(String, DataCell)> = (0..150).map(|i| (format!("r{i}"), DataCell::Text("moyen".into()))).collect();
+    let mut all: Vec<(&str, &str, DataCell)> = Vec::new();
+    for (row, cell) in &cells {
+        all.push((row, "ch", cell.clone()));
+        all.push((row, "n", DataCell::Number(-1.0)));
+    }
+    let d = with_refused(150, &all);
+    let Some((cells, count)) = refused(&d) else { panic!("no refused cells") };
+    assert_that!(count).is_equal_to(300);
+    assert_that!(cells).has_length(LIST_INVALID_MAX);
+    assert_that!(cells[0]).is_equal_to(cell("r0", "n"));
+    // The 256th in row order: row 127's second refused field.
+    assert_that!(cells[LIST_INVALID_MAX - 1]).is_equal_to(cell("r127", "ch"));
+}
+
+#[test]
+fn read_lists_refused_columns_raise_issues_in_schema_order() {
+    // `n` comes before `ch` in the schema, after it by name.
+    let d = with_refused(2, &[("r1", "ch", DataCell::Text("moyen".into())), ("r0", "n", DataCell::Number(-1.0))]);
+    let (_, _, issues) = lists(&d, None, &Results::new());
+    assert_that!(issues).is_equal_to(vec![invalid("n", 1, "r0"), invalid("ch", 1, "r1")]);
+}
+
+/// A base reader answering a refused number (`n` = -1) for every row asked, even past the
+/// table's rows.
+struct RefusingBase;
+
+impl BaseRead for RefusingBase {
+    fn read_view(&self, _: &Table, columns: &[String], rows: Range<usize>, _: usize) -> Result<Dataset, DataError> {
+        let (t, _, ch, r, img, f) = row("base");
+        let cells: BTreeMap<&str, Value> =
+            BTreeMap::from([("t", t), ("n", json!(-1.0)), ("ch", ch), ("r", r), ("img", img), ("f", f)]);
+        let header: Vec<Value> = columns.iter().map(|c| json!(c)).collect();
+        let mut source = vec![header];
+        source.extend(rows.map(|_| columns.iter().map(|c| cells[c.as_str()].clone()).collect()));
+        Ok(serde_json::from_value(json!({ "source": source })).unwrap())
+    }
+}
+
+#[test]
+fn read_lists_view_that_does_not_resolve_lists_no_refused_cells() {
+    let d = based_deck();
+    let registry = registry();
+    let (mut plans, _) = plan_views(&d, &registry);
+    // A plan past the table's two rows: the third row has no id, the view does not resolve.
+    plans[0].rows = 0..3;
+    let read = read_lists(&d, &registry, &plans, Some(&RefusingBase), &Results::new(), &|id| id == ASSET);
+    assert_that!(read.lists.get(&key())).is_equal_to(Some(&ResolvedList::Items(Vec::new())));
+    assert_that!(read.refused.is_empty()).is_true();
 }

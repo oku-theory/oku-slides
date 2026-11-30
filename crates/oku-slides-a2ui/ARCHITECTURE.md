@@ -1,7 +1,7 @@
 # oku-slides-a2ui
 
 The A2UI v0.9 protocol messages the session sends to the UI, and the catalog
-`urn:oku-slides:a2ui:catalog:v9` (`CATALOG_ID`). The crate only describes data: no state, no
+`urn:oku-slides:a2ui:catalog:v10` (`CATALOG_ID`). The crate only describes data: no state, no
 rendering, no disk access.
 
 ## Key types
@@ -14,8 +14,8 @@ rendering, no disk access.
 - Prop types (`props.rs`): `Tone`, `TextVariant`, `ButtonIcon`, `ChoiceOption` (its docs stay free of
   rustdoc links: MCP input schemas embed it outside the playbook's cleaning), `TimelineStep`,
   `ToolCallDetail`, `PromptImage`, `PromptDocument`, `DiffSegment`, `SlideRef`.
-- `ListColumn`, `SubList`, `ListData` (`list.rs`): a `ListTable`'s columns, its one-level nested
-  list, checked on read (`SubListFault`), and a bound list's data header with its `bind_action`.
+- `ListColumn`, `SubList`, `ListData`, `CellRef` (`list.rs`): a `ListTable`'s columns, its nested
+  list (`SubListFault`), a bound list's data header: `bind_action`, refused cells (capped, counted).
 - `Dynamic<T>`, `Action`, `Event` (`action.rs`): a literal value or a `{path}` binding to the data
   model, and the event a component sends.
 - `SlideRef { id, hash }`: a `Receipt`'s slide, named by its page hash, never by its rendering (the

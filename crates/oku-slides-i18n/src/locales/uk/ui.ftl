@@ -33,6 +33,20 @@ ui-caption-slides = { $count ->
     [many] { $count } слайдів
    *[other] { $count } слайда
 } · { $status }
+ui-warnings-count = { $count ->
+    [one] { $count } попередження
+    [few] { $count } попередження
+    [many] { $count } попереджень
+   *[other] { $count } попередження
+}
+ui-warnings-more = { $count ->
+    [one] ще { $count } попередження
+    [few] ще { $count } попередження
+    [many] ще { $count } попереджень
+   *[other] ще { $count } попередження
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = Презентація: { $text }
 ui-confirm-quit-pack = Вийти, не зберігши змінений набір?
 ui-confirm-quit-theme = Вийти, не зберігши змінену тему?
 ui-confirm-quit-read-only-theme = { $theme } не можна зберегти тут. Закрити цю вкладку і втратити її зміни?
@@ -159,6 +173,17 @@ ui-list-data-shared = Використовуються в { $count ->
 }
 ui-list-data-bind = Дані
 ui-list-data-read-only = Із запиту: лише читання
+ui-list-cell-refused = Це значення не підходить для поля, тому слайд тут нічого не показує. Змініть його, щоб виправити.
+ui-list-cell-refused-query = Це значення не підходить для поля, тому слайд тут нічого не показує. Його визначає запит.
+ui-list-cell-refused-unread = Це значення не підходить для поля і задовге, щоб показати його тут.
+ui-list-cell-refused-empty = (відхилене значення)
+ui-list-cell-refused-asset = Цей файл не підходить для поля, тому слайд тут нічого не показує.
+ui-list-cells-refused-more = { $count ->
+    [one] Ще { $count } клітинка не підходить
+    [few] Ще { $count } клітинки не підходять
+    [many] Ще { $count } клітинок не підходять
+   *[other] Ще { $count } клітинки не підходять
+}
 ui-undo-list-move = Перемістити { $item }
 ui-agent-color-other = Інший колір
 ui-agent-thread = Агент

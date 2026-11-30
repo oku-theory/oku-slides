@@ -236,7 +236,7 @@ fn missing_pinned_base_reports_issue_on_tag_read() {
     assert_that!(text).is_not_equal_to(error.localize(&Localizer::new(Some("en"))));
     assert_that!(text).contains("« ventes »");
     assert_that!(text).contains("« T1 »");
-    let issues = back.query_issues();
+    let issues = back.deck_issues();
     let keys: Vec<&str> = issues.iter().map(|i| i.message.id()).collect();
     assert_that!(keys).contains("issue-data-query-failed");
 }

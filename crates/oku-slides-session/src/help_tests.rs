@@ -353,3 +353,12 @@ fn help_deck_pins_the_builtin_base_and_essentiel() {
         ("essentiel".into(), builtin(crate::ESSENTIEL_PACK)),
     ]);
 }
+
+#[test]
+fn help_search_finds_undo_on_shared_data() {
+    for (lang, query) in [("en", "shared data"), ("fr", "données partagées")] {
+        let (_data, s) = help_session(lang);
+        let hits = s.search(query);
+        assert_that!(hits.iter().any(|h| h.slide == "s-editer")).is_true();
+    }
+}

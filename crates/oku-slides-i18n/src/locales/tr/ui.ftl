@@ -27,6 +27,16 @@ ui-caption-slides = { $count ->
     [one] { $count } slayt
    *[other] { $count } slayt
 } · { $status }
+ui-warnings-count = { $count ->
+    [one] { $count } uyarı
+   *[other] { $count } uyarı
+}
+ui-warnings-more = { $count ->
+    [one] { $count } uyarı daha
+   *[other] { $count } uyarı daha
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = Sunu: { $text }
 ui-confirm-quit-pack = Değiştirilen paket kaydedilmeden çıkılsın mı?
 ui-confirm-quit-theme = Değiştirilen tema kaydedilmeden çıkılsın mı?
 ui-confirm-quit-read-only-theme = { $theme } burada kaydedilemez. Bu sekme kapatılıp değişiklikleri kaybedilsin mi?
@@ -148,6 +158,15 @@ ui-list-data-header = Liste verileri
 ui-list-data-shared = { $count } görünüm tarafından paylaşılıyor
 ui-list-data-bind = Veriler
 ui-list-data-read-only = Bir sorgudan: salt okunur
+ui-list-cell-refused = Bu değer bu alana uymuyor, bu yüzden slayt burada hiçbir şey göstermiyor. Düzeltmek için değeri düzenleyin.
+ui-list-cell-refused-query = Bu değer bu alana uymuyor, bu yüzden slayt burada hiçbir şey göstermiyor. Değeri sorgu belirler.
+ui-list-cell-refused-unread = Bu değer bu alana uymuyor ve burada gösterilemeyecek kadar uzun.
+ui-list-cell-refused-empty = (reddedilen değer)
+ui-list-cell-refused-asset = Bu dosya bu alana uymuyor, bu yüzden slayt burada hiçbir şey göstermiyor.
+ui-list-cells-refused-more = { $count ->
+    [one] { $count } hücre daha uymuyor
+   *[other] { $count } hücre daha uymuyor
+}
 ui-undo-list-move = { $item } taşı
 ui-agent-color-other = Başka renk
 ui-agent-thread = Ajan

@@ -106,7 +106,7 @@ fn bound_frise_in(dir: &tempfile::TempDir) -> Session {
 }
 
 /// [`bound_frise_in`] a fresh folder, `d7` folded onto a base.
-fn based_frise() -> (tempfile::TempDir, Session) {
+pub(crate) fn based_frise() -> (tempfile::TempDir, Session) {
     let dir = fresh_dir("oku-slides-list-read-");
     let mut s = bound_frise_in(&dir);
     let now = Instant::now();
@@ -122,7 +122,7 @@ fn based_list_reads_the_cells_the_render_read() {
     let (_dir, mut s) = based_frise();
     s.rerender().unwrap_or_else(|e| panic!("render: {}", e.one_line()));
     assert_that!(field_text(&s, "etapes/r2/texte")).is_equal_to(Some("Client".to_owned()));
-    assert_that!(s.list_issues()).is_empty();
+    assert_that!(s.deck_issues()).is_empty();
 }
 
 #[test]
@@ -132,7 +132,7 @@ fn based_list_without_cached_cells_is_pending_with_issue() {
     s.list_cache.clear();
     assert_that!(item_ids(&s)).is_empty();
     assert_that!(field_text(&s, "etapes/r2/texte")).is_none();
-    let issues = s.list_issues();
+    let issues = s.deck_issues();
     assert_that!(issues.iter().map(|i| i.message.id()).collect::<Vec<_>>()).is_equal_to(vec!["issue-list-pending"]);
     let fr = Localizer::new(Some("fr"));
     let expected = fr.tr_with("issue-list-pending", &[("element", "fr".into())]);
@@ -173,7 +173,7 @@ fn based_list_pending_offers_no_list_and_warns() {
     assert_that!(s.localizer.locale()).is_equal_to("fr");
     assert_that!(pending.as_str()).is_not_equal_to(en.as_str());
     let issue = s.localizer.tr_with("issue-list-pending", &[("element", "fr".into())]);
-    assert_that!(s.snapshot().warnings.iter().any(|w| w.contains(issue.as_str()))).is_true();
+    assert_that!(s.snapshot().warnings.iter().any(|w| w.text == issue)).is_true();
 }
 
 #[test]
@@ -371,7 +371,14 @@ fn list_panel_of_a_list_whose_data_is_missing_is_a_note() {
     let components = json["messages"][1]["updateComponents"]["components"].as_array().cloned().unwrap_or_default();
     assert_that!(components.iter().any(|c| c["component"] == "ListTable")).is_false();
     let note = s.localizer.tr_with("session-element-param-data-missing", &[("name", "Étapes".into())]);
-    assert_that!(json.to_string().contains(note.as_str())).is_true();
+    // One note: the plan's `issue-data-missing` for that binding says it again, left out.
+    let notes: Vec<&str> = components
+        .iter()
+        .filter(|c| c["id"].as_str().is_some_and(|id| id.starts_with("note-")))
+        .filter_map(|c| c["text"].as_str())
+        .collect();
+    assert_that!(notes).is_equal_to(vec![note.as_str()]);
+    assert_that!(s.deck_issues().iter().any(|i| i.message.id() == "issue-data-missing")).is_true();
     let fr = Localizer::new(Some("fr"));
     assert_that!(fr.tr_with("session-element-param-data-missing", &[("name", "Étapes".into())]))
         .contains("donnée manque");

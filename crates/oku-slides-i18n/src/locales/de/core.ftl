@@ -399,7 +399,10 @@ issue-data-missing = { $element } nennt die Daten „{ $data }“, die nicht im 
 issue-view-column-missing = { $element } liest die Spalte „{ $column }“, die seine Daten nicht haben
 issue-view-unreadable = { $element } wird nicht gezeichnet: seine Optionen sind nicht lesbar
 issue-list-cut = { $element } listet nur einen Teil seiner Daten auf (Zeilen: { $shown } von { $rows })
-issue-list-cell-invalid = { $element } lässt das Feld „{ $column }“ der Zeile { $row } aus: seine Zelle passt nicht zu diesem Feld
+issue-list-cell-invalid = { $element } lässt das Feld „{ $column }“ in { $count ->
+    [one] { $count } Zeile
+   *[other] { $count } Zeilen
+} aus (erste: { $row }): ihre Zellen passen nicht zu diesem Feld
 issue-list-pending = { $element } wartet darauf, dass seine Daten gelesen werden: die Einträge erscheinen nach dem nächsten Rendern
 issue-list-inline-kept = Die Liste „{ $param }“ konnte nicht in Daten umgewandelt werden: Sie behält ihre eigenen Einträge, schreibgeschützt angezeigt
 op-replica-full = Der Verlauf der Präsentation erreicht fast { $max } MiB, das Maximum zum erneuten Öffnen: Entfernen Sie Inhalte, bevor Sie weitere hinzufügen.

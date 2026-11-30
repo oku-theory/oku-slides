@@ -33,6 +33,20 @@ ui-caption-slides = { $count ->
     [many] { $count } slajdów
    *[other] { $count } slajdu
 } · { $status }
+ui-warnings-count = { $count ->
+    [one] { $count } ostrzeżenie
+    [few] { $count } ostrzeżenia
+    [many] { $count } ostrzeżeń
+   *[other] { $count } ostrzeżenia
+}
+ui-warnings-more = { $count ->
+    [one] jeszcze { $count } ostrzeżenie
+    [few] jeszcze { $count } ostrzeżenia
+    [many] jeszcze { $count } ostrzeżeń
+   *[other] jeszcze { $count } ostrzeżenia
+}
+ui-warnings-entry = { $slide }: { $text }
+ui-warnings-entry-deck = Prezentacja: { $text }
 ui-confirm-quit-pack = Zakończyć bez zapisywania zmienionego pakietu?
 ui-confirm-quit-theme = Zakończyć bez zapisywania zmienionego motywu?
 ui-confirm-quit-read-only-theme = Nie można tu zapisać { $theme }. Zamknąć tę kartę i utracić jej zmiany?
@@ -159,6 +173,17 @@ ui-list-data-shared = Współdzielone przez { $count ->
 }
 ui-list-data-bind = Dane
 ui-list-data-read-only = Z zapytania: tylko do odczytu
+ui-list-cell-refused = Ta wartość nie pasuje do tego pola, więc slajd nic tu nie pokazuje. Zmień ją, aby to naprawić.
+ui-list-cell-refused-query = Ta wartość nie pasuje do tego pola, więc slajd nic tu nie pokazuje. Decyduje o niej zapytanie.
+ui-list-cell-refused-unread = Ta wartość nie pasuje do tego pola i jest za długa, by ją tu pokazać.
+ui-list-cell-refused-empty = (odrzucona wartość)
+ui-list-cell-refused-asset = Ten plik nie pasuje do tego pola, więc slajd nic tu nie pokazuje.
+ui-list-cells-refused-more = { $count ->
+    [one] Jeszcze { $count } komórka nie pasuje
+    [few] Jeszcze { $count } komórki nie pasują
+    [many] Jeszcze { $count } komórek nie pasuje
+   *[other] Jeszcze { $count } komórki nie pasuje
+}
 ui-undo-list-move = Przenieś { $item }
 ui-agent-color-other = Inny kolor
 ui-agent-thread = Agent

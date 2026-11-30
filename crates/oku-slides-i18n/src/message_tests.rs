@@ -18,6 +18,16 @@ fn message_number_reads_a_number_parameter_only() {
 }
 
 #[test]
+fn message_text_reads_a_text_parameter_only() {
+    let reason = Message::new("chart-series-empty").arg("index", 2usize);
+    let m = Message::new("data-row-cut").arg("count", 3usize).arg("name", "ventes").arg("why", reason);
+    assert_that!(m.text("name")).is_equal_to(Some("ventes"));
+    assert_that!(m.text("count")).is_none();
+    assert_that!(m.text("why")).is_none();
+    assert_that!(m.text("absent")).is_none();
+}
+
+#[test]
 fn message_nested_as_arg_localizes_in_the_same_locale() {
     let reason = Message::new("chart-series-empty").arg("index", 2usize);
     let m = Message::new("data-row-cut").arg("count", 3usize).arg("name", reason.clone());

@@ -264,6 +264,10 @@ session-widget-no-params = इस विजेट में कोई पैर�
 session-widget-param-fixed = { $name }: पूर्वावलोकन में समायोज्य नहीं
 session-element-param-fixed = { $name }: यहाँ समायोज्य नहीं
 session-element-param-pending = { $name }: इसका डेटा अभी पढ़ा जा रहा है, अगले रेंडर के बाद इसके आइटम दिखेंगे
+session-element-notes-more = { $count ->
+    [one] { $count } और समस्या
+   *[other] { $count } और समस्याएँ
+}
 session-element-param-data-missing = { $name }: इसका डेटा प्रस्तुति में नहीं है, यहाँ संपादित करने को कुछ नहीं
 session-element-data-only = इसका डेटा डेटा बटन से संपादित करें।
 session-widget-invalid-file = अमान्य फ़ाइल: सेटिंग्स उपलब्ध नहीं

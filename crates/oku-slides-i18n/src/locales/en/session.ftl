@@ -265,6 +265,10 @@ session-widget-no-params = This widget has no parameters.
 session-widget-param-fixed = { $name }: not adjustable in the preview
 session-element-param-fixed = { $name }: not adjustable here
 session-element-param-pending = { $name }: its data is still being read, its items appear after the next render
+session-element-notes-more = { $count ->
+    [one] { $count } more issue
+   *[other] { $count } more issues
+}
 session-element-param-data-missing = { $name }: its data is missing from the deck, nothing to edit here
 session-element-data-only = Edit its data with the Data button.
 session-widget-invalid-file = Invalid file: settings unavailable
