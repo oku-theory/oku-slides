@@ -129,3 +129,52 @@ fn carried_assets_skip_an_asset_the_bundle_already_holds() {
     s.carry_assets(vec![bytes]);
     assert_that!(s.carried.len()).is_equal_to(0);
 }
+
+#[test]
+fn apply_citing_a_carried_asset_that_fails_to_commit_keeps_it_carried() {
+    let mut s = session();
+    let bytes = png(4, 4, 28);
+    let id = oku_slides_core::asset_id(&bytes);
+    s.carry_assets(vec![bytes.clone()]);
+    s.failpoints.sources_apply = true;
+    assert_that!(s.apply("image", vec![set_image(&id)], None).is_err()).is_true();
+    assert_that!(s.doc.sources.assets.contains_key(&id)).is_false();
+    assert_that!(s.carried.get(&id)).is_equal_to(Some(&bytes));
+    s.apply("image", vec![set_image(&id)], None).unwrap();
+    assert_that!((s.doc.sources.assets.get(&id), s.carried.is_empty())).is_equal_to((Some(&bytes), true));
+}
+
+#[test]
+fn apply_citing_a_carried_asset_that_fails_to_write_keeps_it_in_the_bundle() {
+    // The replica write is not atomic: the doc may cite the asset already.
+    let mut s = session();
+    let bytes = png(4, 4, 31);
+    let id = oku_slides_core::asset_id(&bytes);
+    s.carry_assets(vec![bytes.clone()]);
+    s.failpoints.replica_write = true;
+    assert_that!(s.apply("image", vec![set_image(&id)], None).is_err()).is_true();
+    assert_that!(s.doc.sources.assets.get(&id)).is_equal_to(Some(&bytes));
+}
+
+#[test]
+fn apply_citing_a_staged_asset_that_fails_to_commit_stages_it_again() {
+    let mut s = session();
+    let bytes = png(4, 4, 32);
+    let id = oku_slides_core::asset_id(&bytes);
+    s.import_staged.insert(id.clone(), bytes.clone());
+    s.failpoints.sources_apply = true;
+    assert_that!(s.apply("image", vec![set_image(&id)], None).is_err()).is_true();
+    assert_that!(s.doc.sources.assets.contains_key(&id)).is_false();
+    assert_that!(s.import_staged.get(&id)).is_equal_to(Some(&bytes));
+}
+
+#[test]
+fn apply_citing_an_attached_image_that_fails_to_commit_leaves_no_asset() {
+    let mut s = session();
+    let r = s.attach(Upload::new(png(4, 4, 29), ""), &[]).unwrap();
+    s.failpoints.sources_apply = true;
+    assert_that!(s.apply("image", vec![set_image(r.id())], None).is_err()).is_true();
+    assert_that!(s.doc.sources.assets.contains_key(r.id())).is_false();
+    s.apply("image", vec![set_image(r.id())], None).unwrap();
+    assert_that!(s.doc.sources.assets.contains_key(r.id())).is_true();
+}

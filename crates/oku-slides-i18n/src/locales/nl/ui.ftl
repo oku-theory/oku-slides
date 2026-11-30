@@ -203,6 +203,12 @@ ui-image-drop-insecure = Deze pagina kan geen afbeeldingen plaatsen: open haar i
 ui-image-drop-too-large = Samen zijn deze afbeeldingen groter dan de limiet van { NUMBER($mb) } MB.
 ui-image-drop-no-room = Deze dia heeft geen ruimte voor een afbeelding.
 ui-image-drop-not-image = Alleen PNG-, JPEG-, GIF- en WebP-afbeeldingen kunnen op een dia worden neergezet.
+ui-image-drop-shrunk = { $count ->
+    [one] Eén afbeelding is verkleind om binnen de groottelimiet te passen.
+   *[other] { $count } afbeeldingen zijn verkleind om binnen de groottelimiet te passen.
+}
+ui-image-drop-animated = { $name } is geanimeerd en groter dan de limiet van { NUMBER($mb) } MB: verkleinen zou alleen het eerste frame behouden.
+ui-image-drop-unreadable = { $name } kan niet als afbeelding worden gelezen.
 ui-attach-files = Bestanden bijvoegen
 ui-draft-send-needs-text = Zeg wat ermee moet gebeuren
 ui-agent-state-idle = Agent

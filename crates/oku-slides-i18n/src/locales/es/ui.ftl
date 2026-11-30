@@ -203,6 +203,12 @@ ui-image-drop-insecure = Esta página no puede colocar imágenes: ábrala en la 
 ui-image-drop-too-large = Juntas, estas imágenes superan el límite de { NUMBER($mb) } MB.
 ui-image-drop-no-room = Esta diapositiva no tiene espacio para una imagen.
 ui-image-drop-not-image = Solo se pueden soltar imágenes PNG, JPEG, GIF y WebP en una diapositiva.
+ui-image-drop-shrunk = { $count ->
+    [one] Se redujo una imagen para que cumpla el límite de tamaño.
+   *[other] Se redujeron { $count } imágenes para que cumplan el límite de tamaño.
+}
+ui-image-drop-animated = { $name } es animada y supera el límite de { NUMBER($mb) } MB: al reducirla solo se conservaría su primer fotograma.
+ui-image-drop-unreadable = { $name } no se puede leer como imagen.
 ui-attach-files = Adjuntar archivos
 ui-draft-send-needs-text = Diga qué hacer con ella
 ui-agent-state-idle = Agente

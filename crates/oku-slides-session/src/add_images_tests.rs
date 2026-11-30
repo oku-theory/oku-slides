@@ -75,6 +75,30 @@ fn add_images_failed_apply_holds_nothing() {
     assert_that!((s.doc.sources.assets.contains_key(&id), s.carried.is_empty())).is_equal_to((false, true));
 }
 
+#[test]
+fn add_images_failed_commit_leaves_no_asset() {
+    let mut s = session();
+    let bytes = png(4, 4, 4);
+    let id = oku_slides_core::asset_id(&bytes);
+    s.failpoints.sources_apply = true;
+    let e = s.add_images("image", &[STANDARD.encode(&bytes)], vec![add_image("s-libre", "e-drop", &id)]);
+    assert_that!(e.is_err()).is_true();
+    assert_that!((s.doc.sources.assets.contains_key(&id), s.carried.is_empty())).is_equal_to((false, true));
+    s.add_images("image", &[STANDARD.encode(&bytes)], vec![add_image("s-libre", "e-drop", &id)]).unwrap();
+    assert_that!(s.doc.sources.assets.get(&id)).is_equal_to(Some(&bytes));
+}
+
+#[test]
+fn add_images_failed_replica_write_keeps_the_asset() {
+    let mut s = session();
+    let bytes = png(4, 4, 5);
+    let id = oku_slides_core::asset_id(&bytes);
+    s.failpoints.replica_write = true;
+    let e = s.add_images("image", &[STANDARD.encode(&bytes)], vec![add_image("s-libre", "e-drop", &id)]);
+    assert_that!(e.is_err()).is_true();
+    assert_that!(s.doc.sources.assets.get(&id)).is_equal_to(Some(&bytes));
+}
+
 #[rstest]
 #[case::svg(b"<svg xmlns='http://www.w3.org/2000/svg'/>".to_vec(), "session-add-image-unsupported")]
 #[case::document(PDF.to_vec(), "session-add-image-unsupported")]

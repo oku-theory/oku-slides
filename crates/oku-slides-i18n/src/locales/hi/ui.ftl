@@ -203,6 +203,12 @@ ui-image-drop-insecure = यह पेज छवियाँ नहीं रख
 ui-image-drop-too-large = ये छवियाँ मिलकर { NUMBER($mb) } MB की सीमा से बड़ी हैं।
 ui-image-drop-no-room = इस स्लाइड पर छवि के लिए जगह नहीं है।
 ui-image-drop-not-image = स्लाइड पर केवल PNG, JPEG, GIF और WebP छवियाँ छोड़ी जा सकती हैं।
+ui-image-drop-shrunk = { $count ->
+    [one] { $count } छवि आकार सीमा में लाने के लिए छोटी की गई।
+   *[other] { $count } छवियाँ आकार सीमा में लाने के लिए छोटी की गईं।
+}
+ui-image-drop-animated = { $name } एनिमेटेड है और { NUMBER($mb) } MB की सीमा से बड़ी है: छोटा करने पर केवल इसका पहला फ़्रेम बचेगा।
+ui-image-drop-unreadable = { $name } को छवि के रूप में पढ़ा नहीं जा सकता।
 ui-attach-files = फ़ाइलें संलग्न करें
 ui-draft-send-needs-text = बताइए कि इसका क्या करना है
 ui-agent-state-idle = एजेंट

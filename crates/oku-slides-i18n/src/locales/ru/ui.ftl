@@ -217,6 +217,13 @@ ui-image-drop-insecure = Эта страница не может размеща�
 ui-image-drop-too-large = Вместе эти изображения превышают ограничение в { NUMBER($mb) } МБ.
 ui-image-drop-no-room = На этом слайде нет места для изображения.
 ui-image-drop-not-image = На слайд можно перетащить только изображения PNG, JPEG, GIF и WebP.
+ui-image-drop-shrunk = { $count ->
+    [one] { $count } изображение уменьшено, чтобы уложиться в ограничение размера.
+    [few] { $count } изображения уменьшены, чтобы уложиться в ограничение размера.
+   *[other] { $count } изображений уменьшено, чтобы уложиться в ограничение размера.
+}
+ui-image-drop-animated = { $name } анимировано и превышает ограничение в { NUMBER($mb) } МБ: при уменьшении останется только первый кадр.
+ui-image-drop-unreadable = Не удаётся прочитать { $name } как изображение.
 ui-attach-files = Прикрепить файлы
 ui-draft-send-needs-text = Скажите, что с ним сделать
 ui-agent-state-idle = Агент

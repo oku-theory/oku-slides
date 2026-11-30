@@ -255,3 +255,32 @@ fn layout_examples_naming_more_data_than_a_pack_holds_are_refused() {
     assert_that!(manifest_data(&s)).is_empty();
     assert_that!(*s.deck()).is_equal_to(&before);
 }
+
+/// The op adding a free image citing `asset` to the slide of the `content` layout.
+fn add_layout_image(asset: &str) -> Op {
+    let element = json!({
+        "id": "e-drop", "kind": "base/image", "frame": { "x": 0, "y": 0, "w": 400, "h": 300 },
+        "params": { "asset": asset },
+    });
+    serde_json::from_value(json!({
+        "op": "add_element", "slot": { "owner": { "slide": "layout-content" }, "param": "elements" },
+        "element": element,
+    }))
+    .unwrap()
+}
+
+#[test]
+fn apply_on_a_layout_failing_before_its_write_keeps_a_carried_image_carried() {
+    let data = crate::test_support::fresh_dir("oku-slides-pack-tab-");
+    let mut s = crate::test_support_packs::pack_tab_of(data.path(), ESSENTIEL_PACK);
+    let bytes = crate::test_support::png(4, 4, 34);
+    let id = oku_slides_core::asset_id(&bytes);
+    s.carry_assets(vec![bytes.clone()]);
+    s.failpoints.sources_apply = true;
+    assert_that!(s.apply("Image", vec![add_layout_image(&id)], None).is_err()).is_true();
+    assert_that!((s.doc.sources.assets.contains_key(&id), s.carried.get(&id))).is_equal_to((false, Some(&bytes)));
+    // The same op then goes through the examples write, with its image.
+    s.apply("Image", vec![add_layout_image(&id)], None).unwrap();
+    let elements = example(&s, "content", "elements").unwrap_or_default().to_string();
+    assert_that!((elements.contains("e-drop"), s.doc.sources.assets.get(&id))).is_equal_to((true, Some(&bytes)));
+}

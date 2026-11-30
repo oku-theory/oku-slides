@@ -231,6 +231,14 @@ ui-image-drop-insecure = لا يمكن لهذه الصفحة وضع الصور: 
 ui-image-drop-too-large = تتجاوز هذه الصور معًا الحد البالغ { NUMBER($mb) } م.ب.
 ui-image-drop-no-room = لا توجد مساحة لصورة في هذه الشريحة.
 ui-image-drop-not-image = يمكن إفلات صور PNG وJPEG وGIF وWebP فقط على الشريحة.
+ui-image-drop-shrunk = { $count ->
+    [one] صُغّرت صورة واحدة لتناسب حد الحجم.
+    [two] صُغّرت صورتان لتناسبا حد الحجم.
+    [few] صُغّرت { $count } صور لتناسب حد الحجم.
+   *[other] صُغّرت { $count } صورة لتناسب حد الحجم.
+}
+ui-image-drop-animated = { $name } متحركة وتتجاوز الحد البالغ { NUMBER($mb) } م.ب: تصغيرها لن يُبقي إلا إطارها الأول.
+ui-image-drop-unreadable = تعذّرت قراءة { $name } كصورة.
 ui-attach-files = إرفاق ملفات
 ui-draft-send-needs-text = قل ما يجب فعله بها
 ui-agent-state-idle = الوكيل

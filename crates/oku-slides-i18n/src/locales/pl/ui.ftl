@@ -217,6 +217,13 @@ ui-image-drop-insecure = Ta strona nie może umieszczać obrazów: otwórz ją w
 ui-image-drop-too-large = Razem te obrazy przekraczają limit { NUMBER($mb) } MB.
 ui-image-drop-no-room = Na tym slajdzie nie ma miejsca na obraz.
 ui-image-drop-not-image = Na slajd można upuścić tylko obrazy PNG, JPEG, GIF i WebP.
+ui-image-drop-shrunk = { $count ->
+    [one] Jeden obraz został zmniejszony, aby zmieścić się w limicie rozmiaru.
+    [few] { $count } obrazy zostały zmniejszone, aby zmieścić się w limicie rozmiaru.
+   *[other] { $count } obrazów zostało zmniejszonych, aby zmieścić się w limicie rozmiaru.
+}
+ui-image-drop-animated = { $name } jest animowany i przekracza limit { NUMBER($mb) } MB: zmniejszenie zachowałoby tylko pierwszą klatkę.
+ui-image-drop-unreadable = Nie można odczytać { $name } jako obrazu.
 ui-attach-files = Dołącz pliki
 ui-draft-send-needs-text = Powiedz, co z nim zrobić
 ui-agent-state-idle = Agent

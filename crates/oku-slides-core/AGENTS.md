@@ -17,7 +17,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Refuse set_grid and set_cell while a non-empty flow slot holds the content; a grid places only free elements. (plan:2026-09-28-widgets-typst-2, t-292)
 - Take grid track bounds (1 to 24) only from core GRID_TRACKS; never redefine them elsewhere. (plan:2026-10-03-widgets-agent-a2ui)
 - Discard only a pack version whose content does not hash to its folder name, report it, and open the rest. (spec:2026-10-01-packs-portables-design)
-- Keep bundle assets, fonts, packs and the usage ledger add-only: merge by union, never remove one; only a save with [usage] store_in_deck off drops the ledger. (spec:2026-09-27-sources-loro-design, plan:2026-10-01-packs-portables, spec:2026-10-30-deck-usage-ledger-design)
+- Keep bundle assets, fonts, packs and the usage ledger add-only: merge by union, never remove one; only a save with [usage] store_in_deck off drops the ledger, and only an apply failing before its replica write takes back the assets it embedded; a failed write keeps them, as the doc may cite them. (spec:2026-09-27-sources-loro-design, plan:2026-10-01-packs-portables, spec:2026-10-30-deck-usage-ledger-design, t-1882)
 - Keep usage out of Deck and the replica; read usage.jsonl last under its own cap, never failing the deck, and never bump SOURCES_VERSION for it. (spec:2026-10-30-deck-usage-ledger-design)
 - Store empty or whitespace-only optional prose as None; never keep Some of an empty string. (spec:2026-09-27-sources-loro-design)
 - Read sources zips with bounded take reads, capped capacity and a total budget; check deck.loro size before reading. (spec:2026-09-27-sources-loro-design)

@@ -3,11 +3,12 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { errorText, type Op, type SlideView, type Snapshot, type TabApi } from "./api";
-import { assetId, isImageFile, limitMegabytes, sizeRefusal, toBase64 } from "./agent/attachments";
+import { assetId, boundedName, isImageFile, toBase64 } from "./agent/attachments";
 import { BASE } from "./builtinKinds";
 import { newElementOps, newId, slot } from "./deck";
 import { t, tPlain } from "./i18n";
 import { newElement } from "./newElement";
+import { canvasCodec, fitImages, type ImageCodec } from "./shrinkImages";
 import { canAdd } from "./slideTools";
 
 /** A drop point on the slide, relative to its zone (pt). */
@@ -47,19 +48,21 @@ interface ImageDropsContext {
   dropCut: () => void;
   setSelected: (id: string | null) => void;
   say: (text: string, error?: boolean) => void;
+  /** Decodes and draws the images to shrink: the browser's canvas unless a test gives one. */
+  codec?: ImageCodec;
 }
 
 /**
  * Places dropped or pasted images on the shown slide, then selects the last one.
  *
  * A drop holding anything but images, or on a slide that takes no base image, is refused with a
- * message; a paste without images is left to the text paste. Files past `Snapshot.attach_limits`
- * (`slide_image_bytes` each, `slide_images_bytes` together) are refused before they are read,
- * and the host checks every image again. The first image goes at `at`, the others on the next
- * free cells of the slide shown once the files are read.
+ * message; a paste without images is left to the text paste. Images past `Snapshot.attach_limits`
+ * (`slide_image_bytes` each, `slide_images_bytes` together) are shrunk (`fitImages`), with a
+ * notice, and the host checks every image again. The first image goes at `at`, the others on the
+ * next free cells of the slide shown once the files are read.
  */
 export function useImageDrops(ctx: ImageDropsContext): PlaceImages {
-  const { api, snap, view, run, dropCut, setSelected, say } = ctx;
+  const { api, snap, view, run, dropCut, setSelected, say, codec = canvasCodec } = ctx;
   // Reading the files takes a while: the ops are built on the slide shown by then.
   const shown = useRef(view);
   useEffect(() => {
@@ -84,7 +87,12 @@ export function useImageDrops(ctx: ImageDropsContext): PlaceImages {
       : tPlain("ui-undo-add-widget", { name: widget.label });
     const from = view.slide.id;
     void (async () => {
-      const bufs = await Promise.all(images.map((f) => f.arrayBuffer()));
+      const fitted = await fitImages(images, snap.attach_limits, codec);
+      if ("refusal" in fitted) {
+        say(fitted.refusal, true);
+        return;
+      }
+      const bufs = await Promise.all(fitted.images.map((f) => f.arrayBuffer()));
       const ids = await Promise.all(bufs.map(assetId));
       const now = shown.current;
       if (!now) return;
@@ -103,10 +111,12 @@ export function useImageDrops(ctx: ImageDropsContext): PlaceImages {
       });
       dropCut();
       const done = await run(api.addImages(label, bufs.map(toBase64), ops));
-      if (done) setSelected(last);
+      if (!done) return;
+      setSelected(last);
+      if (fitted.shrunk > 0) say(t("ui-image-drop-shrunk", { count: fitted.shrunk }));
     })().catch((err) => say(errorText(err), true));
     return true;
-  }, [api, snap, view, run, dropCut, setSelected, say]);
+  }, [api, snap, view, run, dropCut, setSelected, say, codec]);
 }
 
 /** Why `files` (of which `images`) are refused before they are read, or `null`. */
@@ -116,13 +126,9 @@ function refusalOf(files: File[], images: File[], snap: Snapshot): string | null
   if (images.length > limits.draft_images) {
     return t("ui-attach-too-many-files", { max: limits.draft_images });
   }
-  const each = images.map((f) => sizeRefusal(f, limits.slide_image_bytes)).find((r) => r !== null);
-  if (each) return each;
-  // As the host counts them: each image in whole base64 blocks, of 3 bytes decoded.
-  const total = images.reduce((sum, f) => sum + 3 * Math.ceil(f.size / 3), 0);
-  return total > limits.slide_images_bytes
-    ? t("ui-image-drop-too-large", { mb: limitMegabytes(limits.slide_images_bytes) })
-    : null;
+  // Sizes are left to `fitImages`, which shrinks them.
+  const empty = images.find((f) => f.size === 0);
+  return empty ? t("ui-attach-empty", { name: boundedName(empty.name) }) : null;
 }
 
 /** `view` with the elements `ops` add, so the next image takes the next free cell. */

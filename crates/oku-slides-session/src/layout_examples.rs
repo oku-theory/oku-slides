@@ -15,7 +15,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use oku_slides_core::{
-    Deck, Moved, Op, PackKind, ParamType, ParamValue, Params, Slide, WidgetFile, WidgetSchema, check_pack_data,
+    Deck, Moved, Op, PackFiles, PackKind, ParamType, ParamValue, Params, Slide, WidgetFile, WidgetSchema,
+    check_pack_data,
 };
 use oku_slides_data::{Data, DataId};
 
@@ -23,6 +24,7 @@ use crate::error::{PackJsonSnafu, PackManifestSnafu, UnknownWidgetSnafu};
 use crate::pack::{PackManifest, now_created};
 use crate::pack_mode::realign_layouts;
 use crate::pack_mode_save::AdoptStep;
+use crate::views::PackMode;
 use crate::widget_examples::emptied;
 use crate::widget_params::same_as;
 use crate::widget_preview::preview_params;
@@ -127,22 +129,11 @@ fn example_data(next: &Deck, current: &Deck, kept: &BTreeMap<DataId, Arc<Data>>)
 }
 
 impl Session {
-    /// En mode pack sur un pack de layouts, écrit dans les exemples les changements que `next`
-    /// (le deck de travail après `ops`) apporte aux slides des layouts ; `false` s'il n'y en a
-    /// pas : l'appelant inscrit `next` comme toute transaction.
-    ///
-    /// La transaction entière (paramètres du deck compris) passe en une étape `label`, de clé
-    /// `merge`, avec la version de la séance ; les éléments de `moves` gardent leur nœud. Le
-    /// deck rendu d'abord, un échec ne change rien.
-    pub(crate) fn commit_layout_examples(
-        &mut self,
-        next: &Deck,
-        ops: &[Op],
-        label: &str,
-        merge: Option<&str>,
-        moves: &[Moved],
-    ) -> Result<bool> {
-        let Mode::Pack { edit, .. } = &self.mode else { return Ok(false) };
+    /// In pack mode, the write putting into the layout examples what `next` (the working deck
+    /// after `ops`) changes on the layout slides, rendered; `None` when it changes none: the
+    /// caller writes `next` as any transaction. Nothing is written yet: a failure changes nothing.
+    pub(crate) fn layout_examples_write(&mut self, next: &Deck, ops: &[Op]) -> Result<Option<ExamplesWrite>> {
+        let Mode::Pack { edit, .. } = &self.mode else { return Ok(None) };
         let edit = edit.clone();
         let emptying = emptying_ops(ops);
         let current = self.doc.sources.deck();
@@ -159,7 +150,7 @@ impl Session {
             })
             .collect();
         if changed.is_empty() && !data_changed {
-            return Ok(false);
+            return Ok(None);
         }
         let t = self.widget_target(None)?;
         let mut manifest = PackManifest::from_files(&t.files).context(PackManifestSnafu { id: t.id })?;
@@ -182,21 +173,50 @@ impl Session {
         }
         // Rien de changé dans les exemples (une valeur neutre réglée à l'identique) : transaction ordinaire.
         if manifest.examples == examples_before && manifest.data == data_before {
-            return Ok(false);
+            return Ok(None);
         }
         manifest.parent.clone_from(&edit.parent);
         manifest.created = now_created();
         let files = manifest.to_files(t.kind, t.files.widgets().clone()).context(PackJsonSnafu { id: t.id })?;
         let mut deck = next.clone();
         realign_layouts(&mut deck, &manifest, &files, &self.localizer);
-        // Rendu avant l'écriture : un échec ne laisse ni version ni étape.
+        // Rendered before the write: a failure leaves neither version nor step.
         self.render_deck(&deck)?;
+        #[cfg(test)]
+        if std::mem::take(&mut self.failpoints.sources_apply) {
+            return crate::error::NotRenderedSnafu.fail()?;
+        }
+        Ok(Some(ExamplesWrite { deck, files, edit }))
+    }
+
+    /// Writes `write` (`layout_examples_write`) with the session's version: the whole
+    /// transaction (deck params included) in one step `label`, of key `merge`; the elements of
+    /// `moves` keep their node.
+    pub(crate) fn write_layout_examples(
+        &mut self,
+        write: ExamplesWrite,
+        label: &str,
+        merge: Option<&str>,
+        moves: &[Moved],
+    ) -> Result<()> {
+        let ExamplesWrite { deck, files, edit } = write;
         self.adopt_session_version(deck, files, &edit, false, AdoptStep::Op(label, merge, moves))?;
         self.rerender()?;
         self.mark_dirty();
         self.persist(true);
-        Ok(true)
+        Ok(())
     }
+}
+
+/// The layout examples an apply in pack mode writes, rendered (`Session::layout_examples_write`).
+#[derive(Debug)]
+pub(crate) struct ExamplesWrite {
+    /// The working deck, its layouts realigned on the new examples.
+    deck: Deck,
+    /// The pack's files with the new examples.
+    files: PackFiles,
+    /// The pack the tab edits.
+    edit: PackMode,
 }
 
 #[cfg(test)]

@@ -409,8 +409,9 @@ impl Session {
     /// newly cite (`knowledge_asset_refs`, new minus before) enter too when attached, staged by
     /// an import (`knowledge_import`) or carried; one that is neither stays missing, shown so by
     /// the knowledge views. New assets past the sources budget are refused (`SourcesOverBudget`),
-    /// none added.
-    pub(crate) fn embed_op_assets(&mut self, next: &Deck, registry: &WidgetRegistry) -> Result<()> {
+    /// none added. What it adds is returned, for `take_back_assets` if the apply then fails
+    /// (t-1882).
+    pub(crate) fn embed_op_assets(&mut self, next: &Deck, registry: &WidgetRegistry) -> Result<EmbeddedAssets> {
         let deck = self.doc.sources.deck();
         let before = oku_slides_core::asset_refs(deck, registry);
         let before_knowledge = oku_slides_core::knowledge_asset_refs(deck);
@@ -452,23 +453,59 @@ impl Session {
             .chain(carried.iter().filter_map(|id| self.carried.get(id)).map(Vec::len))
             .chain(staged.iter().filter_map(|id| self.import_staged.get(id)).map(Vec::len));
         self.ensure_sources_room(sizes.map(oku_slides_core::num::count_u64).fold(0, u64::saturating_add))?;
+        let mut embedded = EmbeddedAssets::default();
         for bytes in pasted.into_values() {
-            self.doc.sources.add_asset(bytes.to_vec());
+            embedded.added.push(self.doc.sources.add_asset(bytes.to_vec()));
         }
         // A carried or staged asset goes into the bundle without a copy: it is no longer kept
         // aside. `remove` always finds it: `contains_key` just saw it, under the same `&mut self`.
         for id in carried {
             if let Some(bytes) = self.carried.remove(&id) {
-                self.doc.sources.add_asset(bytes);
+                embedded.added.push(self.doc.sources.add_asset(bytes));
+                embedded.carried.insert(id);
             }
         }
         for id in staged {
             if let Some(bytes) = self.import_staged.remove(&id) {
-                self.doc.sources.add_asset(bytes);
+                embedded.added.push(self.doc.sources.add_asset(bytes));
+                embedded.staged.insert(id);
             }
         }
-        Ok(())
+        Ok(embedded)
     }
+
+    /// Takes out of the bundle what `embed_op_assets` added for an apply that then failed.
+    ///
+    /// Only for a failure before the replica write: nothing cites those assets nor saved them.
+    /// A carried asset is kept aside again, for the paste that brought it, and a staged one is
+    /// staged again; an attached image stays attached.
+    pub(crate) fn take_back_assets(&mut self, embedded: EmbeddedAssets) {
+        if embedded.added.is_empty() {
+            return;
+        }
+        let assets = Arc::make_mut(&mut self.doc.sources.assets);
+        for id in embedded.added {
+            // Every id goes out of the bundle; one kept aside before goes back there.
+            let Some(bytes) = assets.remove(&id) else { continue };
+            if embedded.carried.contains(&id) {
+                self.carried.insert(id, bytes);
+            } else if embedded.staged.contains(&id) {
+                self.import_staged.insert(id, bytes);
+            }
+        }
+    }
+}
+
+/// The assets an apply embedded (`Session::embed_op_assets`), all new to the bundle.
+#[derive(Debug, Default)]
+#[must_use]
+pub(crate) struct EmbeddedAssets {
+    /// The ids added to the bundle.
+    added: Vec<String>,
+    /// Those that were carried from a paste between tabs.
+    carried: BTreeSet<String>,
+    /// Those an import staged.
+    staged: BTreeSet<String>,
 }
 
 #[cfg(test)]

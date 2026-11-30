@@ -203,6 +203,12 @@ ui-image-drop-insecure = Diese Seite kann keine Bilder platzieren: Öffnen Sie s
 ui-image-drop-too-large = Zusammen überschreiten diese Bilder die Grenze von { NUMBER($mb) } MB.
 ui-image-drop-no-room = Diese Folie hat keinen Platz für ein Bild.
 ui-image-drop-not-image = Nur PNG-, JPEG-, GIF- und WebP-Bilder können auf einer Folie abgelegt werden.
+ui-image-drop-shrunk = { $count ->
+    [one] Ein Bild wurde verkleinert, um die Größengrenze einzuhalten.
+   *[other] { $count } Bilder wurden verkleinert, um die Größengrenze einzuhalten.
+}
+ui-image-drop-animated = { $name } ist animiert und überschreitet die Grenze von { NUMBER($mb) } MB: Beim Verkleinern bliebe nur das erste Bild erhalten.
+ui-image-drop-unreadable = { $name } kann nicht als Bild gelesen werden.
 ui-attach-files = Dateien anhängen
 ui-draft-send-needs-text = Sagen Sie, was damit geschehen soll
 ui-agent-state-idle = Agent

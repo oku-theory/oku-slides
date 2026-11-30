@@ -3,6 +3,7 @@
 import { afterEach, expect, test } from "bun:test";
 import "./test/dom";
 import type { Op, SlideView, Snapshot, TabApi } from "./api";
+import type { ImageCodec } from "./shrinkImages";
 import type { PlaceImages } from "./useImageDrops";
 
 const { act, createElement } = await import("react");
@@ -55,7 +56,22 @@ interface TabOptions {
   ran?: "snapshot" | "null";
   /** `addImages` rejects with this error. */
   fails?: Error;
+  /** The bytes each shrunk image takes (JPEG); 1 GiB by default: none fits. */
+  shrinksTo?: number;
 }
+
+/** A codec whose every encoding takes `size` bytes. */
+const sizedCodec = (size: number): ImageCodec => ({
+  decode: async () => ({
+    width: 100,
+    height: 100,
+    draw: () => ({
+      opaque: true,
+      encode: async () => ({ size, type: "image/jpeg", arrayBuffer: async () => new ArrayBuffer(size) }) as Blob,
+    }),
+    close: () => {},
+  }),
+});
 
 /** Mounts a tab placing images with `s`; its `PlaceImages` and what it saw. */
 async function mountTab(s: Snapshot, opts: TabOptions = {}) {
@@ -76,6 +92,7 @@ async function mountTab(s: Snapshot, opts: TabOptions = {}) {
     place = useImageDrops({
       api, snap: s, view, run, dropCut: () => {},
       setSelected: (id) => void (seen.selected = id), say: (m) => void seen.said.push(m),
+      codec: sizedCodec(opts.shrinksTo ?? 1024 * MIB),
     });
     return null;
   }
@@ -142,12 +159,46 @@ test("useImageDrops two images take two cells", async () => {
   expect(rows).toEqual([0, 1]);
 });
 
-test("useImageDrops image over the size limit is refused before sending", async () => {
-  const { place, seen } = await mountTab(snap({ imageBytes: 6 }));
-  const taken = place([png()], {});
+test("useImageDrops image over the size limit is sent shrunk, under the hash of its new bytes", async () => {
+  const { place, seen } = await mountTab(snap({ imageBytes: MIB }), { shrinksTo: 6 });
+  place([new File([new Uint8Array(2 * MIB)], "b.png", { type: "image/png" })], {});
+  await until(() => seen.selected !== null);
+  const id = await assetId(new ArrayBuffer(6));
+  expect([seen.sent[0]?.images, added(seen.sent[0]?.ops[0]).element.params.asset]).toEqual([["AAAAAAAA"], id]);
+  expect(seen.said).toEqual([t("ui-image-drop-shrunk", { count: 1 })]);
+});
+
+test("useImageDrops image under the limits is sent as it is, with no notice", async () => {
+  const { place, seen } = await mountTab(snap(), { shrinksTo: 6 });
+  place([png()], {});
+  await until(() => seen.selected !== null);
+  expect([seen.sent[0]?.images, seen.said]).toEqual([["iVBORwECAw=="], []]);
+});
+
+test("useImageDrops image over the size limit no try shrinks enough is refused before sending", async () => {
+  const { place, seen } = await mountTab(snap({ imageBytes: MIB }));
+  const taken = place([new File([new Uint8Array(2 * MIB)], "b.png", { type: "image/png" })], {});
   await settle();
-  const said = t("ui-attach-too-large", { name: "a.png", mb: 0 });
+  const said = t("ui-attach-too-large", { name: "b.png", mb: 1 });
   expect([taken, seen.sent.length, seen.said]).toEqual([true, 0, [said]]);
+});
+
+test("useImageDrops animated image over the size limit is refused, never flattened", async () => {
+  const gif = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0x80, 0, 0, 0, 0, 0, 255, 255, 255];
+  const frame = [0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 0x01, 0];
+  const bytes = new Uint8Array([...gif, ...frame, ...frame, 0x3b]);
+  const anim = new File([bytes, new Uint8Array(2 * MIB)], "a.gif", { type: "image/gif" });
+  const { place, seen } = await mountTab(snap({ imageBytes: MIB }), { shrinksTo: 6 });
+  place([anim], {});
+  await settle();
+  expect([seen.sent.length, seen.said]).toEqual([0, [t("ui-image-drop-animated", { name: "a.gif", mb: 1 })]]);
+});
+
+test("useImageDrops empty image is refused before it is read", async () => {
+  const { place, seen } = await mountTab(snap());
+  place([new File([], "e.png", { type: "image/png" })], {});
+  await settle();
+  expect([seen.sent.length, seen.said]).toEqual([0, [t("ui-attach-empty", { name: "e.png" })]]);
 });
 
 test("useImageDrops more images than allowed are refused before sending", async () => {
@@ -157,12 +208,12 @@ test("useImageDrops more images than allowed are refused before sending", async 
   expect([seen.sent.length, seen.said]).toEqual([0, [t("ui-attach-too-many-files", { max: 2 })]]);
 });
 
-test("useImageDrops images together over what one request carries are refused before sending", async () => {
-  // Each 7-byte image counts as 9 (three base64 blocks): 18 over 17.
-  const { place, seen } = await mountTab(snap({ totalBytes: 17 }));
-  place([png(), png()], {});
+test("useImageDrops images together over what one request carries, no try fitting, are refused", async () => {
+  const two = () => new File([new Uint8Array(3 * MIB)], "b.png", { type: "image/png" });
+  const { place, seen } = await mountTab(snap({ imageBytes: 4 * MIB, totalBytes: 5 * MIB }));
+  place([two(), two()], {});
   await settle();
-  expect([seen.sent.length, seen.said]).toEqual([0, [t("ui-image-drop-too-large", { mb: 0 })]]);
+  expect([seen.sent.length, seen.said]).toEqual([0, [t("ui-image-drop-too-large", { mb: 5 })]]);
 });
 
 test("useImageDrops total limit is shown floored, never above the one enforced", async () => {

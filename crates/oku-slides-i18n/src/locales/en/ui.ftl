@@ -203,6 +203,12 @@ ui-image-drop-insecure = This page cannot place images: open it in the app or fr
 ui-image-drop-too-large = Together, these images are over the { NUMBER($mb) } MB limit.
 ui-image-drop-no-room = This slide has no room for an image.
 ui-image-drop-not-image = Only PNG, JPEG, GIF and WebP images can be dropped on a slide.
+ui-image-drop-shrunk = { $count ->
+    [one] One image was shrunk to fit the size limit.
+   *[other] { $count } images were shrunk to fit the size limit.
+}
+ui-image-drop-animated = { $name } is animated and over the { NUMBER($mb) } MB limit: shrinking it would keep only its first frame.
+ui-image-drop-unreadable = { $name } cannot be read as an image.
 ui-attach-files = Attach files
 ui-draft-send-needs-text = Say what to do with it
 ui-agent-state-idle = Agent

@@ -570,3 +570,19 @@ fn trusted_old_shipped_base_failing_its_probe_is_an_error() {
     let err = resolve_with(old).unwrap_err();
     assert_that!(err.to_string()).contains("card");
 }
+
+#[test]
+fn apply_pinning_a_pack_with_a_failed_install_keeps_a_carried_image_carried() {
+    let data = data_dir();
+    let mut s = session_in(&data.0);
+    let quote = user_pack(&s, "Citation", &[("quote", QUOTE)]);
+    let bytes = crate::test_support::png(4, 4, 33);
+    let id = oku_slides_core::asset_id(&bytes);
+    s.carry_assets(vec![bytes.clone()]);
+    let image = op(json!({
+        "op": "set_param", "target": { "slide": "s-libre", "element": "e-image" }, "param": "asset", "value": id
+    }));
+    s.failpoints.install_widgets = true;
+    assert_that!(s.apply("Citation", vec![pin_pack(&quote), image], None).is_err()).is_true();
+    assert_that!((s.doc.sources.assets.contains_key(&id), s.carried.get(&id))).is_equal_to((false, Some(&bytes)));
+}

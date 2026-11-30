@@ -67,8 +67,10 @@ pub(crate) struct DeckWidgets {
 #[derive(Debug, Default)]
 #[expect(clippy::struct_excessive_bools, reason = "one simulated failure per flag, independent of the others")]
 pub(crate) struct Failpoints {
-    /// `SourceBundle::apply` échoue dans `Session::apply`, après le rendu.
+    /// `Session::apply` fails after the render, just before the replica write.
     pub(crate) sources_apply: bool,
+    /// The replica write of `Session::apply` fails.
+    pub(crate) replica_write: bool,
     /// L'installation de widgets échoue.
     pub(crate) install_widgets: bool,
     /// Le rendu témoin avec les seuls packs de confiance (`deck_fallback`) échoue d'un échec borné.
@@ -457,34 +459,44 @@ impl Session {
         {
             self.stamp_knowledge_writes(&mut next, authored, &registry)?;
         }
-        // Une image collée que le deck cite désormais entre dans les sources (en ajout seul).
-        self.embed_op_assets(&next, &registry)?;
+        // A pasted or carried image the deck now cites enters the sources; a failure before the
+        // replica write takes it back out (t-1882). The write itself is not atomic
+        // (`SourceBundle::apply_moving`): once it starts, the doc may cite the asset, which stays.
+        let embedded = self.embed_op_assets(&next, &registry)?;
         // Pack mode takes no knowledge op (`ensure_caller_ops`): nothing to approve on this path.
-        if let Some(pack_ops) = pack_ops
-            && self.commit_layout_examples(&next, &pack_ops, label, merge, &moves)?
-        {
-            return Ok(());
-        }
-        let previous = widgets.map(|w| self.install_widgets(w)).transpose()?;
-        self.doc.sources.set_registry(registry);
-        // Un repli pendant le rendu pose son avis : il ne vaut plus si les widgets d'avant reviennent.
-        let notice_before = self.doc.notice.clone();
-        let compiled = match self.commit(next, label, merge, &moves, authored.as_ref()) {
-            Ok(compiled) => compiled,
-            Err(e) => {
-                // Rien n'est appliqué : le registre d'avant revient aussi.
-                if let Some(previous) = previous {
-                    match self.install_widgets(previous) {
-                        Ok(_) => {
-                            self.doc.sources.set_registry(self.registry.clone());
-                            self.doc.notice = notice_before;
-                        }
-                        Err(back) => tracing::error!(error = %back.one_line(), "registre d'avant non réinstallé"),
-                    }
+        if let Some(pack_ops) = pack_ops {
+            match self.layout_examples_write(&next, &pack_ops) {
+                Ok(Some(write)) => return self.write_layout_examples(write, label, merge, &moves),
+                Ok(None) => {}
+                Err(e) => {
+                    self.take_back_assets(embedded);
+                    return Err(e);
                 }
+            }
+        }
+        let previous = match widgets.map(|w| self.install_widgets(w)).transpose() {
+            Ok(previous) => previous,
+            Err(e) => {
+                self.take_back_assets(embedded);
                 return Err(e);
             }
         };
+        self.doc.sources.set_registry(registry);
+        // A fallback during the render sets its notice: it no longer holds once the previous
+        // widgets come back.
+        let notice_before = self.doc.notice.clone();
+        let compiled = match self.ready_to_write(&next, authored.as_ref()) {
+            Ok(compiled) => compiled,
+            Err(e) => {
+                self.restore_widgets(previous, notice_before);
+                self.take_back_assets(embedded);
+                return Err(e);
+            }
+        };
+        if let Err(e) = self.write_sources(next, label, merge, &moves) {
+            self.restore_widgets(previous, notice_before);
+            return Err(e);
+        }
         self.install(compiled);
         if let Some(notice) = notice {
             self.set_notice(notice);
@@ -501,31 +513,46 @@ impl Session {
         Ok(())
     }
 
-    /// Rend `next`, puis l'inscrit dans les sources sous `label`. Les
-    /// éléments de `moves` gardent leur nœud d'une slide à l'autre.
+    /// Renders `next` and approves the knowledge files the batch `authored`: what the replica
+    /// write needs, nothing written to the doc yet.
     ///
-    /// The knowledge files the batch `authored` are approved after the render, the last step
-    /// that can refuse the apply before the replica write: a failed approvals write refuses it
-    /// before the replica write (assets embedded for the batch stay, as after a failed render),
-    /// while a failed replica write leaves those approvals behind.
-    fn commit(
-        &mut self,
-        next: Deck,
-        label: &str,
-        merge: Option<&str>,
-        moves: &[Moved],
-        authored: Option<&BTreeSet<String>>,
-    ) -> Result<RemoteCompiled> {
-        let compiled = self.render_deck(&next)?;
+    /// The approvals come last, the last step that can refuse the apply before the replica
+    /// write: a failed approvals write refuses it, while a failed replica write leaves those
+    /// approvals behind.
+    fn ready_to_write(&mut self, next: &Deck, authored: Option<&BTreeSet<String>>) -> Result<RemoteCompiled> {
+        let compiled = self.render_deck(next)?;
         if let Some(authored) = authored {
-            self.approve_knowledge_writes(&next, authored)?;
+            self.approve_knowledge_writes(next, authored)?;
         }
         #[cfg(test)]
         if std::mem::take(&mut self.failpoints.sources_apply) {
             return crate::error::NotRenderedSnafu.fail()?;
         }
-        self.doc.sources.apply_moving(next, label, merge, moves).context(SourcesSnafu)?;
         Ok(compiled)
+    }
+
+    /// Writes `next` into the sources under `label`; the elements of `moves` keep their node
+    /// from one slide to another.
+    fn write_sources(&mut self, next: Deck, label: &str, merge: Option<&str>, moves: &[Moved]) -> Result<()> {
+        #[cfg(test)]
+        if std::mem::take(&mut self.failpoints.replica_write) {
+            return crate::error::NotRenderedSnafu.fail()?;
+        }
+        self.doc.sources.apply_moving(next, label, merge, moves).context(SourcesSnafu)?;
+        Ok(())
+    }
+
+    /// Brings back the widgets `previous` an apply replaced, and the notice from before, when
+    /// the apply then failed; nothing to do when it replaced none.
+    fn restore_widgets(&mut self, previous: Option<DeckWidgets>, notice_before: Option<String>) {
+        let Some(previous) = previous else { return };
+        match self.install_widgets(previous) {
+            Ok(_) => {
+                self.doc.sources.set_registry(self.registry.clone());
+                self.doc.notice = notice_before;
+            }
+            Err(back) => tracing::error!(error = %back.one_line(), "previous widgets not reinstalled"),
+        }
     }
 
     /// Résout de nouveau les widgets du document si des fichiers restent à sonder.
