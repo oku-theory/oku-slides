@@ -196,7 +196,7 @@ fn changed_in(doc: &LoroDoc, peer: u64, counters: Range<Counter>, ignored: &[Con
         if end <= at {
             return true;
         }
-        if !change.message.as_deref().is_some_and(super::compact::is_compaction) {
+        if !change.message.as_deref().is_some_and(super::compact::is_maintenance) {
             let Ok(len) = usize::try_from(end - at) else { return true };
             match doc.try_get_changed_containers_in(ID::new(peer, at), len) {
                 Ok(changed) if changed.iter().all(|c| ignored.contains(c)) => {}

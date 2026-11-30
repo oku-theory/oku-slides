@@ -248,6 +248,7 @@ notice-pack-edited-elsewhere = Il pacchetto { $pack } è in modifica nella sched
 notice-pack-deleted = Il pacchetto { $pack } non è più nella libreria: questa scheda è in sola lettura; chiedi all'agente di salvarlo come nuovo pacchetto per conservare le tue modifiche.
 notice-themes-skipped = Alcuni temi della tua libreria provengono da una versione precedente di Oku Slides: non è stato possibile leggerli e non vengono proposti ({ $count }).
 notice-unreadable-parts = Alcune parti di questa presentazione non sono state lette e sono state messe da parte ({ $count }).
+notice-deck-upgraded = Questa presentazione è stata creata con una versione precedente di Oku Slides ed è stata aggiornata. Salvala per mantenere il nuovo formato.
 notice-import-picks-full = Troppi file PowerPoint sono in attesa di importazione: al massimo { $max } possono attendere insieme. Non aggiunti ({ $count }): { $names }{ $others ->
         [0] {""}
         [one] {" "}e 1 altro

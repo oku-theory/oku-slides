@@ -118,16 +118,29 @@ impl Session {
         // Parties illisibles journalisées comme avant ; les constats de
         // validation ne sont pas des pertes.
         log_issues(&issues, &self.localizer, IssuesAt::Merge);
+        // The merge only adds fonts, assets, packs and themes (ours kept on an equal name). Marked
+        // before the lift, which may fail: merged content never passes for saved.
+        if report.changes > 0 || count(&self.doc.sources) != before {
+            self.mark_dirty();
+        }
+        // An older copy brings inline data, or an older replica format: lifted and upgraded as
+        // at open (t-1880).
+        let lifted = crate::charts::lift_opened(&mut self.doc.sources, &self.chart_labels)?;
+        if lifted.changed {
+            self.mark_dirty();
+        }
+        if let Some(text) = self.dropped_notice(&lifted.dropped, IssuesAt::Merge) {
+            self.set_notice(text);
+        }
+        if lifted.upgraded {
+            self.set_notice(self.localizer.tr("notice-deck-upgraded"));
+        }
         // A merged file's versions stay in the deck too, listed for review (`received_to_review`).
         // Deux `set_theme` concurrents laissent l'union des épinglages : la fermeture est refaite.
         match crate::deck_theme::repair_theme_closure(&self.themes, &mut self.doc.sources) {
             Ok(true) => self.mark_dirty(),
             Ok(false) => {}
             Err(e) => tracing::warn!(error = %e.one_line(), "épinglages des thèmes non réparés après fusion"),
-        }
-        // La fusion n'ajoute que des polices, des assets, des packs et des thèmes (à nom égal, on garde les nôtres).
-        if report.changes > 0 || count(&self.doc.sources) != before {
-            self.mark_dirty();
         }
         // À l'enregistrement, une fusion vide n'a rien à dire (« Enregistré » suffit).
         if report.changes > 0 || !on_save {

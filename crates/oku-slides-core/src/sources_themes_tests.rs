@@ -173,7 +173,7 @@ fn theme_versions_referenced_by_the_history_are_kept_on_save() {
     let preview = back.history();
     let mut restored = back;
     // Version 1 : le thème `T` posé (0 : création du deck, sans thème).
-    restored.restore(&preview, 1, "restaurer").unwrap();
+    restored.restore(preview.deck_at(1).unwrap(), "restaurer").unwrap();
     assert_that!(restored.deck().themes.get(&ns(THEME_NS)).map(|r| r.version.clone())).is_equal_to(Some(t.version()));
 }
 

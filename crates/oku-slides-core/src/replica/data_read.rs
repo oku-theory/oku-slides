@@ -38,9 +38,14 @@ pub(super) struct DataRead {
 
 /// Reads `deck.data` of the deck map `root`, reporting into `issues`.
 pub(super) fn read(root: &LoroMap, issues: &mut Vec<Issue>) -> DataRead {
+    let Some(ValueOrContainer::Container(Container::Map(map))) = root.get(DATA) else { return DataRead::default() };
+    read_map(&map, issues)
+}
+
+/// Reads the data of the `deck.data` map `map`, reporting into `issues`.
+pub(super) fn read_map(map: &LoroMap, issues: &mut Vec<Issue>) -> DataRead {
     let mut out = DataRead::default();
-    let Some(ValueOrContainer::Container(Container::Map(map))) = root.get(DATA) else { return out };
-    let keyed = keyed(&map);
+    let keyed = keyed(map);
     let count = keyed.len();
     let mut load = DeckLoad::default();
     let mut dropped = Vec::new();
@@ -84,6 +89,15 @@ pub(super) fn read(root: &LoroMap, issues: &mut Vec<Issue>) -> DataRead {
         out.truncated.extend(dropped);
     }
     out
+}
+
+/// The data of the entry map `map` keyed `id`, when it reads whole: a known kind, nothing cut
+/// by the deck bounds, every column type and its base known.
+pub(super) fn read_entry(map: &LoroMap, id: &DataId) -> Option<Data> {
+    let kind = kind_of(map)?;
+    let mut reader = DataReader { left: DeckLoad::default().left(), cut: false, base: false, issues: Vec::new() };
+    let data = reader.data(map, id, kind);
+    (!reader.cut && !reader.base && reader.issues.is_empty()).then_some(data)
 }
 
 /// Reads one data within what is left of the deck bounds.

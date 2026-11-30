@@ -721,6 +721,35 @@ fn resume_of_a_version_8_tab_with_unsaved_work_is_set_aside_as_outdated() {
     assert_that!(dir.exists()).is_false();
 }
 
+/// t-1879: a tab whose unsaved deck is still an app v12 replica (format 8, inline data) is
+/// restored upgraded, never set aside as outdated: dirty, its data lifted, with the notice.
+#[test]
+fn resume_v12_state_upgrades_instead_of_outdated() {
+    let data = crate::test_support::fresh_dir("oku-slides-resume-v12-");
+    let dir = data.path().join("tab");
+    let mut s = crate::test_support::session_on(data.path());
+    assert_that!(s.resume(dir.clone())).is_true();
+    s.apply("Thème", vec![crate::test_support::set_theme_op("pro")], None).unwrap();
+    s.flush_resume();
+    drop(s);
+    let zip = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/compat/v12.3.0.zip")).unwrap();
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip)).unwrap();
+    let mut replica = Vec::new();
+    std::io::Read::read_to_end(&mut archive.by_name("deck.loro").unwrap(), &mut replica).unwrap();
+    std::fs::write(dir.join(DECK_DIR).join("deck.loro"), replica).unwrap();
+
+    let mut back = crate::test_support::session_on(data.path());
+    assert_that!(back.resume_checked(dir.clone(), None)).is_equal_to(Resumed::Restored);
+    assert_that!(back.doc.sources.needs_upgrade()).is_false();
+    assert_that!(back.doc.dirty).is_true();
+    let upgraded = oku_slides_i18n::Localizer::new(Some("fr")).tr("notice-deck-upgraded");
+    assert_that!(back.doc.notice.as_deref().unwrap_or_default()).contains(upgraded.as_str());
+    let chart = back.deck().slides.iter().flat_map(|s| s.walk()).find(|l| l.element.id == "g1").unwrap();
+    let option = chart.element.params.value("option").unwrap();
+    assert_that!((option.get("dataset").is_none(), option["data"].is_string())).is_equal_to((true, true));
+    assert_that!(dir.exists()).is_true();
+}
+
 /// Un état de la version 2 avec du travail non enregistré : mis de côté, signalé (`notice-tab-set-aside`).
 #[test]
 fn resume_version_2_state_is_set_aside() {

@@ -24,14 +24,14 @@ use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use color_eyre::eyre::{Result, WrapErr, eyre};
 
 use oku_slides_core::{
-    Deck, Issue, PackFiles, PackVersion, SourceBundle, SourceLimits, WidgetRegistry, normalize, validate,
+    ChartLabels, Deck, Issue, PackFiles, PackVersion, SourceBundle, SourceLimits, WidgetRegistry, normalize, validate,
 };
 use oku_slides_i18n::{Localize, Localizer};
 use oku_slides_platform::Platform;
 use oku_slides_render::{Fonts, PackSet};
 use oku_slides_session::{
     DeckResults, PackLibrary, ProbedWidgets, Storage, StoreFiles, ThemeLibrary, adopt_default_theme, embed_theme,
-    read_document, repair_theme_closure, sources_theme_layer, sources_with_packs,
+    lift_opened, read_document, repair_theme_closure, sources_theme_layer, sources_with_packs,
 };
 
 use crate::bench::ms;
@@ -247,6 +247,9 @@ fn load_bundle(
         // Relu avec les widgets du pack : sa validation ne les dit plus inconnus.
         opened = read(&widgets.registry)?;
     }
+    // Before anything applies the read deck, as the app's open does: inline data lifted, an
+    // older replica upgraded in memory (the file changes only on `save`).
+    let lifted = lift_opened(&mut opened.sources, &ChartLabels::new(l)).map_err(|e| eyre!(e.localize(l)))?;
     // Held for the run: another process's collection leaves the bases this one reads.
     store.lease(&opened.sources.bases)?;
     if opened.modified_elsewhere {
@@ -254,6 +257,7 @@ fn load_bundle(
     }
     // Un deck JSON ne vérifie pas ses épinglages : une version absente se signale ici, sans doublon.
     let mut issues = opened.issues.clone();
+    issues.extend(lifted.dropped);
     for pin in opened.sources.deck().widgets.values() {
         let issue = Issue::pack_version_missing(&pin.version);
         if !opened.sources.packs.contains_key(&pin.version) && !issues.contains(&issue) {

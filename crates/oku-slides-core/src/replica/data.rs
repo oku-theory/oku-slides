@@ -168,7 +168,7 @@ pub(super) fn sync(root: &LoroMap, deck: &Deck, written: Option<&BTreeMap<DataId
 }
 
 /// Brings the data map `map` to `data`; `old` is what was last written there, if known.
-fn sync_data(map: &LoroMap, data: &Data, old: Option<&Data>) -> Res {
+pub(super) fn sync_data(map: &LoroMap, data: &Data, old: Option<&Data>) -> Res {
     set_value(map, "name", LoroValue::from(data.name.as_str()))?;
     match &data.label {
         Some(label) => set_value(map, "label", LoroValue::from(label.as_str()))?,

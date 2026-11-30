@@ -157,9 +157,9 @@ fn cache_without_store_is_dropped() {
 }
 
 #[test]
-fn old_sources_version_15_is_refused() {
+fn old_sources_version_13_is_refused() {
     let zip = zipped(Vec::new(), &Store::default(), u64::MAX);
-    let manifest = br#"{"format":"oku-slides-sources","version":15}"#;
+    let manifest = br#"{"format":"oku-slides-sources","version":13}"#;
     let err = SourceBundle::from_zip(&rewritten(&zip, "manifest.json", manifest), MAX, crate::test_registry::shared())
         .map(|_| ())
         .map_err(|e| e.kind());

@@ -167,7 +167,7 @@ fn versions_referenced_by_the_history_are_kept_on_save() {
     assert_that!(back.packs.contains_key(&p.version()) && back.packs.contains_key(&q.version())).is_true();
     let preview = back.history();
     let mut restored = back;
-    restored.restore(&preview, 0, "restaurer").unwrap();
+    restored.restore(preview.deck_at(0).unwrap(), "restaurer").unwrap();
     assert_that!(pinned(restored.deck())).is_equal_to(Some(p.version()));
 }
 
@@ -328,7 +328,7 @@ fn intermediate_template_version_stays_in_the_bundle() {
         .find(|&i| pinned(&preview.deck_at(i).unwrap().0) == Some(q.version()))
         .unwrap_or_else(|| panic!("aucune étape de l'historique au pack Q"));
     let mut restored = copy(&back);
-    let issues = restored.restore(&preview, at_q, "restaurer").unwrap();
+    let issues = restored.restore(preview.deck_at(at_q).unwrap(), "restaurer").unwrap();
     assert_that!(issues.iter().any(|i| i.message.id() == "issue-pack-version-missing")).is_false();
 }
 

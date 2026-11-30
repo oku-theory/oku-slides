@@ -152,7 +152,7 @@ transaction-refused = การดำเนินการ { $index } ถูก�
 sources-unreadable = อ่านซอร์สไม่ได้
 deck-inline-data = องค์ประกอบ { $element } เก็บข้อมูลไว้ในตัวเลือก: ไฟล์เด็คนี้ไม่ใช่รูปแบบปัจจุบัน
 sources-not-sources = นี่ไม่ใช่ไฟล์เก็บซอร์สของ Oku Slides
-sources-unsupported-version = ซอร์สนี้สร้างด้วย Oku Slides เวอร์ชันที่ใหม่กว่า
+sources-unsupported-version = ซอร์สนี้สร้างด้วย Oku Slides เวอร์ชันที่ใหม่กว่า: อัปเดตแอปเพื่อเปิด
 sources-bad-name = ชื่อไฟล์ในซอร์สถูกปฏิเสธ
 sources-missing-deck = ไม่มีงานนำเสนอในซอร์ส
 sources-too-large = ซอร์สในไฟล์นี้มีขนาดใหญ่เกินกว่าจะเปิดได้
@@ -350,6 +350,7 @@ replica-too-large = ประวัติงานนำเสนอในไฟ
 replica-write = ไม่สามารถอัปเดตประวัติงานนำเสนอได้
 replica-unrelated = งานนำเสนอทั้งสองนี้ไม่มีต้นกำเนิดร่วมกัน
 replica-unsupported-version = งานนำเสนอนี้ใช้รูปแบบที่ Oku Slides เวอร์ชันนี้อ่านไม่ได้
+replica-newer-version = งานนำเสนอนี้สร้างด้วย Oku Slides เวอร์ชันที่ใหม่กว่า: อัปเดตแอปเพื่อเปิด
 replica-too-deep = ไม่สามารถบันทึกงานนำเสนอนี้ได้: องค์ประกอบที่ถูกลบซ้อนกันลึกเกินไปในประวัติ เลิกทำการย้ายครั้งล่าสุด แล้วบันทึกอีกครั้ง
 
 widget-unreadable = ไม่สามารถอ่านการประกาศวิดเจ็ตได้

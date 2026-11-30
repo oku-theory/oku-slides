@@ -76,7 +76,9 @@ impl Session {
     pub(crate) fn load_document(&mut self, mut doc: Document) -> Result<()> {
         self.end_widget_session();
         // Before any write: the replica already dropped the inline data the view still holds.
-        let dropped = self.lift_inline_sources(&mut doc.sources)?;
+        let lifted = self.lift_inline_sources(&mut doc.sources)?;
+        // An older replica, upgraded: unsaved until the user saves it in the new format.
+        doc.dirty |= lifted.upgraded;
         deck_pack::adopt_default_packs(&self.library, &mut doc.sources)?;
         deck_theme::adopt_default_theme(&self.themes, &mut doc.sources)?;
         // Une reprise ou un fichier peut porter une fermeture cassée par une fusion.
@@ -84,10 +86,11 @@ impl Session {
             tracing::warn!(error = %e.one_line(), "épinglages des thèmes non réparés");
         }
         let (widgets, notice) = self.resolve_widgets(&combined_pins(doc.sources.deck()), &doc.sources.packs)?;
-        let notice = match (notice, self.dropped_notice(&dropped)) {
-            (Some(a), Some(b)) => Some(format!("{a}\n\n{b}")),
-            (a, b) => a.or(b),
-        };
+        let upgraded = lifted.upgraded.then(|| self.localizer.tr("notice-deck-upgraded"));
+        let notice = [notice, self.dropped_notice(&lifted.dropped, crate::files::IssuesAt::Open), upgraded]
+            .into_iter()
+            .flatten()
+            .reduce(|a, b| format!("{a}\n\n{b}"));
         self.install_document(doc, widgets, notice)?;
         self.refresh_pack_updates();
         self.rerender()
@@ -96,11 +99,11 @@ impl Session {
     /// Installs `doc` with its resolved widgets as the document; adopts nothing.
     ///
     /// The inline data of its widgets' charts and tables are lifted into deck data first, those
-    /// that do not lift stripped and noticed; `notice` (the widgets' one) is set on it. Neither renders nor reads the library.
+    /// that do not lift stripped and noticed, an older replica upgraded, dirty and noticed; `notice` (the widgets' one) is set on it. Neither renders nor reads the library.
     ///
     /// # Errors
     ///
-    /// `Sources` when `apply_silent` refuses; the errors `install_widgets` and `fonts_renderer` return.
+    /// `Sources` when `migrate` refuses; the errors `install_widgets` and `fonts_renderer` return.
     ///
     /// # Blocking
     ///
@@ -113,7 +116,8 @@ impl Session {
     ) -> Result<()> {
         doc.sources.set_registry(widgets.registry.clone());
         // The views of the deck's own widgets, now known.
-        let dropped = self.lift_inline_sources(&mut doc.sources)?;
+        let lifted = self.lift_inline_sources(&mut doc.sources)?;
+        doc.dirty |= lifted.upgraded;
         // Le rendu des nouvelles polices (avec les nouveaux widgets) et les
         // widgets sont prêts avant de remplacer le document : si l'un
         // échoue, l'ancien document, son registre et son rendu restent.
@@ -144,8 +148,11 @@ impl Session {
         if let Some(notice) = notice {
             self.set_notice(notice);
         }
-        if let Some(text) = self.dropped_notice(&dropped) {
+        if let Some(text) = self.dropped_notice(&lifted.dropped, crate::files::IssuesAt::Open) {
             self.set_notice(text);
+        }
+        if lifted.upgraded {
+            self.set_notice(self.localizer.tr("notice-deck-upgraded"));
         }
         self.ui.slide = None;
         self.ui = std::mem::take(&mut self.ui).sanitized(false);

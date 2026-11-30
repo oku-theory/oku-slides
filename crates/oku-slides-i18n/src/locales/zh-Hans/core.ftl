@@ -152,7 +152,7 @@ transaction-refused = 操作 { $index } 被拒绝：{ $reason }
 sources-unreadable = 源文件无法读取
 deck-inline-data = 元素 { $element } 把数据存放在选项中：此演示文稿文件不是当前格式
 sources-not-sources = 这不是 Oku Slides 源文件归档
-sources-unsupported-version = 这些源文件由更新版本的 Oku Slides 写入
+sources-unsupported-version = 这些源文件由更新版本的 Oku Slides 写入：请更新应用以打开
 sources-bad-name = 源文件中的文件名被拒绝
 sources-missing-deck = 源文件中缺少演示文稿
 sources-too-large = 此文件中的源文件过大，无法打开
@@ -350,6 +350,7 @@ replica-too-large = 此文件中的演示文稿历史过大，无法打开
 replica-write = 无法更新演示文稿历史
 replica-unrelated = 这两个演示文稿没有共同的来源
 replica-unsupported-version = 此演示文稿使用的格式无法被此版本的 Oku Slides 读取
+replica-newer-version = 此演示文稿由更新版本的 Oku Slides 创建：请更新应用以打开。
 replica-too-deep = 无法保存此演示文稿：已删除的元素在其历史记录中嵌套过深。请撤销最近的移动操作，然后重新保存。
 
 widget-unreadable = 无法读取小组件声明

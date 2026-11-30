@@ -304,3 +304,42 @@ fn measure_compaction_cost_40x20_with_10000_marked() {
         DeckReplica::import_snapshot(&bytes, limits, registry(), now() + 31 * DAY).unwrap_or_else(|e| panic!("{e}"));
     measure(&compacted, "après");
 }
+
+/// t-1878: opening an old file is not an activity, so the migrate commits are dated by the
+/// newest change before them, never by `now` (ADR-0007).
+#[test]
+fn migrate_commits_are_dated_by_the_newest_change() {
+    use std::io::Read as _;
+    let zip = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/compat/v12.3.0.zip"))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip)).unwrap_or_else(|e| panic!("{e}"));
+    let mut snapshot = Vec::new();
+    archive
+        .by_name("deck.loro")
+        .unwrap_or_else(|e| panic!("{e}"))
+        .read_to_end(&mut snapshot)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let limits = ReplicaLimits { max_bytes: 64 << 20, compact_after_secs: 0 };
+    let (mut r, read) = DeckReplica::from_snapshot(&snapshot, limits, registry()).unwrap_or_else(|e| panic!("{e}"));
+    let newest = newest_change(&r.doc).unwrap_or_else(|| panic!("no dated change"));
+    assert_that!(newest).is_less_than(now());
+    let mut json = serde_json::to_value(&read.0).unwrap_or_else(|e| panic!("{e}"));
+    strip_datasets(&mut json);
+    let deck: Deck = serde_json::from_value(json).unwrap_or_else(|e| panic!("{e}"));
+    r.migrate(&deck, super::super::KnowledgeSync::Changed).unwrap_or_else(|e| panic!("{e}"));
+    let head = r.doc.oplog_frontiers().iter().next().unwrap_or_else(|| panic!("no head"));
+    let change = r.doc.get_change(head).unwrap_or_else(|| panic!("no change"));
+    assert_that!(change.message.as_deref()).is_equal_to(Some(MIGRATE));
+    assert_that!(change.timestamp).is_equal_to(newest);
+}
+
+fn strip_datasets(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(map) => {
+            map.remove("dataset");
+            map.values_mut().for_each(strip_datasets);
+        }
+        serde_json::Value::Array(items) => items.iter_mut().for_each(strip_datasets),
+        _ => {}
+    }
+}

@@ -16,4 +16,5 @@
 | [0012](0012-theme-tabs.md) | Theme tabs on a specimen deck, the theme draft out of pack mode | accepted, amended by 0013 |
 | [0013](0013-deck-pack-tabs.md) | Deck-only pack tabs linked to their owner deck | accepted |
 | [0014](0014-updater-signing-key-backup-and-rotation.md) | Updater signing key, backup and rotation | accepted |
-| [0015](0015-deck-data-entities.md) | Data as deck entities, views by reference | accepted |
+| [0015](0015-deck-data-entities.md) | Data as deck entities, views by reference | accepted, amended by 0016 |
+| [0016](0016-deck-format-compatibility.md) | Deck format compatibility from app v12 | accepted |

@@ -181,6 +181,19 @@ fn replica_too_deep_localizes_with_its_own_key() {
     assert_that!(err.localize(&fr)).starts_with("Impossible d'enregistrer cette présentation");
 }
 
+/// t-1877: a replica from a newer app asks for an update, in every locale under its own key.
+#[test]
+fn replica_newer_version_localizes_with_its_own_key() {
+    let err: super::ReplicaError = super::NewerReplicaFormatSnafu { found: 13_i64 }.build().into();
+    assert_that!(err.kind()).is_equal_to(super::ReplicaErrorKind::NewerVersion);
+    for locale in ["en", "fr"] {
+        let l = Localizer::new(Some(locale));
+        assert_that!(l.has("replica-newer-version")).is_true();
+        assert_that!(err.localize(&l)).is_equal_to(l.tr("replica-newer-version"));
+    }
+    assert_that!(err.localize(&Localizer::new(Some("fr")))).contains("mettez à jour");
+}
+
 /// Les refus d'épinglage de pack, chacun avec ses arguments.
 fn pack_errors() -> Vec<(OpError, OpErrorKind, &'static str)> {
     vec![

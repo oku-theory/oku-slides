@@ -1,7 +1,6 @@
-//! `host` params in the replica: an opaque option naming deck data; a stored `dataset` is dropped.
+//! `host` params in the replica: an opaque option naming deck data; a stored `dataset` is kept.
 
 use loro::{Container, LoroMap, LoroValue, ValueOrContainer};
-use oku_slides_i18n::Localize;
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
@@ -122,22 +121,71 @@ fn forged_nested_maps_in_a_host_option_read_as_opaque_values() {
     assert_that!(stored(&deck, "t", "data")["chart"]).is_equal_to(json!({ "title": "x" }));
 }
 
+/// A `dataset` of another shape than v12's containers reads as an opaque map, for the lift.
 #[test]
-fn replica_read_drops_stored_dataset_and_reports() {
+fn replica_read_keeps_an_opaque_stored_dataset() {
     let r = ok(DeckReplica::new(&chart_deck(), registry()));
     let host = host_map(&r, "g", "option");
     let dataset = ok(host.insert_container(schema::DATASET, LoroMap::new()));
     ok(dataset.insert("source", LoroValue::from(vec![LoroValue::from(vec![LoroValue::from("A")])])));
     r.doc.commit();
     let (deck, issues) = r.deck();
-    assert_that!(stored(&deck, "g", "option").get("dataset")).is_none();
+    assert_that!(issues).is_empty();
+    assert_that!(stored(&deck, "g", "option")["dataset"]).is_equal_to(json!({ "source": [["A"]] }));
     assert_that!(stored(&deck, "g", "option")["data"]).is_equal_to(json!("d"));
-    assert_that!(issues.len()).is_equal_to(1);
+}
+
+/// v12's `{columns, rows}` containers: a duplicate column and a twice-recreated row dropped, a
+/// row without cells reported, an invalid id repaired.
+#[test]
+fn replica_read_repairs_a_v12_dataset() {
+    let r = ok(DeckReplica::new(&chart_deck(), registry()));
+    let host = host_map(&r, "g", "option");
+    let dataset = ok(host.insert_container(schema::DATASET, LoroMap::new()));
+    let columns = ok(dataset.insert_container(schema::COLUMNS, loro::LoroMovableList::new()));
+    for id in ["c0", "c1", "c0"] {
+        ok(columns.push(id));
+    }
+    let rows = ok(dataset.insert_container(schema::ROWS, loro::LoroMovableList::new()));
+    for (id, cells) in [("r0", Some(("A", 1))), ("bad id", Some(("B", 2))), ("r0", Some(("A", 1))), ("r3", None)] {
+        let row = ok(rows.push_container(LoroMap::new()));
+        ok(row.insert("id", id));
+        if let Some((text, n)) = cells {
+            let map = ok(row.insert_container(schema::CELLS, LoroMap::new()));
+            ok(map.insert("c0", text));
+            ok(map.insert("c1", i64::from(n)));
+        }
+    }
+    r.doc.commit();
+    let (deck, issues) = r.deck();
+    assert_that!(stored(&deck, "g", "option")["dataset"])
+        .is_equal_to(json!({ "columns": ["c0", "c1"], "ids": ["r0", "x"], "source": [["A", 1], ["B", 2]] }));
+    let keys: Vec<&str> = issues.iter().map(|i| i.message.id()).collect();
+    assert_that!(keys).is_equal_to(vec!["issue-unreadable-row"]);
+    assert_that!(issues[0].slide.as_deref()).is_equal_to(Some("s"));
+}
+
+/// A `dataset` mixing v12's containers with other keys (concurrent v12 edits) is read as an
+/// opaque map; its `rows` list, which that read cannot keep, is reported on the element.
+#[test]
+fn replica_read_reports_a_mixed_dataset_losing_its_rows() {
+    let r = ok(DeckReplica::new(&chart_deck(), registry()));
+    let host = host_map(&r, "g", "option");
+    let dataset = ok(host.insert_container(schema::DATASET, LoroMap::new()));
+    let columns = ok(dataset.insert_container(schema::COLUMNS, loro::LoroMovableList::new()));
+    ok(columns.push("c0"));
+    let rows = ok(dataset.insert_container(schema::ROWS, loro::LoroMovableList::new()));
+    let row = ok(rows.push_container(LoroMap::new()));
+    ok(row.insert("id", "r0"));
+    ok(dataset.insert("source", LoroValue::from(vec![LoroValue::from(vec![LoroValue::from("A")])])));
+    r.doc.commit();
+    let (deck, issues) = r.deck();
+    assert_that!(stored(&deck, "g", "option")["dataset"]).is_equal_to(json!({ "source": [["A"]] }));
+    assert_that!(issues).has_length(1);
+    let expected = oku_slides_i18n::Message::new("issue-unreadable-field").arg("field", "dataset");
+    assert_that!(issues[0].message).is_equal_to(expected);
     assert_that!(issues[0].element.as_deref()).is_equal_to(Some("g"));
     assert_that!(issues[0].slide.as_deref()).is_equal_to(Some("s"));
-    let fr = oku_slides_i18n::Localizer::new(Some("fr"));
-    assert_that!(issues[0].message.localize(&fr))
-        .is_equal_to(fr.tr_with("issue-data-inline-dropped", &[("element", "g".into())]));
 }
 
 #[test]

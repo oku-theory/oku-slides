@@ -23,9 +23,14 @@ pub(super) const COMPACT: &str = "oku-compact";
 /// change in a merge report, nor for `PREVIOUS` ([`super::DeckReplica::changed_outside_tags_since`]).
 pub(super) const COMPACT_DATA: &str = "oku-compact-data";
 
-/// Whether a commit `message` is a compaction's, which changes no content.
-pub(super) fn is_compaction(message: &str) -> bool {
-    message == COMPACT || message == COMPACT_DATA
+/// Message of the commits that bring an older replica to the current format on open (t-1878):
+/// like [`COMPACT`], no history step, no author and no change for `PREVIOUS`.
+pub(super) const MIGRATE: &str = "oku-migrate";
+
+/// Whether a commit `message` is a maintenance commit's (compaction or migration), which
+/// changes no content the user made.
+pub(super) fn is_maintenance(message: &str) -> bool {
+    message == COMPACT || message == COMPACT_DATA || message == MIGRATE
 }
 
 /// Supprime les nœuds morts depuis `after_secs` ; rend leur nombre.
@@ -89,7 +94,7 @@ fn has_dead_ancestor(tree: &LoroTree, n: TreeID, dead: &[TreeID]) -> bool {
 /// L'horodatage positif le plus récent des changes de `doc`.
 ///
 /// `None` si aucun n'est daté, ou si l'historique ne se parcourt pas.
-fn newest_change(doc: &LoroDoc) -> Option<i64> {
+pub(super) fn newest_change(doc: &LoroDoc) -> Option<i64> {
     let heads: Vec<loro::ID> = doc.oplog_frontiers().iter().collect();
     let mut newest: Option<i64> = None;
     doc.travel_change_ancestors(&heads, &mut |m| {

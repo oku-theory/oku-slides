@@ -759,18 +759,16 @@ fn from_snapshot_without_replica_format_is_refused() {
     assert_that!(refused_kind(&bytes)).is_equal_to(ReplicaErrorKind::UnsupportedVersion);
 }
 
+/// Formats before app v12's (8) are unsupported; one above this app's asks for an update.
 #[rstest::rstest]
-#[case(4)]
-#[case(5)]
-#[case(6)]
-#[case(9)]
-#[case(10)]
-#[case(11)]
-#[case(13)]
-fn from_snapshot_of_another_replica_format_is_refused(#[case] format: i64) {
+#[case(4, ReplicaErrorKind::UnsupportedVersion)]
+#[case(6, ReplicaErrorKind::UnsupportedVersion)]
+#[case(7, ReplicaErrorKind::UnsupportedVersion)]
+#[case(13, ReplicaErrorKind::NewerVersion)]
+fn from_snapshot_of_another_replica_format_is_refused(#[case] format: i64, #[case] kind: ReplicaErrorKind) {
     let r = new(&roadmap());
     let bytes = snapshot_with_meta(&r, |m| ok(m.insert("format", format)));
-    assert_that!(refused_kind(&bytes)).is_equal_to(ReplicaErrorKind::UnsupportedVersion);
+    assert_that!(refused_kind(&bytes)).is_equal_to(kind);
 }
 
 /// Un replica v7 : pas de `meta.format`, éléments dans une `LoroMovableList`.
@@ -802,8 +800,8 @@ fn merge_of_a_peer_that_rewrites_the_format_is_refused() {
     let (mut a, b) = (open(), open());
     ok(meta_of(&b).insert("format", 13_i64));
     b.doc.commit();
-    let Err(e) = a.merge(&b) else { panic!("un pair qui réécrit le format devait être refusé") };
-    assert_that!(e.kind()).is_equal_to(ReplicaErrorKind::UnsupportedVersion);
+    let Err(e) = a.merge(&b) else { panic!("a peer rewriting the format to a newer one must be refused") };
+    assert_that!(e.kind()).is_equal_to(ReplicaErrorKind::NewerVersion);
     assert_that!(format_of_meta(&a)).is_equal_to(Some(LoroValue::I64(12)));
     assert_that!(a.deck().0).is_equal_to(&deck);
 }

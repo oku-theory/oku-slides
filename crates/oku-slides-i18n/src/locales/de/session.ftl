@@ -248,6 +248,7 @@ notice-pack-edited-elsewhere = Das Paket { $pack } wird im Tab „{ $tab }“ be
 notice-pack-deleted = Das Paket { $pack } ist nicht mehr in der Bibliothek: Dieser Tab ist schreibgeschützt; bitten Sie den Agenten, es als neues Paket zu speichern, um Ihre Änderungen zu behalten.
 notice-themes-skipped = Einige Designs in Ihrer Bibliothek stammen aus einer älteren Version von Oku Slides: Sie konnten nicht gelesen werden und werden nicht angeboten ({ $count }).
 notice-unreadable-parts = Teile dieser Präsentation konnten nicht gelesen werden und wurden beiseitegelegt ({ $count }).
+notice-deck-upgraded = Diese Präsentation wurde mit einer älteren Version von Oku Slides erstellt und aktualisiert. Speichern Sie sie, um das neue Format zu behalten.
 notice-import-picks-full = Zu viele PowerPoint-Dateien warten auf den Import: höchstens { $max } können gleichzeitig warten. Nicht hinzugefügt ({ $count }): { $names }{ $others ->
         [0] {""}
         [one] {" "}und 1 weitere

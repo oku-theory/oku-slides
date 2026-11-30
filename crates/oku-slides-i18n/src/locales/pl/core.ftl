@@ -167,7 +167,7 @@ transaction-refused = Operacja { $index } odrzucona: { $reason }
 sources-unreadable = Nieczytelne źródła
 deck-inline-data = Element { $element } przechowuje dane w swoich opcjach: ten plik decku nie ma bieżącego formatu
 sources-not-sources = To nie jest archiwum źródeł Oku Slides
-sources-unsupported-version = Te źródła zostały zapisane nowszą wersją Oku Slides
+sources-unsupported-version = Te źródła zostały zapisane nowszą wersją Oku Slides: zaktualizuj aplikację, aby je otworzyć
 sources-bad-name = Odrzucona nazwa pliku w źródłach
 sources-missing-deck = W źródłach brakuje prezentacji
 sources-too-large = Źródła w tym pliku są zbyt duże, aby je otworzyć
@@ -379,6 +379,7 @@ replica-too-large = Historia prezentacji w tym pliku jest zbyt duża, aby ją ot
 replica-write = Nie udało się zaktualizować historii prezentacji
 replica-unrelated = Te dwie prezentacje nie mają wspólnego pochodzenia
 replica-unsupported-version = Ta prezentacja używa formatu, którego ta wersja Oku Slides nie potrafi odczytać
+replica-newer-version = Ta prezentacja została utworzona w nowszej wersji Oku Slides: zaktualizuj aplikację, aby ją otworzyć.
 replica-too-deep = Nie można zapisać tej prezentacji: usunięte elementy są zbyt głęboko zagnieżdżone w jej historii. Cofnij ostatnie przeniesienia, a następnie zapisz ponownie.
 
 widget-unreadable = Nie udało się odczytać deklaracji widżetów

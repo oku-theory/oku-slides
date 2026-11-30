@@ -152,7 +152,7 @@ transaction-refused = { $index }. işlem reddedildi: { $reason }
 sources-unreadable = Kaynaklar okunamıyor
 deck-inline-data = { $element } öğesi verilerini seçeneklerinde saklıyor: bu sunum dosyası güncel biçimde değil
 sources-not-sources = Bu bir Oku Slides kaynak arşivi değil
-sources-unsupported-version = Bu kaynaklar Oku Slides'ın daha yeni bir sürümüyle yazılmış
+sources-unsupported-version = Bu kaynaklar Oku Slides'ın daha yeni bir sürümüyle yazılmış: açmak için uygulamayı güncelleyin
 sources-bad-name = Kaynaklarda reddedilen dosya adı
 sources-missing-deck = Kaynaklarda sunu eksik
 sources-too-large = Bu dosyadaki kaynaklar açılamayacak kadar büyük
@@ -351,6 +351,7 @@ replica-too-large = Bu dosyadaki sunum geçmişi açılamayacak kadar büyük
 replica-write = Sunum geçmişi güncellenemedi
 replica-unrelated = Bu iki sunumun ortak bir kökeni yok
 replica-unsupported-version = Bu sunum, Oku Slides'ın bu sürümünün okuyamadığı bir biçim kullanıyor
+replica-newer-version = Bu sunum Oku Slides'ın daha yeni bir sürümüyle oluşturulmuş: açmak için uygulamayı güncelleyin.
 replica-too-deep = Bu sunum kaydedilemiyor: silinen öğeler geçmişinde çok derin iç içe geçmiş. Son taşımalarınızı geri alın, ardından yeniden kaydedin.
 
 widget-unreadable = Widget bildirimleri okunamadı

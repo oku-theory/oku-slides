@@ -111,22 +111,15 @@ fn query_data_sql_over_max_bytes_is_cut_and_kept_read_only() {
     assert_that!(read.truncated.contains(&did("q1"))).is_true();
 }
 
-/// A format 9 snapshot, whose data `kind` was assumed manual, is refused, never upgraded.
-#[test]
-fn old_replica_format_9_is_refused() {
+/// A format 9 or 11 snapshot (from app v12 on) opens, its query data read back as written.
+#[rstest::rstest]
+#[case(9)]
+#[case(11)]
+fn old_replica_format_opens_with_its_data(#[case] format: i64) {
     let r = DeckReplica::new(&with_query(), registry()).unwrap();
-    r.doc.get_map(super::super::super::META).insert(super::super::super::FORMAT, 9).unwrap();
+    r.doc.get_map(super::super::super::META).insert(super::super::super::FORMAT, format).unwrap();
     r.doc.commit();
-    let err = DeckReplica::from_snapshot(&r.snapshot().unwrap(), 1 << 26, registry()).unwrap_err();
-    assert_that!(err.kind()).is_equal_to(crate::ReplicaErrorKind::UnsupportedVersion);
-}
-
-/// A format 11 snapshot may hold inline flat lists: it is refused, never read as data.
-#[test]
-fn old_replica_format_11_is_refused() {
-    let r = DeckReplica::new(&with_query(), registry()).unwrap();
-    r.doc.get_map(super::super::super::META).insert(super::super::super::FORMAT, 11).unwrap();
-    r.doc.commit();
-    let err = DeckReplica::from_snapshot(&r.snapshot().unwrap(), 1 << 26, registry()).unwrap_err();
-    assert_that!(err.kind()).is_equal_to(crate::ReplicaErrorKind::UnsupportedVersion);
+    let (opened, (deck, _)) = DeckReplica::from_snapshot(&r.snapshot().unwrap(), 1 << 26, registry()).unwrap();
+    assert_that!(opened.needs_upgrade()).is_true();
+    assert_that!(deck.data).is_equal_to(with_query().data);
 }

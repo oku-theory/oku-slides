@@ -15,6 +15,7 @@ mod compact_data;
 mod data;
 mod data_lost;
 mod data_read;
+mod data_salvage;
 mod entry;
 mod history;
 mod host;
@@ -65,8 +66,9 @@ use loro::{Container, ContainerTrait, ExportMode, LoroDoc, LoroValue, TreeParent
 use snafu::{ResultExt, ensure};
 
 use crate::error::{
-    DeckJsonSnafu, ExportSnafu, ImportSnafu, LoroSnafu, MalformedDeckTreeSnafu, NotADeckSnafu, ReplicaError,
-    ReplicaInner, TooLargeSnafu, UnrelatedSnafu, UnsupportedDeckVersionSnafu, UnsupportedReplicaFormatSnafu,
+    DeckJsonSnafu, ExportSnafu, ImportSnafu, LoroSnafu, MalformedDeckTreeSnafu, NewerReplicaFormatSnafu, NotADeckSnafu,
+    ReplicaError, ReplicaInner, TooLargeSnafu, UnrelatedSnafu, UnsupportedDeckVersionSnafu,
+    UnsupportedReplicaFormatSnafu,
 };
 use crate::model::{DECK_VERSION, Deck};
 use crate::ops::Moved;
@@ -88,10 +90,12 @@ const FORMAT: &str = "format";
 /// 7 : `theme` est un espace de noms, `themes` ses épinglages (t-1095).
 /// 8: the root map `knowledge` (t-1721). 9: deck-level data, `deck.data` (t-1690);
 /// 10: query data, `kind` read and a `sql` atom (t-1771). 11: the root map `tags` (t-1799).
-/// 12: flat list params as views on data (t-1811). Older formats are refused, their inline
-/// chart data and lists never read.
+/// 12: flat list params as views on data (t-1811). Formats from [`OLDEST_REPLICA_FORMAT`] on
+/// are read, each older shape where it is read (ADR-0016); newer ones are refused.
 /// Changing it requires changing `SOURCES_VERSION`.
 const REPLICA_FORMAT: i64 = 12;
+/// Oldest format read: 8, written by app v12, its charts and tables holding their data inline.
+const OLDEST_REPLICA_FORMAT: i64 = 8;
 
 /// Message prefix of an application's intermediate commit (nodes born
 /// marked, t-776): the state after it is not a version of the deck.
@@ -165,10 +169,12 @@ fn format_of(doc: &LoroDoc) -> Option<i64> {
     }
 }
 
-/// Refuses a document of another format.
+/// Refuses a document older than [`OLDEST_REPLICA_FORMAT`], without a format, or newer than
+/// [`REPLICA_FORMAT`] (`NewerReplicaFormat`).
 fn check_format(doc: &LoroDoc) -> Result<(), ReplicaInner> {
     match format_of(doc) {
-        Some(REPLICA_FORMAT) => Ok(()),
+        Some(OLDEST_REPLICA_FORMAT..=REPLICA_FORMAT) => Ok(()),
+        Some(found) if found > REPLICA_FORMAT => NewerReplicaFormatSnafu { found }.fail(),
         found => {
             UnsupportedReplicaFormatSnafu { found: found.map_or_else(|| "none".to_owned(), |n| n.to_string()) }.fail()
         }
@@ -292,13 +298,13 @@ impl DeckReplica {
     /// Also returns the first complete read of the deck (that of
     /// [`Self::deck`]), done under a guard: Loro only decodes a container's state
     /// on first access, and panics (`unwrap`) on a malformed state.
-    /// A deck of a version other than [`DECK_VERSION`] is refused. The state of the
-    /// snapshot is never read: its operations are replayed (t-809).
+    /// A deck or replica older than app v12's, or newer than this app's, is refused. The state
+    /// of the snapshot is never read: its operations are replayed (t-809).
     ///
     /// # Errors
     ///
-    /// Snapshot too large (`TooLarge`), unreadable or malformed (`Corrupted`), or
-    /// of another version (`UnsupportedVersion`).
+    /// Snapshot too large (`TooLarge`), unreadable or malformed (`Corrupted`), older than app
+    /// v12's (`UnsupportedVersion`) or newer than this app's (`NewerVersion`).
     pub fn from_snapshot(
         bytes: &[u8],
         limits: impl Into<ReplicaLimits>,
@@ -368,6 +374,15 @@ impl DeckReplica {
     #[must_use]
     pub fn deck_uid(&self) -> String {
         uid_of(&self.doc)
+    }
+
+    /// Was the replica written in a format older than this app's (`meta.format` below
+    /// `REPLICA_FORMAT`), so that its deck still holds the older shapes the session lifts?
+    ///
+    /// The format is one LWW key: once raised, it no longer tells what a later merged op holds.
+    #[must_use]
+    pub fn needs_upgrade(&self) -> bool {
+        format_of(&self.doc).is_some_and(|format| format < REPLICA_FORMAT)
     }
 
     /// The deck read back from the replica, and what could not be read.
@@ -500,21 +515,41 @@ impl DeckReplica {
     ///
     /// Those of [`Self::apply`].
     pub fn apply_silent(&mut self, deck: &Deck, knowledge: KnowledgeSync) -> Result<(), ReplicaError> {
-        self.apply_marked(deck, knowledge, None)
+        self.apply_marked(deck, knowledge, None, false)
     }
 
-    /// [`Self::apply_silent`], each commit carrying `message` when given.
+    /// [`Self::apply_silent`] for the lift and upgrade on open or merge (t-1878): every commit
+    /// carries the `oku-migrate` message, and the last one raises an older `meta.format` to the
+    /// current format; a current replica keeps its format.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Self::apply`].
+    pub fn migrate(&mut self, deck: &Deck, knowledge: KnowledgeSync) -> Result<(), ReplicaError> {
+        let raise_format = self.needs_upgrade();
+        self.apply_marked(deck, knowledge, Some(compact::MIGRATE), raise_format)
+    }
+
+    /// [`Self::apply_silent`], each commit carrying `message` when given, the last one raising
+    /// `meta.format` to [`REPLICA_FORMAT`] with `raise_format`.
     fn apply_marked(
         &mut self,
         deck: &Deck,
         knowledge: KnowledgeSync,
         message: Option<&str>,
+        raise_format: bool,
     ) -> Result<(), ReplicaError> {
         let doc = &self.doc;
+        // Opening an old file is not an activity (ADR-0007): a migration is dated by the newest
+        // change before it, as a compaction is, so the compaction limit does not move.
+        let dated = if message == Some(compact::MIGRATE) { compact::newest_change(doc) } else { None };
         let commit = || {
             doc.set_next_commit_origin(undo::SILENT);
             if let Some(message) = message {
                 doc.set_next_commit_message(message);
+            }
+            if let Some(newest) = dated {
+                doc.set_next_commit_timestamp(newest);
             }
             doc.commit();
         };
@@ -522,6 +557,9 @@ impl DeckReplica {
         let written = written.as_ref().filter(|w| w.frontiers == doc.state_frontiers()).map(|w| &w.data);
         let steps = Steps { split: &commit, born: None, moves: &[] };
         Self::reconcile_doc(doc, deck, self.env(), steps, written, knowledge)?;
+        if raise_format {
+            doc.get_map(META).insert(FORMAT, REPLICA_FORMAT).context(LoroSnafu)?;
+        }
         commit();
         self.remember(deck);
         Ok(())
@@ -780,9 +818,15 @@ impl DeckReplica {
             read_deck(doc)
         })?;
         let (ours, theirs) = (data_lost::tables(&self.doc), data_lost::tables(&other.doc));
+        let entries = [data_salvage::entries(&self.doc), data_salvage::entries(&other.doc)];
         self.doc.import(&updates).context(ImportSnafu)?;
         let mut report = authors::report_since(&self.doc, &before);
         report.lost = data_lost::lost(&self.doc, &ours, &theirs, &before, &other.doc.oplog_vv())?;
+        // An entry map the merge replaced (two copies upgraded apart each created `deck.data`,
+        // two peers salvaged the same data, a restore after a removal) is kept in the winner or
+        // reported lost, after the report, whose `data_lost` leaves it out.
+        let sides = data_salvage::Sides { entries: &entries, before: &before, their_vv: &other.doc.oplog_vv() };
+        data_salvage::salvage(&self.doc, &sides, &mut report.lost)?;
         Ok(report)
     }
 }
@@ -806,3 +850,7 @@ mod knowledge_tests;
 #[cfg(test)]
 #[path = "tags_tests.rs"]
 mod tags_tests;
+
+#[cfg(test)]
+#[path = "data_salvage_tests.rs"]
+mod data_salvage_tests;

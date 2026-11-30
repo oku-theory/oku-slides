@@ -93,24 +93,14 @@ fn from_zip_with_sources_version_4_returns_not_sources() {
     assert_that!(err.kind()).is_equal_to(SourcesErrorKind::NotSources);
 }
 
-/// Sources plus anciennes : refusées sans conversion. 6 et 7 : formats de replica
-/// dépassés ; 8 : arbre par slide ; 9 : marques non datées ; 10 : un seul pack de
-/// modèles (`packs/`) ; 11 : sans `deck.layouts` (replica au format 5) ; 12 : thème
-/// en `ThemeRef`, sans `deck.themes` (replica au format 6) ; 13 and 14: replicas at format 7
-/// and 8, whose charts and tables hold their data inline (t-1690); 15 and 16: older
-/// replica formats.
+/// Sources older than app v12's (14) are refused without conversion: 6 to 13 hold replicas of
+/// formats before 8 (ADR-0016).
 #[rstest::rstest]
 #[case(6)]
-#[case(7)]
 #[case(8)]
-#[case(9)]
 #[case(10)]
-#[case(11)]
 #[case(12)]
 #[case(13)]
-#[case(14)]
-#[case(15)]
-#[case(16)]
 fn sources_older_version_zip_is_refused(#[case] version: u32) {
     let manifest = format!(r#"{{"format":"oku-slides-sources","version":{version}}}"#);
     let err = SourceBundle::from_zip(
@@ -122,18 +112,23 @@ fn sources_older_version_zip_is_refused(#[case] version: u32) {
     assert_that!(err.kind()).is_equal_to(SourcesErrorKind::NotSources);
 }
 
-/// A sources 17 zip holds a format 11 replica, whose flat lists may be inline: refused.
-#[test]
-fn old_sources_version_17_is_refused() {
-    let manifest = br#"{"format":"oku-slides-sources","version":17}"#;
-    let err = SourceBundle::from_zip(
-        &zip(&[("manifest.json", manifest), ("deck.loro", &deck_loro())]),
+/// Sources 14 (app v12) to 17 open: their entries keep their shape, the replica read takes
+/// the older ones (ADR-0016).
+#[rstest::rstest]
+#[case(14)]
+#[case(15)]
+#[case(16)]
+#[case(17)]
+fn sources_version_from_app_v12_opens(#[case] version: u32) {
+    let manifest = format!(r#"{{"format":"oku-slides-sources","version":{version}}}"#);
+    let opened = SourceBundle::from_zip(
+        &zip(&[("manifest.json", manifest.as_bytes()), ("deck.loro", &deck_loro())]),
         MAX,
         crate::test_registry::shared(),
     )
     .map(|_| ())
     .map_err(|e| e.kind());
-    assert_that!(err).is_equal_to(Err(SourcesErrorKind::NotSources));
+    assert_that!(opened).is_equal_to(Ok(()));
 }
 
 #[test]
@@ -146,6 +141,8 @@ fn from_zip_with_sources_version_19_returns_unsupported_version() {
     )
     .unwrap_err();
     assert_that!(err.kind()).is_equal_to(SourcesErrorKind::UnsupportedVersion);
+    let fr = oku_slides_i18n::Localizer::new(Some("fr"));
+    assert_that!(oku_slides_i18n::Localize::localize(&err, &fr)).is_equal_to(fr.tr("sources-unsupported-version"));
 }
 
 #[test]
@@ -196,8 +193,8 @@ fn add_only_assets_survive_save_load_and_the_deletion_of_the_knowledge_citer() {
 }
 
 #[test]
-fn sources_v14_is_refused_with_localized_message_fr() {
-    let manifest = br#"{"format":"oku-slides-sources","version":14}"#;
+fn sources_v13_is_refused_with_localized_message_fr() {
+    let manifest = br#"{"format":"oku-slides-sources","version":13}"#;
     let entries: &[(&str, &[u8])] = &[("manifest.json", manifest), ("deck.loro", &deck_loro())];
     let err = SourceBundle::from_zip(&zip(entries), MAX, crate::test_registry::shared()).unwrap_err();
     let fr = oku_slides_i18n::Localizer::new(Some("fr"));
@@ -463,7 +460,7 @@ fn restore_of_a_version_with_an_unknown_param_returns_it() {
     b.apply(with_op(&deck, crate::Op::SetKind { target: card(), kind: base::TEXT.into() }), "texte", None).unwrap();
     b.apply(deck.clone(), "carte", None).unwrap();
     let preview = b.history();
-    let issues = b.restore(&preview, 1, "restaurer").unwrap();
+    let issues = b.restore(preview.deck_at(1).unwrap(), "restaurer").unwrap();
     assert_that!(ids_of(&issues, "carte")).is_equal_to(vec!["issue-unknown-param"]);
 }
 
@@ -478,7 +475,7 @@ fn restore_of_a_version_with_a_missing_asset_returns_it() {
     let mut b = SourceBundle::new(deck, crate::test_registry::shared()).unwrap();
     b.apply(with_image, "image", None).unwrap();
     let preview = b.history();
-    let issues = b.restore(&preview, 1, "restaurer").unwrap();
+    let issues = b.restore(preview.deck_at(1).unwrap(), "restaurer").unwrap();
     assert_that!(ids_of(&issues, "img")).is_equal_to(vec!["issue-missing-asset"]);
 }
 
@@ -820,7 +817,7 @@ fn sources_undo_redo_merge_restore_bump_generation_on_knowledge_change(#[case] h
         }
         Replace::Restore => {
             let preview = b.history();
-            b.restore(&preview, 0, "restore").unwrap();
+            b.restore(preview.deck_at(0).unwrap(), "restore").unwrap();
         }
     }
     assert_that!(b.deck().knowledge).is_not_equal_to(&before);

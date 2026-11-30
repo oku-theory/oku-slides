@@ -11,11 +11,11 @@ The deck in a `LoroDoc` (CRDT): full history, merge, undo. `DeckReplica` is auth
 - `host`: `host(chart|table)` option, naming deck data; `rich`: paragraphs as a marked `LoroText`.
 - `data`: `deck.data` (`data/<id>` → `kind`; a query's `sql` atom, else `table` per generation → `columns`, `rows`, `layer` per epoch
   {`epoch`, `base`, `cells`}), keyed diff (`rows` reordered by `Moves::Fewest`: one row moved is one `mov`; a removed row keeps its unread `cells`, so a concurrent move, which Loro lets win, brings it back whole; a re-added id starts empty; the next layer drops them), a removed data marked, never compacted; `data_read`: bounded read;
-  `data_lost`: edits lost to a replaced table or layer; `compact_data`: a compaction's silent commit (new epoch).
+  `data_lost`: edits lost to a replaced table or layer; `data_salvage`: on merge, each replaced data entry map (its key or its `deck.data` map lost) copied whole under its id, or as a duplicate when it holds unseen edits, silent `oku-migrate` commit, what cannot be read whole reported lost; `compact_data`: a compaction's silent commit (new epoch).
 - `undo`: undo, groups, merge keys, top step rank, data each step touches (`touches`, `drop_data`:
   cuts both stacks, Loro drops no single item); `authors`: peers, `MergeReport`.
 - `compact`: compaction on open (ADR-0007), the only `tree.delete`. `entry`: replay, single tree, bounded depth (t-809); `Ancestry`: one walk up per node (t-865).
-  `history`: one `Version` per edit (with the names of the tags at its cut), read by replay (`updates_till`), never `checkout` (t-809); `deck_at_frontier` replays a tag's.
+  `SourceBundle::migrate` (t-1878): every session lift's silent `oku-migrate` commits, raising an older `meta.format`. `history`: one `Version` per edit (with the names of the tags at its cut), read by replay (`updates_till`), never `checkout` (t-809); `deck_at_frontier` replays a tag's.
 
 ## Categories (`Kind`)
 
@@ -24,8 +24,8 @@ The deck in a `LoroDoc` (CRDT): full history, merge, undo. `DeckReplica` is auth
   descendants = elements; fractional order (ADR-0006).
 - `Slot`: element nodes; meta = the element without its slots, `@slot` = mergeable map
   { parent `TreeID` → slot }. `List`: `LoroMap { list: LoroMovableList }` (also as a column).
-- `Host`: `LoroMap`, keys LWW, objects opaque; a `dataset` stored at format 9 is dropped on read
-  (`issue-data-inline-dropped`, ADR-0015). `Atom`: whole JSON, LWW (a `widgets`, `layouts` or `themes` pin; the `theme` namespace). `Nested`: `LoroMap`.
+- `Host`: `LoroMap`, keys LWW, objects opaque; an older writer's `dataset` is kept on read for the
+  session lift (v12's `{columns, rows}` read as `{columns, ids, source}`, ADR-0016). `Atom`: whole JSON, LWW (a `widgets`, `layouts` or `themes` pin; the `theme` namespace). `Nested`: `LoroMap`.
 
 ## Rules
 
@@ -45,6 +45,6 @@ The deck in a `LoroDoc` (CRDT): full history, merge, undo. `DeckReplica` is auth
   Empty node (born from an undo): ignored.
 - **Guards**: t-188, containers, tree, `data` and the `widgets` / `layouts` / `themes` pins (never removed) up front.
 - **Knowledge**: root map `knowledge` (`id → { path, text }`), never under `deck`; text read verbatim up to `READ_FACTOR` (4)
-  × each limit and 32 unreadable issues, the rest dropped unread and counted (`issue-knowledge-entries-dropped`), then checked by `knowledge::normalize`; `canonicalize` runs `knowledge::repair`. **Tags** (`tags`): root map `tags` (`id → {name, date, frontier, bases}` atom, LWW), never under `deck`; read capped at `MAX_TAGS`, a malformed atom dropped (`issue-tag-malformed`), never deleted; `issue-tag-unreadable` when the frontier is not in the oplog, `issue-tag-duplicate` per name shared ignoring case. `previous_tag`, `tags_in_order` (causal, same comparison) and `changed_outside_tags_since` (a change to a root other than `tags` and `peers`, compactions' commits `oku-compact`/`oku-compact-data` aside, which authors and history skip too) back `PREVIOUS`. Cost: each apply decodes the tag atoms again, each read runs `has_frontier` on up to `MAX_TAGS` tags.
+  × each limit and 32 unreadable issues, the rest dropped unread and counted (`issue-knowledge-entries-dropped`), then checked by `knowledge::normalize`; `canonicalize` runs `knowledge::repair`. **Tags** (`tags`): root map `tags` (`id → {name, date, frontier, bases}` atom, LWW), never under `deck`; read capped at `MAX_TAGS`, a malformed atom dropped (`issue-tag-malformed`), never deleted; `issue-tag-unreadable` when the frontier is not in the oplog, `issue-tag-duplicate` per name shared ignoring case. `previous_tag`, `tags_in_order` (causal, same comparison) and `changed_outside_tags_since` (a change to a root other than `tags` and `peers`, compactions' and migrations' commits `oku-compact*`/`oku-migrate` aside, which authors and history skip too) back `PREVIOUS`. Cost: each apply decodes the tag atoms again, each read runs `has_frontier` on up to `MAX_TAGS` tags.
 - **Format**: `meta.format = 12` (9: `deck.data`; 10: query data; 11: `tags`; 12: flat lists as data), checked on import
-  and merge; any other, 8 to 11 included, is refused (`UnsupportedVersion`); change `SOURCES_VERSION` with it.
+  and merge: 8 (app v12) to 12 read (`needs_upgrade` below 12), older `UnsupportedVersion`, newer `NewerVersion`; change `SOURCES_VERSION` with it.

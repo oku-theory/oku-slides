@@ -161,7 +161,7 @@ transaction-refused = Operation { $index } refused: { $reason }
 sources-unreadable = Unreadable sources
 deck-inline-data = Element { $element } stores its data inside its options: this deck file is not in the current format
 sources-not-sources = This is not an Oku Slides sources archive
-sources-unsupported-version = These sources were written by a newer version of Oku Slides
+sources-unsupported-version = These sources were written by a newer version of Oku Slides: update the app to open them
 sources-bad-name = Rejected file name in the sources
 sources-missing-deck = The deck is missing from the sources
 sources-too-large = The sources in this file are too large to open
@@ -367,6 +367,7 @@ replica-too-large = The presentation history in this file is too large to open
 replica-write = The presentation history could not be updated
 replica-unrelated = These two presentations do not share a common origin
 replica-unsupported-version = This presentation uses a deck format this version of Oku Slides cannot read
+replica-newer-version = This presentation was made with a newer version of Oku Slides: update the app to open it.
 replica-too-deep = This presentation cannot be saved: removed elements are nested too deeply in its history. Undo your last moves, then save again.
 
 widget-unreadable = The widget declarations could not be read

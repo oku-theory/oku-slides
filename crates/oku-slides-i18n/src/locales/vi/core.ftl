@@ -152,7 +152,7 @@ transaction-refused = Thao tác { $index } bị từ chối: { $reason }
 sources-unreadable = Không đọc được nguồn
 deck-inline-data = Phần tử { $element } lưu dữ liệu trong tùy chọn của nó: tệp deck này không ở định dạng hiện tại
 sources-not-sources = Đây không phải là kho nguồn Oku Slides
-sources-unsupported-version = Nguồn này được tạo bởi phiên bản Oku Slides mới hơn
+sources-unsupported-version = Nguồn này được tạo bởi phiên bản Oku Slides mới hơn: hãy cập nhật ứng dụng để mở
 sources-bad-name = Tên tệp trong nguồn bị từ chối
 sources-missing-deck = Nguồn không chứa bản trình bày
 sources-too-large = Nguồn trong tệp này quá lớn để mở
@@ -350,6 +350,7 @@ replica-too-large = Lịch sử bản trình bày trong tệp này quá lớn đ
 replica-write = Không thể cập nhật lịch sử bản trình bày
 replica-unrelated = Hai bản trình bày này không có chung nguồn gốc
 replica-unsupported-version = Bản trình bày này dùng định dạng mà phiên bản Oku Slides này không đọc được
+replica-newer-version = Bản trình bày này được tạo bằng phiên bản Oku Slides mới hơn: hãy cập nhật ứng dụng để mở.
 replica-too-deep = Không thể lưu bản trình bày này: các phần tử đã xóa lồng nhau quá sâu trong lịch sử của nó. Hãy hoàn tác các lần di chuyển gần nhất rồi lưu lại.
 
 widget-unreadable = Không thể đọc khai báo widget

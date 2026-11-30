@@ -236,6 +236,7 @@ notice-pack-edited-elsewhere = الحزمة { $pack } قيد التعديل في
 notice-pack-deleted = لم تعد الحزمة { $pack } في المكتبة: علامة التبويب هذه للقراءة فقط؛ اطلب من الوكيل حفظها كحزمة جديدة للاحتفاظ بتغييراتك.
 notice-themes-skipped = بعض السمات في مكتبتك من إصدار أقدم من Oku Slides: تعذّرت قراءتها ولا تُعرض ({ $count }).
 notice-unreadable-parts = تعذّرت قراءة بعض أجزاء هذا العرض التقديمي فنُحّيت جانبًا ({ $count }).
+notice-deck-upgraded = أُنشئ هذا العرض التقديمي بإصدار أقدم من Oku Slides وقد رُقّي. احفظه للاحتفاظ بالتنسيق الجديد.
 notice-import-picks-full = ملفات PowerPoint كثيرة جدًا تنتظر الاستيراد: يمكن أن ينتظر { $max } ملفًا على الأكثر في آن واحد. لم يُضف ({ $count }): { $names }{ $others ->
         [0] {""}
        *[other] {" "}و{ $others } أخرى

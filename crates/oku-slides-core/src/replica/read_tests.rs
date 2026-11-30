@@ -219,9 +219,24 @@ fn read_deck_of_version_1_returns_unsupported_version() {
 }
 
 #[test]
-fn read_deck_of_a_newer_version_returns_unsupported_version() {
+fn read_deck_of_a_newer_version_returns_newer_version() {
     let err = read(&json!({ "version": crate::DECK_VERSION + 1, "slides": [] })).unwrap_err();
+    assert_that!(err.kind()).is_equal_to(crate::ReplicaErrorKind::NewerVersion);
+}
+
+/// Version 8 predates app v12, the oldest writer read.
+#[test]
+fn read_deck_of_version_8_returns_unsupported_version() {
+    let err = read(&json!({ "version": 8, "slides": [] })).unwrap_err();
     assert_that!(err.kind()).is_equal_to(crate::ReplicaErrorKind::UnsupportedVersion);
+}
+
+/// Version 9 (app v12) reads, and the deck read back carries the current version.
+#[test]
+fn read_deck_of_version_9_reads_as_current() {
+    let (deck, issues) = read(&json!({ "version": 9, "slides": [] })).unwrap();
+    assert_that!(deck.version).is_equal_to(crate::DECK_VERSION);
+    assert_that!(issues).is_empty();
 }
 
 #[test]

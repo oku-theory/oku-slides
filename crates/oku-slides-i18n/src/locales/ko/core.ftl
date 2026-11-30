@@ -152,7 +152,7 @@ transaction-refused = 작업 { $index }이(가) 거부되었습니다: { $reason
 sources-unreadable = 소스를 읽을 수 없습니다
 deck-inline-data = 요소 { $element }이(가) 데이터를 옵션 안에 저장합니다: 이 덱 파일은 현재 형식이 아닙니다
 sources-not-sources = Oku Slides 소스 아카이브가 아닙니다
-sources-unsupported-version = 더 새로운 버전의 Oku Slides에서 작성된 소스입니다
+sources-unsupported-version = 더 새로운 버전의 Oku Slides에서 작성된 소스입니다. 열려면 앱을 업데이트하세요
 sources-bad-name = 소스에 허용되지 않는 파일 이름이 있습니다
 sources-missing-deck = 소스에 프레젠테이션이 없습니다
 sources-too-large = 이 파일의 소스가 너무 커서 열 수 없습니다
@@ -350,6 +350,7 @@ replica-too-large = 이 파일의 프레젠테이션 기록이 너무 커서 열
 replica-write = 프레젠테이션 기록을 업데이트할 수 없습니다
 replica-unrelated = 이 두 프레젠테이션은 공통된 출처가 없습니다
 replica-unsupported-version = 이 프레젠테이션은 이 버전의 Oku Slides에서 읽을 수 없는 형식을 사용합니다
+replica-newer-version = 이 프레젠테이션은 더 새로운 버전의 Oku Slides에서 만들어졌습니다. 열려면 앱을 업데이트하세요.
 replica-too-deep = 이 프레젠테이션을 저장할 수 없습니다. 삭제된 요소가 기록 안에 너무 깊이 중첩되어 있습니다. 최근 이동을 실행 취소한 다음 다시 저장하세요.
 
 widget-unreadable = 위젯 선언을 읽을 수 없습니다

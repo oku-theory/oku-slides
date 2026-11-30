@@ -55,6 +55,8 @@ use themes::theme_issues;
 pub const SOURCES_FORMAT: &str = "oku-slides-sources";
 /// Version of the source format; follows each change of `REPLICA_FORMAT`.
 pub const SOURCES_VERSION: u32 = 18;
+/// Oldest source version read: 14, written by app v12 (replica format 8, ADR-0016).
+pub(crate) const OLDEST_SOURCES_VERSION: u32 = 14;
 
 /// Plafonds de lecture d'un zip de sources (octets non fiables).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -340,6 +342,12 @@ impl SourceBundle {
         &self.replica
     }
 
+    /// Was the replica written in an older format ([`DeckReplica::needs_upgrade`])?
+    #[must_use]
+    pub fn needs_upgrade(&self) -> bool {
+        self.replica.needs_upgrade()
+    }
+
     /// Le registre des widgets du replica.
     #[must_use]
     pub fn registry(&self) -> &WidgetRegistry {
@@ -401,6 +409,23 @@ impl SourceBundle {
         // Même non-atomicité que `apply`.
         let sync = self.knowledge_sync(&mut deck);
         let applied = self.replica.apply_silent(&deck, sync);
+        self.after_apply(deck, sync, applied)
+    }
+
+    /// Applies `deck` (canonical, its inline data lifted: the session does it) in silent commits
+    /// named `oku-migrate`, the last one bringing an older replica to the current format
+    /// (t-1878). No undo step, no History version, no author, and no change for tags. Nothing
+    /// happens when the replica is current and `deck` is the view.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`DeckReplica::migrate`].
+    pub fn migrate(&mut self, mut deck: Deck) -> Result<(), SourcesError> {
+        if !self.needs_upgrade() && deck == self.deck {
+            return Ok(());
+        }
+        let sync = self.knowledge_sync(&mut deck);
+        let applied = self.replica.migrate(&deck, sync);
         self.after_apply(deck, sync, applied)
     }
 
@@ -550,30 +575,25 @@ impl SourceBundle {
         self.replica.history()
     }
 
-    /// Brings the deck back to version `index` of `preview`, in a new commit.
+    /// Brings the deck back to the version `read`, in a new commit.
     ///
-    /// The version is clamped to the last one, and the commit is the undoable
-    /// step `label`: the deck becomes
-    /// exactly `preview.deck_at(index)`, host data normalized. An
-    /// empty history changes nothing.
+    /// `read` is what [`HistoryPreview::deck_at`] gave, possibly lifted by the caller
+    /// (an older version's inline data, t-1880). The commit is the undoable step
+    /// `label`: the deck becomes exactly `read`'s deck, host data normalized.
     ///
     /// As on opening or merging, a partly read version is
-    /// restored as it was read (the one the preview showed); what
-    /// could not be read is returned. On failure, the replica and the view
+    /// restored as it was read (the one the preview showed); `read`'s
+    /// problems are returned. On failure, the replica and the view
     /// are intact, with nothing pending ([`DeckReplica::restore`]). The
     /// returned problems include those `validate` reports.
     ///
     /// # Errors
     ///
-    /// Version unreadable in the preview, or that the replica refuses to write.
-    pub fn restore(&mut self, preview: &HistoryPreview, index: usize, label: &str) -> Result<Vec<Issue>, SourcesError> {
-        if preview.is_empty() {
-            return Ok(Vec::new());
-        }
-        let (mut deck, issues) = preview.deck_at(index).context(ReplicaSnafu)?;
-        // Comme `new`, que l'aperçu emprunte : sans identifiants, le jeu de
-        // données serait rangé opaque (fusion grossière) et la vue différerait.
-        // Pas de `canonicalize` : `deck_at` relit le replica, qui répare déjà les ids.
+    /// Version that the replica refuses to write.
+    pub fn restore(&mut self, (mut deck, issues): DeckRead, label: &str) -> Result<Vec<Issue>, SourcesError> {
+        // As `new`, which the preview borrows: without ids, the dataset would be
+        // stored opaque (coarse merge) and the view would differ.
+        // No `canonicalize`: `deck_at` reads the replica back, which already repairs the ids.
         crate::ops::normalize_hosts(self.replica.registry(), &mut deck);
         self.replica.restore(&deck, label).context(ReplicaSnafu)?;
         self.set_view(deck);

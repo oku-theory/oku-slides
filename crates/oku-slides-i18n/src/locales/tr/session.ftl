@@ -236,6 +236,7 @@ notice-pack-edited-elsewhere = { $pack } paketi “{ $tab }” sekmesinde düzen
 notice-pack-deleted = { $pack } paketi artık kitaplıkta değil: bu sekme salt okunur; değişikliklerinizi korumak için ajandan onu yeni bir paket olarak kaydetmesini isteyin.
 notice-themes-skipped = Kitaplığınızdaki bazı temalar Oku Slides'ın eski bir sürümünden geliyor: okunamadılar ve sunulmuyorlar ({ $count }).
 notice-unreadable-parts = Bu sunumun bazı bölümleri okunamadı ve bir kenara ayrıldı ({ $count }).
+notice-deck-upgraded = Bu sunum Oku Slides'ın eski bir sürümüyle oluşturuldu ve yükseltildi. Yeni biçimi korumak için kaydedin.
 notice-import-picks-full = İçe aktarılmayı bekleyen çok fazla PowerPoint dosyası var: aynı anda en fazla { $max } dosya bekleyebilir. Eklenmeyenler ({ $count }): { $names }{ $others ->
         [0] {""}
        *[other] {" "}ve { $others } dosya daha

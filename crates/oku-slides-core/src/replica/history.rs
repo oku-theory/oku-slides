@@ -93,7 +93,7 @@ pub(super) fn build(doc: &LoroDoc) -> HistoryPreview {
         let len = i32::try_from(m.len).unwrap_or(i32::MAX);
         vv.extend_to_include_last_id(ID::new(m.id.peer, m.id.counter + len - 1));
         let message = m.message.as_deref().unwrap_or_default();
-        if super::compact::is_compaction(message) {
+        if super::compact::is_maintenance(message) {
             // No content change: a tag taken right after it marks the version shown.
             let names = tags_at(&doc.vv_to_frontiers(&vv), &tagged);
             match versions.last_mut() {

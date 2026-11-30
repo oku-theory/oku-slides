@@ -233,6 +233,7 @@ notice-pack-edited-elsewhere = パック { $pack } はタブ「{ $tab }」で編
 notice-pack-deleted = パック { $pack } はもうライブラリにありません。このタブは読み取り専用です。変更を残すには、新しいパックとして保存するようエージェントに頼んでください。
 notice-themes-skipped = ライブラリの一部のテーマは古いバージョンの Oku Slides で作成されたため、読み取れず、表示されません（{ $count }）。
 notice-unreadable-parts = このプレゼンテーションの一部を読み取れなかったため除外しました（{ $count }）。
+notice-deck-upgraded = このプレゼンテーションは以前のバージョンの Oku Slides で作成されたため、アップグレードしました。新しい形式を保持するには保存してください。
 notice-import-picks-full = インポート待ちの PowerPoint ファイルが多すぎます。同時に待機できるのは最大{ $max }件です。追加されなかったファイル（{ $count }件）：{ $names }{ $others ->
         [0] {""}
        *[other] 、ほか{ $others }件

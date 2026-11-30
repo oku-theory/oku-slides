@@ -340,9 +340,10 @@ deferred.
 
 ## Old decks and inline data
 
-- **No migration** (user decision, per `crates/oku-slides-core/AGENTS.md`: refuse old deck,
-  sources and replica formats). Format 7 decks are refused on open, like every earlier format
-  bump; tags exist only from format 8, so every tag is readable.
+- **Older decks**: see [ADR-0016](../../adr/0016-deck-format-compatibility.md) and the
+  [deck-format-compat spec](2026-11-29-deck-format-compat-design.md). Decks from app v12 on
+  open, their inline data lifted into deck data by the session in a silent `oku-migrate`
+  commit; older ones are refused.
 - **Inline data as creation input**: an element added or replaced with an inline `dataset` in a
   `host(table|chart)` option (agent, import, pack examples) is accepted; `prepare_ops` strips it
   and appends an internal `PutViewData`, which at apply replaces the view's data in place when

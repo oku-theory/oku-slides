@@ -690,8 +690,12 @@ pub enum ReplicaErrorKind {
     Write,
     /// Deux replicas sans origine commune.
     Unrelated,
-    /// Deck d'une autre version (`DECK_VERSION`), ou replica d'un autre format (`meta.format`).
+    /// Deck or replica older than the oldest read (app v12: `deck.version` 9, `meta.format` 8),
+    /// or of no known version.
     UnsupportedVersion,
+    /// Deck or replica written by a newer app (`deck.version` above `DECK_VERSION`, `meta.format`
+    /// above `REPLICA_FORMAT`): the user must update the app.
+    NewerVersion,
     /// Enregistrement refusé : des éléments retirés s'empilent au-delà de la profondeur relue (t-866).
     TooDeep,
 }
@@ -721,6 +725,10 @@ pub(crate) enum ReplicaInner {
     UnsupportedDeckVersion { found: String, backtrace: Backtrace },
     #[snafu(display("unsupported replica format: {found}"))]
     UnsupportedReplicaFormat { found: String, backtrace: Backtrace },
+    #[snafu(display("replica format {found} is newer than this app's"))]
+    NewerReplicaFormat { found: i64, backtrace: Backtrace },
+    #[snafu(display("deck version {found} is newer than this app's"))]
+    NewerDeckVersion { found: u64, backtrace: Backtrace },
     #[snafu(display("malformed deck tree: {what}"))]
     MalformedDeckTree { what: &'static str, backtrace: Backtrace },
     #[snafu(display("element placed before its owner"))]
@@ -751,6 +759,9 @@ impl ReplicaError {
             ReplicaInner::UnsupportedDeckVersion { .. } | ReplicaInner::UnsupportedReplicaFormat { .. } => {
                 ReplicaErrorKind::UnsupportedVersion
             }
+            ReplicaInner::NewerReplicaFormat { .. } | ReplicaInner::NewerDeckVersion { .. } => {
+                ReplicaErrorKind::NewerVersion
+            }
             ReplicaInner::Loro { .. }
             | ReplicaInner::Export { .. }
             | ReplicaInner::ContainerOutsideParams { .. }
@@ -772,6 +783,7 @@ impl Localize for ReplicaError {
             ReplicaErrorKind::Write => "replica-write",
             ReplicaErrorKind::Unrelated => "replica-unrelated",
             ReplicaErrorKind::UnsupportedVersion => "replica-unsupported-version",
+            ReplicaErrorKind::NewerVersion => "replica-newer-version",
             ReplicaErrorKind::TooDeep => "replica-too-deep",
         })
     }

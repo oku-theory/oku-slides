@@ -44,7 +44,7 @@ impl DeckReplica {
         // the root is left alone. Dropping the bundle spares reconcile_doc copying and
         // serializing up to 16 MiB that Unchanged then ignores.
         deck.knowledge.clear();
-        self.apply_marked(&deck, KnowledgeSync::Unchanged, Some(super::compact::COMPACT_DATA))?;
+        self.apply_marked(&deck, KnowledgeSync::Unchanged, Some(super::compact::COMPACT_DATA), false)?;
         Ok(true)
     }
 }

@@ -173,7 +173,7 @@ transaction-refused = رُفضت العملية { $index }: { $reason }
 sources-unreadable = تعذّرت قراءة المصادر
 deck-inline-data = يخزّن العنصر { $element } بياناته داخل خياراته: ملف العرض هذا ليس بالتنسيق الحالي
 sources-not-sources = هذا ليس أرشيف مصادر Oku Slides
-sources-unsupported-version = كُتبت هذه المصادر بإصدار أحدث من Oku Slides
+sources-unsupported-version = كُتبت هذه المصادر بإصدار أحدث من Oku Slides: حدّث التطبيق لفتحها
 sources-bad-name = اسم ملف مرفوض في المصادر
 sources-missing-deck = العرض التقديمي غير موجود في المصادر
 sources-too-large = مصادر هذا الملف أكبر من أن تُفتح
@@ -377,6 +377,7 @@ replica-too-large = سجل العرض التقديمي في هذا الملف أ
 replica-write = تعذّر تحديث سجل العرض التقديمي
 replica-unrelated = لا يشترك هذان العرضان التقديميان في أصل واحد
 replica-unsupported-version = يستخدم هذا العرض التقديمي تنسيقًا لا يستطيع هذا الإصدار من Oku Slides قراءته
+replica-newer-version = أُنشئ هذا العرض التقديمي بإصدار أحدث من Oku Slides: حدّث التطبيق لفتحه.
 replica-too-deep = تعذّر حفظ هذا العرض التقديمي: توجد عناصر محذوفة متداخلة بعمق كبير في سجلّه. تراجع عن آخر عمليات النقل، ثم احفظ مرة أخرى.
 
 widget-unreadable = تعذّرت قراءة تعريفات الودجات

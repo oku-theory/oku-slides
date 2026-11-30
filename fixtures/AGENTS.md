@@ -6,6 +6,7 @@
 
 ## Testing
 
+- Never regenerate fixtures/compat; a replica or sources format bump adds a fixture made by the release that writes it, and a format may get another fixture when a test needs another shape. (plan:2026-11-29-deck-format-compat, t-1875)
 - Never hand-edit fixtures/markdown-corpus.json; fix crates/oku-slides-core/src/rich_markdown/write.rs or markdown.ts with a targeted test instead. (plan:2026-09-27-markdown-lezer)
 - Keep fixtures/widgets/builtin-registry.json equal to the live registry of the base and essentiel packs; a render test enforces it. (plan:2026-10-18-packs-lot2-base)
 - Write import fixtures as hand-written unzipped OOXML that tests zip on the fly, and snapshot SourceDeck and ImportPlan. (spec:2026-10-09-import-pptx-design)

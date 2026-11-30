@@ -233,6 +233,7 @@ notice-pack-edited-elsewhere = 팩 { $pack }은(는) 탭 “{ $tab }”에서 �
 notice-pack-deleted = 팩 { $pack }이(가) 더 이상 라이브러리에 없습니다. 이 탭은 읽기 전용입니다. 변경 사항을 유지하려면 에이전트에게 새 팩으로 저장해 달라고 요청하세요.
 notice-themes-skipped = 라이브러리의 일부 테마는 이전 버전의 Oku Slides에서 만들어져 읽을 수 없으므로 제공되지 않습니다({ $count }).
 notice-unreadable-parts = 이 프레젠테이션의 일부를 읽을 수 없어 따로 두었습니다({ $count }).
+notice-deck-upgraded = 이 프레젠테이션은 이전 버전의 Oku Slides로 만들어져 업그레이드되었습니다. 새 형식을 유지하려면 저장하세요.
 notice-import-picks-full = 가져오기를 기다리는 PowerPoint 파일이 너무 많습니다. 한 번에 최대 { $max }개까지 기다릴 수 있습니다. 추가되지 않은 파일({ $count }개): { $names }{ $others ->
         [0] {""}
        *[other] {" "}외 { $others }개

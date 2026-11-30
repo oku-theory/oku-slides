@@ -17,7 +17,7 @@ use zip::write::SimpleFileOptions;
 
 use super::packs::{PackPart, RawPack, pack_dir, pack_entry, report_discarded, verify_packs, write_packs};
 use super::themes::{THEME_VERSIONS_DIR, report_discarded_themes, theme_entry, verify_themes, write_themes};
-use super::{SOURCES_FORMAT, SOURCES_VERSION, SourceBundle, SourceLimits};
+use super::{OLDEST_SOURCES_VERSION, SOURCES_FORMAT, SOURCES_VERSION, SourceBundle, SourceLimits};
 use crate::error::{
     BadNameSnafu, BaseSnafu, IoSnafu, JsonSnafu, MissingDeckSnafu, NotSourcesSnafu, ReplicaError, ReplicaSnafu,
     SourcesInner, TooLargeSnafu, TotalTooLargeSnafu, UnsupportedVersionSnafu, ZipSnafu,
@@ -389,9 +389,10 @@ impl SourceBundle {
         }
         let manifest = manifest.context(NotSourcesSnafu)?;
         ensure!(manifest.format == SOURCES_FORMAT, NotSourcesSnafu);
-        // Older: not a sources file this app reads, never converted (spec t-188).
-        ensure!(manifest.version >= SOURCES_VERSION, NotSourcesSnafu);
-        ensure!(manifest.version == SOURCES_VERSION, UnsupportedVersionSnafu { version: manifest.version });
+        // Older than app v12: not a sources file this app reads (ADR-0016). Entries have kept
+        // their shape since 14; the replica read takes each older shape where it reads it.
+        ensure!(manifest.version >= OLDEST_SOURCES_VERSION, NotSourcesSnafu);
+        ensure!(manifest.version <= SOURCES_VERSION, UnsupportedVersionSnafu { version: manifest.version });
         let (replica, read) = match snapshot.context(MissingDeckSnafu)? {
             Snapshot::Bytes(data) => {
                 DeckReplica::from_snapshot(&data, limits.replica(), registry).context(ReplicaSnafu)?

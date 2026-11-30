@@ -233,6 +233,7 @@ notice-pack-edited-elsewhere = 套件 { $pack } 正在分頁「{ $tab }」中編
 notice-pack-deleted = 套件 { $pack } 已不在資料庫中：此分頁為唯讀；如需保留變更，請讓 AI 代理將其另存為新套件。
 notice-themes-skipped = 你的資料庫中有些主題來自舊版 Oku Slides：無法讀取，不再提供（{ $count }）。
 notice-unreadable-parts = 此簡報的部分內容無法讀取，已移出（{ $count }）。
+notice-deck-upgraded = 此簡報由舊版 Oku Slides 建立，已升級。請儲存以保留新格式。
 notice-import-picks-full = 等待匯入的 PowerPoint 檔案太多：最多只能同時等待{ $max }個。未加入的檔案（{ $count }個）：{ $names }{ $others ->
         [0] {""}
        *[other] 及另外{ $others }個

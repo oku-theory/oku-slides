@@ -22,29 +22,60 @@ use crate::files::{IssuesAt, log_issues};
 use crate::{Result, Session};
 
 impl Session {
-    /// Lifts the inline data of the views of `sources` with its own registry, the one its
-    /// replica reads them with; returns what could not be lifted and was stripped.
+    /// [`lift_opened`] with the session's chart labels.
     ///
     /// # Errors
     ///
-    /// `Sources` when `apply_silent` refuses.
-    pub(crate) fn lift_inline_sources(&self, sources: &mut SourceBundle) -> Result<Vec<Issue>> {
-        let mut deck = sources.deck().clone();
-        let dropped = lift_inline_data(&mut deck, &self.chart_labels, sources.registry());
-        // Rewritten options and new data take the canonical form the replica reads back.
-        oku_slides_core::canonicalize(&mut deck);
-        if deck != *sources.deck() {
-            // Lifted or stripped inline data: not a user action, so no undo step.
-            sources.apply_silent(deck).context(SourcesSnafu)?;
-        }
-        Ok(dropped)
+    /// Those of [`lift_opened`].
+    pub(crate) fn lift_inline_sources(&self, sources: &mut SourceBundle) -> Result<Lifted> {
+        lift_opened(sources, &self.chart_labels)
     }
 
-    /// The notice telling the user that `dropped` inline data were removed, if any.
-    pub(crate) fn dropped_notice(&self, dropped: &[Issue]) -> Option<String> {
-        let count = log_issues(dropped, &self.localizer, IssuesAt::Open);
+    /// The notice telling the user that `dropped` inline data were removed `at` open or merge, if any.
+    pub(crate) fn dropped_notice(&self, dropped: &[Issue], at: IssuesAt) -> Option<String> {
+        let count = log_issues(dropped, &self.localizer, at);
         (count > 0).then(|| self.localizer.tr_with("notice-unreadable-parts", &[("count", count.into())]))
     }
+}
+
+/// What [`lift_opened`] did to an opened deck.
+#[derive(Debug, Default)]
+pub struct Lifted {
+    /// Inline data that could not be lifted and were stripped.
+    pub dropped: Vec<Issue>,
+    /// Whether an older replica was brought to the current format (t-1879).
+    pub upgraded: bool,
+    /// Whether the sources changed: upgraded, or data lifted or stripped.
+    pub changed: bool,
+}
+
+/// Lifts the inline data of opened `sources` with its own registry, then upgrades an older replica.
+///
+/// Runs before anything applies the read deck: a plain apply would store a v12 inline dataset
+/// as an opaque map. Every lift, at open (again once the deck's own registry is installed) or
+/// after a merge, takes the lifted deck in the silent `oku-migrate` commits, which also raise
+/// an older replica's format: no undo step, no History version, no author, nothing for tags.
+///
+/// # Errors
+///
+/// `Sources` when `migrate` refuses.
+pub fn lift_opened(sources: &mut SourceBundle, labels: &ChartLabels) -> Result<Lifted> {
+    let mut deck = sources.deck().clone();
+    let dropped = lift_deck(&mut deck, labels, sources.registry());
+    let upgraded = sources.needs_upgrade();
+    let changed = upgraded || deck != *sources.deck();
+    if changed {
+        sources.migrate(deck).context(SourcesSnafu)?;
+    }
+    Ok(Lifted { dropped, upgraded, changed })
+}
+
+/// Lifts the inline data of `deck` in memory, in the canonical form the replica reads back;
+/// returns what could not be lifted. A History version is shown and restored this way (t-1880).
+pub(crate) fn lift_deck(deck: &mut Deck, labels: &ChartLabels, registry: &WidgetRegistry) -> Vec<Issue> {
+    let dropped = lift_inline_data(deck, labels, registry);
+    oku_slides_core::canonicalize(deck);
+    dropped
 }
 
 /// Lifts the inline data of every chart, table and flat list of an opened deck into deck data,

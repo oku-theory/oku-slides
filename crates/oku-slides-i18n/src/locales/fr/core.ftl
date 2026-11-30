@@ -161,7 +161,7 @@ transaction-refused = Opération { $index } refusée : { $reason }
 sources-unreadable = Sources illisibles
 deck-inline-data = L’élément { $element } range ses données dans ses options : ce fichier de deck n’est pas au format actuel
 sources-not-sources = Ce n'est pas un zip de sources Oku Slides
-sources-unsupported-version = Ces sources viennent d'une version plus récente d'Oku Slides
+sources-unsupported-version = Ces sources viennent d'une version plus récente d'Oku Slides : mettez à jour l'app pour les ouvrir
 sources-bad-name = Nom de fichier refusé dans les sources
 sources-missing-deck = Le deck manque dans les sources
 sources-too-large = Les sources de ce fichier sont trop volumineuses pour être ouvertes
@@ -367,6 +367,7 @@ replica-too-large = L'historique de la présentation dans ce fichier est trop vo
 replica-write = L'historique de la présentation n'a pas pu être mis à jour
 replica-unrelated = Ces deux présentations n'ont pas d'origine commune
 replica-unsupported-version = Cette présentation utilise un format de deck que cette version d'Oku Slides ne sait pas lire
+replica-newer-version = Cette présentation a été créée avec une version plus récente d'Oku Slides : mettez à jour l'app pour l'ouvrir.
 replica-too-deep = Impossible d'enregistrer cette présentation : des éléments supprimés s'imbriquent trop profondément dans son historique. Annulez vos derniers déplacements, puis enregistrez de nouveau.
 
 widget-unreadable = Les déclarations de widgets sont illisibles

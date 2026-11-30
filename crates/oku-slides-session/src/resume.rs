@@ -96,7 +96,8 @@ pub(crate) enum ResumeError {
 pub(crate) type Result<T, E = ResumeError> = std::result::Result<T, E>;
 
 impl ResumeError {
-    /// L'état vient d'une version plus ancienne de l'app : état ou deck d'un format refusé.
+    /// The state comes from an older app: a state version or a replica format (below 8) it refuses;
+    /// a replica from app v12 on is upgraded at open instead (t-1879).
     fn is_outdated(&self) -> bool {
         match self {
             Self::Version { version, .. } => *version < VERSION,

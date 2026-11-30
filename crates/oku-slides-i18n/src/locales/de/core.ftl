@@ -161,7 +161,7 @@ transaction-refused = Vorgang { $index } abgelehnt: { $reason }
 sources-unreadable = Quellen nicht lesbar
 deck-inline-data = Element { $element } speichert seine Daten in seinen Optionen: Diese Deck-Datei hat nicht das aktuelle Format
 sources-not-sources = Dies ist kein Oku-Slides-Quellarchiv
-sources-unsupported-version = Diese Quellen wurden mit einer neueren Version von Oku Slides erstellt
+sources-unsupported-version = Diese Quellen wurden mit einer neueren Version von Oku Slides erstellt: Aktualisieren Sie die App, um sie zu öffnen
 sources-bad-name = Unzulässiger Dateiname in den Quellen
 sources-missing-deck = Die Präsentation fehlt in den Quellen
 sources-too-large = Die Quellen in dieser Datei sind zu groß zum Öffnen
@@ -364,6 +364,7 @@ replica-too-large = Der Verlauf der Präsentation in dieser Datei ist zu groß z
 replica-write = Der Verlauf der Präsentation konnte nicht aktualisiert werden
 replica-unrelated = Diese beiden Präsentationen haben keinen gemeinsamen Ursprung
 replica-unsupported-version = Diese Präsentation verwendet ein Deck-Format, das diese Version von Oku Slides nicht lesen kann
+replica-newer-version = Diese Präsentation wurde mit einer neueren Version von Oku Slides erstellt: Aktualisieren Sie die App, um sie zu öffnen.
 replica-too-deep = Diese Präsentation kann nicht gespeichert werden: Gelöschte Elemente sind in ihrem Verlauf zu tief verschachtelt. Machen Sie Ihre letzten Verschiebungen rückgängig und speichern Sie dann erneut.
 
 widget-unreadable = Die Widget-Deklarationen konnten nicht gelesen werden

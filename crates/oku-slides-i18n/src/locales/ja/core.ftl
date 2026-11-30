@@ -152,7 +152,7 @@ transaction-refused = 操作 { $index } が拒否されました：{ $reason }
 sources-unreadable = ソースを読み込めません
 deck-inline-data = 要素 { $element } はデータをオプション内に保存しています：このデッキファイルは現在の形式ではありません
 sources-not-sources = Oku Slides のソースアーカイブではありません
-sources-unsupported-version = このソースは新しいバージョンの Oku Slides で書き込まれています
+sources-unsupported-version = このソースは新しいバージョンの Oku Slides で書き込まれています。開くにはアプリを更新してください
 sources-bad-name = ソース内のファイル名が拒否されました
 sources-missing-deck = ソースにプレゼンテーションがありません
 sources-too-large = このファイルのソースは大きすぎて開けません
@@ -350,6 +350,7 @@ replica-too-large = このファイル内のプレゼンテーション履歴は
 replica-write = プレゼンテーション履歴を更新できませんでした
 replica-unrelated = この2つのプレゼンテーションには共通の起源がありません
 replica-unsupported-version = このプレゼンテーションは、このバージョンの Oku Slides では読み込めない形式を使用しています
+replica-newer-version = このプレゼンテーションは新しいバージョンの Oku Slides で作成されました。開くにはアプリを更新してください。
 replica-too-deep = このプレゼンテーションは保存できません：削除された要素が履歴の中で深く入れ子になりすぎています。直前の移動を取り消してから、もう一度保存してください。
 
 widget-unreadable = ウィジェットの宣言を読み取れませんでした

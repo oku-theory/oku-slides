@@ -233,6 +233,7 @@ notice-pack-edited-elsewhere = 包 { $pack } 正在标签页“{ $tab }”中编
 notice-pack-deleted = 包 { $pack } 已不在库中：此标签页为只读；如需保留更改，请让智能体将其另存为新包。
 notice-themes-skipped = 你的库中有些主题来自旧版 Oku Slides：无法读取，不再提供（{ $count }）。
 notice-unreadable-parts = 此演示文稿的部分内容无法读取，已移出（{ $count }）。
+notice-deck-upgraded = 此演示文稿由旧版 Oku Slides 创建，已升级。请保存以保留新格式。
 notice-import-picks-full = 等待导入的 PowerPoint 文件太多：最多只能同时等待{ $max }个。未加入的文件（{ $count }个）：{ $names }{ $others ->
         [0] {""}
        *[other] 及另外{ $others }个

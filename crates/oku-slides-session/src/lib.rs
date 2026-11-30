@@ -194,6 +194,7 @@ pub use agent::usage_table::{USAGE_COLUMNS, usage_cells, usage_headers, usage_to
 pub use agent_window_allow::{AGENT_WINDOW_LABEL, check_agent_request, check_agent_workspace};
 pub use appearance::{Appearance, appearance};
 pub use bases::StoreFiles;
+pub use charts::{Lifted, lift_opened};
 pub use data_edit::{DataEdit, TableFlag};
 pub use data_list::DataAction;
 pub use data_ops::data_undo_label;

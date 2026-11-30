@@ -5,7 +5,8 @@
 //! the containers under them ([`Tables`]). After it, a data's edits are lost when its table,
 //! or within the same table its layer, on either side is not the winner, and changes the
 //! winner's creator never saw touched it: ours, or theirs we import. Both peers of a merge
-//! report the same loss.
+//! report the same loss. A data whose whole entry map was replaced is left to `data_salvage`,
+//! which keeps it or reports it through [`unseen`].
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
@@ -24,13 +25,14 @@ const TABLE_DEPTH: u32 = 3;
 const LAYER_DEPTH: u32 = 1;
 
 /// A container and the containers under it.
-type Under = (ContainerID, HashSet<ContainerID>);
+pub(super) type Under = (ContainerID, HashSet<ContainerID>);
 
-/// Each data key's table container and its current layer container, with what is under each.
-pub(super) type Tables = BTreeMap<String, (Under, Option<Under>)>;
+/// Each data key's entry map, its table container and its current layer container, with what
+/// is under each of the last two.
+pub(super) type Tables = BTreeMap<String, (ContainerID, Under, Option<Under>)>;
 
 /// A container's id and what is under it, down `depth` levels.
-fn under(map: &loro::LoroMap, depth: u32) -> Under {
+pub(super) fn under(map: &loro::LoroMap, depth: u32) -> Under {
     let mut out = HashSet::new();
     walk(&Container::Map(map.clone()), depth, &mut out);
     (map.id(), out)
@@ -44,8 +46,8 @@ fn layer_of(table: &loro::LoroMap) -> Option<loro::LoroMap> {
     }
 }
 
-/// The current table container of each data key of `doc`.
-fn current(doc: &LoroDoc) -> BTreeMap<String, loro::LoroMap> {
+/// The entry map and current table container of each data key of `doc`.
+fn current(doc: &LoroDoc) -> BTreeMap<String, (ContainerID, loro::LoroMap)> {
     let Some(ValueOrContainer::Container(Container::Map(data))) = doc.get_map(ROOT).get(DATA) else {
         return BTreeMap::new();
     };
@@ -53,7 +55,7 @@ fn current(doc: &LoroDoc) -> BTreeMap<String, loro::LoroMap> {
         .filter_map(|key| {
             let Some(ValueOrContainer::Container(Container::Map(m))) = data.get(&key) else { return None };
             let Some(ValueOrContainer::Container(Container::Map(t))) = m.get(TABLE) else { return None };
-            Some((key.to_string(), t))
+            Some((key.to_string(), (m.id(), t)))
         })
         .collect()
 }
@@ -62,9 +64,9 @@ fn current(doc: &LoroDoc) -> BTreeMap<String, loro::LoroMap> {
 pub(super) fn tables(doc: &LoroDoc) -> Tables {
     current(doc)
         .into_iter()
-        .map(|(key, table)| {
+        .map(|(key, (entry, table))| {
             let layer = layer_of(&table).map(|l| under(&l, LAYER_DEPTH));
-            (key, (under(&table, TABLE_DEPTH), layer))
+            (key, (entry, under(&table, TABLE_DEPTH), layer))
         })
         .collect()
 }
@@ -123,18 +125,22 @@ fn touched(
 }
 
 /// What is under the container of `key` in `tables` that `winner` replaced: its table when
-/// that is not `winner.0`, else its layer when that is not `winner.1`. With it, the winning
-/// container to compare against.
+/// that is not `winner.1`, else its layer when that is not `winner.2`. With it, the winning
+/// container to compare against. `None` when its entry map is not `winner.0`: that is
+/// `data_salvage`'s.
 fn switched<'a>(
     tables: &'a Tables,
     key: &str,
-    winner: &(ContainerID, Option<ContainerID>),
+    winner: &(ContainerID, ContainerID, Option<ContainerID>),
 ) -> Option<(&'a HashSet<ContainerID>, ContainerID)> {
-    let ((table, under), layer) = tables.get(key)?;
-    if *table != winner.0 {
-        return Some((under, winner.0.clone()));
+    let (entry, (table, under), layer) = tables.get(key)?;
+    if *entry != winner.0 {
+        return None;
     }
-    match (layer, &winner.1) {
+    if *table != winner.1 {
+        return Some((under, winner.1.clone()));
+    }
+    match (layer, &winner.2) {
         (Some((ours, under)), Some(won)) if ours != won => Some((under, won.clone())),
         _ => None,
     }
@@ -151,6 +157,24 @@ fn creation(doc: &LoroDoc, container: &ContainerID) -> Option<VersionVector> {
     }
 }
 
+/// Whether changes the creator of `won` never saw touched one of `under`: ours since
+/// `before`'s past, or, `imported`, theirs (`their_vv`) we did not know. `None` when the
+/// history lacks the creation of `won`.
+pub(super) fn unseen(
+    doc: &LoroDoc,
+    imported: bool,
+    before: &VersionVector,
+    their_vv: &VersionVector,
+    won: &ContainerID,
+    under: &HashSet<ContainerID>,
+) -> Result<Option<bool>, ReplicaInner> {
+    let Some(mut known) = creation(doc, won) else { return Ok(None) };
+    if imported {
+        known.merge(before);
+    }
+    touched(doc, if imported { their_vv } else { before }, &known, under).map(Some)
+}
+
 /// The data of `doc`, after a merge, whose edits were lost on either side.
 ///
 /// `ours` and `theirs` are the tables before the merge, `before` and `their_vv` the
@@ -165,22 +189,19 @@ pub(super) fn lost(
     their_vv: &VersionVector,
 ) -> Result<Vec<DataId>, ReplicaInner> {
     let mut keys = BTreeSet::new();
-    for (key, table) in current(doc) {
-        let winner = (table.id(), layer_of(&table).map(|l| l.id()));
+    for (key, (entry, table)) in current(doc) {
+        let winner = (entry, table.id(), layer_of(&table).map(|l| l.id()));
         let (our, their) = (switched(ours, &key, &winner), switched(theirs, &key, &winner));
         let mut lost = false;
         // Ours: changes since `before`'s past; theirs: only the imported ones (`before` known).
-        for (side, from, imported) in [(our, before, false), (their, their_vv, true)] {
+        for (side, imported) in [(our, false), (their, true)] {
             let Some((under, won)) = side else { continue };
             // Without the winner's creation, every change would look unseen: no report beats a false one.
-            let Some(mut known) = creation(doc, &won) else {
+            let Some(unseen) = unseen(doc, imported, before, their_vv, &won, under)? else {
                 tracing::warn!(data = %key, container = %won, "container creation not in history, loss check skipped");
                 continue;
             };
-            if imported {
-                known.merge(before);
-            }
-            lost = lost || touched(doc, from, &known, under)?;
+            lost = lost || unseen;
         }
         if lost {
             keys.insert(key);

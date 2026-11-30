@@ -628,3 +628,40 @@ fn save_of_a_deck_whose_pack_is_found_nowhere_fails_with_a_localized_error() {
     assert_that!(stderr(&saved)).contains("est introuvable");
     assert_that!(pdf.exists()).is_false();
 }
+
+/// t-1879: a PDF whose sources the app v12 saved (`fixtures/compat/v12.3.0-app.zip`: default packs
+/// pinned, chart and table data inline) renders its chart, and the CLI lifts the data into deck
+/// data at load as the app does at open: `open --out` writes the lifted deck.
+#[test]
+fn render_v12_pdf_renders_chart_data() {
+    let dir = workdir("v12-app");
+    let base = dir.join("base.oku-slides.pdf");
+    assert_success("save", &run(oku_slides(&dir, "en").args(["save", FIXTURE]).arg(&base)), &[]);
+    let pdf = oku_slides_pdf::strip_sources(&std::fs::read(&base).unwrap()).unwrap();
+    let zip = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/compat/v12.3.0-app.zip")).unwrap();
+    let v12 = dir.join("v12.oku-slides.pdf");
+    std::fs::write(&v12, oku_slides_pdf::embed_sources(&pdf, &zip).unwrap()).unwrap();
+
+    let out_dir = dir.join("out");
+    let out = run(oku_slides(&dir, "en").arg("render").arg(&v12).arg("--out").arg(&out_dir));
+    assert_success("render", &out, &[]);
+    let dropped = oku_slides_i18n::Localizer::new(Some("en"))
+        .tr_with("issue-data-inline-dropped", &[("element", "g1".into())])
+        .replace(['\u{2068}', '\u{2069}'], "");
+    let (_, dropped) = dropped.split_once(':').unwrap_or_else(|| panic!("no colon in {dropped}"));
+    assert_that!(stderr(&out).replace(['\u{2068}', '\u{2069}'], "")).does_not_contain(dropped.trim());
+    // The slide is laid out (an unknown slide kind lays out no box) and the chart is drawn.
+    assert_that!(std::fs::read_to_string(out_dir.join("layout.json")).unwrap()).contains("\"g1\"");
+    assert_that!(std::fs::read_to_string(out_dir.join("page-01.svg")).unwrap()).contains("<image");
+
+    let open_dir = dir.join("open");
+    assert_success("open", &run(oku_slides(&dir, "en").arg("open").arg(&v12).arg("--out").arg(&open_dir)), &[]);
+    let deck: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(open_dir.join("deck.json")).unwrap()).unwrap();
+    let blocks = &deck["slides"][0]["params"]["blocks"];
+    let chart = blocks[0]["params"]["option"]["data"].as_str().unwrap_or_else(|| panic!("g1 not bound: {blocks}"));
+    let table = blocks[1]["params"]["data"]["data"].as_str().unwrap_or_else(|| panic!("tb1 not bound: {blocks}"));
+    assert_that!(deck["data"][chart]["table"]["rows"].as_array().map(Vec::len)).is_equal_to(Some(4));
+    assert_that!(deck["data"][table]["table"]["rows"].as_array().map(Vec::len)).is_equal_to(Some(3));
+    assert_that!(deck.to_string()).does_not_contain("\"dataset\"");
+}

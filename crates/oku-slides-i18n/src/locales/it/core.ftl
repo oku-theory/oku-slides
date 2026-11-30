@@ -161,7 +161,7 @@ transaction-refused = Operazione { $index } rifiutata: { $reason }
 sources-unreadable = Sorgenti illeggibili
 deck-inline-data = L’elemento { $element } salva i suoi dati nelle sue opzioni: questo file di deck non è nel formato attuale
 sources-not-sources = Questo non è un archivio di sorgenti di Oku Slides
-sources-unsupported-version = Queste sorgenti sono state scritte da una versione più recente di Oku Slides
+sources-unsupported-version = Queste sorgenti sono state scritte da una versione più recente di Oku Slides: aggiorna l'app per aprirle
 sources-bad-name = Nome di file rifiutato nelle sorgenti
 sources-missing-deck = Nelle sorgenti manca la presentazione
 sources-too-large = Le sorgenti di questo file sono troppo grandi per essere aperte
@@ -367,6 +367,7 @@ replica-too-large = La cronologia della presentazione in questo file è troppo g
 replica-write = Impossibile aggiornare la cronologia della presentazione
 replica-unrelated = Queste due presentazioni non hanno un'origine comune
 replica-unsupported-version = Questa presentazione usa un formato di deck che questa versione di Oku Slides non sa leggere
+replica-newer-version = Questa presentazione è stata creata con una versione più recente di Oku Slides: aggiorna l'app per aprirla.
 replica-too-deep = Impossibile salvare questa presentazione: alcuni elementi eliminati sono annidati troppo in profondità nella sua cronologia. Annulla gli ultimi spostamenti, poi salva di nuovo.
 
 widget-unreadable = Impossibile leggere le dichiarazioni dei widget

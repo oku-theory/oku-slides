@@ -143,39 +143,42 @@ fn knowledge_lives_in_its_root_never_under_deck() {
     assert_that!(r.doc.get_map(KNOWLEDGE).len()).is_equal_to(1);
 }
 
-/// A previous format, 7 to 9 (with knowledge entries), is refused on open, never upgraded:
-/// its inline chart and table data would be dropped (t-1690), its data kind assumed (t-1771).
+/// A format from app v12 on (8 to 11, with knowledge entries) opens, its knowledge kept, and
+/// asks for an upgrade (ADR-0016).
 #[rstest::rstest]
-#[case(7)]
 #[case(8)]
 #[case(9)]
-fn knowledge_previous_format_snapshot_is_refused(#[case] format: i64) {
+#[case(11)]
+fn knowledge_previous_format_snapshot_opens(#[case] format: i64) {
     let r = ok(DeckReplica::new(&with_note(), registry()));
     ok(r.doc.get_map("meta").insert("format", format));
     r.doc.commit();
-    let kind = DeckReplica::from_snapshot(&ok(r.snapshot()), 1 << 24, registry()).map(|_| ()).map_err(|e| e.kind());
-    assert_that!(kind).is_equal_to(Err(ReplicaErrorKind::UnsupportedVersion));
+    let (opened, (deck, _)) = ok(DeckReplica::from_snapshot(&ok(r.snapshot()), 1 << 24, registry()));
+    assert_that!(opened.needs_upgrade()).is_true();
+    assert_that!(deck).is_equal_to(with_note());
 }
 
+/// Format 7, older than app v12, is refused with its localized message.
 #[test]
-fn knowledge_format_8_snapshot_is_refused_with_localized_message_fr() {
+fn knowledge_format_7_snapshot_is_refused_with_localized_message_fr() {
     let r = ok(DeckReplica::new(&with_note(), registry()));
-    ok(r.doc.get_map("meta").insert("format", 8));
+    ok(r.doc.get_map("meta").insert("format", 7));
     r.doc.commit();
     let Err(err) = DeckReplica::from_snapshot(&ok(r.snapshot()), 1 << 24, registry()) else {
-        panic!("a format-8 snapshot must be refused")
+        panic!("a format-7 snapshot must be refused")
     };
+    assert_that!(err.kind()).is_equal_to(ReplicaErrorKind::UnsupportedVersion);
     let fr = Localizer::new(Some("fr"));
     assert_that!(err.localize(&fr)).is_equal_to(fr.tr("replica-unsupported-version"));
 }
 
 #[test]
-fn knowledge_format_13_snapshot_is_refused() {
+fn knowledge_format_13_snapshot_is_refused_as_newer() {
     let r = ok(DeckReplica::new(&roadmap(), registry()));
     ok(r.doc.get_map("meta").insert("format", 13));
     r.doc.commit();
     let kind = DeckReplica::from_snapshot(&ok(r.snapshot()), 1 << 24, registry()).map(|_| ()).map_err(|e| e.kind());
-    assert_that!(kind).is_equal_to(Err(ReplicaErrorKind::UnsupportedVersion));
+    assert_that!(kind).is_equal_to(Err(ReplicaErrorKind::NewerVersion));
 }
 
 #[test]
@@ -388,20 +391,32 @@ fn format_of(r: &DeckReplica) -> Option<LoroValue> {
     }
 }
 
-/// A peer that rewrites the format to 8, 9, 10 or 11 is refused, never merged, and leaves `a` as
-/// it was.
+/// A peer that rewrites the format to 8 to 11 merges (ADR-0016): the deck is kept, and the
+/// merged replica, of the peer's format, asks for an upgrade.
 #[rstest::rstest]
 #[case(8)]
 #[case(9)]
 #[case(10)]
 #[case(11)]
-fn knowledge_merge_of_a_previous_format_peer_is_refused(#[case] format: i64) {
+fn knowledge_merge_of_a_previous_format_peer_is_kept(#[case] format: i64) {
     let (mut a, b) = peers(&with_note(), 1, 2);
     ok(b.doc.get_map("meta").insert("format", format));
     b.doc.commit();
+    ok(a.merge(&b));
+    assert_that!(format_of(&a)).is_equal_to(Some(LoroValue::I64(format)));
+    assert_that!(a.needs_upgrade()).is_true();
+    assert_that!(a.deck().0).is_equal_to(with_note());
+}
+
+/// A peer of a newer format is refused, never merged, and leaves `a` as it was.
+#[test]
+fn knowledge_merge_of_a_newer_format_peer_is_refused() {
+    let (mut a, b) = peers(&with_note(), 1, 2);
+    ok(b.doc.get_map("meta").insert("format", 13));
+    b.doc.commit();
     let versions = a.history().len();
-    let Err(e) = a.merge(&b) else { panic!("a format-{format} peer must be refused") };
-    assert_that!(e.kind()).is_equal_to(ReplicaErrorKind::UnsupportedVersion);
+    let Err(e) = a.merge(&b) else { panic!("a format-13 peer must be refused") };
+    assert_that!(e.kind()).is_equal_to(ReplicaErrorKind::NewerVersion);
     assert_that!(format_of(&a)).is_equal_to(Some(LoroValue::I64(12)));
     assert_that!(a.history().len()).is_equal_to(versions);
     assert_that!(a.deck().0).is_equal_to(with_note());

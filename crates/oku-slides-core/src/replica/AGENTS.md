@@ -40,7 +40,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Silently skip, with their subtree, roots without the slide flag and nodes with empty meta; undo creates them. (ADR-0006, plan:2026-10-10-deck-en-arbre)
 - Expect undoing an element or slide add to be a real Loro delete that loses subtrees a peer moved under it. (ADR-0006, t-776)
 - Mark only visible nodes; Loro skips an equal insert, which would leave undo nothing to revert. (plan:2026-10-10-deck-en-arbre)
-- On import, check deck_uid, then the replica format, then check_trees, so old replicas read as unsupported. (plan:2026-10-10-deck-en-arbre)
+- On import, check deck_uid, then the replica format, then check_trees, so unsupported replicas (below format 8 or above the current one) are refused as such. (plan:2026-10-10-deck-en-arbre, ADR-0016)
 - Group undo steps in our own stack or by merge key; never use Loro group_start. (spec:2026-09-27-sources-loro-design)
 - Never call get_deep_value or is_node_deleted on a received Loro document; both recurse, so use entry::deleted_nodes or Ancestry. (spec:2026-10-10-arbre-deck-robustesse-design, t-865)
 
@@ -52,8 +52,8 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 
 - Apply edits by diffing the Deck into the replica; never translate Op variants into Loro mutations. (ADR-0002)
 - Restore a version as one undoable apply, tried first on a fork; never use Loro revert_to. (ADR-0002, spec:2026-09-27-sources-loro-design)
-- Store data only as deck data entities; never store a `dataset` in a host option; drop one a format-9 peer wrote on read, with issue-data-inline-dropped; refuse older formats, whose charts hold their data inline, never strip them. (ADR-0015, spec:2026-11-21-data-entities-design)
-- Write each new data generation as a new table container under data/<id>; report edits to a losing table as issue-data-edits-lost, never merge them. (spec:2026-11-21-data-entities-design)
+- Store data only as deck data entities; the read keeps an inline `dataset` of an older shape for the session lift, never writes one. (ADR-0015, ADR-0016)
+- Write each new data generation as a new table container under data/<id>; report edits to a losing table as issue-data-edits-lost, never merge them. On merge, every data entry map replaced (its key or its `deck.data` map lost) is kept whole in one silent `oku-migrate` commit or reported lost, never skipped: under its id when the winner lacks the key (unless marked removed), else, when changes the winning entry's creator never saw touched it and it differs from the winner (or the winner is removed), as a duplicate under an id drawn from its container, never overwriting one; report one not readable whole as lost. (spec:2026-11-21-data-entities-design, t-1880)
 - Keep the whole deck in one LoroTree whose roots, and only they, are slides; elements are descendants. (ADR-0006, plan:2026-10-10-deck-en-arbre)
 - Store one deletion mark key per peer, never a shared boolean, so one undo cannot cancel a peer's removal. (plan:2026-10-10-deck-en-arbre)
 - Never add commits between the movs of an application, for lists or the deck tree. (ADR-0006, t-893)

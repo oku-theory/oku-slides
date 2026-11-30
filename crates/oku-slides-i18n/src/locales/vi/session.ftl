@@ -233,6 +233,7 @@ notice-pack-edited-elsewhere = Gói { $pack } đang được chỉnh sửa trong
 notice-pack-deleted = Gói { $pack } không còn trong thư viện: thẻ này chỉ đọc; hãy nhờ tác nhân AI lưu nó thành một gói mới để giữ các thay đổi của bạn.
 notice-themes-skipped = Một số chủ đề trong thư viện của bạn đến từ phiên bản cũ hơn của Oku Slides: không đọc được và không được đề xuất ({ $count }).
 notice-unreadable-parts = Một số phần của bản trình bày này không đọc được và đã được để riêng ({ $count }).
+notice-deck-upgraded = Bản trình bày này được tạo bằng phiên bản Oku Slides cũ hơn và đã được nâng cấp. Hãy lưu nó để giữ định dạng mới.
 notice-import-picks-full = Có quá nhiều tệp PowerPoint đang chờ nhập: tối đa { $max } tệp có thể chờ cùng lúc. Chưa được thêm ({ $count }): { $names }{ $others ->
         [0] {""}
        *[other] {" "}và { $others } tệp khác

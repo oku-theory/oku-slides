@@ -152,7 +152,7 @@ transaction-refused = অপারেশন { $index } প্রত্যাখ�
 sources-unreadable = উৎস পড়া যাচ্ছে না
 deck-inline-data = উপাদান { $element } তার ডেটা তার বিকল্পে রাখে: এই ডেক ফাইলটি বর্তমান ফরম্যাটে নেই
 sources-not-sources = এটি কোনো Oku Slides উৎস আর্কাইভ নয়
-sources-unsupported-version = এই উৎসগুলো Oku Slides-এর নতুন সংস্করণে লেখা হয়েছে
+sources-unsupported-version = এই উৎসগুলো Oku Slides-এর নতুন সংস্করণে লেখা হয়েছে: খুলতে অ্যাপটি আপডেট করুন
 sources-bad-name = উৎসে প্রত্যাখ্যাত ফাইলের নাম
 sources-missing-deck = উৎসে প্রেজেন্টেশনটি নেই
 sources-too-large = এই ফাইলের উৎসগুলি খোলার জন্য খুব বড়
@@ -351,6 +351,7 @@ replica-too-large = এই ফাইলে উপস্থাপনার ইত
 replica-write = উপস্থাপনার ইতিহাস হালনাগাদ করা যায়নি
 replica-unrelated = এই দুটি উপস্থাপনার কোনো সাধারণ উৎস নেই
 replica-unsupported-version = এই উপস্থাপনাটি এমন একটি ফরম্যাট ব্যবহার করে যা Oku Slides-এর এই সংস্করণ পড়তে পারে না
+replica-newer-version = এই উপস্থাপনাটি Oku Slides-এর নতুন সংস্করণে তৈরি: খুলতে অ্যাপটি আপডেট করুন।
 replica-too-deep = এই উপস্থাপনাটি সংরক্ষণ করা যাচ্ছে না: এর ইতিহাসে মুছে ফেলা উপাদানগুলো খুব গভীরে নেস্ট করা আছে। আপনার শেষ সরানোগুলো পূর্বাবস্থায় ফেরান, তারপর আবার সংরক্ষণ করুন।
 
 widget-unreadable = উইজেট ঘোষণাগুলি পড়া যায়নি

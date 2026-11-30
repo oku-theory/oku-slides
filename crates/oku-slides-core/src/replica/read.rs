@@ -19,7 +19,7 @@ use super::DeckRead;
 use super::entry::Ancestry;
 use super::schema::{Ctx, DATASET, KNOWLEDGE, Kind, LIST, RICH, TAGS};
 use super::tree::{Children, ordered_children, slide_order, stray_roots};
-use crate::error::{ReplicaInner, UnsupportedDeckVersionSnafu};
+use crate::error::{NewerDeckVersionSnafu, ReplicaInner, UnsupportedDeckVersionSnafu};
 use crate::knowledge::limits::{MAX_FILE_BYTES, MAX_FILES, MAX_TOTAL_BYTES, READ_FACTOR};
 use crate::knowledge::{DropCause, KnowledgeFile, normalize};
 use crate::locate::MAX_SLOT_DEPTH;
@@ -31,6 +31,9 @@ use crate::validate::Issue;
 /// sans cette borne, la récursion de la lecture pourrait épuiser la pile
 /// (un `catch_unwind` ne rattrape pas un débordement de pile).
 pub(super) const MAX_DEPTH: u32 = 64;
+
+/// Oldest `deck.version` read: 9, written by app v12 (ADR-0016).
+const OLDEST_DECK_VERSION: u32 = 9;
 
 /// Point d'entrée : profondeur 0 (utilisé pour une valeur autonome, par
 /// exemple une marque de texte riche).
@@ -195,8 +198,6 @@ fn stored_file(m: &LoroMap) -> Option<StoredFile> {
 #[derive(Default)]
 struct Reader {
     issues: Vec<Issue>,
-    /// A host option of the slide or element being read stored a `dataset`, dropped.
-    inline_dropped: bool,
 }
 
 /// Où en est la descente.
@@ -257,10 +258,20 @@ impl Reader {
                 continue;
             }
             let Some(entry) = map.get(&key) else { continue };
-            // A host option's inline `dataset` (a format-9 peer's; older formats are refused): dropped, reported by its owner.
-            if ctx == Ctx::Host && key == DATASET {
-                self.inline_dropped = true;
-                continue;
+            // A host option's inline `dataset`, as app v12 (format 8) stored it: read for the
+            // session to lift (ADR-0016). Any other shape reads below, as an opaque map; what
+            // that read cannot keep is reported, never dropped silently.
+            if ctx == Ctx::Host
+                && key == DATASET
+                && let ValueOrContainer::Container(Container::Map(m)) = &entry
+            {
+                if let Some(dataset) = super::host::read_dataset(m, depth.levels + 1, &mut self.issues) {
+                    out.insert(key, dataset);
+                    continue;
+                }
+                if super::host::opaque_read_loses(m, depth.levels + 1) {
+                    self.issues.push(issue(None, None, Message::new("issue-unreadable-field").arg("field", DATASET)));
+                }
             }
             let value = match (ctx.kind(&key), entry) {
                 // `slides` est obligatoire, même vide.
@@ -320,9 +331,15 @@ impl Reader {
                     self.issues.push(issue(None, None, Message::new("issue-unreadable-element")));
                     continue;
                 };
+                let first = self.issues.len();
                 let mut obj = self.read_map_at(meta, Ctx::Element, Depth { levels: depth.levels + 2, ..depth });
                 let id = obj.get("id").and_then(Value::as_str).map(str::to_owned);
-                self.report_inline(None, id.as_deref());
+                // Issues of its params (a host option's `dataset`) name the element.
+                for i in &mut self.issues[first..] {
+                    if i.element.is_none() {
+                        i.element.clone_from(&id);
+                    }
+                }
                 if Element::deserialize(&Value::Object(obj.clone())).is_err() {
                     self.issues.push(issue(None, id, Message::new("issue-unreadable-element")));
                     continue;
@@ -386,7 +403,7 @@ impl Reader {
                         }
                         Value::Array(paragraphs)
                     }
-                    // Option d'un hôte : son `dataset` peut porter le marqueur.
+                    // A host option: its `dataset` may be one app v12 stored.
                     None => Value::Object(self.read_map_at(&m, Ctx::Host, depth.deeper())),
                 },
                 ValueOrContainer::Value(v) => match loro_to_json_at(&v, depth.levels + 1) {
@@ -418,15 +435,6 @@ impl Reader {
         out
     }
 
-    /// Reports the `dataset` dropped from the params of the slide or element just read.
-    fn report_inline(&mut self, slide: Option<&str>, element: Option<&str>) {
-        if std::mem::take(&mut self.inline_dropped) {
-            let owner = element.or(slide).unwrap_or_default();
-            let message = Message::new("issue-data-inline-dropped").arg("element", owner.to_owned());
-            self.issues.push(issue(slide.map(str::to_owned), element.map(str::to_owned), message));
-        }
-    }
-
     /// Les slides de l'arbre du deck, dans l'ordre de `slide_order` (R8).
     ///
     /// Une racine non vide sans `@slide = true` est écartée et signalée. Les
@@ -448,7 +456,6 @@ impl Reader {
             let Ok(meta) = tree.get_meta(node) else { continue };
             let first = self.issues.len();
             let mut obj = self.read_map_at(&meta, Ctx::Slide, depth);
-            self.report_inline(obj.get("id").and_then(Value::as_str), None);
             let kids = ordered_children(tree, &ancestry, TreeParentId::Node(node), &node.to_string());
             let slots = self.read_tree(tree, &ancestry, &kids, Depth { levels: depth.levels + 1, slots: 0 });
             for param in merge_slots(&mut obj, slots) {
@@ -498,22 +505,25 @@ fn read_slide(s: Value, issues: &mut Vec<Issue>) -> Option<Slide> {
     }
 }
 
-/// Refuse un deck d'une autre version que [`DECK_VERSION`] ; sans version,
-/// le deck est de la version courante (défaut de [`Deck`]).
+/// Refuses a deck older than [`OLDEST_DECK_VERSION`] or of no number version, and one newer
+/// than [`DECK_VERSION`] (`NewerDeckVersion`); without a version, the deck is of the current
+/// one (default of [`Deck`]).
 fn check_version(root: &Map<String, Value>) -> Result<(), ReplicaInner> {
-    match root.get("version") {
-        None => Ok(()),
-        Some(v) if v.as_u64() == Some(u64::from(DECK_VERSION)) => Ok(()),
-        Some(v) => UnsupportedDeckVersionSnafu { found: v.to_string() }.fail(),
+    let Some(v) = root.get("version") else { return Ok(()) };
+    match v.as_u64() {
+        Some(found) if found > u64::from(DECK_VERSION) => NewerDeckVersionSnafu { found }.fail(),
+        Some(found) if found >= u64::from(OLDEST_DECK_VERSION) => Ok(()),
+        _ => UnsupportedDeckVersionSnafu { found: v.to_string() }.fail(),
     }
 }
 
-/// Lecture totale d'un deck de la version courante : tout état du replica
-/// donne un `Deck`. Ce qui ne se lit pas est écarté (élément, slide) ou
-/// remis par défaut (champ du deck), et signalé. Un deck d'une autre
-/// version est refusé : relu comme un v2, il perdrait des champs en silence.
+/// Total read of a deck from [`OLDEST_DECK_VERSION`] on: any replica state gives a `Deck`, of
+/// the current version, its older shapes kept for the session to lift (ADR-0016). What does
+/// not read is set aside (element, slide) or reset (deck field), and reported. A deck of a
+/// version outside the read ones is refused: read as another, it would lose fields silently.
 fn materialize(mut root: Map<String, Value>, mut issues: Vec<Issue>) -> Result<DeckRead, ReplicaInner> {
     check_version(&root)?;
+    root.insert("version".into(), Value::from(DECK_VERSION));
     let slides: Vec<Slide> = match root.remove("slides") {
         Some(Value::Array(a)) => {
             let mut slides: Vec<Slide> = a.into_iter().filter_map(|s| read_slide(s, &mut issues)).collect();

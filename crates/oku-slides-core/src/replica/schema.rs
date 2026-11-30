@@ -30,7 +30,7 @@ pub(super) enum Ctx {
     /// `tokens`, `style`, `frame`, `cell`, extras des `params` du deck :
     /// cartes à feuilles LWW.
     Opaque,
-    /// Option of a `host` param, read as [`Ctx::Opaque`] except a stored `dataset`, dropped.
+    /// Option of a `host` param, read as [`Ctx::Opaque`] except a `dataset` app v12 stored.
     Host,
     /// The root map `knowledge`: one entry per file, by file id.
     Knowledge,
@@ -99,7 +99,7 @@ pub(super) const RICH: &str = "rich";
 /// Clé de la carte d'un paramètre `list`, qui porte sa `LoroMovableList`.
 pub(super) const LIST: &str = "list";
 
-/// Key of the inline data an older writer stored in a host option: dropped on read.
+/// Key of the inline data an older writer stored in a host option: read for the session lift.
 pub(super) const DATASET: &str = "dataset";
 
 /// Key of a data table's map that holds its column list.

@@ -88,15 +88,24 @@ fn reset_inline_three_times_via_session_apply_keeps_one_data() {
         ok(s.redo());
     }
 
-    // A peer resets the same inline data from the saved copy: the merge keeps one data.
+    // A peer resets the same inline data from the saved copy, whose entry the undo and redo
+    // above replaced: the merge keeps the bound data, and the peer's reset in an unused
+    // duplicate (t-1880).
     let mut peer = session();
     ok(peer.open(&copy));
     reset(&mut peer, [7.0, 8.0]);
     let theirs = dir.join("peer.oku-slides.pdf");
     ok(peer.save(Some(&theirs)));
     ok(s.merge_file(&theirs));
-    assert_that!(s.deck().data.len()).is_equal_to(1);
     assert_that!(bound(&s)).is_equal_to(&id);
+    assert_that!(value(&s, 0)).is_equal_to(5.0);
+    let deck = s.deck();
+    let others: Vec<_> = deck.data.iter().filter(|(d, _)| d.as_str() != id).collect();
+    assert_that!(others.len()).is_equal_to(1);
+    assert_that!(deck.data_users(others[0].0).is_empty()).is_true();
+    let table = others[0].1.table().unwrap_or_else(|| panic!("a manual data"));
+    let row = table.rows.get(0).unwrap_or_else(|| panic!("no row 0"));
+    assert_that!(table.cell(row, &table.columns[1].id)).is_equal_to(CellRead::Overlay(&DataCell::Number(7.0)));
 }
 
 /// Data `d`, 150 rows of (row, row × 10), shown by chart `g` on `s-g` and table `t` on `s-t`.

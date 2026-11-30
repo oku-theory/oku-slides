@@ -15,7 +15,8 @@ use time::macros::format_description;
 use time::{OffsetDateTime, UtcOffset};
 
 use oku_slides_core::{
-    HistoryPreview, Namespace, PackFiles, PackPin, PackVersion, SlideChanges, SourceBundle, Version, slide_changes,
+    HistoryPreview, Issue, Namespace, PackFiles, PackPin, PackVersion, SlideChanges, SourceBundle, Version,
+    slide_changes,
 };
 use oku_slides_render_worker::RemoteCompiled;
 
@@ -93,11 +94,17 @@ impl Session {
     /// `self.doc` une fois tout le reste réussi : en cas d'échec, `self.doc`
     /// les garde, et les widgets d'avant reviennent.
     fn version_document(&mut self, preview: &HistoryPreview, index: usize) -> Result<(Document, RemoteCompiled)> {
-        let (deck, issues) = preview.deck_at(index).context(VersionSnafu)?;
+        let (mut deck, issues) = preview.deck_at(index).context(VersionSnafu)?;
         if !issues.is_empty() {
             tracing::debug!(index, issues = issues.len(), "version lue en partie");
         }
         let (previous, widgets_notice) = self.install_version_widgets(&combined_pins(&deck))?;
+        // An older version shows its inline data lifted, in memory only: the live deck, its
+        // dirty flag and notices are untouched (t-1880).
+        let dropped = crate::charts::lift_deck(&mut deck, &self.chart_labels, &self.registry);
+        if !dropped.is_empty() {
+            tracing::debug!(index, dropped = dropped.len(), "inline data of the version not lifted");
+        }
         let (compiled, mut sources) = match self.render_version(deck) {
             Ok(shown) => shown,
             Err(e) => {
@@ -263,14 +270,13 @@ impl Session {
     pub fn history_restore(&mut self) -> Result<()> {
         self.refuse_linked_pins(&crate::deck_closure::combined_pins(self.doc.sources.deck()))?;
         let (mut stash, history) = self.take_history()?;
-        let label = self.restore_label(history.version.timestamp);
-        // En cas d'échec, le deck mis de côté est intact (sa vue est la
-        // relecture de son replica, rien en attente) : l'historique reste ouvert.
-        let issues = match stash.sources.restore(&history.preview, history.index, &label) {
+        // On failure, the deck set aside is intact (its view reads its replica back, nothing
+        // pending): history stays open.
+        let issues = match self.restore_version(&mut stash.sources, &history) {
             Ok(issues) => issues,
             Err(e) => {
                 self.mode = Mode::History { stash, history };
-                return Err(e).context(SourcesSnafu)?;
+                return Err(e);
             }
         };
         // Comme à la fusion : la version est restaurée telle que l'aperçu l'a lue.
@@ -283,6 +289,18 @@ impl Session {
         self.back_to_deck(stash)?;
         self.refresh_pack_updates_if_pins_changed();
         self.rerender()
+    }
+
+    /// Restores the shown version into `sources` as the preview showed it, its inline data
+    /// lifted with the version's widgets (t-1880); an empty history changes nothing.
+    fn restore_version(&self, sources: &mut SourceBundle, history: &HistoryMode) -> Result<Vec<Issue>> {
+        if history.preview.is_empty() {
+            return Ok(Vec::new());
+        }
+        let label = self.restore_label(history.version.timestamp);
+        let (mut deck, mut issues) = history.preview.deck_at(history.index).context(VersionSnafu)?;
+        issues.extend(crate::charts::lift_deck(&mut deck, &self.chart_labels, &self.registry));
+        Ok(sources.restore((deck, issues), &label).context(SourcesSnafu)?)
     }
 
     /// Closes history: the deck comes back as it was.

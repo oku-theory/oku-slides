@@ -152,7 +152,7 @@ transaction-refused = ऑपरेशन { $index } अस्वीकृत: { 
 sources-unreadable = स्रोत पढ़े नहीं जा सकते
 deck-inline-data = तत्व { $element } अपना डेटा अपने विकल्पों में रखता है: यह डेक फ़ाइल वर्तमान प्रारूप में नहीं है
 sources-not-sources = यह Oku Slides स्रोत आर्काइव नहीं है
-sources-unsupported-version = ये स्रोत Oku Slides के नए संस्करण से लिखे गए थे
+sources-unsupported-version = ये स्रोत Oku Slides के नए संस्करण से लिखे गए थे: इन्हें खोलने के लिए ऐप अपडेट करें
 sources-bad-name = स्रोतों में अस्वीकृत फ़ाइल नाम
 sources-missing-deck = स्रोतों में प्रेज़ेंटेशन नहीं है
 sources-too-large = इस फ़ाइल के स्रोत खोलने के लिए बहुत बड़े हैं
@@ -352,6 +352,7 @@ replica-too-large = इस फ़ाइल में प्रस्तुति
 replica-write = प्रस्तुति का इतिहास अपडेट नहीं हो सका
 replica-unrelated = इन दोनों प्रस्तुतियों का कोई साझा मूल नहीं है
 replica-unsupported-version = यह प्रस्तुति ऐसे प्रारूप का उपयोग करती है जिसे Oku Slides का यह संस्करण नहीं पढ़ सकता
+replica-newer-version = यह प्रस्तुति Oku Slides के नए संस्करण से बनाई गई थी: इसे खोलने के लिए ऐप अपडेट करें।
 replica-too-deep = यह प्रस्तुति सहेजी नहीं जा सकती: इसके इतिहास में हटाए गए तत्व बहुत गहराई तक नेस्ट हैं। अपने पिछले स्थानांतरण पूर्ववत करें, फिर दोबारा सहेजें।
 
 widget-unreadable = विजेट घोषणाएँ पढ़ी नहीं जा सकीं

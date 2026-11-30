@@ -78,7 +78,7 @@ fn history_marks_the_merge_and_keeps_concurrent_branches_in_each_prefix() {
 fn restore_brings_back_a_version_as_a_new_undoable_commit() {
     let (_, mut b) = edited(&["Un", "Deux"]);
     let h = b.history();
-    b.restore(&h, 1, "Restaurer").unwrap();
+    b.restore(h.deck_at(1).unwrap(), "Restaurer").unwrap();
     assert_that!(b.deck().slides[2].params.text("title")).is_equal_to(Some("Un"));
     assert_that!(b.history().len()).is_equal_to(4);
     assert_that!(b.replica().undo_label()).is_equal_to(Some("Restaurer".to_owned()));
@@ -94,7 +94,7 @@ fn restore_keeps_authors_of_later_sessions() {
     b.set_author(Some("Julie".into()));
     b.apply(titled(&deck, "Un"), "Un", None).unwrap();
     let julie = b.replica().peer_id();
-    b.restore(&old, 0, "Restaurer").unwrap();
+    b.restore(old.deck_at(0).unwrap(), "Restaurer").unwrap();
     assert_that!(b.replica().author_of(julie)).is_equal_to(Some("Julie".to_owned()));
 }
 
@@ -104,7 +104,7 @@ fn restore_with_no_prior_edit_does_not_leave_a_spurious_unlabeled_version() {
     let mut b = SourceBundle::new(deck.clone(), crate::test_registry::shared()).unwrap();
     b.set_author(Some("Julie".into()));
     let h = b.history();
-    b.restore(&h, 0, "Restaurer").unwrap();
+    b.restore(h.deck_at(0).unwrap(), "Restaurer").unwrap();
     // Un seul cran de plus (« Restaurer ») : pas de commit parasite sans
     // libellé venant d'un `claim_author` pris à part avant `revert_to`.
     assert_that!(b.history().len()).is_equal_to(2);
@@ -119,7 +119,7 @@ fn restore_with_no_prior_edit_does_not_leave_a_spurious_unlabeled_version() {
 /// cette version, en une étape d'annulation au libellé donné.
 fn restore_exactly(b: &mut SourceBundle, h: &super::HistoryPreview, i: usize) {
     let want = h.deck_at(i).unwrap().0;
-    b.restore(h, i, "Restaurer").unwrap();
+    b.restore(h.deck_at(i).unwrap(), "Restaurer").unwrap();
     assert_that!(b.deck().slides.len()).named(&format!("slides, version {i}")).is_equal_to(want.slides.len());
     assert_that!(b.deck()).named(&format!("version {i}")).is_equal_to(&want);
     assert_that!(b.replica().deck().0).is_equal_to(&want);
@@ -251,19 +251,13 @@ fn restore_across_a_reorder_is_one_version() {
 }
 
 #[test]
-fn restore_from_an_unreadable_history_fails_and_leaves_the_replica_as_its_view() {
-    let (_, mut b) = edited(&["Un", "Deux"]);
-    let before = (b.deck().clone(), b.replica().len_changes());
+fn unreadable_history_version_fails_before_any_restore() {
+    let (_, b) = edited(&["Un", "Deux"]);
     let h = b.history();
-    // Un aperçu qui a paniqué (version illisible) : ses verrous sont empoisonnés.
+    // A preview that panicked (an unreadable version): its locks are poisoned. The caller
+    // reads the version before `SourceBundle::restore`, so nothing is written.
     h.poison_for_tests();
-    assert_that!(b.restore(&h, 0, "Restaurer").is_err()).is_true();
-    assert_that!(b.deck()).is_equal_to(&before.0);
-    assert_that!(b.replica().deck().0).is_equal_to(&before.0);
-    // Rien en attente : un export ne committe rien de plus.
-    b.to_zip().unwrap();
-    assert_that!(b.replica().len_changes()).is_equal_to(before.1);
-    assert_that!(b.replica().undo_label()).is_equal_to(Some("Deux".to_owned()));
+    assert_that!(h.deck_at(0).is_err()).is_true();
 }
 
 #[test]
@@ -423,7 +417,7 @@ fn restore_before_a_slide_removal_brings_it_back_as_a_new_node() {
     assert_that!(removed[0].1).is_true();
     let h = b.history();
     restore_and_undo(&mut b, &h, 0);
-    b.restore(&h, 0, "Restaurer").unwrap();
+    b.restore(h.deck_at(0).unwrap(), "Restaurer").unwrap();
     assert_that!(b.deck()).is_equal_to(&deck);
     let roots = raw_roots(&b, "s-constat");
     assert_that!(roots.len()).is_equal_to(2);

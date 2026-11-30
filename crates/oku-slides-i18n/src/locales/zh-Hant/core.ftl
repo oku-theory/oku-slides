@@ -152,7 +152,7 @@ transaction-refused = 操作 { $index } 遭拒：{ $reason }
 sources-unreadable = 無法讀取原始檔
 deck-inline-data = 元素 { $element } 把資料存放在選項中：此簡報檔案不是目前格式
 sources-not-sources = 這不是 Oku Slides 原始檔封存
-sources-unsupported-version = 這些原始檔由較新版本的 Oku Slides 寫入
+sources-unsupported-version = 這些原始檔由較新版本的 Oku Slides 寫入：請更新應用程式以開啟
 sources-bad-name = 原始檔中的檔名遭拒
 sources-missing-deck = 原始檔中缺少簡報
 sources-too-large = 此檔案中的原始檔過大，無法開啟
@@ -350,6 +350,7 @@ replica-too-large = 此檔案中的簡報歷程過大，無法開啟
 replica-write = 無法更新簡報歷程
 replica-unrelated = 這兩份簡報沒有共同的來源
 replica-unsupported-version = 此簡報使用的格式無法由此版本的 Oku Slides 讀取
+replica-newer-version = 此簡報由較新版本的 Oku Slides 建立：請更新應用程式以開啟。
 replica-too-deep = 無法儲存此簡報：已刪除的元素在其歷史記錄中巢狀過深。請復原最近的移動操作，然後重新儲存。
 
 widget-unreadable = 無法讀取小工具宣告
