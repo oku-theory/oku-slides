@@ -395,6 +395,13 @@ fn canvas(ws: &Mutex<Workspace>, owner: &str) -> String {
     Workspace::lock(ws).view_tab_of(owner, DataCanvas).unwrap_or_else(|| panic!("no data canvas of {owner}"))
 }
 
+/// Opens deck tab `owner`'s data canvas and moves it to a new window, as the tab bar does.
+fn canvas_apart(ws: &Mutex<Workspace>, owner: &str) -> String {
+    let tab = canvas(ws, owner);
+    apply_ws(ws, json!({"cmd": "move_tab", "tab": tab})).unwrap_or_else(|e| panic!("{}", e.one_line()));
+    tab
+}
+
 /// The label of the window holding `tab`.
 fn window_of(ws: &Mutex<Workspace>, tab: &str) -> String {
     let v = view(ws);
@@ -403,16 +410,15 @@ fn window_of(ws: &Mutex<Workspace>, tab: &str) -> String {
 }
 
 #[test]
-fn open_data_canvas_opens_in_new_window_and_focuses_it() {
+fn open_data_canvas_opens_after_its_owner_and_activates_it() {
     let data = fresh_dir("oku-slides-data-canvas-");
     let ws = workspace_on(data.path());
+    apply_ws(&ws, json!({"cmd": "new_tab", "window": "w-1"})).unwrap();
     let tab = canvas(&ws, "t-1");
     let v = view(&ws);
-    assert_that!(v.windows).has_length(2);
-    assert_that!(ids(&v.windows[0])).is_equal_to(vec!["t-1"]);
-    assert_that!(ids(&v.windows[1])).is_equal_to(vec![tab.as_str()]);
-    assert_that!(v.windows[1].active).is_equal_to(&tab);
-    assert_that!(v.focused).is_equal_to(&v.windows[1].label);
+    assert_that!(v.windows).has_length(1);
+    assert_that!(ids(&v.windows[0])).is_equal_to(vec!["t-1", tab.as_str(), "t-2"]);
+    assert_that!(v.windows[0].active).is_equal_to(&tab);
     assert_that!(info(&ws, &tab).document).is_equal_to(TabDocument::DataCanvas { deck_tab: "t-1".to_owned() });
     assert_that!(info(&ws, &tab).title).is_equal_to(info(&ws, "t-1").title);
     assert_that!(is_view(&ws, &tab)).is_true();
@@ -422,7 +428,7 @@ fn open_data_canvas_opens_in_new_window_and_focuses_it() {
 fn open_data_canvas_twice_focuses_existing() {
     let data = fresh_dir("oku-slides-data-canvas-");
     let ws = workspace_on(data.path());
-    let tab = canvas(&ws, "t-1");
+    let tab = canvas_apart(&ws, "t-1");
     apply_ws(&ws, json!({"cmd": "activate", "tab": "t-1"})).unwrap();
     assert_that!(canvas(&ws, "t-1")).is_equal_to(&tab);
     let v = view(&ws);
@@ -497,7 +503,7 @@ fn close_owner_with_canvas_beside_other_tabs_keeps_window() {
     let ws = workspace_on(data.path());
     apply_ws(&ws, json!({"cmd": "new_tab", "window": "w-1"})).unwrap();
     apply_ws(&ws, json!({"cmd": "new_tab", "window": "w-1"})).unwrap();
-    let tab = canvas(&ws, "t-1");
+    let tab = canvas_apart(&ws, "t-1");
     let canvas_window = window_of(&ws, &tab);
     apply_ws(&ws, json!({"cmd": "move_tab", "tab": "t-3", "window": canvas_window})).unwrap();
     apply_ws(&ws, json!({"cmd": "close", "tab": "t-1", "discard": false})).unwrap();
@@ -512,7 +518,7 @@ fn close_owner_with_canvas_beside_other_tabs_keeps_window() {
 fn canvas_window_closed_alone_removes_only_canvas() {
     let data = fresh_dir("oku-slides-data-canvas-");
     let ws = workspace_on(data.path());
-    let tab = canvas(&ws, "t-1");
+    let tab = canvas_apart(&ws, "t-1");
     let canvas_window = window_of(&ws, &tab);
     apply_ws(&ws, json!({"cmd": "close_window", "window": canvas_window, "discard": []})).unwrap();
     let v = view(&ws);
@@ -559,7 +565,7 @@ fn canvas_refuses_session_requests() {
 fn agent_session_refused_on_canvas_tab() {
     let data = fresh_dir("oku-slides-data-canvas-");
     let ws = workspace_on(data.path());
-    let tab = canvas(&ws, "t-1");
+    let tab = canvas_apart(&ws, "t-1");
     let refused = Workspace::document_kind(&ws, &tab).map_err(|e| e.kind());
     assert_that!(refused).is_err_containing(SessionErrorKind::WrongDocument);
     // In its own window, the deck tab's agent does not list it; its window's listing does.
@@ -574,7 +580,7 @@ fn agent_session_refused_on_canvas_tab() {
 fn canvas_restored_after_owner_in_its_saved_window() {
     let data = fresh_dir("oku-slides-data-canvas-");
     let (ws, dir) = resumable(data.path());
-    let tab = canvas(&ws, "t-1");
+    let tab = canvas_apart(&ws, "t-1");
     let ws = restart(ws, data.path(), &dir, |_| {});
     let v = view(&ws);
     assert_that!(v.windows).has_length(2);
@@ -613,7 +619,7 @@ fn focus_tab_activates_and_focuses_owner_window() {
     let data = fresh_dir("oku-slides-data-canvas-");
     let ws = workspace_on(data.path());
     apply_ws(&ws, json!({"cmd": "new_tab", "window": "w-1"})).unwrap();
-    let tab = canvas(&ws, "t-1");
+    let tab = canvas_apart(&ws, "t-1");
     assert_that!(view(&ws).focused).is_equal_to(window_of(&ws, &tab));
     apply_ws(&ws, json!({"cmd": "focus_tab", "tab": "t-1"})).unwrap();
     let v = view(&ws);
@@ -650,7 +656,7 @@ fn canvas_selection(ws: &Mutex<Workspace>, owner: &str) -> Option<(String, u64, 
 fn closing_canvas_alone_clears_owner_selection(#[case] by_window: bool) {
     let data = fresh_dir("oku-slides-data-canvas-");
     let ws = workspace_on(data.path());
-    let tab = canvas(&ws, "t-1");
+    let tab = canvas_apart(&ws, "t-1");
     let select = crate::Request::CanvasSelect { canvas: tab.clone(), seq: 1, data: vec!["a".to_owned()] };
     let (sent, _) = Workspace::with_session(&ws, "t-1", |s| s.handle(select));
     sent.unwrap_or_else(|e| panic!("canvas_select: {e:?}")).unwrap_or_else(|e| panic!("canvas_select: {e:?}"));

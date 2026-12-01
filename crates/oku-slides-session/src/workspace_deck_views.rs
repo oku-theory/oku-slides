@@ -1,7 +1,7 @@
 //! The views of a deck tab ([`DeckView`]): tabs holding no session, each over its owner deck tab.
 //!
-//! At most one of each kind per deck tab, titled as it, never dirty; each opens where its kind
-//! places it ([`DeckView::placement`]). It closes with its owner, in any window; restored only
+//! At most one of each kind per deck tab, titled as it, never dirty; each opens right after its
+//! owner, in the owner's window. It closes with its owner, in any window; restored only
 //! after its owner, when that is a restored deck tab.
 
 use std::collections::HashSet;
@@ -17,26 +17,6 @@ use crate::tab_document::DeckView;
 use crate::{DocumentKind, Request, TabDocument, TabInfo};
 
 use super::{Slot, Tab, TabPlace, Workspace, number, relock};
-
-/// Where a new view of a deck tab opens.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Placement {
-    /// After its owner, in the owner's window.
-    AfterOwner,
-    /// Alone in a new window, which gets the focus.
-    NewWindow,
-}
-
-impl DeckView {
-    /// Where a new view of this kind opens.
-    #[must_use]
-    pub(crate) fn placement(self) -> Placement {
-        match self {
-            Self::Knowledge => Placement::AfterOwner,
-            Self::DataCanvas => Placement::NewWindow,
-        }
-    }
-}
 
 /// The info of deck tab `owner`'s view `kind`: the owner's title, nothing else of it.
 fn view_info(kind: DeckView, owner: &str, title: String) -> TabInfo {
@@ -54,7 +34,7 @@ fn view_info(kind: DeckView, owner: &str, title: String) -> TabInfo {
 }
 
 impl Workspace {
-    /// Opens deck tab `owner`'s view `kind` where its kind places it, or the one it has; activated when `activate`.
+    /// Opens deck tab `owner`'s view `kind` after its owner, or the one it has; activated when `activate`.
     ///
     /// Not activated, a new tab still is in a window without a valid active tab. Returns the
     /// view's tab and whether it is new.
@@ -79,14 +59,9 @@ impl Workspace {
         }
         let id = self.next_tab_id();
         let tab = Tab::view(kind, view_info(kind, owner, title));
-        match kind.placement() {
-            Placement::AfterOwner => {
-                let window = self.tab_window(owner).context(UnknownTabSnafu { id: owner })?.to_owned();
-                self.insert_tab_with(Some(&window), id.clone(), tab, &TabPlace::After(owner.to_owned()), activate);
-            }
-            // Its own window is focused: `activate` only matters beside other tabs.
-            Placement::NewWindow => self.insert_tab_with(None, id.clone(), tab, &TabPlace::End, activate),
-        }
+        // After its owner, in the owner's window.
+        let window = self.tab_window(owner).context(UnknownTabSnafu { id: owner })?.to_owned();
+        self.insert_tab_with(Some(&window), id.clone(), tab, &TabPlace::After(owner.to_owned()), activate);
         self.save_layout();
         Ok((id, true))
     }

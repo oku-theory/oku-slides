@@ -25,7 +25,7 @@ import type { ExtendsEdit, Frame, ListOp, Op, SlideView, TokenAction } from "./s
 import type { View } from "./table/ShowAsButton";
 
 export { errorText, inTauri, isMac, listenTauri } from "./hostCall";
-export { closeStays, knowledgeTabOf, linkedTabs, sessionTab, tabDrag, tabPath, viewOwner, workspace } from "./workspaceApi";
+export { closeStays, knowledgeTabOf, linkedTabs, ownerLook, sessionTab, tabDrag, tabPath, viewOwner, workspace } from "./workspaceApi";
 export type { ClipReply, DataRevision, ImportPick, ImportTarget, OpenerOffer, SharedClip, TabAt, TabDocument, TabInfo, WindowView, WorkspaceView } from "./workspaceApi";
 export { pickOpenPath, pickSavePath } from "./filePick";
 export { subscribeUpdates, tauriUpdates } from "./updateApi";

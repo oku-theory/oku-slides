@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import {
   closeStays,
   linkedTabs,
+  ownerLook,
   sessionTab,
   type TabDocument,
   type TabInfo,
@@ -61,6 +62,21 @@ const tabIn = (id: string, document: TabDocument = { kind: "deck", path: null, d
 const linked = (id: string, owner: string) => tabIn(id, { kind: "deck_pack", deck_tab: owner, pack: PACK });
 const win = (label: string, tabs: TabInfo[]): WindowView => ({ label, active: tabs[0]?.id ?? "", tabs });
 const viewOf = (...windows: WindowView[]): WorkspaceView => ({ generation: 1, focused: "w-1", agent_detached: false, import_picks: [], windows });
+
+describe("ownerLook", () => {
+  const deck = { ...tab({ kind: "deck", path: null, deck_uid: "u" }), dirty_revision: null };
+
+  test("ownerLook_changes_with_theme_and_each_edit", () => {
+    const base = ownerLook(deck);
+    expect(ownerLook({ ...deck, theme: "th-2" })).not.toBe(base);
+    expect(ownerLook({ ...deck, dirty: true, dirty_revision: 1 })).not.toBe(base);
+    expect(ownerLook({ ...deck, dirty: true, dirty_revision: 2 })).not.toBe(ownerLook({ ...deck, dirty: true, dirty_revision: 1 }));
+  });
+
+  test("ownerLook_same_info_same_look", () => {
+    expect(ownerLook({ ...deck, id: "t-1", title: "renamed" })).toBe(ownerLook(deck));
+  });
+});
 
 describe("linkedTabs", () => {
   test("linkedTabs of a deck tab lists its deck_pack tabs in every window", () => {

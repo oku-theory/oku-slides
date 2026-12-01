@@ -9,7 +9,7 @@ import TabBar from "./TabBar";
 import UpdateBar, { UpdateNoticeBar } from "./UpdateBar";
 import { pruneSlideRequests } from "./canvas/slideRequests";
 import { useShowSlideLink } from "./canvas/revealSlide";
-import { closeStays, errorText, inTauri, isMac, listenTauri, sessionTab, tabApi, tabDrag, takeCloseDecision, tauriUpdates, workspace, type ImportTarget, type WorkspaceView } from "./api";
+import { closeStays, errorText, inTauri, isMac, listenTauri, ownerLook, sessionTab, tabApi, tabDrag, takeCloseDecision, tauriUpdates, workspace, type ImportTarget, type WorkspaceView } from "./api";
 import { AgentCloseContext, redeem, type AgentClose } from "./closeDecision";
 import { closeFlowDeps, closeTabFlow, closeWindowFlow } from "./closeFlow";
 import { runAllCloseGuards, runCloseGuard } from "./closeGuards";
@@ -364,6 +364,7 @@ export default function Workspace() {
   const knowledgeOwner = activeDoc?.kind === "knowledge" ? activeDoc.deck_tab : null;
   // A view of a deck tab holds no session: no App over it.
   const canvasOwner = activeDoc?.kind === "data_canvas" ? activeDoc.deck_tab : null;
+  const canvasOwnerInfo = canvasOwner === null ? undefined : view?.windows.flatMap((w) => w.tabs).find((x) => x.id === canvasOwner);
   const dropOutside = async (id: string) => {
     try {
       await tabDrag.drop(id);
@@ -406,7 +407,8 @@ export default function Workspace() {
               // A view without the owner never arrives: the host closes a canvas with its owner
               // (remove_views_of), in the same request. So `undefined` here is only an owner
               // whose data revision is not read yet (`data` absent or null).
-              revision={view.windows.flatMap((w) => w.tabs).find((x) => x.id === canvasOwner)?.data ?? undefined}
+              revision={canvasOwnerInfo?.data ?? undefined}
+              look={`${nonce} ${ownerLook(canvasOwnerInfo)}`}
               // The view this render shows: a canvas unmounted at its close (alone or with its
               // owner) finds itself gone.
               canvasOpen={() => viewRef.current?.windows.some((w) => w.tabs.some((x) => x.id === win.active)) ?? false}

@@ -1,10 +1,11 @@
 // The data canvas tab's shell: the owner's revision decides between a loading line, the history
 // notice and the canvas; a graph the host withholds outside history is an error, never the notice;
-// ⌘Z / ⇧⌘Z outside an editor undo and redo on the owner.
+// ⌘Z / ⇧⌘Z outside an editor undo and redo on the owner; the shell wears the owner deck's theme,
+// read again at each new look.
 
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import "../test/dom";
-import type { DataRevision } from "../api";
+import type { Appearance, DataRevision } from "../api";
 import type { DataCanvasCalls } from "./DataCanvasTab";
 
 const { act, createElement } = await import("react");
@@ -12,13 +13,24 @@ const { createRoot } = await import("react-dom/client");
 const { DataCanvasTab } = await import("./DataCanvasTab");
 const { t } = await import("../i18n");
 
-/** What the host answers `data_graph`; the commands it was asked. */
+/** An owner appearance whose slide background is `bg`. */
+function appearance(bg: string): Appearance {
+  return { scheme: "light", slide: { bg }, app: {}, variants: {}, metrics: {}, font_display: [], font_body: [], chart_palette: [] };
+}
+
+/** What the host answers `data_graph` and `snapshot`; the other commands it was asked; snapshots read. */
 let graph: unknown = null;
+let owner: Appearance = appearance("#112233");
 let asked: string[] = [];
+let snapshots = 0;
 const realFetch = globalThis.fetch;
 beforeAll(() => {
   globalThis.fetch = (async (_url: string, init?: { body?: string }) => {
     const cmd = (JSON.parse(init?.body ?? "{}") as { req?: { cmd?: string } }).req?.cmd ?? "";
+    if (cmd === "snapshot") {
+      snapshots += 1;
+      return new Response(JSON.stringify({ appearance: owner }), { status: 200 });
+    }
     asked.push(cmd);
     return new Response(JSON.stringify(cmd === "data_graph" ? graph : null), { status: 200 });
   }) as typeof fetch;
@@ -30,7 +42,10 @@ afterAll(() => {
 let mounted: { root: ReturnType<typeof createRoot>; host: HTMLElement } | null = null;
 afterEach(async () => {
   graph = null;
+  owner = appearance("#112233");
   asked = [];
+  snapshots = 0;
+  document.documentElement.style.removeProperty("--t-bg");
   const m = mounted;
   mounted = null;
   if (!m) return;
@@ -40,28 +55,32 @@ afterEach(async () => {
 
 const LIVE: DataRevision = { graph: "1", in_history: false };
 
-/** Renders the shell of owner `t-1`; its children mark themselves and hand out their calls. */
-async function render(revision: DataRevision | undefined) {
+/** The shell of owner `t-1` at look `look`; its children mark themselves and hand out their calls. */
+function shell(revision: DataRevision | undefined, look: string, onCalls: (c: DataCanvasCalls) => void) {
+  return createElement(DataCanvasTab, {
+    tab: "t-9",
+    owner: "t-1",
+    revision,
+    look,
+    canvasOpen: () => true,
+    children: (c: DataCanvasCalls) => {
+      onCalls(c);
+      return createElement("p", { className: "canvas-body" }, "canvas");
+    },
+  });
+}
+
+/** Renders the shell at look `look`; `rerender` shows it again at another look. */
+async function render(revision: DataRevision | undefined, look = "l-1") {
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
   mounted = { root, host };
   let calls: DataCanvasCalls | null = null;
-  await act(async () =>
-    root.render(
-      createElement(DataCanvasTab, {
-        tab: "t-9",
-        owner: "t-1",
-        revision,
-        canvasOpen: () => true,
-        children: (c: DataCanvasCalls) => {
-          calls = c;
-          return createElement("p", { className: "canvas-body" }, "canvas");
-        },
-      }),
-    ),
-  );
-  return { host, calls: () => calls };
+  const keep = (c: DataCanvasCalls) => void (calls = c);
+  await act(async () => root.render(shell(revision, look, keep)));
+  const rerender = (next: string) => act(async () => root.render(shell(revision, next, keep)));
+  return { host, calls: () => calls, rerender };
 }
 
 describe("DataCanvasTab", () => {
@@ -121,5 +140,22 @@ describe("DataCanvasTab", () => {
     host.append(field);
     await press(field);
     expect(asked).toEqual(["undo", "redo"]);
+  });
+
+  test("DataCanvasTab_applies_owner_deck_appearance", async () => {
+    const { host } = await render(LIVE);
+    expect(snapshots).toBe(1);
+    expect(document.documentElement.style.getPropertyValue("--t-bg")).toBe("#112233");
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  test("DataCanvasTab_new_look_rereads_owner_appearance", async () => {
+    const { rerender } = await render(LIVE);
+    owner = appearance("#445566");
+    await rerender("l-1");
+    expect(snapshots).toBe(1);
+    await rerender("l-2");
+    expect(snapshots).toBe(2);
+    expect(document.documentElement.style.getPropertyValue("--t-bg")).toBe("#445566");
   });
 });

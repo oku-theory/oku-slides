@@ -234,7 +234,7 @@
            "bold": true
           },
           {
-           "t": ": from the tab menu, the side panel’s Data tab or ⌘⇧L, all of the deck’s data as a graph, in a window of its own beside the deck. It closes with its deck tab."
+           "t": ": from the tab menu, the side panel’s Data tab or ⌘⇧L, all of the deck’s data as a graph, in a tab right after the deck’s, in its theme’s colors; “Move to new window” puts it beside the deck. It closes with its deck tab."
           }
          ],
          "list": "bullet"

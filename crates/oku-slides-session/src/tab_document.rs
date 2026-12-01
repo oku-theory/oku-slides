@@ -45,7 +45,7 @@ pub enum TabDocument {
         /// The owner deck's tab id.
         deck_tab: String,
     },
-    /// A deck's data lineage: a view over its deck tab, in its own window, with no session of its own.
+    /// A deck's data lineage: a view over its deck tab, with no session of its own.
     DataCanvas {
         /// The owner deck's tab id.
         deck_tab: String,

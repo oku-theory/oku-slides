@@ -14,7 +14,7 @@ export type TabDocument =
   | { kind: "deck_pack"; deck_tab: string; pack: string }
   /** A deck's knowledge base: a view over deck tab `deck_tab`, with no session of its own. */
   | { kind: "knowledge"; deck_tab: string }
-  /** A deck's data lineage: a view over deck tab `deck_tab`, opened in its own window. */
+  /** A deck's data lineage: a view over deck tab `deck_tab`, opened right after it. */
   | { kind: "data_canvas"; deck_tab: string };
 
 /** A tab, as the bar shows it. */
@@ -44,6 +44,11 @@ export interface DataRevision {
   graph: string;
   /** The tab shows its history: the canvas reads the deck set aside, read-only. */
   in_history: boolean;
+}
+
+/** What changes with deck tab `tab`'s theme or any edit of it: a data canvas reads its appearance again. */
+export function ownerLook(tab: TabInfo | undefined): string {
+  return JSON.stringify([tab?.theme ?? null, tab?.dirty ?? false, tab?.dirty_revision ?? null]);
 }
 
 /** A deck tab's file, or null for any other or unknown kind. */
@@ -259,7 +264,7 @@ export const workspace = {
   newTheme: (tab: string) => ws<WorkspaceView>({ cmd: "new_theme", tab }),
   /** Opens deck tab `tab`'s knowledge tab after it, or focuses the one it has. */
   openKnowledge: (tab: string) => ws<WorkspaceView>({ cmd: "open_knowledge", tab }),
-  /** Opens deck tab `tab`'s data canvas in a new window, or focuses the one it has. */
+  /** Opens deck tab `tab`'s data canvas after it, or activates the one it has. */
   openDataCanvas: (tab: string) => ws<WorkspaceView>({ cmd: "open_data_canvas", tab }),
   /** Activates `tab` in its window and focuses that window. */
   focusTab: (tab: string) => ws<WorkspaceView>({ cmd: "focus_tab", tab }),

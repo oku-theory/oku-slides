@@ -19,7 +19,7 @@ with the deck, in a second window, and goes back to the slide to place a result.
 
 ## Goals
 
-1. One canvas tab per deck tab, showing all its data, in a window of its own beside the deck.
+1. One canvas tab per deck tab, showing all its data, in a tab right after the deck's, which the tab bar can move beside it (t-1933).
 2. Lineage: an edge from each input to the query reading it; reads at a tag are distinguished.
 3. Each data node shows the existing `DataSheet` grid: manual data editable, query data
    read-only with its SQL (highlighted, editable) and its error.
@@ -52,7 +52,8 @@ with the deck, in a second window, and goes back to the slide to place a result.
 | **A tab linked to its deck tab, no session of its own (picked)** | Side by side in two windows. Same shape as the knowledge tab: one per deck tab, closes with it, restored after it; its calls go to the owner's session. |
 
 **Side by side** (user's pick: two windows): the tab bar's "Move to a new window" already exists;
-the canvas opens straight into a new window. A split view in one window was set aside.
+the canvas first opened straight into a new window; since t-1933 it opens as a tab right after
+its deck's, wearing the deck's theme, and the user moves it. A split view in one window was set aside.
 
 **Layout** (user's pick: automatic): a layered layout, inputs left, results right. Manual
 placement stored in the deck was rejected (positions in Loro and history for no meaning gain);
@@ -75,7 +76,7 @@ UI-only placement was rejected (lost on another machine).
   otherwise. The two kinds share their link code rather than duplicating it (see "Left to the
   builder").
 - Opening: "Open data canvas" in the deck tab's menu, a button in the side panel's Data tab, and
-  a shortcut. A new canvas opens **in a new window** (the existing move-to-new-window path); an
+  a shortcut. A new canvas opens **right after its deck tab**, in its window, active (t-1933); an
   open one is focused, in whatever window holds it. Only a deck tab in deck mode has one (not
   help, preview, pack or theme tabs).
 - Every call of the canvas UI goes to its owner tab (the UI resolves it as `sessionTab` already

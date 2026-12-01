@@ -234,7 +234,7 @@
            "bold": true
           },
           {
-           "t": " : depuis le menu de l'onglet, l'onglet Données du panneau latéral ou ⌘⇧L, toutes les données du deck en graphe, dans une fenêtre à lui à côté du deck. Il se ferme avec l'onglet de son deck."
+           "t": " : depuis le menu de l'onglet, l'onglet Données du panneau latéral ou ⌘⇧L, toutes les données du deck en graphe, dans un onglet juste après celui du deck, aux couleurs de son thème ; « Déplacer vers une nouvelle fenêtre » le met à côté. Il se ferme avec l'onglet de son deck."
           }
          ],
          "list": "bullet"

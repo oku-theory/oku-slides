@@ -1,6 +1,7 @@
 // The data canvas end to end, on a deck of its own (a new tab, closed at the end): a manual data
-// shown in a table; the canvas opened from the deck tab's menu comes up in a second window (a
-// page of its own, `?window=<label>`), fitted on the data's node. A cell edited in the canvas
+// shown in a table; the canvas opened from the deck tab's menu comes up as the tab right after the
+// deck's, active; moved to a new window, shown by a page of its own (`?window=<label>`), it wears
+// the deck's theme and is fitted on the data's node. A cell edited in the canvas
 // changes the slide's table in the deck window and leaves the canvas viewport where it was. The
 // data selected, "New derived data" adds a query node and its edge; a table inserted in the deck
 // window shows the derived data, picked in "Which data?"; ⌘Z in the canvas removes the table, from
@@ -70,19 +71,38 @@ const TABLE = 'e2e-canvas-table';
   const order = (await api({ cmd: 'snapshot' })).slides.map((s) => s.id);
   const thumb = (slide) => p.locator('.slide-strip .thumb').nth(order.indexOf(slide));
 
-  // 1. The canvas opened from the deck tab's menu: a page on a second window, holding the canvas tab.
+  // 1. The canvas opened from the deck tab's menu: a tab right after the deck's, in its window, active.
   await tabs.nth(before).click({ button: 'right' });
+  await p.getByRole('menuitem', { name: 'Canevas des données', exact: true }).click();
+  const opened = await untilValue(p, () => post(p, '/api/workspace', { cmd: 'view' }),
+    (v) => v.windows.some((w) => w.tabs.some((x) => x.document?.kind === 'data_canvas')), 'the canvas does not open');
+  const here = opened.windows.find((w) => w.label === home.label);
+  const at = here.tabs.findIndex((x) => x.id === deck);
+  const canvasTab = here.tabs[at + 1]?.id;
+  assert.equal(here.tabs[at + 1]?.document?.kind, 'data_canvas', `the canvas follows the deck tab: ${JSON.stringify(here.tabs)}`);
+  assert.equal(opened.windows.length, start.windows.length, 'the canvas opens in no new window');
+  assert.equal(here.active, canvasTab);
+  await p.locator('.react-flow').waitFor({ timeout: 15000 });
+
+  // Moved to a new window, which a page of its own shows, beside the deck's.
+  const moved = await post(p, '/api/workspace', { cmd: 'move_tab', tab: canvasTab, window: null, index: null });
+  const holder = moved.windows.find((w) => w.tabs.some((x) => x.id === canvasTab));
+  assert.notEqual(holder.label, home.label, 'the canvas moved to a window of its own');
+  // The deck page shows the deck again, its window now without the canvas.
+  await p.reload();
+  await tabs.nth(before).click();
+  await p.waitForSelector('.slide-strip .thumb img');
+  // Opened by the deck page, as the app does: the same browser context, so the pages' link works.
   const [c] = await Promise.all([
     p.context().waitForEvent('page'),
-    p.getByRole('menuitem', { name: 'Canevas des données', exact: true }).click(),
+    p.evaluate((u) => void window.open(u, '_blank'), `${URL}?window=${encodeURIComponent(holder.label)}`),
   ]);
   watch(c);
-  const opened = await post(p, '/api/workspace', { cmd: 'view' });
-  const holder = opened.windows.find((w) => w.tabs.some((x) => x.document?.kind === 'data_canvas' && x.document.deck_tab === deck));
-  assert.ok(holder, `a window holds the canvas: ${JSON.stringify(opened.windows.map((w) => w.label))}`);
-  assert.notEqual(holder.label, home.label, 'the canvas opens in a window of its own');
-  const canvasTab = holder.tabs.find((x) => x.document?.kind === 'data_canvas').id;
-  assert.equal(new globalThis.URL(c.url()).searchParams.get('window'), holder.label);
+  await c.setViewportSize({ width: 1440, height: 900 });
+  // The deck's theme, though no deck shows on that page.
+  const bg = (await api({ cmd: 'snapshot' })).appearance.slide.bg;
+  await until(c, async () => (await c.evaluate(() => document.documentElement.style.getPropertyValue('--t-bg'))) === bg,
+    'the canvas page does not wear the deck theme');
 
   // Fit view: the data's node and its slide's node, inside the canvas.
   const nodes = c.locator('.react-flow__node-data');

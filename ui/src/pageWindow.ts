@@ -12,7 +12,7 @@ export function webWindowLabel(view: WorkspaceView, search: string): string {
 
 /**
  * Opens a page on the window holding deck tab `owner`'s data canvas, unless it is this page's
- * window `label`: the host opens a canvas in its own window, which no page shows yet.
+ * window `label`: a canvas the user moved to another window may be shown by no page yet.
  */
 export function openCanvasPage(view: WorkspaceView, owner: string, label: string, open: (url: string) => void): void {
   const holder = view.windows.find((w) =>
