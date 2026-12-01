@@ -1,4 +1,4 @@
-//! What the tab bar shows of a session: its title, dirty state, document and knowledge revision.
+//! What the tab bar shows of a session: its title, dirty state, document, knowledge and data revisions.
 
 use crate::{Mode, Session, TabDocument, TabInfo};
 
@@ -41,6 +41,7 @@ impl Session {
             document,
             created: None,
             knowledge: self.help().is_none().then(|| self.knowledge_revision(deck)),
+            data: self.help().is_none().then(|| self.data_revision(deck)),
         }
     }
 }

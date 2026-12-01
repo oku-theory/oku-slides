@@ -512,6 +512,13 @@ body:has(.col-divider.active) { cursor: col-resize; user-select: none; -webkit-u
 .layout-card:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) { .layout-card img { transition: none; } }
 .card-name { margin-top: 10px; font-weight: 600; }
+/* "Which data?": one row per data, new data first; the list scrolls. */
+.data-picker { width: min(560px, calc(100vw - 32px)); max-height: 84vh; }
+.data-picks { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.data-pick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; justify-content: flex-start; text-align: start; }
+.data-pick-name { font-weight: 600; overflow-wrap: anywhere; }
+.data-pick-meta { color: var(--ink-muted); }
+.data-pick-state.is-failed { color: var(--danger); }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .picker-scrim, .picker { animation: none; } }

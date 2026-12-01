@@ -13,7 +13,9 @@ export type TabDocument =
   | { kind: "theme"; theme: string }
   | { kind: "deck_pack"; deck_tab: string; pack: string }
   /** A deck's knowledge base: a view over deck tab `deck_tab`, with no session of its own. */
-  | { kind: "knowledge"; deck_tab: string };
+  | { kind: "knowledge"; deck_tab: string }
+  /** A deck's data lineage: a view over deck tab `deck_tab`, opened in its own window. */
+  | { kind: "data_canvas"; deck_tab: string };
 
 /** A tab, as the bar shows it. */
 export interface TabInfo {
@@ -32,6 +34,16 @@ export interface TabInfo {
   created: string | null;
   /** The deck's knowledge revision; absent outside an awake deck tab. */
   knowledge?: KnowledgeRevision | null;
+  /** The deck's data revision; absent where `knowledge` is. */
+  data?: DataRevision | null;
+}
+
+/** What the data canvas compares to know it must re-read its graph. */
+export interface DataRevision {
+  /** A hash of the deck's data graph, as a decimal string (a u64). */
+  graph: string;
+  /** The tab shows its history: the canvas reads the deck set aside, read-only. */
+  in_history: boolean;
 }
 
 /** A deck tab's file, or null for any other or unknown kind. */
@@ -45,6 +57,7 @@ export function tabPath(tab: TabInfo): string | null {
     case "theme":
     case "deck_pack":
     case "knowledge":
+    case "data_canvas":
       return null;
     default: {
       // A kind this build does not know (a newer host): no file.
@@ -55,10 +68,14 @@ export function tabPath(tab: TabInfo): string | null {
   }
 }
 
-/** The tab whose session serves `tab`: its owner deck tab for a knowledge tab, else `tab` itself. */
+/** The owner deck tab of a view of a deck tab (knowledge base, data canvas); null for any other document. */
+export function viewOwner(doc: TabDocument | undefined): string | null {
+  return doc?.kind === "knowledge" || doc?.kind === "data_canvas" ? doc.deck_tab : null;
+}
+
+/** The tab whose session serves `tab`: its owner deck tab for a view of a deck tab, else `tab` itself. */
 export function sessionTab(view: WorkspaceView, tab: string): string {
-  const doc = view.windows.flatMap((w) => w.tabs).find((x) => x.id === tab)?.document;
-  return doc?.kind === "knowledge" ? doc.deck_tab : tab;
+  return viewOwner(view.windows.flatMap((w) => w.tabs).find((x) => x.id === tab)?.document) ?? tab;
 }
 
 /** The deck-pack tabs whose owner is deck tab `deckTab`, in every window. */
@@ -75,15 +92,13 @@ export function knowledgeTabOf(windows: WindowView[], deckTab: string): TabInfo 
  * Would closing tab `tab` of window `win` empty the workspace? Then it stays.
  *
  * Never in Tauri (the host quits); in the browser, when the tab, its linkedTabs and its
- * knowledge tab are every tab of every window: a page cannot quit, so even a lone plain tab
+ * views (knowledge, data canvas) are every tab of every window: a page cannot quit, so even a lone plain tab
  * stays. False for a tab the window does not hold.
  */
 export function closeStays(view: WorkspaceView, win: string, tab: string, inTauri: boolean): boolean {
   if (inTauri || !view.windows.find((w) => w.label === win)?.tabs.some((x) => x.id === tab)) return false;
   const closing = new Set([tab, ...linkedTabs(view.windows, tab).map((x) => x.id)]);
-  const knowledge = knowledgeTabOf(view.windows, tab);
-  if (knowledge) closing.add(knowledge.id);
-  return view.windows.every((w) => w.tabs.every((x) => closing.has(x.id)));
+  return view.windows.every((w) => w.tabs.every((x) => closing.has(x.id) || viewOwner(x.document) === tab));
 }
 
 /** What the opener is offered: a pack version, the switch to a copy, or a theme version. */
@@ -185,6 +200,8 @@ type WorkspaceRequest =
   | { cmd: "new_pack"; tab: string; kind: PackKind }
   | { cmd: "new_theme"; tab: string }
   | { cmd: "open_knowledge"; tab: string }
+  | { cmd: "open_data_canvas"; tab: string }
+  | { cmd: "focus_tab"; tab: string }
   | { cmd: "pack_opener"; tab: string };
 
 const ws = <T>(req: WorkspaceRequest) => host<T>("workspace", { req }, "/api/workspace", req);
@@ -242,6 +259,10 @@ export const workspace = {
   newTheme: (tab: string) => ws<WorkspaceView>({ cmd: "new_theme", tab }),
   /** Opens deck tab `tab`'s knowledge tab after it, or focuses the one it has. */
   openKnowledge: (tab: string) => ws<WorkspaceView>({ cmd: "open_knowledge", tab }),
+  /** Opens deck tab `tab`'s data canvas in a new window, or focuses the one it has. */
+  openDataCanvas: (tab: string) => ws<WorkspaceView>({ cmd: "open_data_canvas", tab }),
+  /** Activates `tab` in its window and focuses that window. */
+  focusTab: (tab: string) => ws<WorkspaceView>({ cmd: "focus_tab", tab }),
   /** The deck a pack tab may update, if any. */
   packOpener: (tab: string) => ws<OpenerOffer | null>({ cmd: "pack_opener", tab }),
 };

@@ -175,3 +175,29 @@ fn knowledge_review_requests_change_no_deck_and_fit_no_theme_tab() {
 fn reviews_deck_knowledge_of_other_requests_is_false(#[case] request: Request) {
     assert_that!(request.reviews_deck_knowledge()).is_false();
 }
+
+#[test]
+fn data_graph_is_a_read() {
+    let request = Request::DataGraph;
+    assert_that!(request.changes_deck()).is_false();
+    assert_that!(request.writes_edited_draft()).is_false();
+    assert_that!(request.theme_tab_allows()).is_false();
+    assert_that!(request.edits()).is_false();
+    let parsed: Request = serde_json::from_value(serde_json::json!({ "cmd": "data_graph" }))
+        .unwrap_or_else(|e| panic!("data_graph: {e}"));
+    assert_that!(matches!(parsed, Request::DataGraph)).is_true();
+}
+
+#[test]
+fn canvas_select_is_neither_an_edit_nor_a_draft_write() {
+    let parsed: Request =
+        serde_json::from_value(serde_json::json!({ "cmd": "canvas_select", "canvas": "t-2", "seq": 3, "data": ["a"] }))
+            .unwrap_or_else(|e| panic!("canvas_select: {e}"));
+    assert_that!(parsed.changes_deck()).is_false();
+    assert_that!(parsed.writes_edited_draft()).is_false();
+    assert_that!(parsed.theme_tab_allows()).is_false();
+    assert_that!(parsed.edits()).is_false();
+    assert_that!(parsed.reviews_deck_knowledge()).is_false();
+    let Request::CanvasSelect { canvas, seq, data } = parsed else { panic!("not a canvas_select") };
+    assert_that!((canvas.as_str(), seq, data)).is_equal_to(("t-2", 3, vec!["a".to_owned()]));
+}

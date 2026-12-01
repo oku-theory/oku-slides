@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { closeFlowDeps, closeTabFlow, closeWindowFlow } from "./closeFlow";
 import { redeem } from "./closeDecision";
 import { isolate, setMessages } from "./i18n";
-import { OFFER, T0, deferred, fake, knowledgeOf, linkedOf, packEditing, snap, tabOf, themeTabOf, themeTabView } from "./test/closeFlowFake";
+import { OFFER, T0, dataCanvasOf, deferred, fake, knowledgeOf, linkedOf, packEditing, snap, tabOf, themeTabOf, themeTabView } from "./test/closeFlowFake";
 import { resetMessages } from "./test/messages";
 
 const ftl = (lang: string) => Bun.file(new URL(`../../crates/oku-slides-i18n/src/locales/${lang}/ui.ftl`, import.meta.url)).text();
@@ -451,6 +451,22 @@ describe("closeTabFlow, knowledge tabs", () => {
     const f = fake([tabOf("a", true), knowledgeOf("k", "a")]);
     expect(await closeTabFlow("a", f.deps())).toBe(true);
     expect(f.log.filter((l) => l.endsWith(" k"))).toEqual([]);
+    expect(f.state.tabs).toEqual([]);
+  });
+});
+
+describe("closeTabFlow, data canvas tabs", () => {
+  test("close data canvas alone no snapshot read", async () => {
+    const f = fake([tabOf("a", true), dataCanvasOf("c", "a")]);
+    expect(await closeTabFlow("c", f.deps())).toBe(true);
+    expect(f.log).toEqual(["guard c", "fresh", "close c false"]);
+    expect(f.questions).toEqual([]);
+  });
+
+  test("close deck with knowledge and data canvas reads neither view", async () => {
+    const f = fake([tabOf("a", true), knowledgeOf("k", "a"), dataCanvasOf("c", "a")]);
+    expect(await closeTabFlow("a", f.deps())).toBe(true);
+    expect(f.log.filter((l) => l.endsWith(" k") || l.endsWith(" c"))).toEqual([]);
     expect(f.state.tabs).toEqual([]);
   });
 });

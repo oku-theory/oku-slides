@@ -1,6 +1,7 @@
 // Link between the main window and the agent window: what only the main window knows (where to
 // write, the interface context). Everything else goes through the host. Main windows also ask
-// each other through it which knowledge file to show (`knowledge-file`).
+// each other through it which knowledge file to show (`knowledge-file`) and which slide
+// (`show-slide`).
 // Tauri: the host's `agent_link` command relays to every window, the sender too; `onlyFor` sorts.
 
 import { z } from "zod";
@@ -44,7 +45,9 @@ export type LinkMessage =
   /** A receipt's knowledge chip clicked in the agent window: the main window opens its file. */
   | { to: "main"; kind: "open-knowledge"; tab: string; file: string }
   /** Knowledge tab `tab`, held by window `window`, is asked to show `file` (`openKnowledgeFile`). */
-  | { to: "main"; kind: "knowledge-file"; window: string; tab: string; file: string };
+  | { to: "main"; kind: "knowledge-file"; window: string; tab: string; file: string }
+  /** Deck tab `tab`, held by window `window`, is asked to show `slide` (`revealSlide`, data canvas). */
+  | { to: "main"; kind: "show-slide"; window: string; tab: string; slide: string };
 
 /** Un transport : diffuse à toutes les pages, celle qui envoie comprise. */
 export interface LinkTransport {
@@ -76,6 +79,7 @@ const Message = z.discriminatedUnion("kind", [
   z.object({ to: z.literal("main"), kind: z.literal("reveal"), tab: Id, target: Target }),
   z.object({ to: z.literal("main"), kind: z.literal("open-knowledge"), tab: Id, file: z.string().regex(KNOWLEDGE_FILE_ID) }),
   z.object({ to: z.literal("main"), kind: z.literal("knowledge-file"), window: Id, tab: Id, file: z.string().regex(KNOWLEDGE_FILE_ID) }),
+  z.object({ to: z.literal("main"), kind: z.literal("show-slide"), window: Id.min(1), tab: Id.min(1), slide: Id.min(1) }),
 ]);
 
 /** Le message, s'il a la forme d'un `LinkMessage` (schéma zod) ; sinon null. */

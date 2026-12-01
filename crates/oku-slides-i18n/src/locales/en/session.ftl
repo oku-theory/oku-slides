@@ -34,6 +34,7 @@ session-wrong-document = { $kind ->
     [help] The help is read-only: that change is made in a theme tab.
     [pack] This tab edits a pack: the theme changes in the deck's tab, its values in a theme tab.
     [knowledge] This tab shows a deck's knowledge base: that change is made in the deck's tab.
+    [data_canvas] This tab shows a deck's data canvas: that change is made in the deck's tab.
    *[theme] This tab edits a theme: only its values, its name and the themes it extends change here.
 }
 session-in-pack-tab = This tab edits a pack: close it to finish; deck-only packs open from their deck's tab.
@@ -795,3 +796,4 @@ session-import-target-not-import = { $path } is not an earlier import: an import
 session-import-tab-changed = The tab changed during the import: nothing was imported. Try again.
 session-import-target-edited = { $path } was edited since its import: an import does not replace edited text. Delete the file (and its parts) first to replace it.
 session-knowledge-import-busy = Another document import is running: nothing was imported. Try again once it ends.
+session-canvas-selection-invalid = The data canvas selection was not taken: it holds an invalid or repeated data id, or too many data. The previous selection is kept.

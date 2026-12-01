@@ -104,6 +104,14 @@ describe("barre d'onglets", () => {
     expect(tabShortcut(key("KeyK", "K", { ctrlKey: true, shiftKey: true }), false)).toEqual({ kind: "knowledge" });
   });
 
+  test("tabShortcut_cmd_shift_l_is_data_canvas", () => {
+    expect(tabShortcut(key("KeyL", "L", { metaKey: true, shiftKey: true }), true)).toEqual({ kind: "data-canvas" });
+    expect(tabShortcut(key("KeyL", "L", { ctrlKey: true, shiftKey: true }), false)).toEqual({ kind: "data-canvas" });
+    // ⌘L alone is no tab shortcut, and ⌘⇧D stays dictation's.
+    expect(tabShortcut(key("KeyL", "l", { metaKey: true }), true)).toBeNull();
+    expect(tabShortcut(key("KeyD", "D", { metaKey: true, shiftKey: true }), true)).toBeNull();
+  });
+
   test("tab shortcut cmd k not knowledge", () => {
     // ⌘K stays the agent's typing shortcut.
     expect(tabShortcut(key("KeyK", "k", { metaKey: true }), true)).toBeNull();
@@ -218,5 +226,12 @@ describe("othersToClose", () => {
     expect(othersToClose(tabs, "t-1")).toEqual(["t-3", "t-4", "t-5"]);
     expect(othersToClose(tabs, "t-2")).toEqual(["t-3", "t-4", "t-5"]);
     expect(othersToClose(tabs, "t-3")).toEqual(["t-4", "t-5"]);
+  });
+
+  test("others to close keeps the data canvas with its owner", () => {
+    const view = (id: string, kind: "knowledge" | "data_canvas", owner: string) => tab(id, { kind, deck_tab: owner });
+    const tabs = [tab("t-1"), view("t-2", "data_canvas", "t-1"), view("t-3", "knowledge", "t-1"), tab("t-4"), view("t-5", "data_canvas", "t-4")];
+    expect(othersToClose(tabs, "t-1")).toEqual(["t-4", "t-5"]);
+    expect(othersToClose(tabs, "t-2")).toEqual(["t-4", "t-5"]);
   });
 });

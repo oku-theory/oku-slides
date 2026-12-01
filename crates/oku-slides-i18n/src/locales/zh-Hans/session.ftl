@@ -34,6 +34,7 @@ session-wrong-document = { $kind ->
     [help] 帮助为只读：此更改需在主题标签页中进行。
     [pack] 此标签页正在编辑一个包：主题在演示文稿的标签页中更改，其取值在主题标签页中更改。
     [knowledge] 此标签页显示演示文稿的知识库：此更改需在演示文稿的标签页中进行。
+    [data_canvas] 此标签页显示演示文稿的数据画布：此更改需在演示文稿的标签页中进行。
    *[theme] 此标签页正在编辑一个主题：这里只能更改它的取值、名称以及它扩展的主题。
 }
 session-in-pack-tab = 此标签页正在编辑一个包：关闭它即可完成；演示文稿专用的包从该演示文稿的标签页打开。
@@ -776,3 +777,4 @@ session-import-target-not-import = { $path }不是之前的导入：导入只会
 session-import-tab-changed = 导入期间标签页已更改：未导入任何内容。请重试。
 session-import-target-edited = { $path }在导入后已被编辑：导入不会替换已编辑的文本。要替换它，请先删除该文件（及其各部分）。
 session-knowledge-import-busy = 另一个文档导入正在进行：未导入任何内容。请在其结束后重试。
+session-canvas-selection-invalid = 未采用数据画布的选择：其中含有无效或重复的数据 ID，或数据过多。之前的选择保持不变。

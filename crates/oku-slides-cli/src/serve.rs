@@ -170,6 +170,27 @@ impl Shared {
         check(&Workspace::lock(&self.workspace))
     }
 
+    /// Runs `req` on tab `tab`, an `/api` request the agent check let through.
+    fn tab_request(&self, tab: &str, req: oku_slides_session::Request) -> oku_slides_session::Result<String> {
+        let changes_deck = req.changes_deck();
+        let ((result, changed), closed) = Workspace::closed_by(&self.workspace, |ws| Workspace::request(ws, tab, req));
+        // A changed tab info (title, dirty, data revision) or deck pings every page: the sender
+        // rereads after its own commands, but another page of this tab (a data canvas in another
+        // window, or the deck page a canvas edits) learns it only this way. A deck change may move
+        // only the dirty revision, which leaves `changed` false.
+        if changed || (result.is_ok() && changes_deck) {
+            self.clients.send("workspace", "{}");
+        }
+        // A deck-pack tab its owner refused, set aside by this request: its agent stops.
+        for gone in &closed {
+            self.stack.tab_closed(gone);
+        }
+        if result.is_ok() && changes_deck {
+            self.stack.after_change(tab);
+        }
+        result
+    }
+
     /// Traite une requête `/api*` : statut et corps JSON. Bloquant.
     ///
     /// `window`: the window the page names ([`page_window`]), for its page reports.
@@ -194,22 +215,8 @@ impl Shared {
                     if let Err(e) = self.agent_check(from_agent, |ws| check_agent_request(ws, &tab, &req)) {
                         refused(e)
                     } else {
-                        // Le serveur de développement ignore le drapeau : l'interface relit
-                        // l'espace de travail après chaque commande.
-                        let changes_deck = req.changes_deck();
-                        let ((result, _changed), closed) =
-                            Workspace::closed_by(&self.workspace, |ws| Workspace::request(ws, &tab, req));
-                        // A deck-pack tab its owner refused, set aside by this request: its agent stops.
-                        for gone in &closed {
-                            self.stack.tab_closed(gone);
-                        }
-                        match result {
-                            Ok(json) => {
-                                if changes_deck {
-                                    self.stack.after_change(&tab);
-                                }
-                                (StatusCode::OK, json)
-                            }
+                        match self.tab_request(&tab, req) {
+                            Ok(json) => (StatusCode::OK, json),
                             Err(e) => refused(e),
                         }
                     }
@@ -230,6 +237,11 @@ impl Shared {
                         // Onglets fermés (ou vierges remplacés) : leur agent s'arrête.
                         for gone in &closed {
                             self.stack.tab_closed(gone);
+                        }
+                        // Closed tabs ping every page: a data canvas page of a closed deck, in
+                        // another window, has no other way to learn its tab went.
+                        if !closed.is_empty() {
+                            self.clients.send("workspace", "{}");
                         }
                         match outcome {
                             Ok(WorkspaceOutcome::Applied(json)) => {
@@ -465,6 +477,7 @@ fn run(out: &mut Out<'_>, host: &Host, port: Option<u16>, ui: &Path, platform: &
     }
     out.line("cli-models-dir", &[("dir", host.stt.models_dir().display().to_string().into())])?;
     let clients = Clients::default();
+    Workspace::on_results(&host.workspace, results_landed(clients.clone()));
     {
         let c = clients.clone();
         host.stack.forward(move |name, json| c.send(name, &json));
@@ -493,6 +506,16 @@ fn run(out: &mut Out<'_>, host: &Host, port: Option<u16>, ui: &Path, platform: &
         tracing::warn!("arrêt : requêtes en cours abandonnées");
     }
     Ok(())
+}
+
+/// The sink told when query results land in a tab: the tab's page reads its snapshot and the
+/// workspace view again, as for the agent's `McpEvent::Changed` (Tauri re-emits the view). Every
+/// page gets it: a data canvas page rereads its view on any tab's `changed`.
+fn results_landed(clients: Clients) -> impl Fn(&str) + Send + Sync + 'static {
+    move |tab| {
+        let changed = serde_json::json!({ "tab": tab, "event": { "kind": "changed" } });
+        clients.send("mcp", &changed.to_string());
+    }
 }
 
 #[cfg(test)]

@@ -73,7 +73,9 @@ fn classify(req: &WorkspaceRequest) -> (bool, bool) {
         | WorkspaceRequest::OpenTheme { .. }
         | WorkspaceRequest::NewPack { .. }
         | WorkspaceRequest::NewTheme { .. }
-        | WorkspaceRequest::OpenKnowledge { .. } => (true, true),
+        | WorkspaceRequest::OpenKnowledge { .. }
+        | WorkspaceRequest::OpenDataCanvas { .. }
+        | WorkspaceRequest::FocusTab { .. } => (true, true),
     }
 }
 
@@ -116,6 +118,8 @@ fn broadcast(req: &WorkspaceRequest) -> Option<&'static str> {
         | WorkspaceRequest::NewPack { .. }
         | WorkspaceRequest::NewTheme { .. }
         | WorkspaceRequest::OpenKnowledge { .. }
+        | WorkspaceRequest::OpenDataCanvas { .. }
+        | WorkspaceRequest::FocusTab { .. }
         | WorkspaceRequest::PackOpener { .. } => None,
     }
 }

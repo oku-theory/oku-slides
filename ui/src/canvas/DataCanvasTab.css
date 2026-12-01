@@ -1,0 +1,4 @@
+/* The data canvas tab's shell: it fills the tab, its notice and loading line padded. */
+
+.data-canvas-tab { height: 100%; display: flex; flex-direction: column; }
+.data-canvas-tab > .empty { padding: var(--space-6); }

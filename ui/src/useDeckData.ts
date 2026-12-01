@@ -9,18 +9,11 @@ import type { QuickAction } from "./agent/quick";
 import { type DataRoute, isPanelAction, routeDataAction } from "./dataActions";
 import { snapNumber } from "./snapNumber";
 import { isDeckTab } from "./tabKind";
+import { type SheetScope, useDataSheetSurface } from "./useDataSheetSurface";
 import { type HostSettings, useSessionSurface } from "./useHostSettings";
 
 /** Surface of the deck's data list. */
 export const DECK_DATA = "deck-data";
-/** Surface of one data's rows. */
-export const DATA_SHEET = "data-sheet";
-
-/** The data and first row the data pane shows. */
-interface SheetScope {
-  data: string;
-  offset: number;
-}
 
 /** What `useDeckData` gives App. */
 export interface DeckData {
@@ -79,21 +72,18 @@ export function useDeckData({ api, snap, listOpen, paneOpen, selected, onPane, s
     run,
     say,
   });
-  const sheet = useSessionSurface({
-    ids: [DATA_SHEET],
+  const sheet = useDataSheetSurface({
+    api,
+    data: open?.data ?? "",
+    offset: open?.offset ?? 0,
     active: deck && paneOpen && open !== null,
-    scope: open ?? { data: "", offset: 0 },
-    key: [open?.data, open?.offset, rev].join("|"),
-    // A data removed since (an undo, the agent, a peer) has no sheet: the pane goes back to
-    // the selection's data rather than stay empty.
-    fetch: (scope) =>
-      api.dataSheet(scope.data, scope.offset).then((read) => {
-        if (!read) setOpen((cur) => (cur?.data === scope.data ? null : cur));
-        return read;
-      }),
+    key: String(rev),
     send,
     run,
     say,
+    // A data removed since has no sheet: the pane goes back to the selection's data rather than
+    // stay empty.
+    onGone: (data) => setOpen((cur) => (cur?.data === data ? null : cur)),
   });
   return {
     list,

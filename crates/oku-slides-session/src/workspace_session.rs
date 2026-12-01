@@ -38,6 +38,10 @@ impl Workspace {
         let (reply, changed) = match &req {
             Request::DataPanel { slide, element } => Self::data_panel(ws, tab, &req, slide, element),
             Request::DataSheet { data, offset } => Self::data_sheet(ws, tab, &req, data, *offset),
+            Request::CanvasSelect { canvas, .. } => {
+                let canvas = canvas.clone();
+                Self::canvas_select(ws, tab, &canvas, req)
+            }
             _ if req.may_fold() => Self::request_folding(ws, tab, &req),
             _ => {
                 let (reply, changed) = Self::acquire(ws, tab, Forward::Yes, |s| s.handle(req));
@@ -158,7 +162,7 @@ impl Workspace {
     ///
     /// A deck-pack tab keeps the owner and pack the workspace fixed: an info
     /// naming another owner is refused (logged), and its pack moves only
-    /// through `retarget_deck_pack`. A deck tab's title also names its knowledge tab.
+    /// through `retarget_deck_pack`. A deck tab's title also names its views.
     pub(super) fn note(&mut self, tab: &str, mut info: TabInfo) -> bool {
         let Some(t) = self.tabs.get_mut(tab) else { return false };
         if let TabDocument::DeckPack { deck_tab, pack } = &t.info.document {
@@ -174,8 +178,8 @@ impl Workspace {
         let shown_same = TabInfo { dirty_revision: t.info.dirty_revision, ..info.clone() } == t.info;
         let deck_title = matches!(info.document, TabDocument::Deck { .. }).then(|| info.title.clone());
         t.info = info;
-        // Its knowledge tab bears a deck's title: renamed with it.
-        let mirrored = deck_title.is_some_and(|title| self.mirror_title(tab, title));
+        // Its views bear a deck's title: renamed with it.
+        let mirrored = deck_title.is_some_and(|title| self.mirror_title(tab, &title));
         !shown_same || mirrored
     }
 }

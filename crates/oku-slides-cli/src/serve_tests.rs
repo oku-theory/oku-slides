@@ -2,7 +2,7 @@ use speculoos::prelude::*;
 
 use std::net::IpAddr;
 
-use super::{reachable_from_network, stays_inside, token_url};
+use super::{reachable_from_network, results_landed, stays_inside, token_url};
 use crate::guard::Token;
 
 #[test]
@@ -300,4 +300,50 @@ fn serve_snapshot_from_the_agent_window_is_answered() {
     let (status, reply) = s.api("/api", body.as_bytes(), Some(super::AGENT_WINDOW_LABEL));
     assert_that!(status).named(&reply).is_equal_to(super::StatusCode::OK);
     rt.block_on(s.stack.shutdown());
+}
+
+#[test]
+fn results_landed_tells_the_tab_page_its_deck_changed() {
+    let clients = crate::sse::Clients::default();
+    let reader = clients.subscribe().unwrap_or_else(|| panic!("a reader"));
+    results_landed(clients.clone())("t-1");
+    clients.close();
+    // `close` drops the senders: the stream ends after what was sent before.
+    let frames = crate::sse::sse_tests::read_to_end(reader);
+    assert_that!(frames.as_str())
+        .is_equal_to("event: mcp\ndata: {\"tab\":\"t-1\",\"event\":{\"kind\":\"changed\"}}\n\n");
+}
+
+#[test]
+fn api_tab_change_pings_every_page_to_reread_the_view() {
+    let data = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let (s, rt) = shared_on(data.path());
+    // Two pages: the deck's, and a data canvas page that holds no App of the deck tab.
+    let readers = [s.clients.subscribe(), s.clients.subscribe()].map(|r| r.unwrap_or_else(|| panic!("a reader")));
+    let add = serde_json::json!({ "tab": "t-1", "req": { "cmd": "data_action", "action": { "action": "add" } } });
+    let (status, reply) = s.api("/api", add.to_string().as_bytes(), None);
+    assert_that!(status).named(&reply).is_equal_to(super::StatusCode::OK);
+    // A read changes no tab's info: no ping.
+    let read = serde_json::json!({ "tab": "t-1", "req": { "cmd": "snapshot" } });
+    assert_that!(s.api("/api", read.to_string().as_bytes(), None).0).is_equal_to(super::StatusCode::OK);
+    s.clients.close();
+    for reader in readers {
+        let frames = crate::sse::sse_tests::read_to_end(reader);
+        assert_that!(frames.as_str()).is_equal_to("event: workspace\ndata: {}\n\n");
+    }
+    rt.block_on(s.stack.shutdown());
+}
+
+#[test]
+fn results_landed_reaches_every_page_not_only_the_tab_page() {
+    let clients = crate::sse::Clients::default();
+    let readers = [clients.subscribe(), clients.subscribe()].map(|r| r.unwrap_or_else(|| panic!("a reader")));
+    results_landed(clients.clone())("t-1");
+    clients.close();
+    // A data canvas page in another window rereads its view on any tab's `changed`.
+    for reader in readers {
+        let frames = crate::sse::sse_tests::read_to_end(reader);
+        assert_that!(frames.as_str())
+            .is_equal_to("event: mcp\ndata: {\"tab\":\"t-1\",\"event\":{\"kind\":\"changed\"}}\n\n");
+    }
 }

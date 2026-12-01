@@ -7,6 +7,7 @@
 import type { Surface } from "./agentApi";
 import type { DataEdit } from "./chart/dataEdit";
 import type { DataAction } from "./dataActions";
+import { type DataGraph, DataGraphSchema } from "./dataGraph";
 import { host } from "./hostCall";
 import type { AddPackView, LayoutsView, PackInfo, PackKind, PackMode, PackPin, ThemeInfo, ThemePin, ThemeTabView } from "./packTypes";
 import type {
@@ -24,8 +25,8 @@ import type { ExtendsEdit, Frame, ListOp, Op, SlideView, TokenAction } from "./s
 import type { View } from "./table/ShowAsButton";
 
 export { errorText, inTauri, isMac, listenTauri } from "./hostCall";
-export { closeStays, knowledgeTabOf, linkedTabs, sessionTab, tabDrag, tabPath, workspace } from "./workspaceApi";
-export type { ClipReply, ImportPick, ImportTarget, OpenerOffer, SharedClip, TabAt, TabDocument, TabInfo, WindowView, WorkspaceView } from "./workspaceApi";
+export { closeStays, knowledgeTabOf, linkedTabs, sessionTab, tabDrag, tabPath, viewOwner, workspace } from "./workspaceApi";
+export type { ClipReply, DataRevision, ImportPick, ImportTarget, OpenerOffer, SharedClip, TabAt, TabDocument, TabInfo, WindowView, WorkspaceView } from "./workspaceApi";
 export { pickOpenPath, pickSavePath } from "./filePick";
 export { subscribeUpdates, tauriUpdates } from "./updateApi";
 export type { InstallMode, UpdateApi, UpdateEvents, UpdateOffer, UpdateProgress, UpdateStatus } from "./updateApi";
@@ -301,6 +302,8 @@ type Request =
   | { cmd: "data_panel"; slide: string; element: string }
   | { cmd: "data_edit"; slide: string; element: string; edit: DataEdit }
   | { cmd: "data_list" }
+  | { cmd: "data_graph" }
+  | { cmd: "canvas_select"; canvas: string; seq: number; data: string[] }
   | { cmd: "data_sheet"; data: string; offset: number }
   | { cmd: "data_action"; action: DataAction }
   | { cmd: "element_panel"; slide: string; element: string }
@@ -375,6 +378,15 @@ export function tabApi(tab: string) {
     dataEdit: (slide: string, element: string, edit: DataEdit) => call<Snapshot>({ cmd: "data_edit", slide, element, edit }),
     /** `deck-data` surface: the deck's data; `null` outside an editable deck. */
     dataList: () => call<Surface | null>({ cmd: "data_list" }),
+    /** The deck's data lineage, validated; `null` while the tab shows its history. */
+    dataGraph: (): Promise<DataGraph | null> =>
+      call<unknown>({ cmd: "data_graph" }).then((v) => DataGraphSchema.nullable().parse(v)),
+    /**
+     * Data canvas `canvas`'s selected data ids, for the agent's context; sent to its owner deck tab.
+     * `seq` grows with each send of that canvas; an older one is ignored. No ids clears it.
+     */
+    canvasSelect: (canvas: string, seq: number, data: string[]) =>
+      call<null>({ cmd: "canvas_select", canvas, seq, data }),
     /** `data-sheet` surface: 100 rows of `data` from `offset`; `null` for a missing data. */
     dataSheet: (data: string, offset: number) => call<Surface | null>({ cmd: "data_sheet", data, offset }),
     /** Applies an action of the data panel: one undo step. */

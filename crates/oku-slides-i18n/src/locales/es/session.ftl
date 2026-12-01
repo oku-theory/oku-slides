@@ -34,6 +34,7 @@ session-wrong-document = { $kind ->
     [help] La ayuda es de solo lectura: ese cambio se hace en una pestaña de tema.
     [pack] Esta pestaña edita un paquete: el tema se cambia en la pestaña de la presentación y sus valores en una pestaña de tema.
     [knowledge] Esta pestaña muestra la base de conocimiento de una presentación: ese cambio se hace en la pestaña de la presentación.
+    [data_canvas] Esta pestaña muestra el lienzo de datos de una presentación: ese cambio se hace en la pestaña de la presentación.
    *[theme] Esta pestaña edita un tema: aquí solo cambian sus valores, su nombre y los temas que extiende.
 }
 session-in-pack-tab = Esta pestaña edita un paquete: ciérrala para terminar; los paquetes propios de una presentación se abren desde la pestaña de esa presentación.
@@ -795,3 +796,4 @@ session-import-target-not-import = { $path } no es una importación anterior: un
 session-import-tab-changed = La pestaña cambió durante la importación: no se importó nada. Inténtalo de nuevo.
 session-import-target-edited = { $path } se editó desde su importación: una importación no reemplaza texto editado. Elimina primero el archivo (y sus partes) para reemplazarlo.
 session-knowledge-import-busy = Hay otra importación de documento en curso: no se importó nada. Inténtalo de nuevo cuando termine.
+session-canvas-selection-invalid = La selección del lienzo de datos no se tomó: contiene un identificador de dato no válido o repetido, o demasiados datos. Se conserva la selección anterior.

@@ -40,6 +40,7 @@ describe("documentKind", () => {
     ["a deck pack", { kind: "deck_pack", deck_tab: "d", pack: "p" }, "pack"],
     ["a theme", { kind: "theme", theme: "t" }, "theme"],
     ["a knowledge base", { kind: "knowledge", deck_tab: "d" }, "knowledge"],
+    ["a data canvas", { kind: "data_canvas", deck_tab: "d" }, "data_canvas"],
     ["an unknown kind", { kind: "future" }, "deck"],
     ["no document", undefined, "deck"],
   ] as [string, unknown, string][])("documentKind of %s rends %s", (_, doc, kind) =>

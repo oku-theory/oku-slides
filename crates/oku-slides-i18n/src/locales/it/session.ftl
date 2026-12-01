@@ -34,6 +34,7 @@ session-wrong-document = { $kind ->
     [help] La guida è di sola lettura: questa modifica si fa in una scheda del tema.
     [pack] Questa scheda modifica un pacchetto: il tema si cambia nella scheda della presentazione, i suoi valori in una scheda del tema.
     [knowledge] Questa scheda mostra la base di conoscenza di una presentazione: questa modifica si fa nella scheda della presentazione.
+    [data_canvas] Questa scheda mostra la tela dei dati di una presentazione: questa modifica si fa nella scheda della presentazione.
    *[theme] Questa scheda modifica un tema: qui cambiano solo i suoi valori, il suo nome e i temi che estende.
 }
 session-in-pack-tab = Questa scheda modifica un pacchetto: chiudila per terminare; i pacchetti propri di una presentazione si aprono dalla scheda di quella presentazione.
@@ -795,3 +796,4 @@ session-import-target-not-import = { $path } non è un’importazione precedente
 session-import-tab-changed = La scheda è cambiata durante l’importazione: non è stato importato nulla. Riprova.
 session-import-target-edited = { $path } è stato modificato dopo l’importazione: un’importazione non sostituisce un testo modificato. Elimina prima il file (e le sue parti) per sostituirlo.
 session-knowledge-import-busy = È in corso un’altra importazione di documento: non è stato importato nulla. Riprova quando sarà terminata.
+session-canvas-selection-invalid = La selezione della tela dei dati non è stata presa: contiene un identificatore di dato non valido o ripetuto, o troppi dati. La selezione precedente viene mantenuta.

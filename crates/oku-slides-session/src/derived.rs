@@ -157,6 +157,8 @@ pub(crate) struct Derived {
     /// The decks replayed at a tag a query reads, and the last plan built.
     plans: Mutex<Plans>,
     store: BaseStore,
+    /// Grows at each change of a query state, so a reader of the statuses knows they moved.
+    generation: u64,
 }
 
 impl Derived {
@@ -169,6 +171,7 @@ impl Derived {
             lost: BTreeMap::new(),
             plans: Mutex::default(),
             store,
+            generation: 0,
         }
     }
 
@@ -220,7 +223,13 @@ impl Derived {
         }
     }
 
+    /// Grows at each change of a query state: same generation, same states.
+    pub(crate) fn generation(&self) -> u64 {
+        self.generation
+    }
+
     fn set(&mut self, at: Option<&TagFrontier>, id: DataId, state: QueryState) {
+        self.generation += 1;
         let old = match at {
             None => self.states.insert(id, state),
             Some(frontier) => self.at_tags.insert((frontier.clone(), id), state),
@@ -231,6 +240,7 @@ impl Derived {
     }
 
     fn remove(&mut self, at: Option<&TagFrontier>, id: &DataId) {
+        self.generation += 1;
         self.lost.remove(&(at.cloned(), id.clone()));
         let old = match at {
             None => self.states.remove(id),

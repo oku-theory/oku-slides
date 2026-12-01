@@ -112,7 +112,7 @@ fn unlink_ready(slot: &mut Slot, tab: &str) -> bool {
             owner.unlink_deck_pack(tab);
             true
         }
-        Slot::Dormant(_) | Slot::Closed(_) | Slot::View => false,
+        Slot::Dormant(_) | Slot::Closed(_) | Slot::View(_) => false,
     }
 }
 
@@ -168,12 +168,12 @@ impl Workspace {
         }
     }
 
-    /// Closes `tab` with its linked tabs and knowledge tab; keeps all when linked tabs empty everything.
+    /// Closes `tab` with its linked tabs and views; keeps all when linked tabs empty everything.
     ///
     /// Each closed tab passes `ensure_closable` (dirty or unsent refuses
     /// unless `discard`); the owner is detached first, handing the focus to
     /// its opener. A tab without linked deck-pack tabs closes even when it is
-    /// the last one, its knowledge tab with it: a view keeps no work. A refused
+    /// the last one, its views with it: a view keeps no work. A refused
     /// last close with `discard` records the linked tabs as discarded at quit,
     /// until each one closes, and returns them.
     ///
@@ -183,9 +183,8 @@ impl Workspace {
     pub(super) fn close_with_links(&mut self, tab: &str, discard: bool) -> Result<Closed> {
         self.tabs.get(tab).context(UnknownTabSnafu { id: tab })?;
         let linked = self.linked_tabs(tab);
-        let knowledge = self.knowledge_tab_of(tab);
-        let closing: Vec<&str> =
-            std::iter::once(tab).chain(linked.iter().chain(&knowledge).map(String::as_str)).collect();
+        let views = self.views_of(tab);
+        let closing: Vec<&str> = std::iter::once(tab).chain(linked.iter().chain(&views).map(String::as_str)).collect();
         // A last tab without deck-pack tabs closes as before (the host quits on the empty view).
         if !linked.is_empty() && self.tab_ids().iter().all(|id| closing.contains(&id.as_str())) {
             let discarded = if discard { linked } else { Vec::new() };
@@ -204,7 +203,7 @@ impl Workspace {
             }
             gone.extend(self.remove_tab(&t));
         }
-        gone.extend(self.remove_knowledge_of(tab));
+        gone.extend(self.remove_views_of(tab));
         Ok(Closed::Gone(gone))
     }
 
@@ -213,7 +212,7 @@ impl Workspace {
     /// A deck-pack tab closed alone is flushed, removed, unlinked from its
     /// owner (lock released), and gives its owner the focus. A flush that reached
     /// the owner is in `touched` (`forward`): the host's drain runs its after-change once.
-    /// A knowledge tab closed alone is only removed, giving its owner the focus.
+    /// A view of a deck tab closed alone is only removed, giving its owner the focus.
     pub(super) fn close_tab(ws: &Mutex<Self>, tab: &str, discard: bool) -> Result<WorkspaceOutcome> {
         let (owner, deck_pack) = {
             let w = Self::lock(ws);
@@ -224,7 +223,7 @@ impl Workspace {
             )
         };
         match (&owner, deck_pack, discard) {
-            // A knowledge tab holds nothing to flush.
+            // A view of a deck tab holds nothing to flush.
             (_, _, true) | (Some(_), false, false) => {}
             (Some(_), true, false) => Self::flush_deck_pack_tab(ws, tab),
             (None, _, false) => {
@@ -235,6 +234,7 @@ impl Workspace {
         let mut w = Self::lock(ws);
         let window = w.window_of(tab).ok().map(|i| w.layout.windows[i].label.clone());
         let was_active = w.tab_shown(tab);
+        let canvases = w.canvases_closing_alone(&[tab.to_owned()]);
         let gone = match w.close_with_links(tab, discard)? {
             Closed::LastWindow(discarded) => {
                 let json = w.view_json();
@@ -254,6 +254,7 @@ impl Workspace {
         let (json, trash) = (w.view_json(), w.trash());
         drop(w);
         trash.empty(gone);
+        Self::clear_canvas_selections(ws, &canvases);
         let Some(owner) = owner.filter(|_| deck_pack) else { return json.map(WorkspaceOutcome::Applied) };
         // A dormant owner holds no links: it takes the layout's, this tab gone, at its wake.
         let sleeping = Self::lock(ws).session(&owner).is_ok_and(|slot| asleep(&slot));
@@ -269,16 +270,16 @@ impl Workspace {
     /// Every tab `CloseWindow` would close, and those of them discarded.
     ///
     /// The first list is the window's own tabs plus the tabs linked to its decks and their
-    /// knowledge tabs, in other windows too. The second is `discard` among them, plus each tab linked
+    /// views, in other windows too. The second is `discard` among them, plus each tab linked
     /// to a discarded owner; the caller flushes the others first.
     pub(super) fn window_closing(&self, window: &str, discard: &[String]) -> (Vec<String>, Vec<String>) {
         let own = self.layout.windows.iter().find(|w| w.label == window).map(|w| w.tabs.clone()).unwrap_or_default();
         let (mut closing, mut discarded) = (own.clone(), discard.to_vec());
         for owner in &own {
-            if let Some(knowledge) = self.knowledge_tab_of(owner)
-                && !closing.contains(&knowledge)
-            {
-                closing.push(knowledge);
+            for view in self.views_of(owner) {
+                if !closing.contains(&view) {
+                    closing.push(view);
+                }
             }
             for linked in self.linked_tabs(owner) {
                 if discard.contains(owner) && !discarded.contains(&linked) {

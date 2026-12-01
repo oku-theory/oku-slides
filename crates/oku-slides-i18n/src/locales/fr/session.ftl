@@ -34,6 +34,7 @@ session-wrong-document = { $kind ->
     [help] L'aide est en lecture seule : cette modification se fait dans un onglet de thème.
     [pack] Cet onglet édite un pack : le thème se change dans l'onglet du deck, ses valeurs dans un onglet de thème.
     [knowledge] Cet onglet montre la base de connaissances d'un deck : ce changement se fait dans l'onglet du deck.
+    [data_canvas] Cet onglet montre le canevas de données d'un deck : ce changement se fait dans l'onglet du deck.
    *[theme] Cet onglet édite un thème : seuls ses valeurs, son nom et les thèmes qu'il étend se modifient ici.
 }
 session-in-pack-tab = Cet onglet édite un pack : fermez-le pour terminer ; les packs propres à un deck s'ouvrent depuis l'onglet de ce deck.
@@ -795,3 +796,4 @@ session-import-target-not-import = { $path } n’est pas un import antérieur : 
 session-import-tab-changed = L’onglet a changé pendant l’import : rien n’a été importé. Réessayez.
 session-import-target-edited = { $path } a été modifié depuis son import : un import ne remplace pas un texte modifié. Supprimez d’abord le fichier (et ses parties) pour le remplacer.
 session-knowledge-import-busy = Un autre import de document est en cours : rien n’a été importé. Réessayez quand il sera terminé.
+session-canvas-selection-invalid = La sélection du canevas de données n'a pas été prise : elle contient un identifiant de donnée invalide ou répété, ou trop de données. La sélection précédente est gardée.

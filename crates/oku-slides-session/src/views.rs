@@ -318,14 +318,19 @@ pub struct TabInfo {
     /// it. `None` outside an awake deck tab (help, pack, theme, dormant): unknown.
     #[serde(default, skip_deserializing, skip_serializing_if = "Option::is_none")]
     pub knowledge: Option<KnowledgeRevision>,
+    /// The deck's data revision, so the data canvas re-reads its graph when it moves.
+    ///
+    /// Live only, like `knowledge`, and `None` in the same tabs.
+    #[serde(default, skip_deserializing, skip_serializing_if = "Option::is_none")]
+    pub data: Option<crate::DataRevision>,
 }
 
 impl TabInfo {
     /// True when `other` differs from `self` in nothing the saved layout keeps.
     ///
-    /// The live fields (`dirty_revision`, `knowledge`) are ignored.
+    /// The live fields (`dirty_revision`, `knowledge`, `data`) are ignored.
     pub(crate) fn same_layout(&self, other: &Self) -> bool {
-        let live = |i: &Self| Self { dirty_revision: None, knowledge: None, ..i.clone() };
+        let live = |i: &Self| Self { dirty_revision: None, knowledge: None, data: None, ..i.clone() };
         live(self) == live(other)
     }
 }

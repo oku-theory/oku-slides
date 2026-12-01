@@ -1,6 +1,6 @@
 // Barre d'onglets : logique pure (places de dépôt, raccourcis, navigation).
 
-import type { TabInfo } from "./workspaceApi";
+import { type TabInfo, viewOwner } from "./workspaceApi";
 
 /**
  * Place de dépôt (0 = avant le premier onglet), d'après le milieu de chaque onglet.
@@ -26,16 +26,18 @@ export function cycle(tabs: string[], active: string, delta: number): string | u
 }
 
 /**
- * The tabs "close others" closes, in bar order: all but `keep`, its owner for a deck-pack or
- * knowledge tab, and the knowledge tab of whichever deck tab stays.
+ * The tabs "close others" closes, in bar order: all but `keep`, its owner for a deck-pack tab or
+ * a view of a deck tab, and the views (knowledge, data canvas) of whichever deck tab stays.
  *
  * The owner's other deck-pack tabs close like any tab.
  */
 export function othersToClose(tabs: TabInfo[], keep: string): string[] {
   const kept = tabs.find((x) => x.id === keep)?.document;
-  const owner = kept?.kind === "deck_pack" || kept?.kind === "knowledge" ? kept.deck_tab : null;
-  const stays = (x: TabInfo) =>
-    x.id === keep || x.id === owner || (x.document?.kind === "knowledge" && (x.document.deck_tab === keep || x.document.deck_tab === owner));
+  const owner = kept?.kind === "deck_pack" ? kept.deck_tab : viewOwner(kept);
+  const stays = (x: TabInfo) => {
+    const of = viewOwner(x.document);
+    return x.id === keep || x.id === owner || (of !== null && (of === keep || of === owner));
+  };
   return tabs.filter((x) => !stays(x)).map((x) => x.id);
 }
 
@@ -53,7 +55,9 @@ export type TabAction =
   | { kind: "nth"; n: number }
   | { kind: "help" }
   /** The active deck tab's knowledge base (⌘⇧K; ⌘K stays the agent's). */
-  | { kind: "knowledge" };
+  | { kind: "knowledge" }
+  /** Opens or focuses the active deck tab's data canvas (⌘⇧L; ⌘⇧D stays dictation's). */
+  | { kind: "data-canvas" };
 
 type Keys = Pick<KeyboardEvent, "code" | "key" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "repeat">;
 
@@ -73,6 +77,8 @@ export function tabShortcut(e: Keys, mac: boolean): TabAction | null {
   if (letter === "w" && !e.shiftKey) return { kind: "close-tab" };
   if (letter === "n" && e.shiftKey) return { kind: "new-window" };
   if (letter === "k" && e.shiftKey) return { kind: "knowledge" };
+  // L for lineage: ⌘⇧D is dictation's (draft).
+  if (letter === "l" && e.shiftKey) return { kind: "data-canvas" };
   // L'aide : ⌘? comme sur macOS, ⌘/ aussi ; par caractère, où qu'il soit sur le clavier.
   if (e.key === "?" || e.key === "/") return { kind: "help" };
   const digit = /^Digit([1-9])$/.exec(e.code);

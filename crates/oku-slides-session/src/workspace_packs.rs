@@ -277,7 +277,8 @@ impl Workspace {
             TabDocument::Deck { .. }
             | TabDocument::Help { .. }
             | TabDocument::Theme { .. }
-            | TabDocument::Knowledge { .. } => false,
+            | TabDocument::Knowledge { .. }
+            | TabDocument::DataCanvas { .. } => false,
         };
         let (woken, _changed) = Self::with_quiet(ctx.ws, candidate, |s| {
             if !edits(s.tab_info().document) {

@@ -34,6 +34,7 @@ session-wrong-document = { $kind ->
     [help] Pomoc jest tylko do odczytu: tę zmianę wprowadza się na karcie motywu.
     [pack] Ta karta edytuje pakiet: motyw zmienia się na karcie prezentacji, a jego wartości na karcie motywu.
     [knowledge] Ta karta pokazuje bazę wiedzy prezentacji: tę zmianę wprowadza się na karcie prezentacji.
+    [data_canvas] Ta karta pokazuje kanwę danych prezentacji: tę zmianę wprowadza się na karcie prezentacji.
    *[theme] Ta karta edytuje motyw: zmieniają się tu tylko jego wartości, nazwa i motywy, które rozszerza.
 }
 session-in-pack-tab = Ta karta edytuje pakiet: zamknij ją, aby zakończyć; pakiety jednej prezentacji otwierają się z karty tej prezentacji.
@@ -806,3 +807,4 @@ session-import-target-not-import = { $path } nie jest wcześniejszym importem: i
 session-import-tab-changed = Karta zmieniła się podczas importu: nic nie zostało zaimportowane. Spróbuj ponownie.
 session-import-target-edited = { $path } zmieniono od czasu importu: import nie zastępuje zmienionego tekstu. Aby go zastąpić, najpierw usuń plik (i jego części).
 session-knowledge-import-busy = Trwa inny import dokumentu: nic nie zostało zaimportowane. Spróbuj ponownie, gdy się zakończy.
+session-canvas-selection-invalid = Zaznaczenie na kanwie danych nie zostało przyjęte: zawiera nieprawidłowy lub powtórzony identyfikator danych albo zbyt wiele danych. Poprzednie zaznaczenie zostaje zachowane.

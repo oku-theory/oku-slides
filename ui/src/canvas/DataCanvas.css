@@ -1,0 +1,124 @@
+/* The data canvas: React Flow's look, drawn with the Papier tokens only. */
+
+.data-canvas {
+  flex: 1;
+  min-height: 0;
+  --xy-background-color: var(--paper-000);
+  --xy-edge-stroke: var(--edge);
+  --xy-edge-stroke-selected: var(--accent);
+  --xy-edge-label-background-color: var(--paper-200);
+  --xy-edge-label-color: var(--ink-muted);
+  --xy-minimap-background-color: var(--paper-100);
+  --xy-minimap-mask-background-color: color-mix(in oklab, var(--paper-000) 60%, transparent);
+  --xy-minimap-node-background-color: var(--rule);
+  --xy-controls-button-background-color: var(--paper-200);
+  --xy-controls-button-background-color-hover: var(--paper-100);
+  --xy-controls-button-color: var(--ink);
+  --xy-controls-button-color-hover: var(--ink);
+  --xy-controls-button-border-color: var(--rule);
+  --xy-controls-box-shadow: var(--shadow-rest);
+  --xy-attribution-background-color: transparent;
+  font-family: var(--sans);
+  color: var(--ink);
+}
+
+/* Nodes connect to nothing: their handles only anchor the edges. */
+.data-canvas .react-flow__handle { opacity: 0; pointer-events: none; }
+
+.data-edge.is-dashed .react-flow__edge-path { stroke-dasharray: 6 4; }
+.data-edge.is-failed .react-flow__edge-path { stroke: var(--danger); }
+.data-canvas .react-flow__edge-textbg { fill: var(--paper-200); }
+.data-canvas .react-flow__edge-text { fill: var(--ink-muted); font: 12px var(--sans); }
+
+.data-node, .slide-node {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  background: var(--paper-200);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-rest);
+  color: var(--ink);
+}
+.react-flow__node.selected .data-node, .react-flow__node.selected .slide-node { border-color: var(--accent); }
+
+.data-node { display: flex; flex-direction: column; overflow: hidden; }
+.data-node-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--rule);
+  font: 600 14px/20px var(--sans);
+}
+.data-node-kind { display: inline-flex; width: 18px; height: 18px; color: var(--ink-muted); flex: none; }
+.data-node-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; }
+.data-node-meta {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  font: 12px/16px var(--sans);
+  color: var(--ink-muted);
+}
+.data-node-state { font: 12px/16px var(--sans); color: var(--ink-muted); }
+.data-node-state.is-failed { color: var(--danger); }
+.data-node-state.is-pending { font-style: italic; }
+.data-node-expand {
+  display: inline-flex;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.data-node-expand:hover, .data-node-expand.on { background: var(--paper-100); color: var(--ink); }
+.data-node-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-2);
+  list-style: none;
+  font: 12px/16px var(--mono, monospace);
+  color: var(--ink);
+}
+.data-node-columns li {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+.data-node-error {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-2);
+  font: 12px/16px var(--sans);
+  color: var(--danger);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+/* The sheet scrolls inside its node; the canvas's pan and zoom stay outside it. */
+.data-node-sheet { flex: 1; min-height: 0; overflow: auto; cursor: auto; }
+.data-node-sheet .host-settings { width: auto; padding: var(--space-2); background: none; box-shadow: none; }
+
+.data-canvas-toolbar { margin: var(--space-4); }
+
+.slide-node {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--space-2) var(--space-4);
+  font: 12px/16px var(--sans);
+  text-align: start;
+  cursor: pointer;
+}
+.slide-node:hover { background: var(--paper-100); }
+.slide-node-number { color: var(--ink-muted); }
+.slide-node-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; unicode-bidi: isolate; }

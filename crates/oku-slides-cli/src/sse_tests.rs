@@ -6,7 +6,7 @@ use speculoos::prelude::*;
 use super::{Clients, MAX_SSE_CLIENTS, SseBody};
 
 /// Tout le flux, jusqu'à sa fin.
-fn read_to_end(mut body: SseBody) -> String {
+pub(crate) fn read_to_end(mut body: SseBody) -> String {
     let rt = tokio::runtime::Builder::new_current_thread().build().unwrap_or_else(|e| panic!("runtime : {e}"));
     rt.block_on(async {
         let mut out = Vec::new();

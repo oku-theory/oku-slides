@@ -1,6 +1,6 @@
 // A fake workspace for the close flow tests: every call noted in one log, answers set per test.
 
-import { errorText, type CloseDecision, type OpenerOffer, type Snapshot, type TabApi, type TabDocument, type TabInfo, type WindowView, type WorkspaceView } from "../api";
+import { errorText, viewOwner, type CloseDecision, type OpenerOffer, type Snapshot, type TabApi, type TabDocument, type TabInfo, type WindowView, type WorkspaceView } from "../api";
 import { type CloseFlowInput, closeFlowDeps } from "../closeFlow";
 import type { PackMode, ThemePin, ThemeTabView } from "../packTypes";
 import type { Question } from "../useConfirm";
@@ -33,6 +33,8 @@ export const linkedOf = (id: string, owner: string, dirty = false): TabInfo => (
 
 /** The knowledge tab of owner `owner`, as the bar shows it: never dirty. */
 export const knowledgeOf = (id: string, owner: string): TabInfo => ({ ...tabOf(id), document: { kind: "knowledge", deck_tab: owner } });
+/** The data canvas tab of owner `owner`, as the bar shows it: never dirty. */
+export const dataCanvasOf = (id: string, owner: string): TabInfo => ({ ...tabOf(id), document: { kind: "data_canvas", deck_tab: owner } });
 
 /** A theme tab as the bar shows it: its cached kind is a theme. */
 export const themeTabOf = (id: string, dirty = false): TabInfo => ({ ...tabOf(id, dirty), document: { kind: "theme", theme: "t" } });
@@ -104,9 +106,10 @@ export function fake(tabs: TabInfo[]) {
     ...VIEW,
     windows: [{ label: "main", active: state.tabs[0]?.id ?? "", tabs: state.tabs }, ...state.otherWindows],
   });
-  /** Drops `id` and, for an owner, its deck-pack and knowledge tabs, as the host closes them together. */
+  /** Drops `id` and, for an owner, its deck-pack tabs and views, as the host closes them together. */
   const drop = (id: string) => {
-    const kept = (t: TabInfo) => t.id !== id && !((t.document.kind === "deck_pack" || t.document.kind === "knowledge") && t.document.deck_tab === id);
+    const kept = (t: TabInfo) =>
+      t.id !== id && (t.document.kind === "deck_pack" ? t.document.deck_tab : viewOwner(t.document)) !== id;
     state.tabs = state.tabs.filter(kept);
     state.otherWindows = state.otherWindows.map((w) => ({ ...w, tabs: w.tabs.filter(kept) }));
   };

@@ -2,18 +2,22 @@
 //! (kind, interface and deck languages, theme, slide, selection, actions done
 //! without it), and the undo turns (one turn = one ⌘Z entry).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use oku_slides_core::{Namespace, PackPin};
+use oku_slides_core::{Deck, Namespace, PackPin};
+use oku_slides_data::DataId;
+use oku_slides_data::limits::MAX_DATA;
+use snafu::{OptionExt, ensure};
 
 use super::Trace;
-use super::bounds::{clip, label};
+use super::bounds::{TEXT_MAX, clip, label, quoted};
+use crate::error::CanvasSelectionInvalidSnafu;
 use crate::widgets_edit::parse_name;
-use crate::{Mode, Session};
+use crate::{Mode, Result, Session};
 
 /// Length of the instruction's start in the undo label.
 const LABEL_CHARS: usize = 40;
@@ -106,6 +110,26 @@ const TRIALS_SHOWN: usize = 10;
 /// Length of a trial value quoted in the context.
 const TRIAL_CHARS: usize = 80;
 
+/// The most selected data the canvas selection line names.
+const CANVAS_SHOWN: usize = 10;
+/// Length of a selected data's name in the context.
+const CANVAS_NAME_CHARS: usize = 64;
+
+/// A data canvas selection's ids, refused whole (`CanvasSelectionInvalid`) for more than
+/// [`MAX_DATA`] ids, an empty, overlong (as [`AgentUi::within_limits`]) or invalid id, or one twice.
+fn selection_ids(data: Vec<String>) -> Result<Vec<DataId>> {
+    ensure!(data.len() <= MAX_DATA, CanvasSelectionInvalidSnafu);
+    let mut seen = BTreeSet::new();
+    let mut ids = Vec::with_capacity(data.len());
+    for id in data {
+        ensure!((1..=UI_TEXT_MAX).contains(&id.len()), CanvasSelectionInvalidSnafu);
+        let id = DataId::try_from(id).ok().context(CanvasSelectionInvalidSnafu)?;
+        ensure!(seen.insert(id.clone()), CanvasSelectionInvalidSnafu);
+        ids.push(id);
+    }
+    Ok(ids)
+}
+
 /// " (extends A, B)" after the name of a theme that extends others; nothing otherwise.
 fn extends_note(names: &[String]) -> String {
     match names {
@@ -173,6 +197,51 @@ impl Session {
         self.turn_touches.end().map(|turn| self.traces(turn)).unwrap_or_default()
     }
 
+    /// Keeps data canvas `canvas`'s selection `data` for the agent's context, unless `seq` is not
+    /// above the last one of `canvas`; no ids clears it (its order kept).
+    ///
+    /// # Errors
+    ///
+    /// `CanvasSelectionInvalid` (see [`selection_ids`]): the previous selection stays.
+    pub(crate) fn canvas_select(&mut self, canvas: String, seq: u64, data: Vec<String>) -> Result<()> {
+        let ids = selection_ids(data)?;
+        if let Some((last, last_seq, _)) = &self.canvas_selection
+            && *last == canvas
+            && seq <= *last_seq
+        {
+            return Ok(());
+        }
+        self.canvas_selection = Some((canvas, seq, ids));
+        Ok(())
+    }
+
+    /// Forgets the selection of data canvas `canvas`, which closed; another canvas's stays.
+    pub(crate) fn clear_canvas_selection(&mut self, canvas: &str) {
+        if self.canvas_selection.as_ref().is_some_and(|(c, _, _)| c == canvas) {
+            self.canvas_selection = None;
+        }
+    }
+
+    /// The `data canvas selection` line: each selected data the deck still holds, by quoted
+    /// name and id, at most [`CANVAS_SHOWN`] then `… (+N)`; nothing when none is left.
+    fn write_canvas_selection(&self, out: &mut String, deck: &Deck) {
+        let Some((_, _, ids)) = &self.canvas_selection else { return };
+        let named: Vec<String> = ids
+            .iter()
+            .filter_map(|id| {
+                deck.data.get(id).map(|d| format!("{} (id={})", quoted(&d.name, CANVAS_NAME_CHARS), id.as_str()))
+            })
+            .collect();
+        if named.is_empty() {
+            return;
+        }
+        let mut shown = named[..named.len().min(CANVAS_SHOWN)].join(", ");
+        if named.len() > CANVAS_SHOWN {
+            let _ = write!(shown, ", … (+{})", named.len() - CANVAS_SHOWN);
+        }
+        let _ = writeln!(out, "data canvas selection: {shown}");
+    }
+
     /// An action done without the agent, which it learns at the next turn.
     pub fn note(&mut self, text: impl Into<String>) {
         self.agent_notes.push(text.into());
@@ -225,12 +294,12 @@ impl Session {
         {
             let _ = writeln!(
                 out,
-                "slide: {} ({}/{}) kind={} title={:?}",
+                "slide: {} ({}/{}) kind={} title={}",
                 slide.id,
                 i + 1,
                 deck.slides.len(),
                 slide.kind,
-                slide.params.text("title").unwrap_or("")
+                quoted(slide.params.text("title").unwrap_or(""), TEXT_MAX)
             );
         }
         if ui.element.is_some() || ui.field.is_some() {
@@ -268,6 +337,7 @@ impl Session {
                 }
             }
         }
+        self.write_canvas_selection(&mut out, deck);
         // The finished turn whose changes are on top of the undo stack: what `undo_turn` takes.
         if let Some(turn) = self.undo_turn() {
             let _ = writeln!(out, "undoable_turn: {turn}");

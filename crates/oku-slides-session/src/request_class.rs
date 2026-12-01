@@ -96,6 +96,8 @@ impl Request {
             | Self::HostTheme { .. }
             | Self::DataPanel { .. }
             | Self::DataList
+            | Self::DataGraph
+            | Self::CanvasSelect { .. }
             | Self::DataSheet { .. }
             | Self::ElementPanel { .. }
             | Self::Layouts
@@ -246,6 +248,8 @@ impl Request {
             | Self::HostTheme { .. }
             | Self::DataPanel { .. }
             | Self::DataList
+            | Self::DataGraph
+            | Self::CanvasSelect { .. }
             | Self::DataSheet { .. }
             | Self::ElementPanel { .. }
             | Self::Layouts
@@ -339,6 +343,8 @@ impl Request {
             | Self::HostSettings { .. }
             | Self::DataPanel { .. }
             | Self::DataList
+            | Self::DataGraph
+            | Self::CanvasSelect { .. }
             | Self::DataSheet { .. }
             | Self::ElementPanel { .. }
             | Self::Layouts

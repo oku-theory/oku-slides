@@ -13,3 +13,5 @@ mod issue_0419_serve_answers_a_burst_of_keep_alive_connections;
 mod issue_1828_knowledge_export_paths;
 mod issue_1848_cli_save_warns_a_tag_base_left_out;
 mod issue_1853_cli_lifts_inline_lists;
+mod issue_1899_deck_edit_pings_every_page;
+mod issue_1908_workspace_close_pings_every_page;

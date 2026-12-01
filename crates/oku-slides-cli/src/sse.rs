@@ -93,4 +93,4 @@ impl HttpBody for SseBody {
 
 #[cfg(test)]
 #[path = "sse_tests.rs"]
-mod sse_tests;
+pub(crate) mod sse_tests;

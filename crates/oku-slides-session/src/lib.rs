@@ -54,12 +54,14 @@ mod color_warnings;
 mod data_compact;
 mod data_copy;
 mod data_edit;
+mod data_graph;
 mod data_link;
 mod data_list;
 mod data_ops;
 mod data_panel;
 mod data_paste;
 mod data_read;
+mod data_revision;
 mod deck_adopt;
 mod deck_closure;
 mod deck_fallback;
@@ -196,9 +198,11 @@ pub use appearance::{Appearance, appearance};
 pub use bases::StoreFiles;
 pub use charts::{Lifted, inline_lists, lift_stored};
 pub use data_edit::{DataEdit, TableFlag};
+pub use data_graph::{DataGraph, DataNode, GraphView, ReadEdge, ShowEdge, SlideNode};
 pub use data_list::DataAction;
 pub use data_ops::data_undo_label;
 pub use data_read::RowsRead;
+pub use data_revision::DataRevision;
 pub use deck_pack::{adopt_default_packs, check_pack_id};
 pub use deck_packs::{DeckPacksView, Drift};
 pub use deck_packs_guide::PinnedGuideView;
@@ -328,6 +332,17 @@ struct DocDefaults {
     author: Option<String>,
     /// Agent usage is recorded and saved (`[usage] store_in_deck`).
     store_usage: bool,
+}
+
+impl DocDefaults {
+    /// The defaults `settings` give.
+    fn of(settings: &Settings) -> Self {
+        Self {
+            undo_limit: settings.history.limit,
+            author: settings.author.resolved(),
+            store_usage: settings.usage.store_in_deck,
+        }
+    }
 }
 
 /// What the session edits: the deck, a pack (pack mode) while the deck
@@ -470,6 +485,9 @@ pub struct Session {
     sent_usage: Vec<Arc<oku_slides_core::UsageLedger>>,
     /// Ce que l'utilisateur a fait sans l'agent depuis son dernier tour.
     agent_notes: Vec<String>,
+    /// The data canvas selection for the agent's context: canvas tab, its last `seq`, the ids
+    /// (`agent::context`). In memory only: a rebuilt session has none until the canvas resends.
+    canvas_selection: Option<(String, u64, Vec<oku_slides_data::DataId>)>,
     /// Étapes d'annulation du deck prises par les derniers tours de l'agent (`agent::turn_undo`).
     turn_steps: agent::turn_undo::TurnSteps,
     /// Elements the agent's tools changed, per turn (`agent::turn_touches`).
@@ -498,6 +516,8 @@ pub struct Session {
     received_cache: received_review::ReviewCache,
     /// The snapshot's knowledge summary, cached on the bundle generation and approvals count.
     knowledge_summary: knowledge_review::KnowledgeSummaryCache,
+    /// The data graph hash of the tab info, cached on the replica and query statuses (`data_revision.rs`).
+    data_revision: data_revision::DataRevisionCache,
     /// The guides and knowledge index blocks last sent, each with its ACP session (`agent/sent_blocks.rs`).
     sent_blocks: agent::sent_blocks::SentBlocks,
     /// Une écriture de widgets est en cours : l'avis des widgets écartés se tait.
@@ -611,11 +631,7 @@ impl Session {
     /// `render_fonts`). Seule la sonde d'un pack par défaut de l'utilisateur le lance avant.
     pub(crate) fn unrendered(app_fonts: Fonts, platform: &Platform) -> Result<Self> {
         let (settings, storage, l) = (&platform.settings, platform.storage.clone(), &platform.localizer);
-        let doc_defaults = DocDefaults {
-            undo_limit: settings.history.limit,
-            author: settings.author.resolved(),
-            store_usage: settings.usage.store_in_deck,
-        };
+        let doc_defaults = DocDefaults::of(settings);
         let store = platform.bases().context(BasesSnafu)?;
         let worker =
             RenderWorker::new(platform.render_launch.clone(), settings.render.clone()).with_bases(store.clone());
@@ -680,6 +696,7 @@ impl Session {
             import_slot: Arc::clone(&knowledge_import::IMPORTS),
             resume: None,
             agent_notes: Vec::new(),
+            canvas_selection: None,
             turn_steps: agent::turn_undo::TurnSteps::default(),
             turn_touches: agent::turn_touches::TurnTouches::default(),
             agent_label: None,
@@ -694,6 +711,7 @@ impl Session {
             received_later: std::collections::BTreeSet::new(),
             received_cache: received_review::ReviewCache::default(),
             knowledge_summary: knowledge_review::KnowledgeSummaryCache::default(),
+            data_revision: data_revision::DataRevisionCache::default(),
             sent_blocks: agent::sent_blocks::SentBlocks::default(),
             widget_edit: false,
             widget_session: None,

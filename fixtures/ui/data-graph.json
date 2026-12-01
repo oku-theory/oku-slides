@@ -1,0 +1,121 @@
+{
+  "data": [
+    {
+      "id": "h",
+      "name": "notes",
+      "label": "<img src=x onerror=alert(1)>",
+      "kind": "manual",
+      "columns": 2,
+      "rows": 1,
+      "users": [],
+      "query_error": null,
+      "column_names": [
+        "<b onmouseover=alert(1)>",
+        "\"; DROP"
+      ],
+      "version": "10691595295806897559"
+    },
+    {
+      "id": "m",
+      "name": "ventes",
+      "kind": "manual",
+      "columns": 2,
+      "rows": 3,
+      "users": [],
+      "query_error": null,
+      "column_names": [
+        "a",
+        "b"
+      ],
+      "version": "10959878805502137281"
+    },
+    {
+      "id": "q",
+      "name": "top",
+      "kind": "query",
+      "columns": 2,
+      "rows": 1,
+      "users": [
+        {
+          "slide": "s-libre",
+          "element": "ch",
+          "label": "ch on slide 7"
+        }
+      ],
+      "state": "ready",
+      "query_error": null,
+      "column_names": [
+        "a",
+        "b"
+      ],
+      "version": "10432476797444817037"
+    },
+    {
+      "id": "q2",
+      "name": "delta",
+      "kind": "query",
+      "columns": 1,
+      "rows": 4,
+      "users": [],
+      "state": "ready",
+      "query_error": null,
+      "column_names": [
+        "a"
+      ],
+      "version": "3735825286578059417"
+    },
+    {
+      "id": "q3",
+      "name": "perdu",
+      "kind": "query",
+      "columns": 0,
+      "rows": 0,
+      "users": [],
+      "state": "failed",
+      "query_error": "data “perdu”: its query reads “nowhere”, which is not in the deck; not computed",
+      "column_names": [],
+      "version": "4678267968157364227"
+    }
+  ],
+  "slides": [
+    {
+      "slide": "s-libre",
+      "number": 7,
+      "title": "Placement libre",
+      "views": [
+        {
+          "element": "ch",
+          "kind": "chart",
+          "data": "q"
+        }
+      ]
+    }
+  ],
+  "reads": [
+    {
+      "from": "m",
+      "to": "q",
+      "at": null
+    },
+    {
+      "from": "m",
+      "to": "q2",
+      "at": {
+        "kind": "previous"
+      }
+    },
+    {
+      "from": "q",
+      "to": "q2",
+      "at": null
+    }
+  ],
+  "shows": [
+    {
+      "data": "q",
+      "slide": "s-libre",
+      "count": 1
+    }
+  ],
+  "lang": null
+}

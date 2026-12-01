@@ -179,3 +179,81 @@ fn every_numeric_task4c_key_has_distinct_plural_forms_in_ru_and_pl() {
         assert_that!(task4c_form(&ru, key, 22)).named(key).is_equal_to(task4c_form(&ru, key, 2));
     }
 }
+
+/// The add grid's seed params of widget `kind`, its view (`param`) rebound to `data`, as the UI's
+/// `boundSeed` does it: the element the "Which data?" picker inserts.
+fn bound_seed(s: &Session, kind: &str, param: &str, data: &str) -> Value {
+    let seed = s.add_packs().into_iter().flat_map(|p| p.widgets).find(|w| w.name == kind).unwrap().seed;
+    let mut params = Value::Object(seed.params);
+    params[param]["data"] = json!(data);
+    params
+}
+
+/// The op adding, on free slide `s-libre`, the element `element` of widget `kind` with `params`,
+/// its lists seeded with the schema's defaults as the UI's `newElementOps` asks.
+fn add_free(element: &str, kind: &str, params: &Value) -> Op {
+    serde_json::from_value(json!({
+        "op": "add_element", "slot": { "owner": { "slide": "s-libre" }, "param": "elements" }, "defaults": true,
+        "element": { "id": element, "kind": kind, "frame": { "x": 0, "y": 0, "w": 400, "h": 240 }, "params": params }
+    }))
+    .unwrap_or_else(|e| panic!("op: {e}"))
+}
+
+/// The roadmap deck with the manual data `m` and the query data `q` (`with_query`).
+fn with_data() -> (Session, tempfile::TempDir) {
+    crate::derived::derived_tests::with_query(crate::derived::derived_tests::TOP)
+}
+
+#[test]
+fn example_ref_to_existing_data_is_not_copied() {
+    let (mut s, _dir) = with_data();
+    let before = s.deck().data.clone();
+    let params = bound_seed(&s, kinds::base::TABLE, "data", "m");
+    s.apply("Ajout", vec![add_free("t1", kinds::base::TABLE, &params)], None)
+        .unwrap_or_else(|e| panic!("apply: {}", e.one_line()));
+    assert_that!(s.deck().data.clone()).is_equal_to(before);
+    assert_that!(named(&s, "s-libre", "t1", "data")).is_equal_to("m".to_owned());
+}
+
+#[test]
+fn bound_seed_shapes_are_data_users() {
+    let (mut s, _dir) = with_data();
+    let table = bound_seed(&s, kinds::base::TABLE, "data", "m");
+    let chart = bound_seed(&s, kinds::base::CHART, "option", "m");
+    let ops = vec![add_free("t1", kinds::base::TABLE, &table), add_free("c1", kinds::base::CHART, &chart)];
+    s.apply("Ajout", ops, None).unwrap_or_else(|e| panic!("apply: {}", e.one_line()));
+    let users: Vec<(String, String)> = s
+        .deck()
+        .data_users(&crate::derived::derived_tests::id("m"))
+        .into_iter()
+        .map(|u| (u.element, u.param))
+        .collect();
+    assert_that!(users).contains(("t1".to_owned(), "data".to_owned()));
+    assert_that!(users).contains(("c1".to_owned(), "option".to_owned()));
+}
+
+#[test]
+fn insert_bound_table_undo_keeps_data() {
+    let (mut s, _dir) = with_data();
+    let before = s.deck().data.clone();
+    let params = bound_seed(&s, kinds::base::TABLE, "data", "q");
+    s.apply("Ajout", vec![add_free("t1", kinds::base::TABLE, &params)], None)
+        .unwrap_or_else(|e| panic!("apply: {}", e.one_line()));
+    assert_that!(s.deck().data.clone()).is_equal_to(before.clone());
+    s.undo().unwrap_or_else(|e| panic!("undo: {}", e.one_line()));
+    assert_that!(s.deck().slide("s-libre").unwrap().locate("t1").is_none()).is_true();
+    assert_that!(s.deck().data.clone()).is_equal_to(before);
+}
+
+/// A seed naming a data neither the deck nor a pinned pack has: the core refuses the add (no data
+/// of that id), and no data is created.
+#[test]
+fn insert_seed_naming_unknown_data_pins_behavior() {
+    let (mut s, _dir) = with_data();
+    let before = s.deck().data.clone();
+    let params = bound_seed(&s, kinds::base::TABLE, "data", "nowhere");
+    let result = s.apply("Ajout", vec![add_free("t1", kinds::base::TABLE, &params)], None);
+    assert_that!(result.map_err(|e| e.kind())).is_err_containing(crate::SessionErrorKind::Op);
+    assert_that!(s.deck().data.clone()).is_equal_to(before);
+    assert_that!(s.deck().slide("s-libre").unwrap().locate("t1").is_none()).is_true();
+}

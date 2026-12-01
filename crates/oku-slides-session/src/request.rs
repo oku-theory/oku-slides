@@ -161,6 +161,23 @@ pub enum Request {
     },
     /// Surface `deck-data` (or `null`): the deck's data, their size and views.
     DataList,
+    /// The deck's data graph (or `null` in history): data, the slides showing them, reads and shows.
+    DataGraph,
+    /// The data the deck tab's data canvas `canvas` selects, for the agent's context; answers `null`.
+    ///
+    /// Sent to the canvas's owner deck tab, not dirty, accepted in history. Refused (`UnknownTab`)
+    /// unless `canvas` is that tab's open data canvas, a late one after its close included. Refused whole
+    /// (`CanvasSelectionInvalid`, the previous selection kept) for more than `MAX_DATA` ids, an
+    /// empty, overlong or invalid id, or one twice. Ignored when `seq` is not above the last one of
+    /// `canvas` (as `UiOrder`). No ids clears it.
+    CanvasSelect {
+        /// The data canvas tab sending it.
+        canvas: String,
+        /// Grows with each selection this canvas sends.
+        seq: u64,
+        /// The selected data ids, in the canvas's order.
+        data: Vec<String>,
+    },
     /// Surface `data-sheet` (or `null`): the rows of `data` from row `offset`, all its columns.
     DataSheet {
         /// Id of the data.
@@ -546,6 +563,11 @@ impl Session {
             Request::HostTheme { filter } => return json(&self.host_theme(&filter)?),
             Request::DataPanel { slide, element } => return json(&self.data_panel(&slide, &element)),
             Request::DataList => return json(&self.data_list_surface()),
+            Request::DataGraph => return json(&self.data_graph()),
+            Request::CanvasSelect { canvas, seq, data } => {
+                self.canvas_select(canvas, seq, data)?;
+                return json(&());
+            }
             Request::DataSheet { data, offset } => {
                 return json(&self.data_sheet(&data, offset).and_then(crate::data_list::SheetRead::surface));
             }

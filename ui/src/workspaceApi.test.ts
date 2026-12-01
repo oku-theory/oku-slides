@@ -41,6 +41,10 @@ describe("tabPath", () => {
     expect(tabPath(tab({ kind: "deck_pack", deck_tab: "t-1", pack: "a7e11e40-0000-4000-8000-000000000001" }))).toBeNull();
   });
 
+  test("tabPath of a data canvas tab is null", () => {
+    expect(tabPath(tab({ kind: "data_canvas", deck_tab: "t-1" }))).toBeNull();
+  });
+
   test("tabPath of a knowledge tab is null", () => {
     expect(tabPath(tab({ kind: "knowledge", deck_tab: "t-1" }))).toBeNull();
   });
@@ -70,6 +74,10 @@ describe("sessionTab", () => {
 
   test("sessionTab of a knowledge tab is its owner deck tab", () => {
     expect(sessionTab(view(), "t-2")).toBe("t-1");
+  });
+
+  test("sessionTab_data_canvas_maps_to_owner", () => {
+    expect(sessionTab(viewOf(win("w-1", [tabIn("t-1")]), win("w-2", [tabIn("t-3", { kind: "data_canvas", deck_tab: "t-1" })])), "t-3")).toBe("t-1");
   });
 
   test("sessionTab of a deck tab is itself", () => {
@@ -105,6 +113,17 @@ describe("closeStays", () => {
   test("closeStays of an owner whose knowledge tab is the only other tab is true in the browser", () => {
     const knowledge = tabIn("t-2", { kind: "knowledge", deck_tab: "t-1" });
     expect(closeStays(viewOf(win("w-1", [tabIn("t-1")]), win("w-2", [knowledge])), "w-1", "t-1", false)).toBe(true);
+  });
+
+  test("closeStays of an owner whose knowledge and data canvas are the only other tabs is true in the browser", () => {
+    const knowledge = tabIn("t-2", { kind: "knowledge", deck_tab: "t-1" });
+    const canvas = tabIn("t-3", { kind: "data_canvas", deck_tab: "t-1" });
+    expect(closeStays(viewOf(win("w-1", [tabIn("t-1"), knowledge]), win("w-2", [canvas])), "w-1", "t-1", false)).toBe(true);
+  });
+
+  test("closeStays of a data canvas tab alone in its window is false", () => {
+    const canvas = tabIn("t-3", { kind: "data_canvas", deck_tab: "t-1" });
+    expect(closeStays(viewOf(win("w-1", [tabIn("t-1")]), win("w-2", [canvas])), "w-2", "t-3", false)).toBe(false);
   });
 
   test("closeStays of a knowledge tab beside its owner is false", () => {
@@ -145,6 +164,18 @@ describe("new pack and new theme requests", () => {
     const sent = recordFetch(200, viewOf());
     await workspace.openKnowledge("t-9");
     expect(sent).toEqual([{ cmd: "open_knowledge", tab: "t-9" }]);
+  });
+
+  test("openDataCanvas sends open_data_canvas with the deck tab", async () => {
+    const sent = recordFetch(200, viewOf());
+    await workspace.openDataCanvas("t-9");
+    expect(sent).toEqual([{ cmd: "open_data_canvas", tab: "t-9" }]);
+  });
+
+  test("focusTab sends focus_tab with the tab", async () => {
+    const sent = recordFetch(200, viewOf());
+    await workspace.focusTab("t-9");
+    expect(sent).toEqual([{ cmd: "focus_tab", tab: "t-9" }]);
   });
 
   test("newPack refused by the host rejects with its error", async () => {

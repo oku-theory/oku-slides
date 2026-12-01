@@ -44,11 +44,15 @@ const NEW_QUERY_SQL: &str = "SELECT 1 AS a";
 pub enum DataAction {
     /// Adds a data: one text column `a`, one empty row, a free default name.
     Add,
-    /// Adds a query data reading no data (`SELECT 1 AS a`), named `name` or a free default name.
+    /// Adds a query data, named `name` or a free default name, with SQL `sql` (refused whole as
+    /// `SetQuery` would refuse it) or reading no data (`SELECT 1 AS a`).
     AddQuery {
         /// Its name; absent: `query`, `query_2`…
         #[serde(default)]
         name: Option<String>,
+        /// Its SQL; absent: `SELECT 1 AS a`.
+        #[serde(default)]
+        sql: Option<String>,
     },
     /// Replaces a query data's SQL; refused if it does not parse, reads no data or a cycle.
     SetQuery {
@@ -200,20 +204,22 @@ fn query_inputs(deck: &Deck, sql: &str) -> Vec<DataChoice> {
     parsed
         .inputs()
         .into_iter()
-        .filter_map(|name| {
-            let mut named = deck.data.iter().filter(|(_, d)| d.name.eq_ignore_ascii_case(&name));
-            match (named.next(), named.next()) {
-                (Some((id, d)), None) => {
-                    Some(DataChoice { id: id.as_str().to_owned(), name: d.name.clone(), label: d.label.clone() })
-                }
-                _ => None,
-            }
-        })
+        .filter_map(|name| named_data(deck, &name))
+        .map(|(id, d)| DataChoice { id: id.as_str().to_owned(), name: d.name.clone(), label: d.label.clone() })
         .collect()
 }
 
+/// The one data of `deck` named `name`, ignoring ASCII case; none when no data or several have it.
+pub(crate) fn named_data<'d>(deck: &'d Deck, name: &str) -> Option<(&'d DataId, &'d Data)> {
+    let mut named = deck.data.iter().filter(|(_, d)| d.name.eq_ignore_ascii_case(name));
+    match (named.next(), named.next()) {
+        (Some((id, d)), None) => Some((id, &**d)),
+        _ => None,
+    }
+}
+
 /// `n` as a count of the panel; a table holds far fewer than `u32::MAX` rows or columns.
-fn count(n: usize) -> u32 {
+pub(crate) fn count(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
 }
 
@@ -399,13 +405,14 @@ impl Session {
                 let op = Op::AddData { id: None, name, label: None, table: Some(new_data_table()), sql: None };
                 self.apply_folding(&tr(self, "session-undo-data-add"), vec![op], None)
             }
-            DataAction::AddQuery { name } => {
+            DataAction::AddQuery { name, sql } => {
                 let name = name.unwrap_or_else(|| {
                     let deck = self.doc.sources.deck();
                     let names: Vec<String> = deck.data.values().map(|d| d.name.to_lowercase()).collect();
                     default_name("query", 2, |n| names.contains(&n.to_lowercase())).0
                 });
-                let sql = Some(NEW_QUERY_SQL.to_owned());
+                // `add_data` checks a query's SQL as `set_query` does: a refusal adds nothing.
+                let sql = Some(sql.unwrap_or_else(|| NEW_QUERY_SQL.to_owned()));
                 let op = Op::AddData { id: None, name, label: None, table: None, sql };
                 self.apply_folding(&tr(self, "session-undo-data-add"), vec![op], None)
             }

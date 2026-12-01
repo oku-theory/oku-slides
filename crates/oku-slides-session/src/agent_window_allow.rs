@@ -55,6 +55,8 @@ pub fn check_agent_workspace(ws: &Workspace, req: &WorkspaceRequest) -> Result<(
         | WorkspaceRequest::NewPack { .. }
         | WorkspaceRequest::NewTheme { .. }
         | WorkspaceRequest::OpenKnowledge { .. }
+        | WorkspaceRequest::OpenDataCanvas { .. }
+        | WorkspaceRequest::FocusTab { .. }
         | WorkspaceRequest::PackOpener { .. } => false,
     };
     ensure!(allowed, AgentWindowForbiddenSnafu { op: variant_name(req) });
@@ -87,6 +89,8 @@ pub fn check_agent_request(ws: &Workspace, tab: &str, req: &Request) -> Result<(
         | Request::DataPanel { .. }
         | Request::DataEdit { .. }
         | Request::DataList
+        | Request::DataGraph
+        | Request::CanvasSelect { .. }
         | Request::DataSheet { .. }
         | Request::DataAction { .. }
         | Request::ElementPanel { .. }

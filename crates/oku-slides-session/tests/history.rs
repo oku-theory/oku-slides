@@ -198,13 +198,20 @@ fn history_tab_info_shows_the_current_deck() {
     s.handle(req(json!({ "cmd": "history_open" }))).unwrap();
     s.handle(req(json!({ "cmd": "history_seek", "index": 0 }))).unwrap();
     // Opening and seeking count as edits of the dirty revision; what the bar shows stays,
-    // and the knowledge revision only flags the history (its reads are refused there).
+    // and the knowledge and data revisions only flag the history (the deck set aside is read).
     let during = s.tab_info();
     let in_history = during.knowledge.map(|k| k.in_history);
-    let shown =
-        oku_slides_session::TabInfo { dirty_revision: before.dirty_revision, knowledge: before.knowledge, ..during };
+    let data_in_history = during.data.map(|d| d.in_history);
+    let shown = oku_slides_session::TabInfo {
+        dirty_revision: before.dirty_revision,
+        knowledge: before.knowledge,
+        data: before.data,
+        ..during
+    };
     assert_that!(shown).is_equal_to(&before);
     assert_that!(in_history).is_equal_to(Some(true));
+    assert_that!(data_in_history).is_equal_to(Some(true));
+    assert_that!(during.data.map(|d| d.graph)).is_equal_to(before.data.map(|d| d.graph));
 }
 
 #[test]

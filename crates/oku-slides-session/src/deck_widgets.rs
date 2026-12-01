@@ -279,6 +279,8 @@ impl Session {
             self.seed_cache.clear();
             self.svg_cache.clear();
         }
+        // Slide titles hash through the registry: the data revision is read again.
+        self.data_revision.clear();
         Ok(DeckWidgets {
             pins: std::mem::replace(&mut self.widgets_pins, widgets.pins),
             set: std::mem::replace(&mut self.packs, widgets.set),

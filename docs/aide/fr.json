@@ -203,6 +203,109 @@
    }
   },
   {
+   "id": "s-donnees",
+   "kind": "essentiel/content",
+   "params": {
+    "kicker": "Ergonomie",
+    "title": "Les données et leur canevas",
+    "layout": "default",
+    "blocks": [
+     {
+      "id": "b-donnees",
+      "kind": "base/text",
+      "params": {
+       "body": [
+        {
+         "runs": [
+          {
+           "t": "Quelles données ?",
+           "bold": true
+          },
+          {
+           "t": " : insérer un tableau ou un graphique sur une slide demande ce qu'il montre : « Nouvelles données » (en premier), ou l'une des données du deck, partagée plutôt que copiée. ↑ ↓ pour parcourir, Entrée pour choisir, Échap pour annuler."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "Canevas des données",
+           "bold": true
+          },
+          {
+           "t": " : depuis le menu de l'onglet, l'onglet Données du panneau latéral ou ⌘⇧L, toutes les données du deck en graphe, dans une fenêtre à lui à côté du deck. Il se ferme avec l'onglet de son deck."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "Lignage",
+           "bold": true
+          },
+          {
+           "t": " : disposé automatiquement des entrées vers les résultats : un lien de chaque donnée vers les requêtes qui la lisent, et vers les slides qui la montrent."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "Nœuds",
+           "bold": true
+          },
+          {
+           "t": " : chaque nœud de données porte sa grille : une donnée manuelle se modifie sur place, une requête montre son SQL, modifiable, et son erreur. En vue éloignée, les nœuds se replient sur leur nom ; « Toujours afficher la grille » en garde un ouvert."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "Nouvelle donnée dérivée",
+           "bold": true
+          },
+          {
+           "t": " : sélectionnez une ou plusieurs données, puis ce bouton : une requête qui lit la première (les autres notées en commentaire), à réécrire à la main ou avec l'agent. Revenez ensuite à la slide pour l'y montrer."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "Nœuds de slide",
+           "bold": true
+          },
+          {
+           "t": " : cliquez-en un : la fenêtre du deck montre cette slide."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "Un seul deck",
+           "bold": true
+          },
+          {
+           "t": " : une modification d'un côté se voit aussitôt de l'autre ; ⌘Z dans le canevas défait le dernier geste du deck. Tant que le deck montre son historique, le canevas attend qu'il se ferme."
+          }
+         ],
+         "list": "bullet"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
    "id": "s-grille",
    "kind": "essentiel/content",
    "params": {
@@ -1009,6 +1112,17 @@
           },
           {
            "t": "  Base de connaissances"
+          }
+         ]
+        },
+        {
+         "runs": [
+          {
+           "t": "⌘⇧L",
+           "highlight": 1
+          },
+          {
+           "t": "  Canevas des données"
           }
          ]
         },

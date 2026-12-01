@@ -45,6 +45,11 @@ pub enum TabDocument {
         /// The owner deck's tab id.
         deck_tab: String,
     },
+    /// A deck's data lineage: a view over its deck tab, in its own window, with no session of its own.
+    DataCanvas {
+        /// The owner deck's tab id.
+        deck_tab: String,
+    },
 }
 
 impl TabDocument {
@@ -57,6 +62,7 @@ impl TabDocument {
             Self::Pack { .. } | Self::DeckPack { .. } => DocumentKind::Pack,
             Self::Theme { .. } => DocumentKind::Theme,
             Self::Knowledge { .. } => DocumentKind::Knowledge,
+            Self::DataCanvas { .. } => DocumentKind::DataCanvas,
         }
     }
 
@@ -69,7 +75,8 @@ impl TabDocument {
             | Self::Pack { .. }
             | Self::Theme { .. }
             | Self::DeckPack { .. }
-            | Self::Knowledge { .. } => None,
+            | Self::Knowledge { .. }
+            | Self::DataCanvas { .. } => None,
         }
     }
 
@@ -82,7 +89,8 @@ impl TabDocument {
             | Self::Pack { .. }
             | Self::Theme { .. }
             | Self::DeckPack { .. }
-            | Self::Knowledge { .. } => None,
+            | Self::Knowledge { .. }
+            | Self::DataCanvas { .. } => None,
         }
     }
 
@@ -95,18 +103,21 @@ impl TabDocument {
             | Self::Pack { .. }
             | Self::Theme { .. }
             | Self::DeckPack { .. }
-            | Self::Knowledge { .. } => None,
+            | Self::Knowledge { .. }
+            | Self::DataCanvas { .. } => None,
         }
     }
 
-    /// The owner deck's tab, for a deck-pack or knowledge tab.
+    /// The owner deck's tab, for a deck-pack tab or a view of a deck tab.
     ///
     /// For what follows the owner whatever the companion: focus on close, title. Links,
     /// flushes and forwards hold work and follow [`Self::deck_pack_owner`] instead.
     #[must_use]
     pub fn deck_tab(&self) -> Option<&str> {
         match self {
-            Self::DeckPack { deck_tab, .. } | Self::Knowledge { deck_tab } => Some(deck_tab),
+            Self::DeckPack { deck_tab, .. } | Self::Knowledge { deck_tab } | Self::DataCanvas { deck_tab } => {
+                Some(deck_tab)
+            }
             Self::Deck { .. } | Self::Help { .. } | Self::Pack { .. } | Self::Theme { .. } => None,
         }
     }
@@ -116,9 +127,56 @@ impl TabDocument {
     pub fn deck_pack_owner(&self) -> Option<&str> {
         match self {
             Self::DeckPack { deck_tab, .. } => Some(deck_tab),
-            Self::Deck { .. } | Self::Help { .. } | Self::Pack { .. } | Self::Theme { .. } | Self::Knowledge { .. } => {
+            Self::Deck { .. }
+            | Self::Help { .. }
+            | Self::Pack { .. }
+            | Self::Theme { .. }
+            | Self::Knowledge { .. }
+            | Self::DataCanvas { .. } => None,
+        }
+    }
+
+    /// The view and its owner deck's tab, for a view of a deck tab (holding no session).
+    ///
+    /// Every "is this a view of a deck tab" check goes through it, never through one kind.
+    #[must_use]
+    pub(crate) fn deck_view(&self) -> Option<(DeckView, &str)> {
+        match self {
+            Self::Knowledge { deck_tab } => Some((DeckView::Knowledge, deck_tab)),
+            Self::DataCanvas { deck_tab } => Some((DeckView::DataCanvas, deck_tab)),
+            Self::Deck { .. } | Self::Help { .. } | Self::Pack { .. } | Self::Theme { .. } | Self::DeckPack { .. } => {
                 None
             }
+        }
+    }
+}
+
+/// A view of a deck tab: a tab holding no session, showing its owner deck tab's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DeckView {
+    /// The deck's knowledge base.
+    Knowledge,
+    /// The deck's data lineage.
+    DataCanvas,
+}
+
+impl DeckView {
+    /// The kind of document the view's tab shows.
+    #[must_use]
+    pub(crate) fn kind(self) -> DocumentKind {
+        match self {
+            Self::Knowledge => DocumentKind::Knowledge,
+            Self::DataCanvas => DocumentKind::DataCanvas,
+        }
+    }
+
+    /// The view's document over deck tab `owner`.
+    #[must_use]
+    pub(crate) fn document(self, owner: &str) -> TabDocument {
+        let deck_tab = owner.to_owned();
+        match self {
+            Self::Knowledge => TabDocument::Knowledge { deck_tab },
+            Self::DataCanvas => TabDocument::DataCanvas { deck_tab },
         }
     }
 }

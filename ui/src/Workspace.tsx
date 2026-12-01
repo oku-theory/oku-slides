@@ -1,12 +1,14 @@
 // Une fenêtre : l'`App` de l'onglet actif, la barre d'onglets en bas. A knowledge tab shows
-// KnowledgeView over its owner deck tab instead.
+// KnowledgeView over its owner deck tab instead; a data canvas tab, DataCanvasTab and no App.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AboutDialog from "./AboutDialog";
 import App from "./App";
 import { APP_VERSION, RELEASES } from "./appInfo";
 import TabBar from "./TabBar";
 import UpdateBar, { UpdateNoticeBar } from "./UpdateBar";
+import { pruneSlideRequests } from "./canvas/slideRequests";
+import { useShowSlideLink } from "./canvas/revealSlide";
 import { closeStays, errorText, inTauri, isMac, listenTauri, sessionTab, tabApi, tabDrag, takeCloseDecision, tauriUpdates, workspace, type ImportTarget, type WorkspaceView } from "./api";
 import { AgentCloseContext, redeem, type AgentClose } from "./closeDecision";
 import { closeFlowDeps, closeTabFlow, closeWindowFlow } from "./closeFlow";
@@ -29,11 +31,17 @@ import { useTransient } from "./useTransient";
 import { useUpdate } from "./useUpdate";
 import { useVoiceContext } from "./useVoiceContext";
 import { documentKind } from "./tabKind";
-import { showBroadcast } from "./workspaceBroadcast";
+import { showBroadcast, showReread } from "./workspaceBroadcast";
+import { subscribeViewMoves } from "./viewMoves";
+import { openCanvasPage, webWindowLabel } from "./pageWindow";
 
-/** Label de cette fenêtre : celui de Tauri, ou la seule fenêtre en développement. */
+// The canvas and its graph libraries load with the first data canvas tab shown.
+const DataCanvasTab = lazy(() => import("./canvas/DataCanvasTab").then((m) => ({ default: m.DataCanvasTab })));
+const DataCanvas = lazy(() => import("./canvas/DataCanvas").then((m) => ({ default: m.DataCanvas })));
+
+/** This page's window label: Tauri's, or in the browser the one `?window=` names (else the first). */
 async function ownLabel(view: WorkspaceView): Promise<string> {
-  if (!inTauri) return view.windows[0]?.label ?? "";
+  if (!inTauri) return webWindowLabel(view, window.location.search);
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
   return getCurrentWindow().label;
 }
@@ -108,6 +116,16 @@ export default function Workspace() {
   // Knowledge chips: this window's receipts, the detached agent window's for a deck tab held
   // here, and file requests for a knowledge tab held here (from any window).
   const openKnowledgeFile = useKnowledgeLink({ label, view, run, fail: setError });
+  /** Opens or focuses deck tab `tab`'s data canvas; in the browser, a page shows its window. */
+  const openDataCanvas = useCallback(
+    async (tab: string) => {
+      const v = await run(workspace.openDataCanvas(tab));
+      if (v && !inTauri && label !== null) openCanvasPage(v, tab, label, (url) => void window.open(url, "_blank"));
+    },
+    [run, label],
+  );
+  // A slide asked of a deck tab held here (a data canvas's slide node, from any window).
+  useShowSlideLink(label, view);
 
   // L'écoute d'abord, la vue de départ ensuite : aucune diffusion perdue entre les deux.
   useEffect(() => {
@@ -149,13 +167,30 @@ export default function Workspace() {
     if (mergeNotice !== null) setMerged(null);
   }, [mergeNotice]);
   // A closed knowledge tab's sub-tabs are forgotten (every window's view lists every tab).
+  // A closed deck tab's slide request too.
   useEffect(() => {
-    if (view) pruneSubTabs(new Set(view.windows.flatMap((w) => w.tabs.map((x) => x.id))));
+    if (!view) return;
+    const live = new Set(view.windows.flatMap((w) => w.tabs.map((x) => x.id)));
+    pruneSubTabs(live);
+    pruneSlideRequests(live);
   }, [view]);
   const viewRef = useRef(view);
   viewRef.current = view;
   const winRef = useRef(win);
   winRef.current = win;
+  // In the browser, no host event moves the view: every page rereads it when the dev server says
+  // a tab changed (another page's edits, a data canvas's undo or derive, query results landing),
+  // and the active App rereads its snapshot when its deck moved, as Tauri's broadcasts make it
+  // (showBroadcast).
+  useEffect(() => {
+    if (inTauri) return;
+    const moved = () =>
+      workspace
+        .view()
+        .then((v) => showReread(v, { alive, setView, bump, shown: viewRef.current, active: winRef.current?.active ?? null }))
+        .catch((e) => alive.current && setError(errorText(e)));
+    return subscribeViewMoves("/api/events", moved);
+  }, []);
 
   /** The view read right before asking: its "modified" flags are current. */
   const freshView = async () => {
@@ -279,9 +314,11 @@ export default function Workspace() {
         const v = viewRef.current;
         if (v && !closeStays(v, label, w.active, inTauri)) closeTab(w.active);
       } else if (action.kind === "new-window") run(workspace.newWindow());
-      else if (action.kind === "knowledge") {
-        // Only a deck tab has a knowledge base; elsewhere the shortcut does nothing.
-        if (documentKind(w.tabs.find((x) => x.id === w.active)?.document) === "deck") run(workspace.openKnowledge(w.active));
+      else if (action.kind === "knowledge" || action.kind === "data-canvas") {
+        // Only a deck tab has a knowledge base and a data canvas; elsewhere the shortcut does nothing.
+        if (documentKind(w.tabs.find((x) => x.id === w.active)?.document) !== "deck") return;
+        if (action.kind === "knowledge") run(workspace.openKnowledge(w.active));
+        else void openDataCanvas(w.active);
       } else {
         const id = action.kind === "cycle" ? cycle(ids, w.active, action.delta) : nth(ids, action.n);
         if (id && id !== w.active) run(workspace.activate(id));
@@ -325,6 +362,8 @@ export default function Workspace() {
   };
   const activeDoc = win.tabs.find((x) => x.id === win.active)?.document;
   const knowledgeOwner = activeDoc?.kind === "knowledge" ? activeDoc.deck_tab : null;
+  // A view of a deck tab holds no session: no App over it.
+  const canvasOwner = activeDoc?.kind === "data_canvas" ? activeDoc.deck_tab : null;
   const dropOutside = async (id: string) => {
     try {
       await tabDrag.drop(id);
@@ -358,6 +397,23 @@ export default function Workspace() {
             owner={knowledgeOwner}
             revision={view.windows.flatMap((w) => w.tabs).find((x) => x.id === knowledgeOwner)?.knowledge ?? null}
           />
+        ) : canvasOwner !== null ? (
+          <Suspense fallback={<p className="empty">{t("ui-loading")}</p>}>
+            <DataCanvasTab
+              key={win.active}
+              tab={win.active}
+              owner={canvasOwner}
+              // A view without the owner never arrives: the host closes a canvas with its owner
+              // (remove_views_of), in the same request. So `undefined` here is only an owner
+              // whose data revision is not read yet (`data` absent or null).
+              revision={view.windows.flatMap((w) => w.tabs).find((x) => x.id === canvasOwner)?.data ?? undefined}
+              // The view this render shows: a canvas unmounted at its close (alone or with its
+              // owner) finds itself gone.
+              canvasOpen={() => viewRef.current?.windows.some((w) => w.tabs.some((x) => x.id === win.active)) ?? false}
+            >
+              {(c) => <DataCanvas {...c} />}
+            </DataCanvasTab>
+          </Suspense>
         ) : (
           <AgentCloseContext.Provider value={agentClose}>
             <App
@@ -390,6 +446,7 @@ export default function Workspace() {
               onNewTheme={() => void run(workspace.newTheme(win.active))}
               onOpenKnowledge={() => void run(workspace.openKnowledge(win.active))}
               onOpenKnowledgeFile={(file) => openKnowledgeFile(win.active, file)}
+              onOpenDataCanvas={() => void openDataCanvas(win.active)}
               onChange={inTauri ? undefined : reread}
             />
           </AgentCloseContext.Provider>
@@ -409,6 +466,7 @@ export default function Workspace() {
         onDragLeave={tabDrag.leave}
         onDropOutside={dropOutside}
         onOpenKnowledge={(id) => run(workspace.openKnowledge(id))}
+        onOpenDataCanvas={(id) => void openDataCanvas(id)}
       />
       {about && <AboutDialog version={APP_VERSION} releases={RELEASES} onClose={() => setAbout(false)} />}
       {asker.dialog}

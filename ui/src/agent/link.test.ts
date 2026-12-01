@@ -136,6 +136,25 @@ describe("agent-link", () => {
     expect(parseLink({ to: "main", kind: "knowledge-file", window: "main", tab: "t-4", file: "../x" })).toBeNull();
   });
 
+  test("parseLink keeps a show-slide message", () => {
+    const m = { to: "main", kind: "show-slide", window: "main", tab: "t-1", slide: "s-2" };
+    expect(parseLink(m)).toEqual(m);
+  });
+
+  test("link_show_slide_rejects_empty_and_long_ids", () => {
+    const debug = spyOn(console, "debug").mockImplementation(() => {});
+    try {
+      const ok = { to: "main", kind: "show-slide", window: "main", tab: "t-1", slide: "s-2" };
+      for (const field of ["window", "tab", "slide"]) {
+        expect(parseLink({ ...ok, [field]: "" })).toBeNull();
+        expect(parseLink({ ...ok, [field]: "x".repeat(65) })).toBeNull();
+      }
+      expect(parseLink({ ...ok, slide: "x".repeat(64) })).toEqual({ ...ok, slide: "x".repeat(64) });
+    } finally {
+      debug.mockRestore();
+    }
+  });
+
   test("parseLink garde un message bien formé", () => {
     const m = { to: "main", kind: "hello", tab: "t-1" };
     expect(parseLink(m)).toEqual(m);

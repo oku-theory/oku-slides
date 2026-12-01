@@ -2,7 +2,10 @@
 //! read once computed (t-1771); added and its SQL set from the panel, its sheet showing the SQL,
 //! the result, the error and the inputs (t-1779).
 
+use std::sync::Arc;
+
 use oku_slides_a2ui::{DataChoice, DataState, QueryView};
+use oku_slides_data::{Data, Source};
 
 use super::*;
 use crate::QueryStatus;
@@ -120,9 +123,10 @@ fn data_list_shows_a_ready_query_with_its_result_size() {
 fn add_query_action_creates_query_data() {
     let (mut s, _dir) = with_query();
     let before = s.deck().clone();
-    act(&mut s, DataAction::AddQuery { name: None }).unwrap_or_else(|e| panic!("add: {}", e.one_line()));
+    act(&mut s, DataAction::AddQuery { name: None, sql: None }).unwrap_or_else(|e| panic!("add: {}", e.one_line()));
     assert_that!(undo_label(&s)).is_equal_to(Some(s.localizer.tr("session-undo-data-add")));
-    act(&mut s, DataAction::AddQuery { name: Some("top".into()) }).unwrap_or_else(|e| panic!("add: {}", e.one_line()));
+    act(&mut s, DataAction::AddQuery { name: Some("top".into()), sql: None })
+        .unwrap_or_else(|e| panic!("add: {}", e.one_line()));
     s.settle_queries();
     let mut added: Vec<(String, String, Option<DataState>)> =
         listed(&s).into_iter().filter(|r| r.id != "q1").map(|r| (r.name, r.kind, r.state)).collect();
@@ -132,6 +136,64 @@ fn add_query_action_creates_query_data() {
     s.undo().unwrap_or_else(|e| panic!("undo: {}", e.one_line()));
     s.undo().unwrap_or_else(|e| panic!("undo: {}", e.one_line()));
     assert_that!(*s.deck()).is_equal_to(&before);
+}
+
+#[test]
+fn add_query_with_sql_one_step() {
+    let (mut s, _dir) = with_ready_query(TOP);
+    s.settle_queries();
+    let before = s.deck().clone();
+    let sql = "SELECT a FROM ventes";
+    act(&mut s, DataAction::AddQuery { name: None, sql: Some(sql.into()) })
+        .unwrap_or_else(|e| panic!("add: {}", e.one_line()));
+    assert_that!(undo_label(&s)).is_equal_to(Some(s.localizer.tr("session-undo-data-add")));
+    let added: Vec<_> =
+        s.deck().data.values().filter(|d| d.name == "query").map(|d| d.sql().map(str::to_owned)).collect();
+    assert_that!(added).is_equal_to(vec![Some(sql.to_owned())]);
+    s.undo().unwrap_or_else(|e| panic!("undo: {}", e.one_line()));
+    assert_that!(*s.deck()).is_equal_to(&before);
+}
+
+/// What the canvas's derive writes (`derivedSql` in `ui/src/canvas/derive.ts`): the first
+/// name quoted when a keyword or not plain, inner `"` doubled, the others counted on a comment.
+#[test]
+fn add_query_accepts_the_canvas_derived_sql() {
+    let (mut s, _dir) = with_ready_query(TOP);
+    apply_ops(&mut s, vec![json!({ "op": "add_data", "id": "o", "name": "order", "sql": "SELECT a FROM ventes" })]);
+    // A name no op writes, as a merge may bring it.
+    let mut deck = s.deck().clone();
+    let odd = Data {
+        name: "my \"sales\" 2024".to_owned(),
+        label: None,
+        inline: false,
+        source: Source::Query { sql: "SELECT b FROM ventes".to_owned() },
+    };
+    deck.data.insert(id("odd"), Arc::new(odd));
+    s.doc.sources.apply(deck, "edit", None).unwrap_or_else(|e| panic!("edit: {e:?}"));
+    s.settle_queries();
+    for sql in
+        ["SELECT * FROM \"order\"\n-- Also selected: 2", "SELECT * FROM \"my \"\"sales\"\" 2024\"\n-- Also selected: 1"]
+    {
+        act(&mut s, DataAction::AddQuery { name: None, sql: Some(sql.into()) })
+            .unwrap_or_else(|e| panic!("add {sql}: {}", e.one_line()));
+    }
+    s.settle_queries();
+    let added: Vec<_> = listed(&s).into_iter().filter(|r| r.name.starts_with("query")).map(|r| r.state).collect();
+    assert_that!(added).is_equal_to(vec![Some(DataState::Ready), Some(DataState::Ready)]);
+}
+
+#[test]
+fn add_query_with_bad_sql_refused_whole() {
+    let (mut s, _dir) = with_ready_query(TOP);
+    s.settle_queries();
+    let before = s.deck().clone();
+    let label = undo_label(&s);
+    let add = DataAction::AddQuery { name: Some("top2".into()), sql: Some("SELECT a FROM absent".into()) };
+    let err = act(&mut s, add).map(|_| ()).unwrap_err();
+    let fr = s.localizer.tr_with("op-data-unknown-input", &[("name", FluentValue::from("absent"))]);
+    assert_that!(err.localize(&s.localizer).as_str()).contains(fr.as_str());
+    assert_that!(*s.deck()).is_equal_to(&before);
+    assert_that!(undo_label(&s)).is_equal_to(label);
 }
 
 #[test]

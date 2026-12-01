@@ -35,8 +35,8 @@ impl Workspace {
                 DocumentKind::Pack | DocumentKind::Theme => {
                     current = t.info.document.deck_tab().or(t.opener.as_deref())?;
                 }
-                // A knowledge tab runs no agent: it has no turns to count.
-                DocumentKind::Help | DocumentKind::Knowledge => return None,
+                // A view of a deck tab runs no agent: it has no turns to count.
+                DocumentKind::Help | DocumentKind::Knowledge | DocumentKind::DataCanvas => return None,
             }
         }
         None
@@ -70,7 +70,7 @@ impl Workspace {
             Slot::Ready(s) => record_in(s, owner, record),
             Slot::Dormant(dormant) => dormant.usage.push(record),
             Slot::Closed(id) => return Err(UnknownTabSnafu { id: id.clone() }.build().into()),
-            Slot::View => return Err(WrongDocumentSnafu { kind: DocumentKind::Knowledge }.build().into()),
+            Slot::View(view) => return Err(WrongDocumentSnafu { kind: view.kind() }.build().into()),
         }
         Ok(())
     }

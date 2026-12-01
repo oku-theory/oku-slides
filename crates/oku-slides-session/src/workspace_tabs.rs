@@ -15,7 +15,7 @@ use crate::import::{ImportRequest, ImportTarget, PackLookup, import};
 use crate::library_packs::{DraftKind, PackLibrary};
 use crate::pack_lease::PackLease;
 use crate::pack_tab::PreviewSeed;
-use crate::{DocumentKind, TabDocument, TabInfo};
+use crate::{TabDocument, TabInfo};
 
 use super::{
     Fonts, Platform, Result, Session, Slot, TABS_DIR, Tab, TabPlace, UnknownTabSnafu, UnknownWindowSnafu, UnsavedSnafu,
@@ -71,7 +71,8 @@ impl Trash {
             TabDocument::Deck { .. }
             | TabDocument::Help { .. }
             | TabDocument::DeckPack { .. }
-            | TabDocument::Knowledge { .. } => None,
+            | TabDocument::Knowledge { .. }
+            | TabDocument::DataCanvas { .. } => None,
         }
     }
 }
@@ -85,7 +86,8 @@ pub(super) fn shown_drafts<'a>(infos: impl Iterator<Item = &'a TabInfo>) -> Vec<
             TabDocument::Deck { .. }
             | TabDocument::Help { .. }
             | TabDocument::DeckPack { .. }
-            | TabDocument::Knowledge { .. } => None,
+            | TabDocument::Knowledge { .. }
+            | TabDocument::DataCanvas { .. } => None,
         })
         .collect()
 }
@@ -521,8 +523,8 @@ impl Workspace {
                 tracing::warn!(tab = %r, error = %e.one_line(), "blank tab not removed");
             }
             gone.extend(w.remove_tab(&r));
-            // A pristine deck can hold a knowledge tab: it goes with its owner.
-            gone.extend(w.remove_knowledge_of(&r));
+            // A pristine deck can hold views: they go with their owner.
+            gone.extend(w.remove_views_of(&r));
         }
         // Whether it ended up its window's active tab: a fallback new window activates it unasked.
         let shown = w.tab_shown(&id);
@@ -610,6 +612,11 @@ impl Workspace {
     pub(super) fn change(&mut self, req: WorkspaceRequest) -> Result<Vec<(String, Tab)>> {
         match req {
             WorkspaceRequest::Activate { tab } => self.activate(&tab)?,
+            WorkspaceRequest::FocusTab { tab } => {
+                // As a closed tab: once settled, nothing gets the focus.
+                ensure!(!self.is_closed(), UnknownTabSnafu { id: tab });
+                self.activate(&tab)?;
+            }
             WorkspaceRequest::Reorder { tab, index } => self.reorder(&tab, index)?,
             WorkspaceRequest::MoveTab { tab, window, index } => self.move_tab(&tab, window.as_deref(), index)?,
             WorkspaceRequest::DetachAgent => self.set_agent_detached(true),
@@ -636,6 +643,7 @@ impl Workspace {
             | WorkspaceRequest::NewTheme { .. }
             | WorkspaceRequest::PackOpener { .. }
             | WorkspaceRequest::OpenKnowledge { .. }
+            | WorkspaceRequest::OpenDataCanvas { .. }
             // Handled in `apply` itself (flushed outside the lock first, the last
             // window decided under the same lock as the close): never reached here.
             | WorkspaceRequest::Close { .. }
@@ -654,10 +662,10 @@ impl Workspace {
     /// retente, ou abandonne. So does a clean deck holding agent usage that
     /// no close tried to write (its session was busy for the pre-phase,
     /// [`Workspace::save_pending_usages`]): the retried close writes it.
-    /// A knowledge tab, a view holding nothing, always closes.
+    /// A view of a deck tab, holding nothing, always closes.
     pub(super) fn ensure_closable(&self, tab: &str, discard: bool) -> Result<()> {
         let t = self.tabs.get(tab).context(UnknownTabSnafu { id: tab })?;
-        if discard || t.info.document.kind() == DocumentKind::Knowledge {
+        if discard || t.info.document.deck_view().is_some() {
             return Ok(());
         }
         let state = t

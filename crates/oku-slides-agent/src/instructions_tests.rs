@@ -16,9 +16,11 @@ fn paragraph(kind: DocumentKind) -> String {
     embedded().for_kind(kind).unwrap_or_else(|| panic!("{} has a paragraph", kind.as_str()))
 }
 
-#[test]
-fn for_kind_knowledge_has_no_paragraph() {
-    assert_that!(embedded().for_kind(DocumentKind::Knowledge)).is_none();
+#[rstest]
+#[case::knowledge(DocumentKind::Knowledge)]
+#[case::data_canvas(DocumentKind::DataCanvas)]
+fn for_kind_view_of_a_deck_has_no_paragraph(#[case] kind: DocumentKind) {
+    assert_that!(embedded().for_kind(kind)).is_none();
 }
 
 /// Backticked words that name a tool: `open_pack`, `apply` …

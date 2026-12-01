@@ -41,6 +41,15 @@ pub fn clip(text: &str, max: usize) -> String {
     out
 }
 
+/// `text` clipped to `max` ([`clip`]) and quoted, every `<` written `\u003c`.
+///
+/// One line (`Debug` escapes the line breaks and quotes) that cannot close a framed block: for
+/// deck strings in the agent's context.
+#[must_use]
+pub(crate) fn quoted(text: &str, max: usize) -> String {
+    format!("{:?}", clip(text, max)).replace('<', "\\u003c")
+}
+
 /// Invisible or blank-rendering code points that `label` removes besides the hidden controls.
 ///
 /// Default-ignorable code points, the joiners U+200C and U+200D that `clip` keeps for

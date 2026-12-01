@@ -63,7 +63,7 @@ impl Workspace {
     /// # Errors
     ///
     /// `UnknownTab`, or `UnknownWindow` once the workspace is closed;
-    /// `WrongDocument` for a knowledge tab, which runs no agent.
+    /// `WrongDocument` for a view of a deck tab, which runs no agent.
     ///
     /// # Blocking
     ///
@@ -71,9 +71,10 @@ impl Workspace {
     pub fn document_kind(ws: &Mutex<Self>, tab: &str) -> Result<DocumentKind> {
         let w = Self::lock(ws);
         ensure!(!w.is_closed(), UnknownWindowSnafu { label: tab });
-        let kind = w.tabs.get(tab).context(UnknownTabSnafu { id: tab })?.info.document.kind();
-        // A knowledge tab is a view over its deck tab: no agent of its own.
-        ensure!(kind != DocumentKind::Knowledge, WrongDocumentSnafu { kind });
+        let document = &w.tabs.get(tab).context(UnknownTabSnafu { id: tab })?.info.document;
+        let kind = document.kind();
+        // A view of a deck tab: no agent of its own.
+        ensure!(document.deck_view().is_none(), WrongDocumentSnafu { kind });
         Ok(kind)
     }
 }

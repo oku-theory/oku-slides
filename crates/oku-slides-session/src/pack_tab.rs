@@ -396,6 +396,7 @@ impl Session {
             document,
             created: edit.created_empty,
             knowledge: None,
+            data: None,
         })
     }
 

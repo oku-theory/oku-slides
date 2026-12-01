@@ -38,7 +38,7 @@ Startup: `exit_if_worker` → `color_eyre::install` → `telemetry::init` → `P
 `serve_connections` runs with `Limits` from `[serve]`. `handle` calls `guard::check` first (ADR-0003;
 off loopback also the launch `Token` of the printed URL, by Bearer header or cookie), then routes
 `POST /api`, `/api/workspace`, `/api/stt`, `/api/agent` (page reports: `ReportFrom::of` on the window the page names in `x-oku-window`), `/api/close-decision` (the agent's close decision, taken by that window), `GET /api/events` (SSE: `Clients`,
-`SseBody`), and static files from `--ui` (default `ui/dist`). Ctrl-C stops it in `GRACE`. A body past `MAX_BODY` (64 MiB), or `MAX_APPLY_BYTES` (8 MiB, session) on the apply routes `/api` and `/api/workspace`, is a 413.
+`SseBody`; query results landing in a tab send it an mcp `changed`, `results_landed`; a `/api` request that changed a tab's info or deck, or an `/api/workspace` one that closed tabs, pings `workspace`, so every other page of the tab rereads its view), and static files from `--ui` (default `ui/dist`). Ctrl-C stops it in `GRACE`. A body past `MAX_BODY` (64 MiB), or `MAX_APPLY_BYTES` (8 MiB, session) on the apply routes `/api` and `/api/workspace`, is a 413.
 
 Extension points: a command is a `Cmd` variant, its help keys in `command` and `cli.ftl`, an arm in `run`; an API route is an entry in `API` and a branch in `Shared::api`.
 

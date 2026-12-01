@@ -1,5 +1,5 @@
 import { StagePreviewContext, createStagePreviewStore } from "./a2ui/stagePreview";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { A2uiClientAction } from "@a2ui/web_core/v0_9";
 import type { ImportTarget, InterfaceChange, Op, SlideView, Surface } from "./api";
 import { errorText, inTauri, workspace, tabApi } from "./api";
@@ -9,8 +9,10 @@ import { appearanceLook } from "./appearance";
 import { useAppearance } from "./useAppearance";
 import { AttachButton } from "./agent/AttachButton";
 import { changeScheme } from "./scheme";
+import { onSlideRequest } from "./canvas/slideRequests";
 import { findElement, pickSlide, previewLook, slideToFetch } from "./deck";
 import LayoutPicker from "./LayoutPicker";
+import { useDataPick } from "./DataPicker";
 import WidgetPicker from "./WidgetPicker";
 import type { WidgetChoice } from "./widgetChoices";
 import KnowledgeDialog from "./KnowledgeDialog";
@@ -83,7 +85,7 @@ import { createPreviewCache } from "./widgetPreviewCache";
 /** Un onglet : le deck de la session `tab`. */
 export default function App({
   tab, clip: windowClip, clipGen, onCopy, agentDetached, nonce, notice, onOpen, importJob, onImportPick, onImport, onImportClose, importWaiting,
-  onHelp, onAbout, windowDialog = false, updates, onClose, onOpenPack, onOpenTheme, onNewPack, onNewTheme, onOpenKnowledge, onOpenKnowledgeFile, onChange, windowLabel = null,
+  onHelp, onAbout, windowDialog = false, updates, onClose, onOpenPack, onOpenTheme, onNewPack, onNewTheme, onOpenKnowledge, onOpenKnowledgeFile, onOpenDataCanvas, onChange, windowLabel = null,
 }: {
   tab: string;
   /** This window's label: its page reports with it (`usePresentReports`); `null`: unknown yet. */
@@ -134,6 +136,8 @@ export default function App({
   onOpenKnowledge: () => void;
   /** Opens this deck's knowledge tab on file `file` (a receipt's knowledge chip). */
   onOpenKnowledgeFile: (file: string) => void;
+  /** Opens (or focuses) this deck's data canvas, in its own window (the Data tab). */
+  onOpenDataCanvas: () => void;
   /** Un snapshot est arrivé (la barre d'onglets se relit, en développement). */
   onChange?: () => void;
 }) {
@@ -203,6 +207,19 @@ export default function App({
     api, snap, view, current, run, dropCut, setCurrent, setSelected, setEditing, editWhenShown,
     showSlide,
   });
+  // A slide asked of this tab (a data canvas's slide node), shown once the snapshot is read; one
+  // the deck no longer has is taken all the same, and ignored.
+  const latestSlides = useRef({ slides: snap?.slides, goToSlide });
+  latestSlides.current = { slides: snap?.slides, goToSlide };
+  const slidesRead = !!snap;
+  useEffect(() => {
+    if (!slidesRead) return;
+    return onSlideRequest(tab, (slide) => {
+      const { slides, goToSlide: go } = latestSlides.current;
+      if (slides?.some((s) => s.id === slide)) go(slide);
+      return true;
+    });
+  }, [tab, slidesRead]);
   const placeImages = useImageDrops({ api, snap, view, run, dropCut, setSelected, say });
 
   const [picking, setPicking] = useState(false);
@@ -222,8 +239,10 @@ export default function App({
   useEffect(() => {
     if (knowledgeGone) setKnowledgeOpen(false);
   }, [knowledgeGone]);
-  const dialogOpen = picking || adding || importJob !== null || windowDialog || confirming
-    || knowledgeOpen || receivedToReview.length > 0;
+  // A table or chart inserted in a deck with data first asks which data it shows.
+  const dataPick = useDataPick({ api, add: addElement, say });
+  const dialogOpen = picking || adding || dataPick.busy || importJob !== null || windowDialog
+    || confirming || knowledgeOpen || receivedToReview.length > 0;
   // The last widget added from the grid: it reopens on it (A then Enter adds it again).
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   // The grid's previews, kept across openings (key: pack versions, look and language).
@@ -232,7 +251,7 @@ export default function App({
   const addChoice = (c: WidgetChoice) => {
     setAdding(false);
     setLastAdded(c.key);
-    addElement(c.widget);
+    dataPick.insert(c.widget);
   };
   const addSlide = () => setPicking(true);
   // A paste goes through the workspace: the host copies what the element names from its tab.
@@ -445,6 +464,7 @@ export default function App({
           data={dataTab ? (
             // The tab opens at once; the list fills it when the session sends it.
             <div className="data-tab">
+              <button type="button" className="token ghost" onClick={onOpenDataCanvas}>{t("ui-tab-open-data-canvas")}</button>
               {deckData.list.surface && (
                 <HostSettings surface={deckData.list.surface} outcome={deckData.list.outcome} onAction={paneAction} onError={(e) => say(e, true)} />
               )}
@@ -594,6 +614,8 @@ export default function App({
           onClose={() => setAdding(false)}
         />
       )}
+
+      {dataPick.picker}
 
       {importJob && (
         <ImportDialog

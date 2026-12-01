@@ -227,6 +227,7 @@ impl Session {
             document: TabDocument::Theme { theme: edit.draft.base.id },
             created: edit.created_empty,
             knowledge: None,
+            data: None,
         })
     }
 

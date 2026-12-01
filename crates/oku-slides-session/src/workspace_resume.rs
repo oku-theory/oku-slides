@@ -51,8 +51,8 @@ impl<'a> SavedTabInfo<'a> {
     /// `info` with the legacy keys derived from its document.
     fn new(info: &'a TabInfo) -> Self {
         let document = &info.document;
-        // The knowledge revision is live, never saved: it is rebuilt when the tab wakes.
-        let info = TabInfo { knowledge: None, ..info.clone() };
+        // The knowledge and data revisions are live, never saved: rebuilt when the tab wakes.
+        let info = TabInfo { knowledge: None, data: None, ..info.clone() };
         Self { info, path: document.path(), deck_uid: document.deck_uid(), help: document.help_locale() }
     }
 }
@@ -294,7 +294,7 @@ impl Workspace {
     }
 
     /// Restores `entries`' tabs: every other tab first, then each deck-pack tab whose owner is a restored deck,
-    /// then the knowledge tabs ([`Workspace::restore_knowledge`]).
+    /// then the views of deck tabs ([`Workspace::restore_views`]).
     ///
     /// The pre-pass sets aside a deck-pack entry whose owner is not a
     /// restored tab of kind exactly `Deck`, or that repeats an earlier
@@ -303,14 +303,18 @@ impl Workspace {
     /// once it wakes. Returns the restored ids.
     fn restore_entries(&mut self, dir: &Path, entries: &mut [Entry]) -> HashSet<String> {
         let mut restored = HashSet::new();
-        let (mut deck_packs, mut knowledge) = (Vec::new(), Vec::new());
+        let (mut deck_packs, mut views) = (Vec::new(), Vec::new());
         for (id, info) in entries.iter_mut().flat_map(|(_, tabs)| tabs.iter_mut()) {
-            match info.as_ref().map(|i| &i.document) {
+            let document = info.as_ref().map(|i| &i.document);
+            // Holds no state: rebuilt from its owner once that is restored.
+            if let Some((kind, owner)) = document.and_then(TabDocument::deck_view) {
+                views.push((id.clone(), kind, owner.to_owned()));
+                continue;
+            }
+            match document {
                 Some(TabDocument::DeckPack { deck_tab, pack }) => {
                     deck_packs.push((id.clone(), deck_tab.clone(), *pack, info.take()));
                 }
-                // Holds no state: rebuilt from its owner once that is restored.
-                Some(TabDocument::Knowledge { deck_tab }) => knowledge.push((id.clone(), deck_tab.clone())),
                 _ => {
                     if self.restore_tab(dir, id, info.take()) {
                         restored.insert(id.clone());
@@ -332,7 +336,7 @@ impl Workspace {
                 restored.insert(id);
             }
         }
-        self.restore_knowledge(knowledge, &mut restored);
+        self.restore_views(views, &mut restored);
         if let Some(owner) = set_aside.first() {
             let first = entries.iter().flat_map(|(_, tabs)| tabs).map(|(id, _)| id).find(|id| restored.contains(*id));
             let target = Some(owner).filter(|o| restored.contains(*o)).or(first).cloned();

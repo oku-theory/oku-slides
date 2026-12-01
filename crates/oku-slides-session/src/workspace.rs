@@ -241,9 +241,9 @@ impl Workspace {
         if let WorkspaceRequest::NewTheme { tab } = &req {
             return Self::new_theme(ws, tab);
         }
-        if let WorkspaceRequest::OpenKnowledge { tab } = &req {
+        if let Some((kind, tab)) = req.opens_view() {
             let mut w = Self::lock(ws);
-            w.open_knowledge(tab)?;
+            w.open_view(tab, kind, true)?;
             return w.view_json().map(WorkspaceOutcome::Applied);
         }
         if let WorkspaceRequest::PackOpener { tab } = &req {
@@ -469,8 +469,8 @@ mod usage;
 #[path = "workspace_own_dir.rs"]
 mod own_dir;
 
-#[path = "workspace_knowledge.rs"]
-mod knowledge;
+#[path = "workspace_deck_views.rs"]
+mod deck_views;
 
 pub use clip::Clip;
 pub use ids::is_window_label;

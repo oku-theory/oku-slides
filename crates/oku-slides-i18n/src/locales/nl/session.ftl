@@ -34,6 +34,7 @@ session-wrong-document = { $kind ->
     [help] De help is alleen-lezen: die wijziging gebeurt in een thematabblad.
     [pack] Dit tabblad bewerkt een pakket: het thema wijzigt in het tabblad van de presentatie, de waarden ervan in een thematabblad.
     [knowledge] Dit tabblad toont de kennisbank van een presentatie: die wijziging gebeurt in het tabblad van de presentatie.
+    [data_canvas] Dit tabblad toont het datacanvas van een presentatie: die wijziging gebeurt in het tabblad van de presentatie.
    *[theme] Dit tabblad bewerkt een thema: hier wijzigen alleen de waarden, de naam en de thema's die het uitbreidt.
 }
 session-in-pack-tab = Dit tabblad bewerkt een pakket: sluit het om af te ronden; pakketten van één presentatie openen vanuit het tabblad van die presentatie.
@@ -795,3 +796,4 @@ session-import-target-not-import = { $path } is geen eerdere import: een import 
 session-import-tab-changed = Het tabblad is tijdens de import veranderd: er is niets geïmporteerd. Probeer het opnieuw.
 session-import-target-edited = { $path } is sinds de import bewerkt: een import vervangt geen bewerkte tekst. Verwijder eerst het bestand (en de delen ervan) om het te vervangen.
 session-knowledge-import-busy = Er loopt al een andere documentimport: er is niets geïmporteerd. Probeer het opnieuw zodra die klaar is.
+session-canvas-selection-invalid = De selectie van het datacanvas is niet overgenomen: ze bevat een ongeldige of herhaalde gegevens-id, of te veel gegevens. De vorige selectie blijft behouden.

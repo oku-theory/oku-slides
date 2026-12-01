@@ -154,20 +154,24 @@ impl Instructions {
     pub(crate) fn design_for(&self, kind: DocumentKind) -> Option<&str> {
         match kind {
             DocumentKind::Deck => Some(&self.design),
-            DocumentKind::Help | DocumentKind::Pack | DocumentKind::Theme | DocumentKind::Knowledge => None,
+            DocumentKind::Help
+            | DocumentKind::Pack
+            | DocumentKind::Theme
+            | DocumentKind::Knowledge
+            | DocumentKind::DataCanvas => None,
         }
     }
 
     /// The paragraph for a tab of `kind`; a help tab reads the deck's but the knowledge base.
     ///
-    /// `None` for a knowledge tab, which starts no agent (`Workspace::document_kind` refuses it).
+    /// `None` for a view of a deck tab, which starts no agent (`Workspace::document_kind` refuses it).
     pub(crate) fn for_kind(&self, kind: DocumentKind) -> Option<String> {
         match kind {
             DocumentKind::Deck => Some(format!("{}\n\n{}", self.deck, self.knowledge)),
             DocumentKind::Help => Some(self.deck.clone().into_owned()),
             DocumentKind::Pack => Some(self.pack.clone().into_owned()),
             DocumentKind::Theme => Some(self.theme.clone().into_owned()),
-            DocumentKind::Knowledge => None,
+            DocumentKind::Knowledge | DocumentKind::DataCanvas => None,
         }
     }
 }

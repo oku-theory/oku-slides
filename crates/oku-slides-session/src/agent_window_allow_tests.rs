@@ -105,6 +105,8 @@ fn check_agent_workspace_open_on_a_tab_no_window_holds_is_forbidden(#[case] req:
 #[case::new_theme(json!({ "cmd": "new_theme", "tab": "t-1" }))]
 #[case::pack_opener(json!({ "cmd": "pack_opener", "tab": "t-1" }))]
 #[case::open_knowledge_refused_to_agent_window(json!({ "cmd": "open_knowledge", "tab": "t-1" }))]
+#[case::agent_window_refused_open_data_canvas(json!({ "cmd": "open_data_canvas", "tab": "t-1" }))]
+#[case::agent_window_refused_focus_tab(json!({ "cmd": "focus_tab", "tab": "t-1" }))]
 fn check_agent_workspace_other_request_is_forbidden(#[case] req: Value) {
     let (_data, ws, _tab) = workspace_with_tab();
     let ws = Workspace::lock(&ws);
@@ -157,6 +159,8 @@ fn check_agent_request_snapshot_on_a_tab_no_window_holds_is_forbidden(#[case] ta
 #[case::knowledge_text(json!({ "cmd": "knowledge_text", "id": "00000000000000000000000000000000" }))]
 #[case::approve_knowledge(json!({ "cmd": "approve_knowledge", "files": [] }))]
 #[case::knowledge_tree(json!({ "cmd": "knowledge_tree" }))]
+#[case::agent_window_refused_data_graph(json!({ "cmd": "data_graph" }))]
+#[case::agent_window_refused_canvas_select(json!({ "cmd": "canvas_select", "canvas": "t-2", "seq": 1, "data": [] }))]
 #[case::knowledge_page(json!({ "cmd": "knowledge_page", "id": "00000000000000000000000000000000" }))]
 #[case::knowledge_asset(json!({ "cmd": "knowledge_asset", "id": "00000000000000000000000000000000", "asset": "sha256:00" }))]
 fn check_agent_request_other_request_is_forbidden(#[case] req: Value) {

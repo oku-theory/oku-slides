@@ -34,6 +34,7 @@ session-wrong-document = { $kind ->
     [help] Trợ giúp chỉ để đọc: thay đổi đó được thực hiện trong một thẻ chủ đề.
     [pack] Thẻ này đang chỉnh sửa một gói: chủ đề được đổi trong thẻ của bản trình bày, còn các giá trị của nó trong một thẻ chủ đề.
     [knowledge] Thẻ này hiển thị cơ sở tri thức của một bản trình bày: thay đổi đó được thực hiện trong thẻ của bản trình bày.
+    [data_canvas] Thẻ này hiển thị bảng dữ liệu của một bản trình bày: thay đổi đó được thực hiện trong thẻ của bản trình bày.
    *[theme] Thẻ này đang chỉnh sửa một chủ đề: ở đây chỉ thay đổi các giá trị, tên và các chủ đề mà nó mở rộng.
 }
 session-in-pack-tab = Thẻ này đang chỉnh sửa một gói: hãy đóng thẻ để hoàn tất; các gói riêng của một bản trình bày mở từ thẻ của bản trình bày đó.
@@ -776,3 +777,4 @@ session-import-target-not-import = { $path } không phải bản nhập trước
 session-import-tab-changed = Thẻ đã thay đổi trong khi nhập: không có gì được nhập. Hãy thử lại.
 session-import-target-edited = { $path } đã được sửa sau khi nhập: bản nhập không thay thế văn bản đã sửa. Hãy xóa tệp (và các phần của nó) trước để thay thế.
 session-knowledge-import-busy = Đang có một lần nhập tài liệu khác: không có gì được nhập. Hãy thử lại khi nó kết thúc.
+session-canvas-selection-invalid = Lựa chọn trên bảng dữ liệu không được nhận: nó chứa một mã dữ liệu không hợp lệ hoặc bị lặp, hoặc quá nhiều dữ liệu. Lựa chọn trước đó được giữ nguyên.

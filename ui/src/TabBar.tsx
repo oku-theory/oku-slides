@@ -30,6 +30,8 @@ interface Props {
   onDropOutside: (tab: string) => void;
   /** Opens (or shows) deck tab `tab`'s knowledge base. */
   onOpenKnowledge: (tab: string) => void;
+  /** Opens (or focuses) deck tab `tab`'s data canvas, in its own window. */
+  onOpenDataCanvas: (tab: string) => void;
 }
 
 /** Onglet glissé depuis cette barre ; `x`, `y` : le pointeur, `grab` : sa prise dans l'onglet. */
@@ -55,14 +57,16 @@ function tabName(tab: TabInfo, kind: ReturnType<typeof documentKind>): string | 
   return kind === "theme" ? t("ui-tab-kind-theme", args) : undefined;
 }
 
-/** The title a tab shows: a knowledge tab's names its deck (the host keeps the owner's title). */
+/** The title a tab shows: a view of a deck tab names its deck (the host keeps the owner's title). */
 function shownTitle(tab: TabInfo): string {
-  return tab.document?.kind === "knowledge" ? t("ui-knowledge-tab-title", { name: tab.title }) : tab.title;
+  const kind = tab.document?.kind;
+  if (kind === "knowledge") return t("ui-knowledge-tab-title", { name: tab.title });
+  return kind === "data_canvas" ? t("ui-data-canvas-tab-title", { name: tab.title }) : tab.title;
 }
 
 /** Barre d'onglets d'une fenêtre. */
 export default function TabBar(props: Props) {
-  const { view, win, windows, onActivate, onClose, onCloseOthers, onNew, onReorder, onMove, onDragOver, onDragLeave, onDropOutside, onOpenKnowledge } = props;
+  const { view, win, windows, onActivate, onClose, onCloseOthers, onNew, onReorder, onMove, onDragOver, onDragLeave, onDropOutside, onOpenKnowledge, onOpenDataCanvas } = props;
   const els = useRef(new Map<string, HTMLElement>());
   const winRef = useRef(win);
   winRef.current = win;
@@ -218,9 +222,9 @@ export default function TabBar(props: Props) {
               setMenu({ id: tab.id, x: e.clientX, y: e.clientY });
             }}
           >
-            {(kind === "pack" || kind === "theme" || kind === "knowledge") && (
+            {kind !== "deck" && kind !== "help" && (
               <span className="tab-kind-icon" aria-hidden="true">
-                {kind === "pack" ? Icon.packs : kind === "theme" ? Icon.palette : Icon.book}
+                {kind === "pack" ? Icon.packs : kind === "theme" ? Icon.palette : kind === "knowledge" ? Icon.book : Icon.table}
               </span>
             )}
             <span className="tab-title">{shownTitle(tab)}</span>
@@ -263,7 +267,10 @@ export default function TabBar(props: Props) {
               ),
             )}
           {documentKind(win.tabs.find((x) => x.id === menu.id)?.document) === "deck" && (
-            <button role="menuitem" onClick={pick(() => onOpenKnowledge(menu.id))}>{t("ui-knowledge-open")}</button>
+            <>
+              <button role="menuitem" onClick={pick(() => onOpenKnowledge(menu.id))}>{t("ui-knowledge-open")}</button>
+              <button role="menuitem" onClick={pick(() => onOpenDataCanvas(menu.id))}>{t("ui-tab-open-data-canvas")}</button>
+            </>
           )}
           <button role="menuitem" disabled={othersToClose(win.tabs, menu.id).length === 0} onClick={pick(() => onCloseOthers(menu.id))}>{t("ui-tab-close-others")}</button>
           <button role="menuitem" disabled={stays(menu.id)} onClick={pick(() => onClose(menu.id))}>{t("ui-tab-close")}</button>

@@ -34,6 +34,7 @@ session-wrong-document = { $kind ->
     [help] 說明為唯讀：此變更需在主題分頁中進行。
     [pack] 此分頁正在編輯一個套件：主題在簡報的分頁中變更，其取值在主題分頁中變更。
     [knowledge] 此分頁顯示簡報的知識庫：此變更需在簡報的分頁中進行。
+    [data_canvas] 此分頁顯示簡報的資料畫布：此變更需在簡報的分頁中進行。
    *[theme] 此分頁正在編輯一個主題：這裡只能變更它的取值、名稱以及它延伸的主題。
 }
 session-in-pack-tab = 此分頁正在編輯一個套件：關閉它即可完成；簡報專用的套件從該簡報的分頁開啟。
@@ -776,3 +777,4 @@ session-import-target-not-import = { $path }不是先前的匯入：匯入只會
 session-import-tab-changed = 匯入期間分頁已變更：未匯入任何內容。請再試一次。
 session-import-target-edited = { $path }在匯入後已被編輯：匯入不會取代已編輯的文字。若要取代，請先刪除該檔案（及其各部分）。
 session-knowledge-import-busy = 另一個文件匯入正在進行：未匯入任何內容。請在其結束後再試一次。
+session-canvas-selection-invalid = 未採用資料畫布的選取：其中含有無效或重複的資料 ID，或資料過多。先前的選取保持不變。

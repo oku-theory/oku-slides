@@ -19,8 +19,8 @@ export function isDeckTab(snap: Snapshot | null): boolean {
   return !!snap && tabKind(snap) === "deck";
 }
 
-/** The kind a tab's document gives it in the bar; a deck-only pack is a pack, an unknown kind a deck, a knowledge base its own. */
-export function documentKind(doc: TabDocument | undefined): "deck" | "pack" | "theme" | "help" | "knowledge" {
+/** The kind a tab's document gives it in the bar; a deck-only pack is a pack, an unknown kind a deck, a view of a deck its own. */
+export function documentKind(doc: TabDocument | undefined): "deck" | "pack" | "theme" | "help" | "knowledge" | "data_canvas" {
   switch (doc?.kind) {
     case "pack":
     case "deck_pack":
@@ -31,6 +31,8 @@ export function documentKind(doc: TabDocument | undefined): "deck" | "pack" | "t
       return "help";
     case "knowledge":
       return "knowledge";
+    case "data_canvas":
+      return "data_canvas";
     default:
       return "deck";
   }

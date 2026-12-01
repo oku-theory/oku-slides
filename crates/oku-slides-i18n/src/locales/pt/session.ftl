@@ -34,6 +34,7 @@ session-wrong-document = { $kind ->
     [help] A ajuda é somente leitura: essa alteração é feita em uma aba de tema.
     [pack] Esta aba edita um pacote: o tema é alterado na aba da apresentação, e seus valores em uma aba de tema.
     [knowledge] Esta aba mostra a base de conhecimento de uma apresentação: essa alteração é feita na aba da apresentação.
+    [data_canvas] Esta aba mostra a tela de dados de uma apresentação: essa alteração é feita na aba da apresentação.
    *[theme] Esta aba edita um tema: aqui só mudam seus valores, seu nome e os temas que ele estende.
 }
 session-in-pack-tab = Esta aba edita um pacote: feche-a para terminar; os pacotes próprios de uma apresentação abrem pela aba dessa apresentação.
@@ -795,3 +796,4 @@ session-import-target-not-import = { $path } não é uma importação anterior: 
 session-import-tab-changed = O separador mudou durante a importação: nada foi importado. Tente de novo.
 session-import-target-edited = { $path } foi editado desde a importação: uma importação não substitui texto editado. Elimine primeiro o ficheiro (e as suas partes) para o substituir.
 session-knowledge-import-busy = Está em curso outra importação de documento: nada foi importado. Tente de novo quando terminar.
+session-canvas-selection-invalid = A seleção da tela de dados não foi aceita: ela contém um identificador de dado inválido ou repetido, ou dados demais. A seleção anterior foi mantida.

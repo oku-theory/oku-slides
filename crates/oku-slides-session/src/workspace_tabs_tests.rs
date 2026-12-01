@@ -390,6 +390,7 @@ fn shown_drafts_names_the_pack_and_theme_tabs_only() {
         document,
         created: None,
         knowledge: None,
+        data: None,
     };
     let infos = [
         info(crate::TabDocument::Deck { path: None, deck_uid: None }),

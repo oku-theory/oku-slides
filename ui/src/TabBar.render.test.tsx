@@ -61,6 +61,7 @@ async function mount(
         onDragLeave: async () => {},
         onDropOutside: noop,
         onOpenKnowledge: noop,
+        onOpenDataCanvas: noop,
         ...extra,
       }),
     ),
@@ -205,4 +206,26 @@ test.each([
 ] as [string, TabDocument][])("tab bar %s tab menu has no knowledge entry", async (_, document) => {
   const host = await mount(false, [tab("a"), tab("x", document)]);
   expect((await menuOf(host, 1)).map((b) => b.textContent)).not.toContain("ui-knowledge-open");
+});
+
+test("tab bar deck tab menu opens its data canvas", async () => {
+  const opened: string[] = [];
+  const host = await mount(false, [tab("a"), tab("p", { kind: "pack", pack: PACK })], { onOpenDataCanvas: (id: string) => opened.push(id) });
+  const entry = (await menuOf(host, 0)).find((b) => b.textContent === "ui-tab-open-data-canvas");
+  await act(async () => entry?.click());
+  expect(opened).toEqual(["a"]);
+  // A pack tab has no data canvas.
+  expect((await menuOf(host, 1)).some((b) => b.textContent === "ui-tab-open-data-canvas")).toBe(false);
+});
+
+test("TabBar only a data canvas tab gets the canvas icon, never a deck or help tab", async () => {
+  const host = await mount(false, [
+    tab("deck"),
+    tab("help", { kind: "help", locale: "en" }),
+    tab("canvas", { kind: "data_canvas", deck_tab: "deck" }),
+  ]);
+  const icons = [...host.querySelectorAll('[role="tab"]')].map((e) => e.querySelector(".tab-kind-icon"));
+  expect(icons.slice(0, 2)).toEqual([null, null]);
+  expect(icons[2]?.getAttribute("aria-hidden")).toBe("true");
+  expect(kinds(host)[2]).toBe("data_canvas");
 });

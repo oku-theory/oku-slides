@@ -140,6 +140,8 @@ pub enum SessionErrorKind {
     ImportTargetEdited,
     /// Another document import is running in the process: retry once it ends.
     KnowledgeImportBusy,
+    /// A data canvas selection with too many, invalid or repeated data ids.
+    CanvasSelectionInvalid,
     /// The tab's document changed while a document was being extracted.
     ImportTabChanged,
     /// Réglage de l'hôte inconnu.

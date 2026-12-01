@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::{Clip, ImportPick};
+use crate::tab_document::DeckView;
 use crate::views::TabInfo;
 
 /// Une requête de la barre d'onglets ou de l'hôte.
@@ -203,6 +204,20 @@ pub enum WorkspaceRequest {
         /// The owner deck's tab.
         tab: String,
     },
+    /// Opens deck tab `tab`'s data canvas in a new window, or focuses the one it has.
+    ///
+    /// Answers the view. Only a deck tab has one (`WrongDocument`).
+    OpenDataCanvas {
+        /// The owner deck's tab.
+        tab: String,
+    },
+    /// Activates `tab` in its window and focuses that window; answers the view.
+    ///
+    /// `UnknownTab` for an unknown tab, or once the workspace is settled.
+    FocusTab {
+        /// The tab to show.
+        tab: String,
+    },
     /// The deck that opened pack tab `tab`, if offered an update.
     ///
     /// Answers the bare JSON of the offer (its tab, deck title and identity,
@@ -219,6 +234,16 @@ impl WorkspaceRequest {
     pub fn changed_deck(&self) -> Option<&str> {
         match self {
             Self::PasteElement { to, .. } => Some(to),
+            _ => None,
+        }
+    }
+
+    /// The view of a deck tab the request opens, and its owner deck's tab.
+    #[must_use]
+    pub(crate) fn opens_view(&self) -> Option<(DeckView, &str)> {
+        match self {
+            Self::OpenKnowledge { tab } => Some((DeckView::Knowledge, tab)),
+            Self::OpenDataCanvas { tab } => Some((DeckView::DataCanvas, tab)),
             _ => None,
         }
     }

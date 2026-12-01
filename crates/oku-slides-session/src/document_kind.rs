@@ -27,6 +27,8 @@ pub enum DocumentKind {
     Theme,
     /// A deck's knowledge base, a view over its deck tab.
     Knowledge,
+    /// A deck's data canvas, a view over its deck tab.
+    DataCanvas,
 }
 
 impl DocumentKind {
@@ -39,6 +41,7 @@ impl DocumentKind {
             Self::Pack => "pack",
             Self::Theme => "theme",
             Self::Knowledge => "knowledge",
+            Self::DataCanvas => "data_canvas",
         }
     }
 }
@@ -84,8 +87,8 @@ impl Session {
             DocumentKind::Deck => !req.drafts_theme() && !req.pack_only(),
             DocumentKind::Help => !req.drafts_theme() && !req.pack_only() && !req.reviews_deck_knowledge(),
             DocumentKind::Pack => !req.drafts_theme() && !req.reviews_deck_knowledge(),
-            // No session holds a knowledge tab: it is a view over its deck tab's.
-            DocumentKind::Knowledge => false,
+            // No session holds a view of a deck tab: it shows its deck tab's.
+            DocumentKind::Knowledge | DocumentKind::DataCanvas => false,
         };
         ensure!(fits, WrongDocumentSnafu { kind });
         // Before any lease is taken: a refused op takes nothing and freezes nothing.
@@ -116,7 +119,7 @@ impl Session {
                 }
                 DocumentKind::Help => !op.is_knowledge(),
                 DocumentKind::Deck => true,
-                DocumentKind::Knowledge => false,
+                DocumentKind::Knowledge | DocumentKind::DataCanvas => false,
             },
         };
         ensure!(ops.iter().all(fits), WrongDocumentSnafu { kind });

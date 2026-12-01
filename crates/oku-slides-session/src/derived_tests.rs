@@ -1,4 +1,4 @@
-use std::sync::{Arc, mpsc};
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
 use oku_slides_core::{Op, OpErrorKind};
@@ -28,7 +28,7 @@ pub(crate) fn apply(s: &mut Session, ops: Vec<Value>) {
 }
 
 /// `ventes`: a text column `a` (`c1`) and a number column `b` (`c2`), one row `r<i>` per value.
-fn ventes(values: &[(&str, f64)]) -> Value {
+pub(crate) fn ventes(values: &[(&str, f64)]) -> Value {
     let rows: Vec<Value> =
         values.iter().enumerate().map(|(i, (a, b))| json!({ "id": format!("r{i}"), "cells": [a, b] })).collect();
     json!({ "generation": "g1", "columns": [{ "id": "c1", "name": "a" }, { "id": "c2", "name": "b" }], "rows": rows })
@@ -376,11 +376,11 @@ fn bind_in_batch_setting_another_ready_query_is_accepted() {
 }
 
 /// A workspace whose tab `t-1` shows the roadmap, its query results told on the returned channel.
-fn workspace_with_sink(data: &std::path::Path) -> (std::sync::Mutex<Workspace>, String, mpsc::Receiver<String>) {
-    let ws = workspace_on(data);
+pub(crate) fn workspace_with_sink(data: &std::path::Path) -> (Arc<Mutex<Workspace>>, String, mpsc::Receiver<String>) {
+    let ws = Arc::new(workspace_on(data));
     let tab = Workspace::lock(&ws).view().windows[0].tabs[0].id.clone();
     let (tx, rx) = mpsc::channel();
-    let tx = std::sync::Mutex::new(tx);
+    let tx = Mutex::new(tx);
     Workspace::on_results(&ws, move |t| {
         let _sent = tx.lock().unwrap_or_else(std::sync::PoisonError::into_inner).send(t.to_owned());
     });
@@ -390,7 +390,7 @@ fn workspace_with_sink(data: &std::path::Path) -> (std::sync::Mutex<Workspace>, 
 }
 
 /// Waits for the sink to be told `tab`.
-fn landed(rx: &mpsc::Receiver<String>, tab: &str) {
+pub(crate) fn landed(rx: &mpsc::Receiver<String>, tab: &str) {
     let told = rx.recv_timeout(Duration::from_secs(60)).unwrap_or_else(|e| panic!("no result landed: {e}"));
     assert_that!(told.as_str()).is_equal_to(tab);
 }

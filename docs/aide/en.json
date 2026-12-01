@@ -203,6 +203,109 @@
    }
   },
   {
+   "id": "s-donnees",
+   "kind": "essentiel/content",
+   "params": {
+    "kicker": "Getting around",
+    "title": "Data and the data canvas",
+    "layout": "default",
+    "blocks": [
+     {
+      "id": "b-donnees",
+      "kind": "base/text",
+      "params": {
+       "body": [
+        {
+         "runs": [
+          {
+           "t": "Which data?",
+           "bold": true
+          },
+          {
+           "t": ": inserting a table or a chart on a slide asks what it shows: “New data” (first), or data the deck already has, shared rather than copied. ↑ ↓ to browse, Enter to pick, Esc to cancel."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "Data canvas",
+           "bold": true
+          },
+          {
+           "t": ": from the tab menu, the side panel’s Data tab or ⌘⇧L, all of the deck’s data as a graph, in a window of its own beside the deck. It closes with its deck tab."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "Lineage",
+           "bold": true
+          },
+          {
+           "t": ": laid out automatically from inputs to results: edges run from the data to the queries that read them, and on to the slides that show them."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "Nodes",
+           "bold": true
+          },
+          {
+           "t": ": each data node holds its grid: manual data is edited in place, a query shows its SQL, editable, and its error. Zoomed out, nodes fold to their name; “Always show the grid” keeps one open."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "New derived data",
+           "bold": true
+          },
+          {
+           "t": ": select one or more data nodes, then this button: a query reading the first (the others noted in a comment), to rewrite by hand or with the agent. Then go back to the slide to show it."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "Slide nodes",
+           "bold": true
+          },
+          {
+           "t": ": click one: the deck window shows that slide."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
+           "t": "One deck",
+           "bold": true
+          },
+          {
+           "t": ": an edit on either side shows on the other at once; ⌘Z in the canvas undoes the deck’s last gesture. While the deck shows its history, the canvas waits for it to close."
+          }
+         ],
+         "list": "bullet"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
    "id": "s-grille",
    "kind": "essentiel/content",
    "params": {
@@ -1009,6 +1112,17 @@
           },
           {
            "t": "  Knowledge base"
+          }
+         ]
+        },
+        {
+         "runs": [
+          {
+           "t": "⌘⇧L",
+           "highlight": 1
+          },
+          {
+           "t": "  Data canvas"
           }
          ]
         },

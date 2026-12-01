@@ -34,6 +34,7 @@ session-wrong-document = { $kind ->
     [help] Die Hilfe ist schreibgeschützt: Diese Änderung erfolgt in einem Design-Tab.
     [pack] Dieser Tab bearbeitet ein Paket: Das Design wird im Tab der Präsentation geändert, seine Werte in einem Design-Tab.
     [knowledge] Dieser Tab zeigt die Wissensbasis einer Präsentation: Diese Änderung erfolgt im Tab der Präsentation.
+    [data_canvas] Dieser Tab zeigt die Datenansicht einer Präsentation: Diese Änderung erfolgt im Tab der Präsentation.
    *[theme] Dieser Tab bearbeitet ein Design: Hier ändern sich nur seine Werte, sein Name und die Designs, die es erweitert.
 }
 session-in-pack-tab = Dieser Tab bearbeitet ein Paket: Schließen Sie ihn, um fertig zu werden; Pakete einer einzelnen Präsentation öffnen sich aus dem Tab dieser Präsentation.
@@ -795,3 +796,4 @@ session-import-target-not-import = { $path } ist kein früherer Import: Ein Impo
 session-import-tab-changed = Der Tab hat sich während des Imports geändert: Nichts wurde importiert. Versuche es erneut.
 session-import-target-edited = { $path } wurde seit seinem Import bearbeitet: Ein Import ersetzt keinen bearbeiteten Text. Lösche zuerst die Datei (und ihre Teile), um sie zu ersetzen.
 session-knowledge-import-busy = Ein anderer Dokumentimport läuft: Nichts wurde importiert. Versuche es erneut, sobald er beendet ist.
+session-canvas-selection-invalid = Die Auswahl der Datenansicht wurde nicht übernommen: Sie enthält eine ungültige oder doppelte Daten-ID oder zu viele Daten. Die vorherige Auswahl bleibt erhalten.

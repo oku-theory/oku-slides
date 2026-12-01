@@ -8,7 +8,8 @@ import type { Snapshot, Surface, TabApi } from "./api";
 
 const { act, createElement } = await import("react");
 const { createRoot } = await import("react-dom/client");
-const { DATA_SHEET, DECK_DATA, useDeckData } = await import("./useDeckData");
+const { DECK_DATA, useDeckData } = await import("./useDeckData");
+const { DATA_SHEET } = await import("./useDataSheetSurface");
 const { memory, stub, wait } = await import("./test/widgetApi");
 
 const surface = (id: string): Surface => ({ id, place: "thread", live: true, turn: null, messages: [] }) as unknown as Surface;

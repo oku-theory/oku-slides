@@ -67,12 +67,13 @@ const FIRST_RENDER_MS = 120_000;
   // Une édition fautive persiste : le rendu ne revient jamais à celui d'avant, pas de faux vert.
   await untilValue(p, () => stageImage(p), (v) => v.alt === 'Slide 4' && v.svg === before, 'la slide de l\'aide a changé');
 
-  // Recherche : ⌘F, un mot, Entrée montre la slide trouvée.
+  // Search: ⌘F, a word, Enter shows the slide found, "Grille, layouts, thème" (s-grille, the
+  // seventh: after "Données" since t-1899).
   await p.keyboard.press(`${mod}+f`);
   await p.keyboard.type('grille');
   await p.waitForSelector('.help-search-results [role="option"]');
   await p.keyboard.press('Enter');
-  await caption('Slide 6 sur');
+  await caption('Slide 7 sur');
   await p.keyboard.press('Escape');
   await p.evaluate(() => document.activeElement?.blur());
 

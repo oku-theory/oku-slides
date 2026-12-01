@@ -52,11 +52,13 @@ export function useSlideOps({
     place(element, override?.label ?? tPlain("ui-undo-add-widget", { name: widget.label }), widget.name === BASE.text && !override);
   };
 
-  /** Pose `element` sur la slide affichée, puis le sélectionne (et l'édite si `edit`). */
+  /** Puts `element` on the slide shown, then, once applied, selects it (and edits it if `edit`). */
   const place = (element: Element, label: string, edit: boolean) => {
     if (!view) return;
     const ops = newElementOps(view, element);
-    apply(label, ops).then(() => {
+    apply(label, ops).then((applied) => {
+      // A refused add has no element to select.
+      if (!applied) return;
       setSelected(element.id);
       if (edit) editWhenShown(element.id);
     });

@@ -73,12 +73,14 @@ impl Workspace {
                 tracing::warn!(tab = %tab, error = %e.one_line(), "linked deck-pack tab not detached");
             }
         }
+        let canvases = w.canvases_closing_alone(&closing);
         let gone: Vec<(String, Tab)> = closing.iter().filter_map(|id| w.remove_tab(id)).collect();
         w.save_layout();
         let (json, trash) = (w.view_json(), w.trash());
         drop(w);
         trash.empty(gone);
         Self::unlink_closed(ws, &unlinked);
+        Self::clear_canvas_selections(ws, &canvases);
         json.map(WorkspaceOutcome::Applied)
     }
 }

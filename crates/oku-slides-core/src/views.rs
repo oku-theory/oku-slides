@@ -13,6 +13,7 @@ use std::ops::Range;
 use oku_slides_chart::{ChartOption, MAX_TABLE_CELL_CHARS, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS};
 use oku_slides_data::{DataCell, Table};
 use oku_slides_i18n::Message;
+use serde::Serialize;
 use serde_json::Value;
 
 use crate::data_users::ViewRef;
@@ -28,8 +29,9 @@ pub const MAX_RESOLVED_CELLS: usize = 200_000;
 /// Text bytes (column names and text cells) all views of a deck may read for one render.
 pub const MAX_RESOLVED_BYTES: usize = 16 * 1024 * 1024;
 
-/// What a view shows its data as.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+/// What a view shows its data as; serialized in lowercase (`chart`, `table`, `list`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum ViewKind {
     /// A `host(chart)` param.
     Chart,

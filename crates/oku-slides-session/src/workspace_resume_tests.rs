@@ -44,6 +44,7 @@ fn info_of(document: TabDocument) -> TabInfo {
         document,
         created: None,
         knowledge: None,
+        data: None,
     }
 }
 

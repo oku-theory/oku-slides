@@ -34,6 +34,7 @@ session-wrong-document = { $kind ->
     [help] Yardım salt okunurdur: bu değişiklik bir tema sekmesinde yapılır.
     [pack] Bu sekme bir paketi düzenliyor: tema sununun sekmesinde, değerleri ise bir tema sekmesinde değişir.
     [knowledge] Bu sekme bir sununun bilgi tabanını gösteriyor: bu değişiklik sununun sekmesinde yapılır.
+    [data_canvas] Bu sekme bir sununun veri tuvalini gösteriyor: bu değişiklik sununun sekmesinde yapılır.
    *[theme] Bu sekme bir temayı düzenliyor: burada yalnızca değerleri, adı ve genişlettiği temalar değişir.
 }
 session-in-pack-tab = Bu sekme bir paketi düzenliyor: bitirmek için kapatın; yalnızca bir sunuma ait paketler o sunumun sekmesinden açılır.
@@ -782,3 +783,4 @@ session-import-target-not-import = { $path } önceki bir içe aktarma değil: bi
 session-import-tab-changed = İçe aktarma sırasında sekme değişti: hiçbir şey içe aktarılmadı. Yeniden deneyin.
 session-import-target-edited = { $path } içe aktarıldıktan sonra düzenlendi: bir içe aktarma düzenlenmiş metnin yerine geçmez. Değiştirmek için önce dosyayı (ve parçalarını) silin.
 session-knowledge-import-busy = Başka bir belge içe aktarması sürüyor: hiçbir şey içe aktarılmadı. Bittiğinde yeniden deneyin.
+session-canvas-selection-invalid = Veri tuvali seçimi alınmadı: geçersiz ya da yinelenen bir veri kimliği veya çok fazla veri içeriyor. Önceki seçim korunuyor.
