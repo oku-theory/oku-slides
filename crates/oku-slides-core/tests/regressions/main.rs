@@ -37,4 +37,6 @@ mod issue_1773_query_merged_states;
 mod issue_1773_rename_captured;
 mod issue_1801_tag_frontier_before_op;
 mod issue_1806_previous_after_first_edit_tag;
+mod issue_1850_lift_column_cap;
+mod issue_1856_rich_cell_links;
 mod issue_1875_v12_deck_opens;

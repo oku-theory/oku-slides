@@ -8,8 +8,8 @@ without Tauri. Results go to stdout, logs to stderr, help in the user's language
 
 - `main.rs`: `Cli` and `Cmd` (clap), with help text from Fluent `cli-cmd-…` and
   `cli-arg-…` keys (`command`); `run` dispatches each `Cmd`. Shared helpers load a deck
-  from JSON or `.oku-slides.pdf` (`load_bundle`; data bases go to the data folder's `BaseStore`, leased for the run), embed its pack and theme, and write the
-  document (`write_document`, `write_rendered`; a tag base left out warns `cli-tag-bases-unsaved`). `check` takes either (sniffed by `%PDF`); `log_issues` prefixes each issue with its stable Fluent code.
+  from JSON or `.oku-slides.pdf` (`load_bundle`; data bases go to the data folder's `BaseStore`, leased for the run; inline lists lifted in memory as the app does, `session::lift_stored`), embed its pack and theme, and write the
+  document (`write_document`, `write_rendered`; a tag base left out warns `cli-tag-bases-unsaved`). `check` takes either (sniffed by `%PDF`; both lift, then warn of lists kept inline); `log_issues` prefixes each issue with its stable Fluent code.
 - `out.rs`: `Out`, localized command output on stdout; a closed pipe ends the command.
 - `library.rs`: `deck_pack_versions`, a deck's widget then layout pack versions, beside it (`open --out`
   writes `widgets/<hex>/` or `layouts/<hex>/`) or in the library, checked against their id.

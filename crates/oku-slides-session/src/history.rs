@@ -18,6 +18,7 @@ use oku_slides_core::{
     HistoryPreview, Issue, Namespace, PackFiles, PackPin, PackVersion, SlideChanges, SourceBundle, Version,
     slide_changes,
 };
+use oku_slides_i18n::Localize;
 use oku_slides_render_worker::RemoteCompiled;
 
 use crate::deck_closure::combined_pins;
@@ -101,9 +102,12 @@ impl Session {
         let (previous, widgets_notice) = self.install_version_widgets(&combined_pins(&deck))?;
         // An older version shows its inline data lifted, in memory only: the live deck, its
         // dirty flag and notices are untouched (t-1880).
-        let dropped = crate::charts::lift_deck(&mut deck, &self.chart_labels, &self.registry);
-        if !dropped.is_empty() {
-            tracing::debug!(index, dropped = dropped.len(), "inline data of the version not lifted");
+        let lifted = crate::charts::lift_stored_deck(&mut deck, &self.chart_labels, &self.registry);
+        if !lifted.dropped.is_empty() {
+            tracing::debug!(index, dropped = lifted.dropped.len(), "inline data of the version not lifted");
+        }
+        for warning in &lifted.warnings {
+            tracing::debug!(index, issue = %warning.localize(&self.localizer), "version list lifted with a change");
         }
         let (compiled, mut sources) = match self.render_version(deck) {
             Ok(shown) => shown,
@@ -299,7 +303,10 @@ impl Session {
         }
         let label = self.restore_label(history.version.timestamp);
         let (mut deck, mut issues) = history.preview.deck_at(history.index).context(VersionSnafu)?;
-        issues.extend(crate::charts::lift_deck(&mut deck, &self.chart_labels, &self.registry));
+        // What the lift dropped or changed is logged with the version's own issues, as at open.
+        let lifted = crate::charts::lift_stored_deck(&mut deck, &self.chart_labels, &self.registry);
+        issues.extend(lifted.dropped);
+        issues.extend(lifted.warnings);
         Ok(sources.restore((deck, issues), &label).context(SourcesSnafu)?)
     }
 

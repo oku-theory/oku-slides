@@ -7,7 +7,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Bump SOURCES_VERSION whenever REPLICA_FORMAT changes. (ADR-0005, plan:2026-10-10-deck-en-arbre)
 - Never write back a data in Deck.truncated; a cut or base-backed data stays read-only until it reads whole. (spec:2026-11-21-data-entities-design)
 - Enforce list size bounds, nested totals included, in the core on every write path, agent included; define bound constants only there. (plan:2026-10-04-suivis-listes, t-528, t-495)
-- Validate links and highlights in rich list columns with the same rules as other rich params; read a rich data cell only through `markdown_to_paragraphs`, write one only through `paragraphs_to_markdown`. (plan:2026-10-04-suivis-listes, t-527, plan:2026-11-28-data-entities-phase1b)
+- Validate links and highlights in rich list columns with the same rules as other rich params, reported on bound manual cells too; read a rich data cell only through `markdown_to_paragraphs`, write one only through `paragraphs_to_markdown`. (plan:2026-10-04-suivis-listes, t-527, plan:2026-11-28-data-entities-phase1b, t-1856)
 - In SourceBundle::new, canonicalize before and after normalize_hosts so exact copies are dropped first. (plan:2026-10-09-finitions-ids, t-688)
 - Never add a top-level Slide or Element field starting with the at sign; such meta keys are reserved. (plan:2026-10-10-deck-en-arbre)
 - Name widget files [a-z][a-z0-9-]* up to 64 chars or _commun (else, like non-hex64 pack dirs, BadName); an empty one, widgets.typ included, is absent from the hash. (plan:2026-10-02-creation-widgets)

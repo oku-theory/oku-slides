@@ -80,20 +80,22 @@ pub(crate) enum IssuesAt {
     Open,
     Merge,
     Restore,
+    /// A pin change lifting the lists it made flat.
+    PinChange,
 }
 
-/// Journalise `issues` : les parties illisibles en avertissement, les
-/// constats de validation en information. Renvoie le nombre de parties
-/// illisibles.
+/// Logs `issues`: unreadable parts as warnings, validation findings as info. Returns the number
+/// of unreadable parts.
 pub(crate) fn log_issues(issues: &[Issue], l: &Localizer, at: IssuesAt) -> usize {
     let mut unreadable = 0;
     for issue in issues {
         let text = issue.localize(l);
         match (is_unreadable(issue), at) {
-            (true, IssuesAt::Open) => tracing::warn!(issue = %text, "partie illisible mise de côté"),
-            (true, IssuesAt::Merge) => tracing::warn!(issue = %text, "partie illisible après fusion"),
-            (true, IssuesAt::Restore) => tracing::warn!(issue = %text, "partie illisible de la version restaurée"),
-            (false, _) => tracing::info!(issue = %text, ?at, "constat de validation"),
+            (true, IssuesAt::Open) => tracing::warn!(issue = %text, "unreadable part set aside"),
+            (true, IssuesAt::Merge) => tracing::warn!(issue = %text, "unreadable part after merge"),
+            (true, IssuesAt::Restore) => tracing::warn!(issue = %text, "unreadable part of the restored version"),
+            (true, IssuesAt::PinChange) => tracing::warn!(issue = %text, "unreadable part dropped by the pin change"),
+            (false, _) => tracing::info!(issue = %text, ?at, "validation finding"),
         }
         unreadable += usize::from(is_unreadable(issue));
     }

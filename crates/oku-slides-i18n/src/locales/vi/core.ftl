@@ -144,6 +144,8 @@ op-list-minimum = Danh sách { $subject } cần ít nhất { $min } mục
 op-list-cell-too-long = Một ô của danh sách { $subject } quá dài (cột { $column })
 op-list-id-too-long = Mã của một mục trong danh sách { $subject } quá dài
 op-list-too-many-items = Danh sách { $subject } có quá nhiều mục (tối đa { $max })
+op-list-too-many-fields = Các mục của danh sách { $subject } có quá nhiều trường (tối đa { $max })
+op-list-field-name-invalid = Một mục của danh sách { $subject } có tên trường không hợp lệ
 op-slot-rejects = { $subject } không được chấp nhận ở đây
 op-wrong-category = Không thể dùng { $subject } ở đây
 op-choice-out-of-range = Giá trị không được phép cho { $subject }
@@ -389,4 +391,9 @@ issue-list-cut = { $element } chỉ liệt kê một phần dữ liệu của n�
 issue-list-cell-invalid = { $element } bỏ qua trường “{ $column }” ở { $count } hàng (hàng đầu tiên: { $row }): các ô của nó không hợp với trường này
 issue-list-pending = { $element } đang chờ đọc dữ liệu: các mục sẽ xuất hiện sau lần hiển thị tiếp theo
 issue-list-inline-kept = Không thể chuyển danh sách “{ $param }” thành dữ liệu: danh sách giữ các mục riêng, hiển thị ở chế độ chỉ đọc
+issue-list-lift-column-kept = Danh sách “{ $param }” có cột “{ $column }” mà tiện ích của nó không còn nữa: đã giữ trong dữ liệu của nó
+issue-list-lift-column-text = Danh sách “{ $param }”: các giá trị của “{ $column }” không hợp với trường đã được giữ dưới dạng văn bản trong “{ $kept }”
+issue-list-lift-ids-redrawn = Danh sách “{ $param }”: { $count ->
+   *[other] đã thay { $count } mã mục
+}
 op-replica-full = Lịch sử của bản trình bày gần đạt { $max } MiB, mức tối đa để mở lại: hãy xóa bớt nội dung trước khi thêm.

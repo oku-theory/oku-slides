@@ -144,6 +144,8 @@ op-list-minimum = リスト { $subject } には少なくとも { $min }項目が
 op-list-cell-too-long = リスト { $subject } のセルが長すぎます（列 { $column }）
 op-list-id-too-long = リスト { $subject } の項目 ID が長すぎます
 op-list-too-many-items = リスト { $subject } の項目が多すぎます（最大 { $max }）
+op-list-too-many-fields = リスト { $subject } の項目のフィールドが多すぎます（最大 { $max }）
+op-list-field-name-invalid = リスト { $subject } の項目に無効なフィールド名があります
 op-slot-rejects = { $subject } はここでは使用できません
 op-wrong-category = { $subject } はここでは使えません
 op-choice-out-of-range = { $subject } に許可されていない値です
@@ -389,4 +391,9 @@ issue-list-cut = { $element }はデータの一部のみを一覧表示します
 issue-list-cell-invalid = { $element }は{ $count }行でフィールド「{ $column }」を省きます（最初の行：{ $row }）：セルがこのフィールドに合いません
 issue-list-pending = { $element }はデータの読み込みを待っています：項目は次の描画後に表示されます
 issue-list-inline-kept = リスト「{ $param }」をデータに変換できませんでした。独自の項目を保持し、読み取り専用で表示します
+issue-list-lift-column-kept = リスト「{ $param }」には、ウィジェットにもう無い列「{ $column }」があります。データに保持しました
+issue-list-lift-column-text = リスト「{ $param }」：フィールドに合わない「{ $column }」の値はテキストとして「{ $kept }」に保持しました
+issue-list-lift-ids-redrawn = リスト「{ $param }」：{ $count ->
+   *[other] 項目IDを{ $count }件置き換えました
+}
 op-replica-full = プレゼンテーションの履歴が再び開ける上限の { $max } MiB に近づいています：追加する前に内容を削除してください。

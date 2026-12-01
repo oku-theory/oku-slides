@@ -195,16 +195,27 @@ pub fn list_bind_choices(deck: &Deck, item: &[ParamSchema], current: Option<&Lis
 /// A base cell is read by the render worker alone, so an asset only a base cell names is not
 /// listed. A query data holds no cells.
 pub(crate) fn bound_asset_refs<'d>(deck: &'d Deck, schema: &WidgetSchema, params: &Params) -> Vec<&'d str> {
+    bound_text_cells(deck, schema, params, &ParamType::Asset)
+}
+
+/// The text of the cells the bound lists of `params` map to a field of type `ty`, from the cells
+/// the deck holds (see [`bound_asset_refs`]).
+pub(crate) fn bound_text_cells<'d>(
+    deck: &'d Deck,
+    schema: &WidgetSchema,
+    params: &Params,
+    ty: &ParamType,
+) -> Vec<&'d str> {
     let mut out = Vec::new();
     for p in &schema.params {
         let Some(spec) = ListSpec::of(&p.name, &p.ty).filter(ListSpec::flat) else { continue };
         let Some(ParamValue::Value(value)) = params.get(&p.name) else { continue };
         let Some(binding) = ListBinding::from_value(value) else { continue };
         let Some(table) = deck.data.get(&binding.data).and_then(|d| d.table()) else { continue };
-        for column in spec.columns.iter().filter(|c| c.ty == ParamType::Asset) {
+        for column in spec.columns.iter().filter(|c| c.ty == *ty) {
             let Some(id) = binding.fields.get(&column.name) else { continue };
             out.extend(table.cells.iter().filter(|(k, _)| k.column == *id).filter_map(|(_, cell)| match cell {
-                DataCell::Text(asset) => Some(asset.as_str()),
+                DataCell::Text(text) => Some(text.as_str()),
                 _ => None,
             }));
         }

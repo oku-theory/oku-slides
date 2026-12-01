@@ -30,8 +30,9 @@ use oku_slides_i18n::{Localize, Localizer};
 use oku_slides_platform::Platform;
 use oku_slides_render::{Fonts, PackSet};
 use oku_slides_session::{
-    DeckResults, PackLibrary, ProbedWidgets, Storage, StoreFiles, ThemeLibrary, adopt_default_theme, embed_theme,
-    lift_opened, read_document, repair_theme_closure, sources_theme_layer, sources_with_packs,
+    DeckResults, Lifted, PackLibrary, ProbedWidgets, Storage, StoreFiles, ThemeLibrary, adopt_default_theme,
+    embed_theme, inline_lists, lift_stored, read_document, repair_theme_closure, sources_theme_layer,
+    sources_with_packs,
 };
 
 use crate::bench::ms;
@@ -249,7 +250,7 @@ fn load_bundle(
     }
     // Before anything applies the read deck, as the app's open does: inline data lifted, an
     // older replica upgraded in memory (the file changes only on `save`).
-    let lifted = lift_opened(&mut opened.sources, &ChartLabels::new(l)).map_err(|e| eyre!(e.localize(l)))?;
+    let lifted = lift_stored(&mut opened.sources, &ChartLabels::new(l)).map_err(|e| eyre!(e.localize(l)))?;
     // Held for the run: another process's collection leaves the bases this one reads.
     store.lease(&opened.sources.bases)?;
     if opened.modified_elsewhere {
@@ -258,6 +259,7 @@ fn load_bundle(
     // Un deck JSON ne vérifie pas ses épinglages : une version absente se signale ici, sans doublon.
     let mut issues = opened.issues.clone();
     issues.extend(lifted.dropped);
+    issues.extend(lifted.warnings);
     for pin in opened.sources.deck().widgets.values() {
         let issue = Issue::pack_version_missing(&pin.version);
         if !opened.sources.packs.contains_key(&pin.version) && !issues.contains(&issue) {
@@ -409,11 +411,18 @@ fn check(platform: &Platform, out: &mut Out<'_>, app_fonts: &Fonts, limits: Sour
             tracing::warn!("{e}");
             BTreeMap::new()
         });
-        let (bundle, widgets) =
+        let (mut bundle, widgets) =
             sources_with_packs(platform, None, &library, &base, deck, packs).map_err(|e| eyre!(e.localize(l)))?;
+        // As `load_bundle` does: the deck is checked as the app opens it.
+        let Lifted { dropped, warnings, .. } =
+            lift_stored(&mut bundle, &ChartLabels::new(l)).map_err(|e| eyre!(e.localize(l)))?;
+        // `&`, not `&&`: both lists are logged even when the first holds an issue.
+        let lifted = log_issues(l, &dropped) & log_issues(l, &warnings);
         let valid = report_issues(l, bundle.deck(), &widgets.registry, &BTreeMap::new());
-        (bundle, widgets, repaired & valid)
+        (bundle, widgets, repaired & lifted & valid)
     };
+    // A list the lift refused stays inline: it renders, read-only, until bound to data.
+    let clean = clean & log_issues(l, &inline_lists(bundle.deck(), &widgets.registry));
     let results = pack_render::results(platform, &bundle, &widgets)?;
     let deck = bundle.deck();
     // All report: a failed query is an issue of the deck.

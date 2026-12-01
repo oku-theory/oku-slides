@@ -518,14 +518,26 @@ impl DeckReplica {
         self.apply_marked(deck, knowledge, None, false)
     }
 
-    /// [`Self::apply_silent`] for the lift and upgrade on open or merge (t-1878): every commit
-    /// carries the `oku-migrate` message, and the last one raises an older `meta.format` to the
-    /// current format; a current replica keeps its format.
+    /// [`Self::apply_silent`] for the lift and upgrade on open or merge (t-1878, t-1852): every
+    /// commit carries the [`compact::LIFT`] message, which the loss report, the authors, the
+    /// history and `PREVIOUS` skip, and the last one raises an older `meta.format` to the current
+    /// format; a current replica keeps its format.
     ///
     /// # Errors
     ///
     /// Those of [`Self::apply`].
-    pub fn migrate(&mut self, deck: &Deck, knowledge: KnowledgeSync) -> Result<(), ReplicaError> {
+    pub(crate) fn apply_lifted(&mut self, deck: &Deck, knowledge: KnowledgeSync) -> Result<(), ReplicaError> {
+        let raise_format = self.needs_upgrade();
+        self.apply_marked(deck, knowledge, Some(compact::LIFT), raise_format)
+    }
+
+    /// [`Self::apply_lifted`] with no lift to write: the [`compact::MIGRATE`] commits raise an
+    /// older `meta.format` to the current format; a current replica keeps its format.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Self::apply`].
+    pub(crate) fn migrate(&mut self, deck: &Deck, knowledge: KnowledgeSync) -> Result<(), ReplicaError> {
         let raise_format = self.needs_upgrade();
         self.apply_marked(deck, knowledge, Some(compact::MIGRATE), raise_format)
     }
@@ -540,9 +552,10 @@ impl DeckReplica {
         raise_format: bool,
     ) -> Result<(), ReplicaError> {
         let doc = &self.doc;
-        // Opening an old file is not an activity (ADR-0007): a migration is dated by the newest
-        // change before it, as a compaction is, so the compaction limit does not move.
-        let dated = if message == Some(compact::MIGRATE) { compact::newest_change(doc) } else { None };
+        // Opening an old file is not an activity (ADR-0007): a lift or a migration is dated by the
+        // newest change before it, as a compaction is, so the compaction limit does not move.
+        let dated =
+            if matches!(message, Some(compact::LIFT | compact::MIGRATE)) { compact::newest_change(doc) } else { None };
         let commit = || {
             doc.set_next_commit_origin(undo::SILENT);
             if let Some(message) = message {

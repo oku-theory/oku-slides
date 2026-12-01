@@ -144,6 +144,8 @@ op-list-minimum = รายการ { $subject } ต้องมีรายก
 op-list-cell-too-long = เซลล์ของรายการ { $subject } ยาวเกินไป (คอลัมน์ { $column })
 op-list-id-too-long = ตัวระบุรายการย่อยของรายการ { $subject } ยาวเกินไป
 op-list-too-many-items = รายการ { $subject } มีรายการย่อยมากเกินไป (ไม่เกิน { $max })
+op-list-too-many-fields = รายการย่อยของรายการ { $subject } มีฟิลด์มากเกินไป (ไม่เกิน { $max })
+op-list-field-name-invalid = รายการย่อยหนึ่งของรายการ { $subject } มีชื่อฟิลด์ที่ไม่ถูกต้อง
 op-slot-rejects = ไม่รับ { $subject } ที่นี่
 op-wrong-category = ใช้ { $subject } ที่นี่ไม่ได้
 op-choice-out-of-range = ค่าไม่ได้รับอนุญาตสำหรับ { $subject }
@@ -389,4 +391,9 @@ issue-list-cut = { $element } แสดงรายการข้อมูล�
 issue-list-cell-invalid = { $element } ละเว้นฟิลด์ “{ $column }” ในแถว { $count } รายการ (แถวแรก: { $row }): เซลล์ไม่ตรงกับฟิลด์นี้
 issue-list-pending = { $element } กำลังรออ่านข้อมูล: รายการจะปรากฏหลังการแสดงผลครั้งถัดไป
 issue-list-inline-kept = แปลงรายการ “{ $param }” เป็นข้อมูลไม่ได้ รายการจะเก็บรายการย่อยของตนไว้และแสดงแบบอ่านอย่างเดียว
+issue-list-lift-column-kept = รายการ “{ $param }” มีคอลัมน์ “{ $column }” ที่วิดเจ็ตไม่มีแล้ว: เก็บไว้ในข้อมูลของรายการ
+issue-list-lift-column-text = รายการ “{ $param }”: ค่าของ “{ $column }” ที่ไม่ตรงกับฟิลด์ถูกเก็บไว้เป็นข้อความใน “{ $kept }”
+issue-list-lift-ids-redrawn = รายการ “{ $param }”: { $count ->
+   *[other] แทนที่รหัสรายการ { $count } รายการ
+}
 op-replica-full = ประวัติของงานนำเสนอใกล้ถึง { $max } MiB ซึ่งเป็นขนาดสูงสุดที่เปิดใหม่ได้: โปรดลบเนื้อหาก่อนเพิ่มอีก

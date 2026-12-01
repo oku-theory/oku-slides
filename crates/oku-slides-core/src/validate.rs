@@ -7,13 +7,15 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use oku_slides_i18n::{Localize, Localizer, Message};
 
 use crate::knowledge::cited_images;
-use crate::list_binding::{bound_asset_refs, fits_item};
+use crate::link::is_safe_link;
+use crate::list_binding::{bound_asset_refs, bound_text_cells, fits_item};
 use crate::locate::{MAX_SLOT_DEPTH, Walk};
 use crate::model::{Deck, DeckParams, Element, Grid, Paragraph};
 use crate::namespace::Namespace;
 use crate::ops::ListSpec;
 use crate::pack::PackVersion;
 use crate::params::{ListItem, ParamValue, Params};
+use crate::rich_markdown::markdown_to_paragraphs;
 use crate::widget::{Category, ParamType, SlotMode, WidgetRegistry, WidgetSchema};
 
 /// Un problème du deck : où, et quoi.
@@ -315,7 +317,7 @@ pub fn validate(deck: &Deck, registry: &WidgetRegistry, assets: Option<&HashSet<
         let slide_schema = v.widget(at, &s.kind, Category::Slide);
         v.params(at, slide_schema, &s.params);
         v.assets(at, slide_schema, &s.params);
-        v.rich(at, &s.params);
+        v.rich(at, slide_schema, &s.params);
         v.binds(at, slide_schema);
         let grid = s.resolved_grid(registry);
         // Genre de chaque propriétaire de slot déjà vu (parents avant enfants).
@@ -368,7 +370,7 @@ pub fn validate(deck: &Deck, registry: &WidgetRegistry, assets: Option<&HashSet<
                 v.push(at, Message::new("issue-cell-outside-grid"));
             }
             v.assets(at, schema, &e.params);
-            v.rich(at, &e.params);
+            v.rich(at, schema, &e.params);
             v.binds(at, schema);
             // Même borne que les ops : un élément à la profondeur `depth` est
             // dans `depth + 1` slots, au plus `MAX_SLOT_DEPTH`.
@@ -478,14 +480,17 @@ impl<'a> Validator<'a> {
         }
     }
 
-    /// Liens et pastilles de tous les textes riches, y compris les colonnes rich des items de liste
-    /// (listes imbriquées comprises).
-    fn rich(&mut self, at: Place<'_>, params: &Params) {
+    /// Links and highlights of every rich text: the params', the rich columns of list items
+    /// (nested lists included), and the cells of the rich columns of lists bound to a deck data.
+    /// An unreadable cell is skipped: the refused-cell report has it.
+    fn rich(&mut self, at: Place<'_>, schema: Option<&WidgetSchema>, params: &Params) {
         let items = || params.lists().flat_map(|(_, items)| items);
         // Items des listes imbriquées (un seul niveau).
         let nested = || items().flat_map(|it| it.values.lists()).flat_map(|(_, sub)| sub);
         let cells = || items().chain(nested()).flat_map(|it| it.values.riches());
-        let runs = || params.riches().chain(cells()).flat_map(|(_, ps)| ps).flat_map(|p: &Paragraph| &p.runs);
+        let bound: Vec<Paragraph> = schema.map_or_else(Vec::new, |schema| bound_rich_cells(self.deck, schema, params));
+        let runs =
+            || params.riches().chain(cells()).flat_map(|(_, ps)| ps).chain(&bound).flat_map(|p: &Paragraph| &p.runs);
         for link in runs().filter_map(|r| r.link.as_deref()).filter(|l| !is_safe_link(l)) {
             self.push(at, Message::new("issue-unsupported-link").arg("link", link));
         }
@@ -508,6 +513,17 @@ impl<'a> Validator<'a> {
             }
         }
     }
+}
+
+/// The paragraphs of the rich cells that the lists of `params` bound to a deck data read. A cell
+/// that does not parse is left out: the refused-cell report has it. A base's or a query's cells
+/// are not in the deck and are not read.
+fn bound_rich_cells(deck: &Deck, schema: &WidgetSchema, params: &Params) -> Vec<Paragraph> {
+    bound_text_cells(deck, schema, params, &ParamType::Rich)
+        .into_iter()
+        .filter_map(|text| markdown_to_paragraphs(text).ok())
+        .flatten()
+        .collect()
 }
 
 /// Un paramètre lié vise un champ nommé de [`DeckParams`] ou une clé de `extra`.
@@ -550,12 +566,6 @@ pub(crate) fn fits(ty: &ParamType, value: &ParamValue) -> Fit {
         _ => false,
     };
     if ok { Fit::Ok } else { Fit::WrongType }
-}
-
-/// Schémas de lien acceptés : web et courriel, rien qui s'exécute.
-fn is_safe_link(link: &str) -> bool {
-    let lower = link.to_ascii_lowercase();
-    ["http://", "https://", "mailto:"].iter().any(|scheme| lower.starts_with(scheme))
 }
 
 #[cfg(test)]

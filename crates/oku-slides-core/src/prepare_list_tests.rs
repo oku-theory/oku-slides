@@ -1,6 +1,8 @@
+use std::collections::BTreeSet;
+
 use oku_slides_chart::ChartLabels;
-use oku_slides_data::{CellRead, DataCell, DataErrorKind, DataId, TableOp};
-use oku_slides_i18n::{FluentValue, Localize, Localizer};
+use oku_slides_data::{CellRead, ColumnType, DataCell, DataErrorKind, DataId, TableOp};
+use oku_slides_i18n::{FluentValue, Localize, Localizer, Message};
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
@@ -8,7 +10,7 @@ use crate::error::{DataFaultKind, OpErrorKind};
 use crate::ops::{Op, apply_all};
 use crate::prepare::{Origin, PrepareCtx, Prepared, prepare_ops};
 use crate::test_registry::with_list;
-use crate::{Deck, DeckReplica, ListBinding, ParamValue, RichFault};
+use crate::{Deck, DeckReplica, Issue, ListBinding, ParamValue, RichFault};
 
 /// A counter drawing `d1`, `d2`… and skipping taken ids.
 fn counter() -> impl FnMut(&dyn Fn(&str) -> bool) -> String {
@@ -27,6 +29,15 @@ fn op(v: Value) -> Op {
 }
 
 fn prepare(deck: &Deck, ops: Vec<Op>) -> Result<Prepared, (OpErrorKind, String)> {
+    prepare_from(deck, ops, Origin::External)
+}
+
+/// Prepares `ops` as a stored deck's own content, lifted tolerantly.
+fn prepare_stored(deck: &Deck, ops: Vec<Op>) -> Result<Prepared, (OpErrorKind, String)> {
+    prepare_from(deck, ops, Origin::Stored)
+}
+
+fn prepare_from(deck: &Deck, ops: Vec<Op>, origin: Origin) -> Result<Prepared, (OpErrorKind, String)> {
     let registry = with_list();
     let labels = ChartLabels::default();
     let mut ids = counter();
@@ -35,7 +46,7 @@ fn prepare(deck: &Deck, ops: Vec<Op>) -> Result<Prepared, (OpErrorKind, String)>
         registry: &registry,
         labels: &labels,
         ids: &mut ids,
-        origin: Origin::External,
+        origin,
         frontier: None,
         now: time::OffsetDateTime::UNIX_EPOCH,
     };
@@ -48,6 +59,13 @@ fn run(deck: &mut Deck, ops: Vec<Value>) -> Result<Prepared, (OpErrorKind, Strin
     apply_all(deck, prepared.ops.clone(), &with_list())
         .map_err(|e| (e.op_error().kind(), e.op_error().localize(&fr())))?;
     Ok(prepared)
+}
+
+/// Prepares `ops` as stored content, then applies them; panics on a refusal.
+fn stored(deck: &mut Deck, ops: Vec<Value>) -> Prepared {
+    let prepared = prepare_stored(deck, ops.into_iter().map(op).collect()).unwrap_or_else(|e| panic!("refused: {e:?}"));
+    apply_all(deck, prepared.ops.clone(), &with_list()).unwrap_or_else(|e| panic!("apply: {e:?}"));
+    prepared
 }
 
 fn ok(deck: &mut Deck, ops: Vec<Value>) -> Prepared {
@@ -599,4 +617,198 @@ fn lifted_data_id_is_drawn_free() {
     ok(&mut deck, vec![set_list("g", json!([{ "id": "a" }]))]);
     assert_that!(binding(&deck, "g").data).is_not_equal_to(&first);
     assert_that!(deck.data.len()).is_equal_to(2);
+}
+
+/// The lift warning `key` for list `param`.
+fn lift_warning(key: &'static str, param: &str) -> Message {
+    Message::new(key).arg("param", param.to_owned())
+}
+
+/// The issue `message` on element `element` of slide `s`, checked to read differently in fr and en.
+fn issue_on(element: &str, message: Message) -> Issue {
+    let (fr, en) = (message.localize(&fr()), message.localize(&Localizer::new(Some("en"))));
+    assert_that!(fr.as_str()).is_not_equal_to(en.as_str());
+    assert_that!(fr.as_str()).does_not_contain(message.id());
+    Issue { slide: Some("s".to_owned()), element: Some(element.to_owned()), message }
+}
+
+/// The cells of data column `name` of `element`'s binding, in row order.
+fn column_cells(deck: &Deck, element: &str, param: &str, name: &str) -> (ColumnType, Vec<DataCell>) {
+    let Some(ParamValue::Value(v)) = params_of(deck, element).get(param) else { panic!("{param} is not bound") };
+    let b = ListBinding::from_value(v).unwrap_or_else(|| panic!("not a binding: {v}"));
+    let table = deck.data[&b.data].table().unwrap();
+    let column = table.columns.iter().find(|c| c.name == name).unwrap_or_else(|| panic!("no column {name}"));
+    let cells = table
+        .rows
+        .iter()
+        .map(|row| match table.cell(row, &column.id) {
+            CellRead::Overlay(c) => c.clone(),
+            CellRead::Null | CellRead::Cleared => DataCell::Null,
+            CellRead::Base => panic!("base cell"),
+        })
+        .collect();
+    (column.ty, cells)
+}
+
+/// An `add_element` of a `kind` element `id` on slide `s` with `params`.
+fn add_kind(id: &str, kind: &str, params: &Value) -> Value {
+    json!({ "op": "add_element", "slot": { "owner": { "slide": "s" }, "param": "elements" },
+        "element": { "id": id, "kind": kind, "frame": { "x": 0, "y": 0, "w": 1, "h": 1 }, "params": params } })
+}
+
+#[test]
+fn stored_lift_invalid_item_id_is_redrawn_and_warned() {
+    let mut deck = deck();
+    let items = json!([{ "id": "étape-1", "texte": "Création" }, { "id": "b", "texte": "Client" }]);
+    let prepared = stored(&mut deck, vec![set_list("f", items)]);
+    let rows = row_ids(&deck, &binding(&deck, "f").data);
+    assert_that!(rows.len()).is_equal_to(2);
+    assert_that!(rows[0].as_str()).is_not_equal_to("étape-1");
+    assert_that!(oku_slides_data::valid_id(&rows[0])).is_true();
+    assert_that!(rows[1].as_str()).is_equal_to("b");
+    assert_that!(cell(&deck, "f", &rows[0], "texte")).is_equal_to(text("Création"));
+    let message = lift_warning("issue-list-lift-ids-redrawn", "etapes").arg("count", 1_usize);
+    assert_that!(prepared.warnings).is_equal_to(vec![issue_on("f", message)]);
+}
+
+#[test]
+fn stored_lift_stale_column_is_kept_unmapped() {
+    let mut deck = deck();
+    let items = json!([
+        { "id": "a", "texte": "Création", "notes": [{ "id": "n1", "n": "Une note" }] },
+        { "id": "b", "texte": "Client" },
+    ]);
+    let prepared = stored(&mut deck, vec![set_list("f", items)]);
+    let b = binding(&deck, "f");
+    assert_that!(b.fields.contains_key("notes")).is_false();
+    let table = deck.data[&b.data].table().unwrap();
+    let names: Vec<&str> = table.columns.iter().map(|c| c.name.as_str()).collect();
+    assert_that!(names).is_equal_to(vec!["date", "texte", "note", "fait", "notes"]);
+    let (ty, cells) = column_cells(&deck, "f", "etapes", "notes");
+    assert_that!(ty).is_equal_to(ColumnType::Text);
+    let DataCell::Text(json) = &cells[0] else { panic!("notes of a: {:?}", cells[0]) };
+    assert_that!(json.as_str()).contains("\"Une note\"");
+    assert_that!(cells[1]).is_equal_to(DataCell::Null);
+    assert_that!(cell(&deck, "f", "a", "texte")).is_equal_to(text("Création"));
+    let message = lift_warning("issue-list-lift-column-kept", "etapes").arg("column", "notes".to_owned());
+    assert_that!(prepared.warnings).is_equal_to(vec![issue_on("f", message)]);
+}
+
+#[test]
+fn stored_lift_past_max_keeps_every_row() {
+    let mut deck = deck();
+    let rows: Vec<Value> = (0..300).map(|i| json!({ "id": format!("r{i}"), "t": format!("T{i}") })).collect();
+    let prepared = stored(&mut deck, vec![add_kind("h", "test-el/bornes", &json!({ "bornee": rows }))]);
+    let (_, cells) = column_cells(&deck, "h", "bornee", "t");
+    assert_that!(cells.len()).is_equal_to(300);
+    assert_that!(cells[299]).is_equal_to(text("T299"));
+    assert_that!(prepared.warnings).is_empty();
+}
+
+#[test]
+fn stored_lift_below_min_is_lifted() {
+    // `bornee` needs one item at least: an external batch is refused, a stored deck's is lifted as it is.
+    let external = prepare(&deck(), vec![op(add_kind("h", "test-el/bornes", &json!({ "bornee": [] })))]);
+    assert_that!(external.map(drop).map_err(|e| e.0)).is_equal_to(Err(OpErrorKind::ListBound));
+    let mut deck = deck();
+    let prepared = stored(&mut deck, vec![add_kind("h", "test-el/bornes", &json!({ "bornee": [] }))]);
+    assert_that!(params_of(&deck, "h").get("bornee")).is_none();
+    assert_that!(prepared.warnings).is_empty();
+}
+
+#[test]
+fn stored_lift_string_in_number_column_is_kept_beside_it() {
+    let mut deck = deck();
+    let rows = json!([{ "id": "a", "valeur": "abc" }, { "id": "b", "valeur": 4 }]);
+    let prepared = stored(&mut deck, vec![add_kind("h", "test-el/mesures", &json!({ "lignes": rows }))]);
+    assert_that!(column_cells(&deck, "h", "lignes", "valeur"))
+        .is_equal_to((ColumnType::Number, vec![DataCell::Null, DataCell::Number(4.0)]));
+    assert_that!(column_cells(&deck, "h", "lignes", "valeur_text"))
+        .is_equal_to((ColumnType::Text, vec![text("abc"), DataCell::Null]));
+    let b = lignes_binding(&deck);
+    assert_that!(b.fields.keys().map(String::as_str).collect::<Vec<_>>()).is_equal_to(vec!["niveau", "valeur"]);
+    let message = lift_warning("issue-list-lift-column-text", "lignes")
+        .arg("column", "valeur".to_owned())
+        .arg("kept", "valeur_text".to_owned());
+    assert_that!(prepared.warnings).is_equal_to(vec![issue_on("h", message)]);
+}
+
+#[test]
+fn stored_lift_number_text_column_name_taken_draws_a_suffix() {
+    let mut deck = deck();
+    let rows = json!([{ "id": "a", "valeur": true, "valeur_text": "ancienne" }, { "id": "b", "valeur": 2.50 }]);
+    let prepared = stored(&mut deck, vec![add_kind("h", "test-el/mesures", &json!({ "lignes": rows }))]);
+    let table = deck.data[&lignes_binding(&deck).data].table().unwrap();
+    let names: Vec<&str> = table.columns.iter().map(|c| c.name.as_str()).collect();
+    assert_that!(names).is_equal_to(vec!["niveau", "valeur", "valeur_text", "valeur_text_2"]);
+    assert_that!(column_cells(&deck, "h", "lignes", "valeur_text_2").1).is_equal_to(vec![text("true"), DataCell::Null]);
+    let kept = lift_warning("issue-list-lift-column-kept", "lignes").arg("column", "valeur_text".to_owned());
+    let spilled = lift_warning("issue-list-lift-column-text", "lignes")
+        .arg("column", "valeur".to_owned())
+        .arg("kept", "valeur_text_2".to_owned());
+    assert_that!(prepared.warnings).is_equal_to(vec![issue_on("h", kept), issue_on("h", spilled)]);
+}
+
+#[test]
+fn stored_lift_repeated_item_id_is_redrawn_and_counted() {
+    let mut deck = deck();
+    let items = json!([{ "id": "a", "texte": "Un" }, { "id": "a", "texte": "Deux" }, { "id": "a", "texte": "Trois" }]);
+    let prepared = stored(&mut deck, vec![set_list("f", items)]);
+    let rows = row_ids(&deck, &binding(&deck, "f").data);
+    assert_that!(rows.len()).is_equal_to(3);
+    assert_that!(rows[0].as_str()).is_equal_to("a");
+    assert_that!(rows.iter().collect::<BTreeSet<_>>().len()).is_equal_to(3);
+    assert_that!(cell(&deck, "f", &rows[2], "texte")).is_equal_to(text("Trois"));
+    let message = lift_warning("issue-list-lift-ids-redrawn", "etapes").arg("count", 2_usize);
+    assert_that!(prepared.warnings).is_equal_to(vec![issue_on("f", message)]);
+}
+
+#[test]
+fn stored_lift_past_max_rows_is_refused() {
+    let max = oku_slides_data::limits::MAX_ROWS;
+    let too_many = Value::Array(vec![json!({}); max + 1]);
+    let err = prepare_stored(&deck(), vec![op(set_list("f", too_many))]).expect_err("past the data's row cap");
+    assert_that!(err.0).is_equal_to(OpErrorKind::DataRefused(DataFaultKind::ListTooLarge));
+    assert_that!(err.1).is_equal_to(fr().tr_with("op-data-list-too-large", &[("max", max.into())]));
+}
+
+#[test]
+fn stored_lift_two_stale_keys_keep_first_seen_order() {
+    let mut deck = deck();
+    let items = json!([{ "id": "a", "texte": "Un", "zeta": "z" }, { "id": "b", "alpha": 1, "zeta": "y" }]);
+    let prepared = stored(&mut deck, vec![set_list("f", items)]);
+    let table = deck.data[&binding(&deck, "f").data].table().unwrap();
+    let names: Vec<&str> = table.columns.iter().map(|c| c.name.as_str()).collect();
+    assert_that!(names).is_equal_to(vec!["date", "texte", "note", "fait", "zeta", "alpha"]);
+    assert_that!(column_cells(&deck, "f", "etapes", "alpha").1).is_equal_to(vec![DataCell::Null, text("1")]);
+    let warning = |column: &str| {
+        issue_on("f", lift_warning("issue-list-lift-column-kept", "etapes").arg("column", column.to_owned()))
+    };
+    assert_that!(prepared.warnings).is_equal_to(vec![warning("zeta"), warning("alpha")]);
+}
+
+/// The binding of `h`'s `lignes`.
+fn lignes_binding(deck: &Deck) -> ListBinding {
+    let Some(ParamValue::Value(v)) = params_of(deck, "h").get("lignes") else { panic!("lignes is not bound") };
+    ListBinding::from_value(v).unwrap_or_else(|| panic!("not a binding: {v}"))
+}
+
+#[test]
+fn stored_lift_choice_outside_is_stored_as_text() {
+    let mut deck = deck();
+    let rows = json!([{ "id": "a", "niveau": "moyen", "valeur": 2 }]);
+    let prepared = stored(&mut deck, vec![add_kind("h", "test-el/mesures", &json!({ "lignes": rows }))]);
+    assert_that!(column_cells(&deck, "h", "lignes", "niveau")).is_equal_to((ColumnType::Text, vec![text("moyen")]));
+    assert_that!(column_cells(&deck, "h", "lignes", "valeur"))
+        .is_equal_to((ColumnType::Number, vec![DataCell::Number(2.0)]));
+    assert_that!(prepared.warnings).is_empty();
+}
+
+#[test]
+fn stored_lift_cell_past_max_text_bytes_is_refused() {
+    let long = "x".repeat(oku_slides_data::limits::MAX_TEXT_BYTES + 1);
+    let err = prepare_stored(&deck(), vec![op(set_list("f", json!([{ "id": "a", "texte": long }])))])
+        .expect_err("past the data cap");
+    assert_that!(err.0).is_equal_to(OpErrorKind::ListBound);
+    assert_that!(err.1).contains("texte");
 }

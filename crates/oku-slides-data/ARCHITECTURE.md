@@ -34,8 +34,8 @@ shared with the chart, core and session crates, and the number rules. Depends on
   `DataCell` (number, text, bool or empty). Its JSON schema name stays `Cell`.
 - `number.rs`: `parse_number` (ASCII sign, one `.` or `,` separator, at most 15 significant
   digits, `1,234` grouping refused) and `format_number`.
-- `ids.rs`: `IdGen`, `valid_id` (`[A-Za-z0-9_-]`, 1 to 64 chars), `new_id` (8 hex chars),
-  `IdRepair` (deterministic `<id>_<n>` repair of duplicate or invalid ids, linear).
+- `ids.rs`: `IdGen`, `valid_id` (`[A-Za-z0-9_-]`, 1 to 64 chars), `new_id` (8 hex chars), `seeded_ids` (8 hex chars of
+  sha256(length-prefixed parts, counter): every peer lifting a stored deck draws the same ids), `IdRepair` (deterministic `<id>_<n>` repair of duplicate or invalid ids, linear).
 - `name.rs`: `valid_name` (snake case, at most 64 chars), `default_name`; `text.rs`: `strip_controls`, `clean_label`.
 - `limits.rs`: per-data bounds (rows, columns, text bytes, overlay entries), per-deck bounds
   (`MAX_DATA`, `MAX_DECK_*`), id/name lengths, SQL bounds (bytes, nesting, depth) and the batch budget (`MAX_BATCH_CELLS`,

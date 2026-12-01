@@ -91,3 +91,39 @@ fn repair_is_the_same_on_every_run() {
     assert_that!(run())
         .is_equal_to(["a", "a_2", "a_2_2", "x", "x_2", "a_3"].iter().map(ToString::to_string).collect::<Vec<_>>());
 }
+
+/// The first `count` ids of a fresh generator over `parts`, none taken.
+fn seeded(parts: &[&str], count: usize) -> Vec<String> {
+    let mut ids = seeded_ids(parts);
+    (0..count).map(|_| ids(&|_| false)).collect()
+}
+
+#[test]
+fn seeded_ids_same_parts_give_the_same_sequence() {
+    let first = seeded(&["s", "fr", "etapes"], 5);
+    assert_that!(seeded(&["s", "fr", "etapes"], 5)).is_equal_to(&first);
+    for id in &first {
+        assert_that!(valid_id(id)).is_true();
+        assert_that!(id.len()).is_equal_to(8);
+    }
+    let distinct: std::collections::BTreeSet<&String> = first.iter().collect();
+    assert_that!(distinct.len()).is_equal_to(5);
+}
+
+#[test]
+fn seeded_ids_other_slide_gives_other_ids() {
+    assert_that!(seeded(&["s2", "fr", "etapes"], 1)).is_not_equal_to(seeded(&["s", "fr", "etapes"], 1));
+}
+
+#[test]
+fn seeded_ids_parts_are_not_concatenated() {
+    assert_that!(seeded(&["ab", "c"], 1)).is_not_equal_to(seeded(&["a", "bc"], 1));
+}
+
+#[test]
+fn seeded_ids_skip_a_taken_id() {
+    let fresh = seeded(&["s", "fr", "etapes"], 2);
+    let mut ids = seeded_ids(&["s", "fr", "etapes"]);
+    let first = fresh[0].clone();
+    assert_that!(ids(&|id| id == first)).is_equal_to(&fresh[1]);
+}

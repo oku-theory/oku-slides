@@ -1,6 +1,6 @@
 //! A deck written by app v12 (`fixtures/compat/v12.3.0.zip`, never regenerated) opens upgraded:
 //! its inline data lifted into deck data, the replica brought to the current format by the silent
-//! `oku-migrate` commit, the tab dirty with a notice and nothing to undo (t-1879).
+//! `oku-lift` commit, the tab dirty with a notice and nothing to undo (t-1879).
 #![expect(clippy::panic, reason = "test helpers fail through panic!, out of reach of allow-panic-in-tests")]
 
 use std::collections::BTreeSet;
@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use oku_slides_core::{Deck, ListBinding, ParamValue, SourceBundle, SourceLimits, WidgetRegistry};
 use oku_slides_data::{CellRead, DataCell, DataId, Table};
 use oku_slides_session::{
-    Fonts, Localizer, Platform, Session, SessionErrorKind, Settings, Workspace, WorkspaceRequest, lift_opened,
+    Fonts, Localizer, Platform, Session, SessionErrorKind, Settings, Workspace, WorkspaceRequest, lift_stored,
 };
 use serde_json::{Value, json};
 use speculoos::prelude::*;
@@ -392,7 +392,7 @@ fn merge_v12_copy_into_its_upgraded_copy_changes_nothing() {
 }
 
 #[test]
-fn merge_two_independent_upgrades_keeps_every_cell() {
+fn merge_two_independent_upgrades_salvages_the_losing_edit() {
     for b_into_a in [true, false] {
         let data = data_dir();
         let mut a = opened_app(data.path(), "en");
@@ -410,7 +410,9 @@ fn merge_two_independent_upgrades_keeps_every_cell() {
         edit(&mut b, &json!({ "op": "edit_data", "data": b_chart.as_str(), "change": set }));
         let mut b_cells = chart_cells();
         b_cells[3][2] = num(77.0);
-        let copies: BTreeSet<DataId> = a.deck().data.keys().chain(b.deck().data.keys()).cloned().collect();
+        // Both copies lifted the same stored deck: their data drew the same ids (t-1852).
+        let copies: BTreeSet<DataId> = a.deck().data.keys().cloned().collect();
+        assert_that!(b.deck().data.keys().cloned().collect::<BTreeSet<_>>()).is_equal_to(&copies);
         let (mut into, mut from) = if b_into_a { (a, b) } else { (b, a) };
         let theirs = data.path().join("theirs.oku-slides.pdf");
         ok(from.save(Some(&theirs)), "save");
@@ -420,17 +422,24 @@ fn merge_two_independent_upgrades_keeps_every_cell() {
         let slide = deck.slides.iter().find(|s| s.id == "s1").unwrap_or_else(|| panic!("no s1"));
         assert_that!(slide.params.text("title")).is_equal_to(Some("Figures of A"));
         assert_that!(slide.notes.as_str()).is_equal_to("Notes of B");
-        // Both copies' data are there, salvaged from the losing `deck.data` map: B's edit too.
-        assert_that!(deck.data.keys().cloned().collect::<BTreeSet<_>>()).is_equal_to(&copies);
-        assert_that!(cells(deck, &b_chart)).is_equal_to(&b_cells);
-        let chart = bound(param(deck, "g1", "option"));
-        let expected = if chart == b_chart { b_cells.clone() } else { chart_cells() };
-        assert_that!(cells(deck, &chart)).is_equal_to(expected);
+        // Both copies' data are there under their shared ids; B's edited chart data, when it
+        // loses its key, is salvaged as a duplicate holding B's edit (t-1880).
+        let keys: BTreeSet<DataId> = deck.data.keys().cloned().collect();
+        assert_that!(keys.is_superset(&copies)).is_true();
+        // Which side wins the chart data's key follows Loro's conflict order, not the direction:
+        // when B's edit wins, nothing is lost and no duplicate is made (no extra); when it
+        // loses, its salvage adds exactly one duplicate. Either way B's cells exist once.
+        let extra: Vec<&DataId> = keys.difference(&copies).collect();
+        assert_that!(extra.len()).is_less_than_or_equal_to(1);
+        assert_that!(keys.iter().filter(|id| cells(deck, id) == b_cells).count()).is_equal_to(1);
+        // The chart shows the winning side: B's edited cells, or A's lifted ones.
+        let chart = cells(deck, &bound(param(deck, "g1", "option")));
+        assert_that!(chart == b_cells || chart == chart_cells()).is_true();
         assert_that!(cells(deck, &bound(param(deck, "tb1", "data"))).len()).is_equal_to(4);
-        // The copy no view names is unused (the data list shows `ui-data-unused` for it); no
-        // element's ref was rewritten.
-        let unused: Vec<&DataId> = copies.iter().filter(|id| deck.data_users(id).is_empty()).collect();
-        assert_that!(unused.len()).is_equal_to(copies.len() / 2);
+        // The duplicate no view names is unused (the data list shows `ui-data-unused` for it);
+        // no element's ref was rewritten.
+        let unused: Vec<&DataId> = keys.iter().filter(|id| deck.data_users(id).is_empty()).collect();
+        assert_that!(unused).is_equal_to(extra);
     }
 }
 
@@ -515,7 +524,7 @@ fn merge_old_peer_dataset_keeps_existing_ref() {
     let again =
         SourceBundle::from_zip(&zip, LIMITS, registry_of(builtin_probe())).unwrap_or_else(|e| panic!("theirs: {e}")).0;
     ours.merge(again).unwrap_or_else(|e| panic!("merge: {e}"));
-    let lifted = lift_opened(&mut ours, &labels).unwrap_or_else(|e| panic!("lift: {}", e.one_line()));
+    let lifted = lift_stored(&mut ours, &labels).unwrap_or_else(|e| panic!("lift: {}", e.one_line()));
     let keys: Vec<(&str, Option<&str>)> =
         lifted.dropped.iter().map(|i| (i.message.id(), i.element.as_deref())).collect();
     assert_that!(keys).is_equal_to(vec![("issue-data-inline-dropped", Some("g1"))]);

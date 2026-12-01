@@ -153,6 +153,8 @@ op-list-minimum = A lista { $subject } precisa de pelo menos { $min ->
 op-list-cell-too-long = Uma célula da lista { $subject } é longa demais (coluna { $column })
 op-list-id-too-long = Um identificador de item da lista { $subject } é longo demais
 op-list-too-many-items = A lista { $subject } tem itens demais (no máximo { $max })
+op-list-too-many-fields = Os itens da lista { $subject } têm campos demais (no máximo { $max })
+op-list-field-name-invalid = Um item da lista { $subject } tem um nome de campo inválido
 op-slot-rejects = { $subject } não é aceito aqui
 op-wrong-category = { $subject } não pode ser usado aqui
 op-choice-out-of-range = Valor não permitido para { $subject }
@@ -409,4 +411,10 @@ issue-list-cell-invalid = { $element } omite o campo “{ $column }” em { $cou
 } (a primeira: { $row }): as células não servem para esse campo
 issue-list-pending = { $element } aguarda a leitura dos seus dados: os seus itens aparecem após a próxima renderização
 issue-list-inline-kept = Não foi possível converter a lista «{ $param }» em dados: ela mantém os próprios itens, exibidos somente para leitura
+issue-list-lift-column-kept = A lista «{ $param }» tem uma coluna «{ $column }» que o seu widget já não tem: foi mantida nos seus dados
+issue-list-lift-column-text = Lista «{ $param }»: os valores de «{ $column }» que não cabem no campo foram mantidos como texto em «{ $kept }»
+issue-list-lift-ids-redrawn = Lista «{ $param }»: { $count ->
+    [one] { $count } id de item foi substituído
+   *[other] { $count } ids de itens foram substituídos
+}
 op-replica-full = O histórico da apresentação está quase em { $max } MiB, o máximo para reabri-la: remova conteúdo antes de adicionar mais.

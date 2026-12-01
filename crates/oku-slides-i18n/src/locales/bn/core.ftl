@@ -144,6 +144,8 @@ op-list-minimum = { $subject } তালিকায় কমপক্ষে { 
 op-list-cell-too-long = { $subject } তালিকার একটি ঘর খুব দীর্ঘ (কলাম { $column })
 op-list-id-too-long = { $subject } তালিকার একটি আইটেমের আইডি খুব দীর্ঘ
 op-list-too-many-items = { $subject } তালিকায় অনেক বেশি আইটেম (সর্বোচ্চ { $max }টি)
+op-list-too-many-fields = { $subject } তালিকার আইটেমগুলোতে অনেক বেশি ফিল্ড আছে (সর্বোচ্চ { $max }টি)
+op-list-field-name-invalid = { $subject } তালিকার একটি আইটেমের একটি ফিল্ডের নাম অবৈধ
 op-slot-rejects = { $subject } এখানে গ্রহণযোগ্য নয়
 op-wrong-category = { $subject } এখানে ব্যবহার করা যায় না
 op-choice-out-of-range = { $subject }-এর জন্য মানটি অনুমোদিত নয়
@@ -390,4 +392,10 @@ issue-list-cut = { $element } তালিকায় তার ডেটার
 issue-list-cell-invalid = { $element } { $count }টি সারিতে “{ $column }” ফিল্ড বাদ দেয় (প্রথমটি: { $row }): এর সেলগুলি এই ফিল্ডের সাথে মেলে না
 issue-list-pending = { $element } তার ডেটা পড়ার অপেক্ষায় আছে: পরবর্তী রেন্ডারের পরে এর আইটেমগুলি দেখা যাবে
 issue-list-inline-kept = তালিকা “{ $param }”-কে ডেটায় রূপান্তর করা যায়নি: এটি নিজের আইটেমগুলি রাখে, যা কেবল পড়ার জন্য দেখানো হয়
+issue-list-lift-column-kept = তালিকা “{ $param }”-এ “{ $column }” কলাম আছে যা এর উইজেটে আর নেই: এটি এর ডেটায় রাখা হয়েছে
+issue-list-lift-column-text = তালিকা “{ $param }”: “{ $column }”-এর যে মানগুলি ফিল্ডে খাপ খায় না, সেগুলি “{ $kept }”-এ টেক্সট হিসেবে রাখা হয়েছে
+issue-list-lift-ids-redrawn = তালিকা “{ $param }”: { $count ->
+    [one] { $count }টি আইটেম আইডি বদলানো হয়েছে
+   *[other] { $count }টি আইটেম আইডি বদলানো হয়েছে
+}
 op-replica-full = উপস্থাপনার ইতিহাস প্রায় { $max } MiB, যা আবার খোলার সর্বোচ্চ সীমা: আরও যোগ করার আগে বিষয়বস্তু সরান।

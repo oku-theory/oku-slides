@@ -412,20 +412,23 @@ impl SourceBundle {
         self.after_apply(deck, sync, applied)
     }
 
-    /// Applies `deck` (canonical, its inline data lifted: the session does it) in silent commits
-    /// named `oku-migrate`, the last one bringing an older replica to the current format
-    /// (t-1878). No undo step, no History version, no author, and no change for tags. Nothing
+    /// Applies `deck` (canonical, its inline data lifted: the session does it) in silent commits,
+    /// the last one bringing an older replica to the current format (t-1878): lift commits
+    /// (`oku-lift`, [`DeckReplica::apply_lifted`]) when `deck` differs from the view, which peers
+    /// lifting the same stored deck never report as a lost edit (t-1852), else `oku-migrate`
+    /// ones. No undo step, no History version, no author, and no change for tags. Nothing
     /// happens when the replica is current and `deck` is the view.
     ///
     /// # Errors
     ///
-    /// Those of [`DeckReplica::migrate`].
+    /// Those of [`DeckReplica::apply_lifted`] and [`DeckReplica::migrate`].
     pub fn migrate(&mut self, mut deck: Deck) -> Result<(), SourcesError> {
-        if !self.needs_upgrade() && deck == self.deck {
+        let lifted = deck != self.deck;
+        if !lifted && !self.needs_upgrade() {
             return Ok(());
         }
         let sync = self.knowledge_sync(&mut deck);
-        let applied = self.replica.migrate(&deck, sync);
+        let applied = if lifted { self.replica.apply_lifted(&deck, sync) } else { self.replica.migrate(&deck, sync) };
         self.after_apply(deck, sync, applied)
     }
 
@@ -470,12 +473,12 @@ impl SourceBundle {
         Ok(())
     }
 
-    /// Builds de débogage seulement : la vue est la relecture du replica. Un
-    /// deck non canonique passé à `apply` la ferait diverger.
+    /// Debug builds only: the view is the replica read back. A non-canonical deck passed to
+    /// `apply` would make them differ.
     fn debug_assert_view_matches_replica(&self) {
         debug_assert!(
             self.replica.deck().0 == self.deck,
-            "la vue du deck diffère de la relecture du replica : deck non canonique ?"
+            "the deck view differs from the replica read back: non-canonical deck?"
         );
     }
 

@@ -153,6 +153,8 @@ op-list-minimum = The list { $subject } needs at least { $min ->
 op-list-cell-too-long = A cell of the list { $subject } is too long (column { $column })
 op-list-id-too-long = An item id of the list { $subject } is too long
 op-list-too-many-items = The list { $subject } has too many items ({ $max } at most)
+op-list-too-many-fields = The items of the list { $subject } have too many fields ({ $max } at most)
+op-list-field-name-invalid = An item of the list { $subject } has an invalid field name
 op-slot-rejects = { $subject } is not accepted here
 op-wrong-category = { $subject } cannot be used here
 op-choice-out-of-range = Value not allowed for { $subject }
@@ -409,4 +411,10 @@ issue-list-cell-invalid = { $element } leaves out the field “{ $column }” in
 } (first: { $row }): its cells do not fit that field
 issue-list-pending = { $element } waits for its data to be read: its items appear after the next render
 issue-list-inline-kept = List “{ $param }” could not be turned into data: it keeps its own items, shown read-only
+issue-list-lift-column-kept = List “{ $param }” has a column “{ $column }” its widget no longer has: kept in its data
+issue-list-lift-column-text = List “{ $param }”: values of “{ $column }” that do not fit the field were kept as text in “{ $kept }”
+issue-list-lift-ids-redrawn = List “{ $param }”: { $count ->
+    [one] { $count } item id was
+   *[other] { $count } item ids were
+} replaced
 op-replica-full = The deck's history is nearly { $max } MiB, the most it can reopen: remove content before adding more.

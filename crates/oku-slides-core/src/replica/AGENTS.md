@@ -29,7 +29,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Use a fresh random PeerID on every load and never persist it; two writers sharing a peer corrupt the doc. (spec:2026-09-27-sources-loro-design)
 - Import untrusted bytes and do the first full read inside guarded; after a panic, forget the doc, never drop it. (spec:2026-09-27-sources-loro-design)
 - Merge two replicas only when their deck_uid is equal; otherwise fail with Unrelated. (spec:2026-09-27-sources-loro-design)
-- Never record a history version for a change whose message starts with PART (oku-part:). (t-290)
+- Never record a history version for a change whose message starts with PART (oku-part:); commit an open-time lift with LIFT through apply_lifted and nothing else, which data_lost, authors, history and PREVIOUS skip like a compaction. (t-290, plan:2026-11-30-data-entities-lifts, t-1852)
 - Write choice, asset and other non-prose params as Loro atoms, never merged per character. (spec:2026-09-27-widgets-typst-design)
 - Give each compaction epoch its own data layer and report edits to a replaced layer as lost, never drop them silently. (plan:2026-11-21-data-entities-phase1, t-1690)
 - Keep the knowledge bundle in the root container `knowledge`, never under `deck`, and read its text verbatim; sync that root only when the bundle changed, the caller saying which, never a default; drop entries only past READ_FACTOR times a limit, measuring text with len_utf8 before copying it, and below that keep every readable file. (plan:2026-11-24-deck-knowledge-okf-lot1-core, plan:2026-11-25-deck-knowledge-okf-lot2-mcp-index, plan:2026-11-25-deck-knowledge-okf-lot3-approval, t-1730, t-1731)

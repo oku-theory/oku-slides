@@ -186,7 +186,7 @@ fn is_before(versions: &HashMap<&TagFrontier, VersionVector>, a: &TagFrontier, b
 }
 
 /// Whether the changes of `peer` over `counters` touch a container other than the `ignored`
-/// roots, compaction commits aside; an unreadable change counts.
+/// roots, housekeeping commits (compactions, lifts) aside; an unreadable change counts.
 fn changed_in(doc: &LoroDoc, peer: u64, counters: Range<Counter>, ignored: &[ContainerID]) -> bool {
     let mut at = counters.start;
     while at < counters.end {
@@ -196,7 +196,7 @@ fn changed_in(doc: &LoroDoc, peer: u64, counters: Range<Counter>, ignored: &[Con
         if end <= at {
             return true;
         }
-        if !change.message.as_deref().is_some_and(super::compact::is_maintenance) {
+        if !change.message.as_deref().is_some_and(super::compact::is_housekeeping) {
             let Ok(len) = usize::try_from(end - at) else { return true };
             match doc.try_get_changed_containers_in(ID::new(peer, at), len) {
                 Ok(changed) if changed.iter().all(|c| ignored.contains(c)) => {}

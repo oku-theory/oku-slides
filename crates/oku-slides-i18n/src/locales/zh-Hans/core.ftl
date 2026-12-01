@@ -144,6 +144,8 @@ op-list-minimum = 列表 { $subject } 至少需要 { $min }个项目
 op-list-cell-too-long = 列表 { $subject } 的单元格过长（列 { $column }）
 op-list-id-too-long = 列表 { $subject } 的项目 ID 过长
 op-list-too-many-items = 列表 { $subject } 的项目过多（最多 { $max }个）
+op-list-too-many-fields = 列表 { $subject } 的项目字段过多（最多 { $max }个）
+op-list-field-name-invalid = 列表 { $subject } 的某个项目字段名称无效
 op-slot-rejects = 此处不接受 { $subject }
 op-wrong-category = 此处不能使用 { $subject }
 op-choice-out-of-range = { $subject } 不允许此值
@@ -389,4 +391,9 @@ issue-list-cut = { $element }仅列出其部分数据（行：{ $shown }/{ $rows
 issue-list-cell-invalid = { $element }在{ $count }行中略去字段“{ $column }”（第一行：{ $row }）：其单元格不适合该字段
 issue-list-pending = { $element }正在等待读取其数据：其条目将在下次渲染后显示
 issue-list-inline-kept = 无法将列表“{ $param }”转换为数据：它保留自己的条目，以只读方式显示
+issue-list-lift-column-kept = 列表“{ $param }”有一列“{ $column }”，其组件已不再包含：已保留在其数据中
+issue-list-lift-column-text = 列表“{ $param }”：“{ $column }”中不符合字段的值已作为文本保留在“{ $kept }”中
+issue-list-lift-ids-redrawn = 列表“{ $param }”：{ $count ->
+   *[other] 已替换{ $count }个条目 ID
+}
 op-replica-full = 演示文稿的历史接近 { $max } MiB，即可重新打开的上限：请先删除内容再添加。

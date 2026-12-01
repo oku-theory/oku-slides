@@ -144,6 +144,8 @@ op-list-minimum = { $subject } listesinde en az { $min } madde olmalı
 op-list-cell-too-long = { $subject } listesinin bir hücresi çok uzun (sütun { $column })
 op-list-id-too-long = { $subject } listesindeki bir maddenin kimliği çok uzun
 op-list-too-many-items = { $subject } listesinde çok fazla madde var (en fazla { $max })
+op-list-too-many-fields = { $subject } listesinin maddelerinde çok fazla alan var (en fazla { $max })
+op-list-field-name-invalid = { $subject } listesindeki bir maddenin alan adı geçersiz
 op-slot-rejects = { $subject } burada kabul edilmiyor
 op-wrong-category = { $subject } burada kullanılamaz
 op-choice-out-of-range = { $subject } için izin verilmeyen değer
@@ -390,4 +392,10 @@ issue-list-cut = { $element } verilerinin yalnızca bir kısmını listeliyor (s
 issue-list-cell-invalid = { $element }, { $count } satırda “{ $column }” alanını atlıyor (ilki: { $row }): hücreleri bu alana uymuyor
 issue-list-pending = { $element } verilerinin okunmasını bekliyor: öğeleri bir sonraki çizimden sonra görünecek
 issue-list-inline-kept = “{ $param }” listesi veriye dönüştürülemedi: kendi öğelerini korur, salt okunur gösterilir
+issue-list-lift-column-kept = “{ $param }” listesinde bileşeninin artık sahip olmadığı “{ $column }” sütunu var: verilerinde korundu
+issue-list-lift-column-text = “{ $param }” listesi: “{ $column }” alanına uymayan değerler “{ $kept }” içinde metin olarak korundu
+issue-list-lift-ids-redrawn = “{ $param }” listesi: { $count ->
+    [one] { $count } öğe kimliği değiştirildi
+   *[other] { $count } öğe kimliği değiştirildi
+}
 op-replica-full = Sunumun geçmişi neredeyse { $max } MiB'a ulaştı, yeniden açılabileceği en büyük boyut: daha fazla eklemeden önce içerik kaldırın.

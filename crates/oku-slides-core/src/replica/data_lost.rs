@@ -9,12 +9,14 @@
 //! which keeps it or reports it through [`unseen`].
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::ops::Range;
 
-use loro::{Container, ContainerID, ContainerTrait, Frontiers, ID, LoroDoc, ValueOrContainer, VersionVector};
+use loro::{Container, ContainerID, ContainerTrait, Counter, Frontiers, ID, LoroDoc, ValueOrContainer, VersionVector};
 use oku_slides_data::DataId;
 use snafu::ResultExt;
 
 use super::ROOT;
+use super::compact::LIFT;
 use super::data::{DATA, LAYER, TABLE, keyed};
 use crate::error::{LoroSnafu, ReplicaInner};
 
@@ -98,7 +100,16 @@ fn walk(container: &Container, depth: u32, out: &mut HashSet<ContainerID>) {
     }
 }
 
-/// Whether changes of `from` absent from `without` touched one of `under`.
+/// Whether changes of `from` absent from `without` touched one of `under`, lifts aside.
+///
+/// A lift ([`LIFT`]) is the same on every peer that opened the same stored deck, so its
+/// commits are never an edit the winner lost; each change is walked to skip them. That holds
+/// only while every peer lifts from identical inputs (the same chart labels, the same widget
+/// registry): a lift that differs between peers is still skipped, its loss unreported.
+///
+/// A [`MIGRATE`](super::compact::MIGRATE) commit is deliberately not skipped: a merge's
+/// salvage (`data_salvage`) copies the losing edit of a data in one, and that data must still
+/// be reported lost, so the user learns the merge kept the edit aside.
 fn touched(
     doc: &LoroDoc,
     from: &VersionVector,
@@ -106,22 +117,54 @@ fn touched(
     under: &HashSet<ContainerID>,
 ) -> Result<bool, ReplicaInner> {
     for span in from.sub_iter(without) {
+        let (peer, mut at) = (span.peer, span.counter.start);
         // `sub_iter` yields spans with `start <= end`; one that is not is skipped, not guessed.
-        let Ok(len) = usize::try_from(span.counter.end - span.counter.start) else {
-            tracing::warn!(
-                peer = span.peer,
-                start = span.counter.start,
-                end = span.counter.end,
-                "inverted span skipped"
-            );
+        if at > span.counter.end {
+            tracing::warn!(peer, start = at, end = span.counter.end, "inverted span skipped");
             continue;
-        };
-        let ids = doc.try_get_changed_containers_in(ID::new(span.peer, span.counter.start), len).context(LoroSnafu)?;
-        if ids.iter().any(|id| under.contains(id)) {
-            return Ok(true);
+        }
+        while at < span.counter.end {
+            // The span is in the oplog, so its changes are: a missing one counts as an edit,
+            // a false report beating a lost edit gone unnoticed.
+            let Some(change) = doc.get_change(ID::new(peer, at)) else {
+                tracing::warn!(peer, at, "change not in history, counted as an edit");
+                if changed(doc, peer, at..span.counter.end, under)? {
+                    return Ok(true);
+                }
+                break;
+            };
+            let len = Counter::try_from(change.len).unwrap_or(Counter::MAX);
+            let end = change.id.counter.saturating_add(len).min(span.counter.end);
+            if end <= at {
+                tracing::warn!(peer, at, "empty change, counted as an edit");
+                if changed(doc, peer, at..span.counter.end, under)? {
+                    return Ok(true);
+                }
+                break;
+            }
+            if change.message.as_deref() != Some(LIFT) && changed(doc, peer, at..end, under)? {
+                return Ok(true);
+            }
+            at = end;
         }
     }
     Ok(false)
+}
+
+/// Whether the changes of `peer` over `counters` touched one of `under`.
+fn changed(
+    doc: &LoroDoc,
+    peer: u64,
+    counters: Range<Counter>,
+    under: &HashSet<ContainerID>,
+) -> Result<bool, ReplicaInner> {
+    // Callers pass `start < end`; an inverted range is skipped, not guessed.
+    let Ok(len) = usize::try_from(counters.end - counters.start) else {
+        tracing::warn!(peer, start = counters.start, end = counters.end, "inverted range skipped");
+        return Ok(false);
+    };
+    let ids = doc.try_get_changed_containers_in(ID::new(peer, counters.start), len).context(LoroSnafu)?;
+    Ok(ids.iter().any(|id| under.contains(id)))
 }
 
 /// What is under the container of `key` in `tables` that `winner` replaced: its table when
@@ -215,3 +258,7 @@ pub(super) fn lost(
     };
     Ok(keyed(&data).into_iter().filter(|(_, key)| keys.contains(key)).map(|(id, _)| id).collect())
 }
+
+#[cfg(test)]
+#[path = "data_lost_tests.rs"]
+mod data_lost_tests;

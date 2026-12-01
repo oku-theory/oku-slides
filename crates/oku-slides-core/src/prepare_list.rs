@@ -7,11 +7,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use oku_slides_data::{ColumnType, DataCell, DataError, NewColumn, NewRow, NewTable, TableOp, valid_id};
+use oku_slides_data::limits::{MAX_COLUMNS, MAX_OVERLAY, MAX_ROWS, MAX_TEXT_BYTES};
+use oku_slides_data::{ColumnType, DataCell, DataError, NewColumn, NewRow, NewTable, TableOp, clean_label, valid_id};
+use oku_slides_i18n::Message;
 use serde_json::{Map, Value};
 
 use crate::error::{
-    DataFault, IndexOutOfRangeSnafu, ItemNotFoundSnafu, ListBound, OpError, ParamTypeSnafu, Shape, UnknownParamSnafu,
+    DataFault, IndexOutOfRangeSnafu, ItemNotFoundSnafu, ListBound, OpError, OpErrorKind, ParamTypeSnafu, Shape,
+    UnknownParamSnafu, ValueReason,
 };
 use crate::list_binding::ListBinding;
 use crate::model::Deck;
@@ -159,10 +162,18 @@ impl<'a> Lifter<'a> {
     /// Lifts the items `rows` of the flat list `spec` of `target`; the binding naming the data,
     /// or `None` for no item.
     ///
+    /// A tolerant lift (a stored deck's own lists) keeps what a batch would be refused: the
+    /// items past the list's bounds, a drawn id for an invalid or repeated one, an unknown key as
+    /// a text column the binding leaves unmapped, an out-of-range value as is, and a mistyped
+    /// value as text: in its own column for a text field, in an unmapped `<column>_text` column
+    /// beside a number or flag one. Each change it makes is a warning.
+    ///
     /// # Errors
     ///
-    /// `op-data-list-too-large` past the list's item cap; `ListBound` below its `min` or past a cell's bound; a row
-    /// that is not an object, an unknown column or a mistyped value.
+    /// `op-data-list-too-large` past the list's item cap (tolerant: past the data's row cap);
+    /// `ListBound` below its `min` or past a cell's bound (tolerant: a text past the data's cap,
+    /// an unknown key that is no valid column name, or more columns than the data holds);
+    /// a row that is not an object; an unknown column or a mistyped value (except tolerant).
     #[expect(clippy::too_many_arguments, reason = "the scratch deck, id drawing and puts every lift borrows")]
     fn list_site(
         &mut self,
@@ -173,53 +184,40 @@ impl<'a> Lifter<'a> {
         spec: &ListSpec<'_>,
         rows: Vec<Value>,
     ) -> Result<Option<Value>, OpError> {
-        if rows.len() > spec.max_items() {
-            return Err(DataFault::ListTooLarge { max: spec.max_items() }.into());
+        let max = if self.tolerant { MAX_ROWS } else { spec.max_items() };
+        if rows.len() > max {
+            return Err(DataFault::ListTooLarge { max }.into());
         }
-        if rows.len() < spec.min {
+        if rows.len() < spec.min && !self.tolerant {
             return Err(spec.refuse(ListBound::Minimum { min: spec.min }));
         }
         if rows.is_empty() {
             return Ok(None);
         }
-        let columns = spec
+        let mut columns = spec
             .columns
             .iter()
             .map(|c| Ok(NewColumn { id: None, name: c.name.clone(), ty: Some(column_type(&c.ty)?) }))
             .collect::<Result<Vec<_>, OpError>>()?;
-        let mut seen = BTreeSet::new();
-        let mut new_rows = Vec::with_capacity(rows.len());
-        for row in rows {
-            let Value::Object(mut obj) = row else {
-                return Err(ParamTypeSnafu { param: spec.name, expected: Shape::Items.or_null() }.build().into());
-            };
-            // A missing or repeated id is drawn; an invalid one is refused, as by an insert.
-            let id = match obj.remove("id") {
-                None => None,
-                Some(Value::String(id)) if !valid_id(&id) => return Err(DataError::id_invalid(&id).into()),
-                Some(Value::String(id)) => seen.insert(id.clone()).then_some(id),
-                Some(other) => return Err(DataError::id_invalid(&other.to_string()).into()),
-            };
-            if let Some(k) = obj.keys().find(|k| !spec.columns.iter().any(|c| c.name == **k)) {
-                return Err(UnknownParamSnafu { widget: spec.name, param: k.as_str() }.build().into());
-            }
-            let mut cells = Vec::with_capacity(spec.columns.len());
-            for c in spec.columns {
-                let raw = obj.remove(&c.name).or_else(|| c.default.clone()).unwrap_or(Value::Null);
-                let v = param_value(&c.ty, &c.name, raw)?;
-                if v.as_ref().is_some_and(|v| !text_fits(&c.ty, v)) {
-                    return Err(spec.refuse(ListBound::CellTooLong { column: c.name.clone() }));
+        let Read { mut rows, stale, as_text, spilled, redrawn } = self.read_rows(spec, rows)?;
+        let schema = columns.len();
+        let (kept, spilled) = tolerated_columns(spec, &mut columns, &mut rows, &stale, spilled)?;
+        if self.tolerant {
+            for row in &rows {
+                for (cell, c) in row.cells.iter().zip(&columns) {
+                    if matches!(cell, DataCell::Text(t) if t.len() > MAX_TEXT_BYTES) {
+                        return Err(spec.refuse(ListBound::CellTooLong { column: c.name.clone() }));
+                    }
                 }
-                cells.push(cell_of(v.as_ref())?);
             }
-            new_rows.push(NewRow { id, cells });
         }
-        let mut table =
-            NewTable { generation: None, columns, rows: new_rows, base: None, overlay: imbl::OrdMap::new() };
+        // Per mistyped column, in schema order, the column its values were kept in as text.
+        let texts: BTreeMap<usize, String> =
+            as_text.into_iter().map(|i| (i, columns[i].name.clone())).chain(spilled).collect();
+        let mut table = NewTable { generation: None, columns, rows, base: None, overlay: imbl::OrdMap::new() };
         let (id, name) = self.draw(scratch, ids, target, spec.name, spec.name, &mut table)?;
         // `draw` gives every column an id.
-        let fields: BTreeMap<String, String> = table
-            .columns
+        let fields: BTreeMap<String, String> = table.columns[..schema]
             .iter()
             .map(|c| c.id.clone().map(|id| (c.name.clone(), id)).ok_or_else(|| OpError::from(DataFault::Internal)))
             .collect::<Result<_, _>>()?;
@@ -232,7 +230,182 @@ impl<'a> Lifter<'a> {
             table,
             seal: Seal::sealed(),
         });
+        for column in kept {
+            let message = Message::new("issue-list-lift-column-kept").arg("param", spec.name).arg("column", column);
+            self.push_warning(target, message);
+        }
+        for (i, kept) in texts {
+            let message = Message::new("issue-list-lift-column-text")
+                .arg("param", spec.name)
+                .arg("column", spec.columns[i].name.clone())
+                .arg("kept", kept);
+            self.push_warning(target, message);
+        }
+        if redrawn > 0 {
+            self.push_warning(
+                target,
+                Message::new("issue-list-lift-ids-redrawn").arg("param", spec.name).arg("count", redrawn),
+            );
+        }
         Ok(Some(ListBinding { data: id, fields }.to_value()))
+    }
+
+    /// The rows of the items `rows` of the flat list `spec`, one cell per schema column.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::list_site`], but the data caps.
+    fn read_rows(&self, spec: &ListSpec<'_>, rows: Vec<Value>) -> Result<Read, OpError> {
+        let mut seen = BTreeSet::new();
+        let text_field: Vec<bool> =
+            spec.columns.iter().map(|c| Ok(column_type(&c.ty)? == ColumnType::Text)).collect::<Result<_, OpError>>()?;
+        let mut read = Read {
+            rows: Vec::with_capacity(rows.len()),
+            stale: Vec::with_capacity(rows.len()),
+            as_text: BTreeSet::new(),
+            spilled: BTreeMap::new(),
+            redrawn: 0,
+        };
+        for row in rows {
+            let Value::Object(mut obj) = row else {
+                return Err(ParamTypeSnafu { param: spec.name, expected: Shape::Items.or_null() }.build().into());
+            };
+            // A missing or repeated id is drawn; an invalid one is refused, as by an insert, or
+            // drawn by a tolerant lift.
+            let id = match obj.remove("id") {
+                Some(Value::String(id)) if valid_id(&id) && seen.insert(id.clone()) => Some(id),
+                Some(_) if self.tolerant => {
+                    read.redrawn += 1;
+                    None
+                }
+                Some(Value::String(id)) if !valid_id(&id) => return Err(DataError::id_invalid(&id).into()),
+                None | Some(Value::String(_)) => None,
+                Some(other) => return Err(DataError::id_invalid(&other.to_string()).into()),
+            };
+            if !self.tolerant
+                && let Some(k) = obj.keys().find(|k| !spec.columns.iter().any(|c| c.name == **k))
+            {
+                return Err(UnknownParamSnafu { widget: spec.name, param: k.as_str() }.build().into());
+            }
+            let mut cells = Vec::with_capacity(spec.columns.len());
+            for (i, c) in spec.columns.iter().enumerate() {
+                let raw = obj.remove(&c.name).or_else(|| c.default.clone()).unwrap_or(Value::Null);
+                let cell = match param_value(&c.ty, &c.name, raw.clone()) {
+                    Ok(v) if v.as_ref().is_some_and(|v| !text_fits(&c.ty, v)) && !self.tolerant => {
+                        return Err(spec.refuse(ListBound::CellTooLong { column: c.name.clone() }));
+                    }
+                    Ok(v) => cell_of(v.as_ref())?,
+                    Err(e) if !self.tolerant => return Err(e),
+                    Err(e)
+                        if e.kind() == OpErrorKind::ChoiceOutOfRange
+                            || e.value_reason() == Some(ValueReason::OutOfBounds) =>
+                    {
+                        raw_cell(&raw)
+                    }
+                    Err(_) if text_field[i] => {
+                        read.as_text.insert(i);
+                        stale_text(&raw)
+                    }
+                    Err(_) => {
+                        read.spilled.entry(i).or_default().push((read.rows.len(), stale_text(&raw)));
+                        DataCell::Null
+                    }
+                };
+                cells.push(cell);
+            }
+            read.stale.push(obj);
+            read.rows.push(NewRow { id, cells });
+        }
+        Ok(read)
+    }
+}
+
+/// The items of a flat list read as rows, and what a tolerant lift changed in them.
+struct Read {
+    /// One row per item, one cell per schema column.
+    rows: Vec<NewRow>,
+    /// Per item, its keys the schema does not know (tolerant only).
+    stale: Vec<Map<String, Value>>,
+    /// The text schema columns holding a mistyped value, kept as text in place.
+    as_text: BTreeSet<usize>,
+    /// Per number or flag schema column, the row and text of each value it could not hold.
+    spilled: BTreeMap<usize, Vec<(usize, DataCell)>>,
+    /// The item ids redrawn.
+    redrawn: usize,
+}
+
+/// Appends to `columns` a text column per key of `stale` they lack, in first-seen order, then
+/// one per column of `spilled` for its values, with their cells in `rows`.
+///
+/// Returns the names of the columns of `stale`, and per column of `spilled` the name of its own.
+///
+/// # Errors
+///
+/// `ListBound` for a key that is no valid column name, or for more columns than the data may
+/// hold, both checked before any column or cell is added.
+fn tolerated_columns(
+    spec: &ListSpec<'_>,
+    columns: &mut Vec<NewColumn>,
+    rows: &mut [NewRow],
+    stale: &[Map<String, Value>],
+    spilled: BTreeMap<usize, Vec<(usize, DataCell)>>,
+) -> Result<(Vec<String>, BTreeMap<usize, String>), OpError> {
+    let schema = columns.len();
+    let mut names: BTreeSet<String> = columns.iter().map(|c| c.name.clone()).collect();
+    let mut kept = Vec::new();
+    // Each row holds a cell per column: past `MAX_OVERLAY / rows` the data would be refused at
+    // apply, after every cell was built.
+    let cap = MAX_COLUMNS.min(MAX_OVERLAY / rows.len().max(1));
+    for key in stale.iter().flat_map(Map::keys) {
+        if names.contains(key) {
+            continue;
+        }
+        // Checked before any warning names it: it would reach logs and the CLI's stderr as is.
+        if clean_label(key) != *key {
+            return Err(spec.refuse(ListBound::FieldNameInvalid));
+        }
+        if schema + kept.len() + 1 + spilled.len() > cap {
+            return Err(spec.refuse(ListBound::TooManyFields { max: cap }));
+        }
+        names.insert(key.clone());
+        kept.push(key.clone());
+    }
+    if !spilled.is_empty() && schema + kept.len() + spilled.len() > cap {
+        return Err(spec.refuse(ListBound::TooManyFields { max: cap }));
+    }
+    columns.extend(kept.iter().map(|name| NewColumn { id: None, name: name.clone(), ty: Some(ColumnType::Text) }));
+    for (row, obj) in rows.iter_mut().zip(stale) {
+        row.cells.extend(kept.iter().map(|name| obj.get(name).map_or(DataCell::Null, stale_text)));
+    }
+    let mut beside = BTreeMap::new();
+    for (i, texts) in spilled {
+        let name = free_name(&names, &format!("{}_text", columns[i].name));
+        names.insert(name.clone());
+        columns.push(NewColumn { id: None, name: name.clone(), ty: Some(ColumnType::Text) });
+        for row in rows.iter_mut() {
+            row.cells.push(DataCell::Null);
+        }
+        let at = columns.len() - 1;
+        for (r, text) in texts {
+            rows[r].cells[at] = text;
+        }
+        beside.insert(i, name);
+    }
+    Ok((kept, beside))
+}
+
+/// `base` if `taken` lacks it, else the first free `base_2`, `base_3`…
+fn free_name(taken: &BTreeSet<String>, base: &str) -> String {
+    if !taken.contains(base) {
+        return base.to_owned();
+    }
+    let mut n = 2_usize;
+    loop {
+        let name = format!("{base}_{n}");
+        if !taken.contains(&name) {
+            return name;
+        }
+        n += 1;
     }
 }
 
@@ -338,6 +511,25 @@ fn column_type(ty: &ParamType) -> Result<ColumnType, OpError> {
         ParamType::Slot { .. } | ParamType::Grid | ParamType::Host { .. } | ParamType::List { .. } => {
             Err(DataFault::Internal.into())
         }
+    }
+}
+
+/// The text cell of a value a tolerant lift keeps as is: a string, else its compact JSON;
+/// `null` stays empty.
+fn stale_text(v: &Value) -> DataCell {
+    match v {
+        Value::Null => DataCell::Null,
+        Value::String(s) => DataCell::Text(s.clone()),
+        other => DataCell::Text(other.to_string()),
+    }
+}
+
+/// The cell of a value out of its field's range, kept as is: a string as text, a number as a
+/// number, anything else as [`stale_text`].
+fn raw_cell(v: &Value) -> DataCell {
+    match v {
+        Value::Number(n) => n.as_f64().map_or_else(|| stale_text(v), DataCell::Number),
+        other => stale_text(other),
     }
 }
 

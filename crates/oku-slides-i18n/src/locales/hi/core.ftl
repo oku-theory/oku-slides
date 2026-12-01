@@ -144,6 +144,8 @@ op-list-minimum = सूची { $subject } में कम से कम { $mi
 op-list-cell-too-long = सूची { $subject } की एक कोशिका बहुत लंबी है (कॉलम { $column })
 op-list-id-too-long = सूची { $subject } के एक आइटम की पहचान बहुत लंबी है
 op-list-too-many-items = सूची { $subject } में बहुत अधिक आइटम हैं (अधिकतम { $max })
+op-list-too-many-fields = सूची { $subject } के आइटमों में बहुत अधिक फ़ील्ड हैं (अधिकतम { $max })
+op-list-field-name-invalid = सूची { $subject } के एक आइटम में फ़ील्ड का नाम अमान्य है
 op-slot-rejects = { $subject } यहाँ स्वीकार्य नहीं है
 op-wrong-category = { $subject } का यहाँ उपयोग नहीं किया जा सकता
 op-choice-out-of-range = { $subject } के लिए यह मान अनुमत नहीं है
@@ -394,4 +396,10 @@ issue-list-cell-invalid = { $element } { $count ->
 } में फ़ील्ड “{ $column }” छोड़ देता है (पहली: { $row }): इसके सेल इस फ़ील्ड के अनुकूल नहीं हैं
 issue-list-pending = { $element } अपने डेटा के पढ़े जाने की प्रतीक्षा कर रहा है: इसके आइटम अगले रेंडर के बाद दिखेंगे
 issue-list-inline-kept = सूची “{ $param }” को डेटा में नहीं बदला जा सका: यह अपने आइटम रखती है, जो केवल पढ़ने के लिए दिखते हैं
+issue-list-lift-column-kept = सूची “{ $param }” में कॉलम “{ $column }” है जो उसके विजेट में अब नहीं है: इसे उसके डेटा में रखा गया
+issue-list-lift-column-text = सूची “{ $param }”: “{ $column }” के जो मान फ़ील्ड में नहीं बैठते, उन्हें “{ $kept }” में टेक्स्ट के रूप में रखा गया
+issue-list-lift-ids-redrawn = सूची “{ $param }”: { $count ->
+    [one] { $count } आइटम आईडी बदली गई
+   *[other] { $count } आइटम आईडी बदली गईं
+}
 op-replica-full = प्रस्तुति का इतिहास लगभग { $max } MiB तक पहुँच गया है, जो इसे फिर से खोलने की अधिकतम सीमा है: और जोड़ने से पहले सामग्री हटाएँ।

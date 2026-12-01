@@ -23,14 +23,21 @@ pub(super) const COMPACT: &str = "oku-compact";
 /// change in a merge report, nor for `PREVIOUS` ([`super::DeckReplica::changed_outside_tags_since`]).
 pub(super) const COMPACT_DATA: &str = "oku-compact-data";
 
-/// Message of the commits that bring an older replica to the current format on open (t-1878):
-/// like [`COMPACT`], no history step, no author and no change for `PREVIOUS`.
+/// Message of an open-time lift's commits (t-1852): peers lifting the same stored deck draw the
+/// same ids, so like a compaction it is no history step, no change in a merge report, nor for
+/// `PREVIOUS`, and [`super::data_lost`] never counts it as an edit. Dated as [`MIGRATE`] is,
+/// its last commit also raises an older format ([`super::DeckReplica::apply_lifted`]).
+pub(super) const LIFT: &str = "oku-lift";
+
+/// Message of the commits that bring an older replica to the current format on open, with no
+/// lift to write, and of a merge's salvage (t-1878, t-1880): like [`COMPACT`], no history step,
+/// no author and no change for `PREVIOUS`.
 pub(super) const MIGRATE: &str = "oku-migrate";
 
-/// Whether a commit `message` is a maintenance commit's (compaction or migration), which
+/// Whether a commit `message` is housekeeping (a compaction's, a lift's or a migration's), which
 /// changes no content the user made.
-pub(super) fn is_maintenance(message: &str) -> bool {
-    message == COMPACT || message == COMPACT_DATA || message == MIGRATE
+pub(super) fn is_housekeeping(message: &str) -> bool {
+    message == COMPACT || message == COMPACT_DATA || message == LIFT || message == MIGRATE
 }
 
 /// Supprime les nœuds morts depuis `after_secs` ; rend leur nombre.

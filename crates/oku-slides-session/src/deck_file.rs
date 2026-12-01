@@ -14,7 +14,7 @@ use snafu::{ResultExt, ensure};
 use crate::deck_closure::combined_pins;
 use crate::deck_widgets::DeckWidgets;
 use crate::error::{InPackTabSnafu, PdfSnafu, SourcesSnafu, WriteSnafu};
-use crate::files::{EXTENSION, read_document};
+use crate::files::{EXTENSION, IssuesAt, log_issues, read_document};
 use crate::{Document, Result, Session, blank_deck, deck_pack, deck_theme};
 
 /// Au-delà, le nom est coupé : les systèmes de fichiers limitent à 255 octets.
@@ -87,11 +87,13 @@ impl Session {
         }
         let (widgets, notice) = self.resolve_widgets(&combined_pins(doc.sources.deck()), &doc.sources.packs)?;
         let upgraded = lifted.upgraded.then(|| self.localizer.tr("notice-deck-upgraded"));
-        let notice = [notice, self.dropped_notice(&lifted.dropped, crate::files::IssuesAt::Open), upgraded]
+        let notice = [notice, self.dropped_notice(&lifted.dropped, IssuesAt::Open), upgraded]
             .into_iter()
             .flatten()
             .reduce(|a, b| format!("{a}\n\n{b}"));
         self.install_document(doc, widgets, notice)?;
+        // The first pass's changes, once: `install_document` logs those of its own pass.
+        log_issues(&lifted.warnings, &self.localizer, IssuesAt::Open);
         self.refresh_pack_updates();
         self.rerender()
     }
@@ -148,7 +150,8 @@ impl Session {
         if let Some(notice) = notice {
             self.set_notice(notice);
         }
-        if let Some(text) = self.dropped_notice(&lifted.dropped, crate::files::IssuesAt::Open) {
+        log_issues(&lifted.warnings, &self.localizer, IssuesAt::Open);
+        if let Some(text) = self.dropped_notice(&lifted.dropped, IssuesAt::Open) {
             self.set_notice(text);
         }
         if lifted.upgraded {

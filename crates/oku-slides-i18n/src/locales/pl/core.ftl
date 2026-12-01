@@ -159,6 +159,8 @@ op-list-minimum = Lista { $subject } musi mieć co najmniej { $min ->
 op-list-cell-too-long = Komórka listy { $subject } jest za długa (kolumna { $column })
 op-list-id-too-long = Identyfikator pozycji listy { $subject } jest za długi
 op-list-too-many-items = Lista { $subject } ma zbyt wiele pozycji (najwyżej { $max })
+op-list-too-many-fields = Pozycje listy { $subject } mają zbyt wiele pól (najwyżej { $max })
+op-list-field-name-invalid = Pozycja listy { $subject } ma nieprawidłową nazwę pola
 op-slot-rejects = { $subject } nie jest tu akceptowany
 op-wrong-category = { $subject } nie może być tu użyty
 op-choice-out-of-range = Niedozwolona wartość dla { $subject }
@@ -423,4 +425,12 @@ issue-list-cell-invalid = { $element } pomija pole „{ $column }” w { $count 
 } (pierwszy: { $row }): jego komórki nie pasują do tego pola
 issue-list-pending = { $element } czeka na odczyt swoich danych: elementy pojawią się po następnym renderowaniu
 issue-list-inline-kept = Nie udało się przekształcić listy „{ $param }” w dane: zachowuje własne elementy, wyświetlane tylko do odczytu
+issue-list-lift-column-kept = Lista „{ $param }” ma kolumnę „{ $column }”, której jej widżet już nie ma: zachowano ją w danych
+issue-list-lift-column-text = Lista „{ $param }”: wartości „{ $column }” niepasujące do pola zachowano jako tekst w „{ $kept }”
+issue-list-lift-ids-redrawn = Lista „{ $param }”: { $count ->
+    [one] zastąpiono { $count } identyfikator elementu
+    [few] zastąpiono { $count } identyfikatory elementów
+    [many] zastąpiono { $count } identyfikatorów elementów
+   *[other] zastąpiono { $count } identyfikatora elementów
+}
 op-replica-full = Historia prezentacji zbliża się do { $max } MiB, maksimum pozwalającego ją ponownie otworzyć: usuń zawartość, zanim dodasz więcej.

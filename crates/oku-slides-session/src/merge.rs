@@ -125,7 +125,8 @@ impl Session {
         }
         // An older copy brings inline data, or an older replica format: lifted and upgraded as
         // at open (t-1880).
-        let lifted = crate::charts::lift_opened(&mut self.doc.sources, &self.chart_labels)?;
+        let lifted = crate::charts::lift_stored(&mut self.doc.sources, &self.chart_labels)?;
+        log_issues(&lifted.warnings, &self.localizer, IssuesAt::Merge);
         if lifted.changed {
             self.mark_dirty();
         }

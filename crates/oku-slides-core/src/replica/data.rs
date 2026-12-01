@@ -363,4 +363,4 @@ fn row_of(key: &str) -> Option<&str> {
 
 #[cfg(test)]
 #[path = "data_tests.rs"]
-mod data_tests;
+pub(super) mod data_tests;

@@ -159,6 +159,8 @@ op-list-minimum = В списке { $subject } должно быть не мен
 op-list-cell-too-long = Ячейка списка { $subject } слишком длинная (столбец { $column })
 op-list-id-too-long = Идентификатор пункта списка { $subject } слишком длинный
 op-list-too-many-items = В списке { $subject } слишком много пунктов (не более { $max })
+op-list-too-many-fields = У пунктов списка { $subject } слишком много полей (не более { $max })
+op-list-field-name-invalid = У пункта списка { $subject } недопустимое имя поля
 op-slot-rejects = { $subject } здесь не допускается
 op-wrong-category = { $subject } нельзя использовать здесь
 op-choice-out-of-range = Значение не разрешено для { $subject }
@@ -423,4 +425,12 @@ issue-list-cell-invalid = { $element } пропускает поле «{ $column
 } (первая: { $row }): его ячейки не подходят для этого поля
 issue-list-pending = { $element } ждёт чтения своих данных: элементы появятся после следующей отрисовки
 issue-list-inline-kept = Список «{ $param }» не удалось преобразовать в данные: он сохраняет свои элементы, доступные только для чтения
+issue-list-lift-column-kept = У списка «{ $param }» есть столбец «{ $column }», которого больше нет в его виджете: он сохранён в данных
+issue-list-lift-column-text = Список «{ $param }»: значения «{ $column }», не подходящие для поля, сохранены как текст в «{ $kept }»
+issue-list-lift-ids-redrawn = Список «{ $param }»: { $count ->
+    [one] заменён { $count } идентификатор элемента
+    [few] заменены { $count } идентификатора элементов
+    [many] заменены { $count } идентификаторов элементов
+   *[other] заменены { $count } идентификатора элементов
+}
 op-replica-full = История презентации почти достигла { $max } МиБ — максимума, при котором её можно снова открыть: удалите содержимое, прежде чем добавлять новое.

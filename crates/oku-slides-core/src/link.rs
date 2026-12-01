@@ -15,6 +15,15 @@ pub fn encode_link_url(url: &str) -> String {
     }
 }
 
+/// Whether `link` has a scheme the deck may carry: web and mail, nothing that runs.
+///
+/// Mirrored by the scheme test of the run renderer in `typst/oku-slides/src/content.typ`, which
+/// makes only such links clickable.
+pub(crate) fn is_safe_link(link: &str) -> bool {
+    let lower = link.to_ascii_lowercase();
+    ["http://", "https://", "mailto:"].iter().any(|scheme| lower.starts_with(scheme))
+}
+
 #[cfg(test)]
 #[path = "link_tests.rs"]
 mod link_tests;

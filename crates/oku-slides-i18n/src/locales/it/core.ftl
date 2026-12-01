@@ -153,6 +153,8 @@ op-list-minimum = L'elenco { $subject } richiede almeno { $min ->
 op-list-cell-too-long = Una cella dell'elenco { $subject } è troppo lunga (colonna { $column })
 op-list-id-too-long = Un identificatore di elemento dell'elenco { $subject } è troppo lungo
 op-list-too-many-items = L'elenco { $subject } ha troppi elementi (al massimo { $max })
+op-list-too-many-fields = Gli elementi dell'elenco { $subject } hanno troppi campi (al massimo { $max })
+op-list-field-name-invalid = Un elemento dell'elenco { $subject } ha un nome di campo non valido
 op-slot-rejects = { $subject } non è accettato qui
 op-wrong-category = { $subject } non può essere usato qui
 op-choice-out-of-range = Valore non consentito per { $subject }
@@ -409,4 +411,10 @@ issue-list-cell-invalid = { $element } omette il campo «{ $column }» in { $cou
 } (la prima: { $row }): le sue celle non sono adatte a quel campo
 issue-list-pending = { $element } attende la lettura dei suoi dati: i suoi elementi appariranno al prossimo rendering
 issue-list-inline-kept = Non è stato possibile convertire l'elenco «{ $param }» in dati: conserva i propri elementi, mostrati in sola lettura
+issue-list-lift-column-kept = L'elenco «{ $param }» ha una colonna «{ $column }» che il suo widget non ha più: è conservata nei suoi dati
+issue-list-lift-column-text = Elenco «{ $param }»: i valori di «{ $column }» non adatti al campo sono stati conservati come testo in «{ $kept }»
+issue-list-lift-ids-redrawn = Elenco «{ $param }»: { $count ->
+    [one] { $count } id di elemento è stato sostituito
+   *[other] { $count } id di elementi sono stati sostituiti
+}
 op-replica-full = La cronologia della presentazione sta per raggiungere { $max } MiB, il massimo per riaprirla: rimuovi contenuti prima di aggiungerne altri.

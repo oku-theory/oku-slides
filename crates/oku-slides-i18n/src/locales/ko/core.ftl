@@ -144,6 +144,8 @@ op-list-minimum = 목록 { $subject }에는 항목이 최소 { $min }개 있어�
 op-list-cell-too-long = 목록 { $subject }의 셀이 너무 깁니다(열 { $column })
 op-list-id-too-long = 목록 { $subject }의 항목 ID가 너무 깁니다
 op-list-too-many-items = 목록 { $subject }의 항목이 너무 많습니다(최대 { $max }개)
+op-list-too-many-fields = 목록 { $subject }의 항목에 필드가 너무 많습니다(최대 { $max }개)
+op-list-field-name-invalid = 목록 { $subject }의 항목에 잘못된 필드 이름이 있습니다
 op-slot-rejects = { $subject }은(는) 여기에 허용되지 않습니다
 op-wrong-category = { $subject }은(는) 여기에서 사용할 수 없습니다
 op-choice-out-of-range = { $subject }에 허용되지 않는 값입니다
@@ -389,4 +391,9 @@ issue-list-cut = { $element }은(는) 데이터의 일부만 목록으로 표시
 issue-list-cell-invalid = { $element }은(는) 행 { $count }개에서 필드 “{ $column }”을(를) 생략합니다(첫 행: { $row }): 셀이 이 필드에 맞지 않습니다
 issue-list-pending = { $element }은(는) 데이터를 읽기를 기다리고 있습니다: 항목은 다음 렌더링 후에 나타납니다
 issue-list-inline-kept = 목록 “{ $param }”을(를) 데이터로 변환할 수 없습니다. 자체 항목을 유지하며 읽기 전용으로 표시됩니다
+issue-list-lift-column-kept = 목록 “{ $param }”에 위젯에 더 이상 없는 열 “{ $column }”이(가) 있습니다. 데이터에 유지했습니다
+issue-list-lift-column-text = 목록 “{ $param }”: 필드에 맞지 않는 “{ $column }” 값을 “{ $kept }”에 텍스트로 유지했습니다
+issue-list-lift-ids-redrawn = 목록 “{ $param }”: { $count ->
+   *[other] 항목 ID { $count }개를 교체했습니다
+}
 op-replica-full = 프레젠테이션 기록이 다시 열 수 있는 최대 크기인 { $max } MiB에 가까워졌습니다: 더 추가하기 전에 콘텐츠를 제거하세요.

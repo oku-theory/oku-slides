@@ -6,15 +6,14 @@
 
 use oku_slides_chart::{ChartLabels, ChartOption};
 use oku_slides_core::{
-    Deck, Element, HostType, Issue, ListSpec, Op, OpError, Origin, ParamValue, Params, SourceBundle, Target, ViewKind,
-    WidgetRegistry, WidgetSchema, apply_all, brings_inline, strip_inline,
+    Deck, Element, HostType, Issue, ListSpec, Op, OpError, Origin, ParamValue, Params, PrepareCtx, SourceBundle,
+    Target, ViewKind, WidgetRegistry, WidgetSchema, apply_all, brings_inline, prepare_ops, strip_inline,
 };
-use oku_slides_data::DataId;
 use oku_slides_data::limits::MAX_TEXT_BYTES;
+use oku_slides_data::{DataId, seeded_ids};
 use oku_slides_i18n::Message;
 use snafu::{OptionExt, ResultExt, ensure};
 
-use crate::data_ops::prepare;
 use crate::error::{
     ChartKindSharedSnafu, ChartSnafu, NoChartSnafu, NoSlideSnafu, PrepareSnafu, ResponseSnafu, SourcesSnafu,
 };
@@ -22,104 +21,160 @@ use crate::files::{IssuesAt, log_issues};
 use crate::{Result, Session};
 
 impl Session {
-    /// [`lift_opened`] with the session's chart labels.
+    /// [`lift_stored`] with the session's chart labels. The caller logs what a tolerant list
+    /// lift kept or changed once the document is installed: an open lifts twice, and either
+    /// pass can still be refused.
     ///
     /// # Errors
     ///
-    /// Those of [`lift_opened`].
+    /// Those of [`lift_stored`].
     pub(crate) fn lift_inline_sources(&self, sources: &mut SourceBundle) -> Result<Lifted> {
-        lift_opened(sources, &self.chart_labels)
+        lift_stored(sources, &self.chart_labels)
     }
 
-    /// The notice telling the user that `dropped` inline data were removed `at` open or merge, if any.
+    /// Lifts the lists new pins just made flat in `next` with `registry`, in the batch's own
+    /// step (t-1851): what the lift kept or changed joins `warnings`; returns the inline data
+    /// the new schemas strip, for [`Self::dropped_notice`] once the batch is written (the write
+    /// can still fail and roll back).
+    pub(crate) fn lift_pinned(
+        &self,
+        next: &mut Deck,
+        registry: &WidgetRegistry,
+        warnings: &mut Vec<Issue>,
+    ) -> Vec<Issue> {
+        let DeckLift { dropped, warnings: kept } = lift_stored_deck(next, &self.chart_labels, registry);
+        warnings.extend(kept);
+        dropped
+    }
+
+    /// The notice telling the user that `dropped` inline data were removed `at` open, merge or a
+    /// pin change, if any; each is logged.
     pub(crate) fn dropped_notice(&self, dropped: &[Issue], at: IssuesAt) -> Option<String> {
         let count = log_issues(dropped, &self.localizer, at);
         (count > 0).then(|| self.localizer.tr_with("notice-unreadable-parts", &[("count", count.into())]))
     }
 }
 
-/// What [`lift_opened`] did to an opened deck.
+/// What [`lift_stored`] did to a stored deck.
 #[derive(Debug, Default)]
 pub struct Lifted {
-    /// Inline data that could not be lifted and were stripped.
+    /// The views stripped of inline data that did not lift (`issue-data-inline-dropped`).
     pub dropped: Vec<Issue>,
+    /// What a tolerant list lift kept or changed.
+    pub warnings: Vec<Issue>,
     /// Whether an older replica was brought to the current format (t-1879).
     pub upgraded: bool,
     /// Whether the sources changed: upgraded, or data lifted or stripped.
     pub changed: bool,
 }
 
-/// Lifts the inline data of opened `sources` with its own registry, then upgrades an older replica.
+/// Lifts the inline data of `sources`, a stored deck just opened or merged, with its own
+/// registry, the one its replica reads them with (see [`lift_stored_deck`]), then upgrades an
+/// older replica.
 ///
 /// Runs before anything applies the read deck: a plain apply would store a v12 inline dataset
 /// as an opaque map. Every lift, at open (again once the deck's own registry is installed) or
-/// after a merge, takes the lifted deck in the silent `oku-migrate` commits, which also raise
-/// an older replica's format: no undo step, no History version, no author, nothing for tags.
+/// after a merge, takes the lifted deck in silent lift commits ([`SourceBundle::migrate`]),
+/// which also raise an older replica's format: no undo step, no History version, no author,
+/// nothing for tags, and never a lost edit for peers lifting the same stored deck.
 ///
 /// # Errors
 ///
 /// `Sources` when `migrate` refuses.
-pub fn lift_opened(sources: &mut SourceBundle, labels: &ChartLabels) -> Result<Lifted> {
+pub fn lift_stored(sources: &mut SourceBundle, labels: &ChartLabels) -> Result<Lifted> {
     let mut deck = sources.deck().clone();
-    let dropped = lift_deck(&mut deck, labels, sources.registry());
+    let DeckLift { dropped, warnings } = lift_stored_deck(&mut deck, labels, sources.registry());
     let upgraded = sources.needs_upgrade();
     let changed = upgraded || deck != *sources.deck();
     if changed {
         sources.migrate(deck).context(SourcesSnafu)?;
     }
-    Ok(Lifted { dropped, upgraded, changed })
+    Ok(Lifted { dropped, warnings, upgraded, changed })
 }
 
-/// Lifts the inline data of `deck` in memory, in the canonical form the replica reads back;
-/// returns what could not be lifted. A History version is shown and restored this way (t-1880).
-pub(crate) fn lift_deck(deck: &mut Deck, labels: &ChartLabels, registry: &WidgetRegistry) -> Vec<Issue> {
-    let dropped = lift_inline_data(deck, labels, registry);
-    oku_slides_core::canonicalize(deck);
-    dropped
+/// What [`lift_stored_deck`] did not lift, and what it changed while lifting.
+#[derive(Debug, Default)]
+pub(crate) struct DeckLift {
+    /// The views stripped of inline data that did not lift (`issue-data-inline-dropped`).
+    pub(crate) dropped: Vec<Issue>,
+    /// What a tolerant list lift kept or changed.
+    pub(crate) warnings: Vec<Issue>,
 }
 
-/// Lifts the inline data of every chart, table and flat list of an opened deck into deck data,
-/// one view at a time; returns what could not be lifted.
+/// Lifts the inline data of every chart, table and flat list of a stored deck into deck data,
+/// one view at a time, in memory: a deck just opened or merged, a History version shown or
+/// restored (t-1880), or one whose pins just made a list flat.
 ///
 /// A deck stores no inline data (ADR-0015), and the replica drops them: a view whose data do
 /// not lift (a ref next to them, inconsistent options) is stripped of them, reported as
 /// `issue-data-inline-dropped`, so the deck stays equal to its replica. A flat list is lifted
-/// as prepare lifts it (a data named after the param, then the binding); one that does not
-/// lift (an invalid item id, a column its schema no longer has, a mistyped value, out of its
-/// bounds) keeps its inline items, which the replica stores: it renders, read-only, and
-/// [`inline_lists`] warns of it.
-fn lift_inline_data(deck: &mut Deck, labels: &ChartLabels, registry: &WidgetRegistry) -> Vec<Issue> {
-    for op in inline_view_ops(deck, registry) {
+/// as a stored deck's own content, tolerantly (a data named after the param, then the binding):
+/// an invalid item id is redrawn, a column its schema no longer has is kept unmapped, a
+/// mistyped or out-of-bounds value is kept, each with a warning. One that still does not lift
+/// (a cell or the list past the data caps) keeps its inline items, which the replica stores:
+/// it renders, read-only, and [`inline_lists`] warns of it. The deck is left canonical.
+pub(crate) fn lift_stored_deck(deck: &mut Deck, labels: &ChartLabels, registry: &WidgetRegistry) -> DeckLift {
+    let mut warnings = Vec::new();
+    let now = time::OffsetDateTime::now_utc();
+    for InlineView { target, param, value } in inline_views(deck, registry) {
+        // Ids seeded by the view, (slide, element, param) naming it in the deck: peers lifting
+        // the same stored deck draw the same ids.
+        let mut ids = seeded_ids(&[&target.slide, target.element.as_deref().unwrap_or(""), &param]);
+        let mut ctx = PrepareCtx { deck, registry, labels, ids: &mut ids, origin: Origin::Stored, frontier: None, now };
+        let (slide, element) = (target.slide.clone(), target.element.clone());
         // What does not lift keeps its inline data: charts and tables are stripped below.
-        let Ok(prepared) = prepare(deck, registry, labels, vec![op], Origin::Host, None) else { continue };
+        let set = Op::SetParam { target, param: param.clone(), value };
+        let prepared = match prepare_ops(vec![set], &mut ctx) {
+            Ok(prepared) => prepared,
+            Err(e) => {
+                tracing::debug!(slide, ?element, param, error = %e, "inline data not lifted: prepare refused");
+                continue;
+            }
+        };
         let mut next = deck.clone();
-        if apply_all(&mut next, prepared.ops, registry).is_ok() {
-            *deck = next;
+        match apply_all(&mut next, prepared.ops, registry) {
+            Ok(()) => {
+                *deck = next;
+                warnings.extend(prepared.warnings);
+            }
+            Err(e) => tracing::debug!(slide, ?element, param, error = %e, "inline data not lifted: apply refused"),
         }
     }
     let mut dropped = Vec::new();
     for slide in &mut deck.slides {
         strip_params(registry, &slide.kind, &mut slide.params, &slide.id, None, &mut dropped);
     }
-    dropped
+    // Rewritten options and new data take the canonical form the replica reads back.
+    oku_slides_core::canonicalize(deck);
+    DeckLift { dropped, warnings }
 }
 
-/// A `set_param` per chart or table param of `deck` with inline data, and per flat list param
-/// with inline items, re-setting it for `prepare_ops`.
-fn inline_view_ops(deck: &Deck, registry: &WidgetRegistry) -> Vec<Op> {
-    let mut ops = Vec::new();
+/// A view param of `deck` and the value re-setting it: one per chart or table param with inline
+/// data, and per flat list param with inline items.
+struct InlineView {
+    /// The element or slide holding the param.
+    target: Target,
+    /// The param.
+    param: String,
+    /// Its inline value, as a `set_param` gives it to `prepare_ops`.
+    value: serde_json::Value,
+}
+
+/// The views of `deck` holding inline data, in deck order.
+fn inline_views(deck: &Deck, registry: &WidgetRegistry) -> Vec<InlineView> {
+    let mut views = Vec::new();
     let mut push = |target: Target, kind: &str, params: &Params| {
         for name in view_params(registry, kind) {
             let Some(ParamValue::Value(v)) = params.get(name) else { continue };
             if brings_inline(v) {
-                ops.push(Op::SetParam { target: target.clone(), param: name.to_owned(), value: v.clone() });
+                views.push(InlineView { target: target.clone(), param: name.to_owned(), value: v.clone() });
             }
         }
         for name in flat_lists(registry, kind) {
             let Some(ParamValue::List(items)) = params.get(name) else { continue };
             // An item that does not serialize is left inline, warned of by `inline_lists`.
             if let Ok(value) = serde_json::to_value(items) {
-                ops.push(Op::SetParam { target: target.clone(), param: name.to_owned(), value });
+                views.push(InlineView { target: target.clone(), param: name.to_owned(), value });
             }
         }
     };
@@ -130,7 +185,7 @@ fn inline_view_ops(deck: &Deck, registry: &WidgetRegistry) -> Vec<Op> {
             push(Target { slide: slide.id.clone(), element: Some(e.id.clone()) }, &e.kind, &e.params);
         }
     }
-    ops
+    views
 }
 
 /// Strips the inline data left in the view params of `params`, then those of its slot children.
@@ -168,7 +223,8 @@ fn strip_params(
 /// `issue-list-inline-kept` for each flat list param of `deck` still holding inline items: one
 /// the open lift refused, or one a pack made flat since. It renders, read-only
 /// (`op-data-list-inline`), until bound to data.
-pub(crate) fn inline_lists(deck: &Deck, registry: &WidgetRegistry) -> Vec<Issue> {
+#[must_use]
+pub fn inline_lists(deck: &Deck, registry: &WidgetRegistry) -> Vec<Issue> {
     let mut issues = Vec::new();
     let mut push = |slide: &str, element: Option<&str>, kind: &str, params: &Params| {
         for name in flat_lists(registry, kind) {

@@ -165,6 +165,8 @@ op-list-minimum = يجب أن تحتوي القائمة { $subject } على { $m
 op-list-cell-too-long = إحدى خلايا القائمة { $subject } طويلة جدًا (العمود { $column })
 op-list-id-too-long = معرّف أحد بنود القائمة { $subject } طويل جدًا
 op-list-too-many-items = تحتوي القائمة { $subject } على عدد كبير جدًا من البنود ({ $max } على الأكثر)
+op-list-too-many-fields = تحمل بنود القائمة { $subject } حقولًا كثيرة جدًا ({ $max } على الأكثر)
+op-list-field-name-invalid = أحد بنود القائمة { $subject } يحمل اسم حقل غير صالح
 op-slot-rejects = { $subject } غير مقبول هنا
 op-wrong-category = لا يمكن استخدام { $subject } هنا
 op-choice-out-of-range = القيمة غير مسموح بها لـ { $subject }
@@ -423,4 +425,14 @@ issue-list-cell-invalid = يُسقط { $element } الحقل «{ $column }» ف�
 } (الأول: { $row }): خلاياه لا تناسب هذا الحقل
 issue-list-pending = ينتظر { $element } قراءة بياناته: ستظهر عناصره بعد العرض التالي
 issue-list-inline-kept = تعذّر تحويل القائمة «{ $param }» إلى بيانات: تحتفظ بعناصرها الخاصة، وتُعرض للقراءة فقط
+issue-list-lift-column-kept = القائمة «{ $param }» فيها عمود «{ $column }» لم يعد في عنصر الواجهة الخاص بها: احتُفظ به في بياناتها
+issue-list-lift-column-text = القائمة «{ $param }»: احتُفظ بقيم «{ $column }» التي لا تناسب الحقل كنص في «{ $kept }»
+issue-list-lift-ids-redrawn = القائمة «{ $param }»: { $count ->
+    [zero] لم يُستبدل أي معرّف عنصر ({ $count })
+    [one] استُبدل معرّف عنصر واحد ({ $count })
+    [two] استُبدل معرّفا عنصرين ({ $count })
+    [few] استُبدلت { $count } معرّفات عناصر
+    [many] استُبدل { $count } معرّفًا للعناصر
+   *[other] استُبدل { $count } معرّف عنصر
+}
 op-replica-full = يقترب سجل العرض من { $max } ميبيبايت، وهو الحد الأقصى لإعادة فتحه: أزل محتوى قبل إضافة المزيد.

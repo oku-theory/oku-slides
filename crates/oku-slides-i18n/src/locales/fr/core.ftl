@@ -153,6 +153,8 @@ op-list-minimum = La liste { $subject } doit garder au moins { $min ->
 op-list-cell-too-long = Une cellule de la liste { $subject } est trop longue (colonne { $column })
 op-list-id-too-long = Un identifiant d'item de la liste { $subject } est trop long
 op-list-too-many-items = La liste { $subject } a trop d'items ({ $max } au plus)
+op-list-too-many-fields = Les items de la liste { $subject } ont trop de champs ({ $max } au plus)
+op-list-field-name-invalid = Un item de la liste { $subject } a un nom de champ invalide
 op-slot-rejects = { $subject } n'est pas accepté ici
 op-wrong-category = { $subject } ne peut pas être utilisé ici
 op-choice-out-of-range = Valeur non permise pour { $subject }
@@ -409,4 +411,10 @@ issue-list-cell-invalid = { $element } omet le champ « { $column } » dans { $c
 } (première : { $row }) : ses cellules ne conviennent pas à ce champ
 issue-list-pending = { $element } attend la lecture de ses données : ses items apparaîtront au prochain rendu
 issue-list-inline-kept = La liste « { $param } » n'a pas pu être convertie en données : elle garde ses propres items, affichés en lecture seule
+issue-list-lift-column-kept = La liste « { $param } » a une colonne « { $column } » que son widget n'a plus : elle est gardée dans ses données
+issue-list-lift-column-text = Liste « { $param } » : les valeurs de « { $column } » qui ne conviennent pas au champ ont été gardées en texte dans « { $kept } »
+issue-list-lift-ids-redrawn = Liste « { $param } » : { $count ->
+    [one] { $count } identifiant d'item a été remplacé
+   *[other] { $count } identifiants d'items ont été remplacés
+}
 op-replica-full = L'historique du deck approche { $max } Mio, le maximum qu'il peut rouvrir : retirez du contenu avant d'en ajouter.

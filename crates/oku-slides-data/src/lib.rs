@@ -30,7 +30,7 @@ pub use column_type::ColumnType;
 pub use data::{Data, DataId, DataKind, Source};
 pub use dataset::{DataCell, Dataset};
 pub use error::{DataError, DataErrorKind, quoted};
-pub use ids::{IdGen, IdRepair, new_id, valid_id};
+pub use ids::{IdGen, IdRepair, new_id, seeded_ids, valid_id};
 pub use name::{default_name, valid_name};
 pub use new_table::{FromDataset, NewColumn, NewRow, NewTable, RowLoad};
 pub use number::{format_number, parse_number};

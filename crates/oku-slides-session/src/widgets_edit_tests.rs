@@ -1,3 +1,5 @@
+use oku_slides_core::{Issue, ListBinding, ListSpec, ParamValue};
+use oku_slides_i18n::{Localize, Localizer, Message};
 use speculoos::prelude::*;
 
 use crate::test_support::ATELIER;
@@ -545,4 +547,138 @@ fn undo_of_a_write_on_the_copy_keeps_editing_the_copy() {
     s.undo().unwrap();
     assert_that!((s.snapshot().editing.unwrap().pack, s.widget_source(None, "kpi").unwrap()))
         .is_equal_to((copy, KPI.to_owned()));
+}
+
+/// The test timeline with a nested `notes` column on each step: its steps stay inline.
+fn nested_frise() -> String {
+    let column = r#"texte: p.plain(label: "Étape", default: "Nouvelle étape")"#;
+    assert_that!(crate::test_support::FRISE_TEST.contains(column)).is_true();
+    let nested = format!(r#"{column}, notes: p.list(label: "Notes", item: (n: p.plain(label: "Note")))"#);
+    crate::test_support::FRISE_TEST.replace(column, &nested)
+}
+
+/// The fixture with the nested timeline `fr` on `s-constat`, its four default steps inline (as
+/// in `issue_1811`).
+fn nested_frise_session(data: &std::path::Path) -> Session {
+    let mut s = crate::lib_tests_support::session_in(data);
+    s.open(&crate::lib_tests_support::fixture_path()).unwrap_or_else(|e| panic!("open: {}", e.one_line()));
+    s.set_widget(None, "frise", nested_frise()).unwrap_or_else(|e| panic!("nested: {}", e.one_line()));
+    crate::lib_tests_support::add_frise_to(&mut s);
+    assert_that!(matches!(frise_etapes(&s), Some(ParamValue::List(items)) if items.len() == 4)).is_true();
+    s
+}
+
+/// The `etapes` value of the timeline `fr` on `s-constat`.
+fn frise_etapes(s: &Session) -> Option<ParamValue> {
+    let located = s.deck().slide("s-constat").and_then(|sl| sl.locate("fr"));
+    located.and_then(|l| l.element.params.get("etapes").cloned())
+}
+
+/// The ids of `fr`'s item boxes, then the text of each of its fields, as rendered.
+fn frise_rendered(s: &Session) -> (Vec<String>, Vec<(String, String)>) {
+    let view = s.slide("s-constat").unwrap_or_else(|e| panic!("slide: {}", e.one_line()));
+    let items = view.items.iter().filter(|i| i.owner == "fr").map(|i| i.item.to_owned()).collect();
+    let fields =
+        view.fields.iter().filter(|f| f.owner == "fr").map(|f| (f.field.to_string(), f.text.to_string())).collect();
+    (items, fields)
+}
+
+/// Whether the registry of `s` reads `etapes` of `deck/frise` as a flat list.
+fn etapes_flat(s: &Session) -> bool {
+    let schema = s.registry.get("deck/frise").unwrap_or_else(|| panic!("no deck/frise"));
+    let param = schema.params.iter().find(|p| p.name == "etapes").unwrap_or_else(|| panic!("no etapes"));
+    ListSpec::of(&param.name, &param.ty).is_some_and(|spec| spec.flat())
+}
+
+#[test]
+fn set_widget_making_a_list_flat_lifts_it_in_the_same_step() {
+    let data = crate::lib_tests_support::data_dir();
+    let mut s = nested_frise_session(&data.0);
+    let inline = frise_etapes(&s);
+    let before = frise_rendered(&s);
+    assert_that!(etapes_flat(&s)).is_false();
+
+    s.set_widget(None, "frise", crate::test_support::FRISE_TEST.into())
+        .unwrap_or_else(|e| panic!("flat: {}", e.one_line()));
+    assert_that!(etapes_flat(&s)).is_true();
+    let Some(ParamValue::Value(value)) = frise_etapes(&s) else { panic!("etapes is not a binding") };
+    let binding = ListBinding::from_value(&value);
+    let binding = binding.unwrap_or_else(|| panic!("etapes is not a binding: {value}"));
+    assert_that!(s.deck().data[&binding.data].name.as_str()).is_equal_to("etapes");
+    assert_that!(frise_rendered(&s)).is_equal_to(&before);
+    assert_that!(s.snapshot().can_undo).is_true();
+
+    // One step: the pin change and the lift go back together.
+    s.undo().unwrap_or_else(|e| panic!("undo: {}", e.one_line()));
+    assert_that!(frise_etapes(&s)).is_equal_to(&inline);
+    assert_that!(etapes_flat(&s)).is_false();
+}
+
+#[test]
+fn set_widget_lift_warnings_become_the_notice() {
+    let data = crate::lib_tests_support::data_dir();
+    let mut s = nested_frise_session(&data.0);
+    let items = serde_json::json!([
+        { "id": "a", "date": "2019", "texte": "Création", "notes": [{ "id": "n1", "n": "Une note" }] },
+        { "id": "b", "date": "2021", "texte": "Client" },
+    ]);
+    let set = serde_json::from_value(serde_json::json!({ "op": "set_param",
+        "target": { "slide": "s-constat", "element": "fr" }, "param": "etapes", "value": items }))
+    .unwrap_or_else(|e| panic!("op: {e}"));
+    s.apply("notes", vec![set], None).unwrap_or_else(|e| panic!("notes: {}", e.one_line()));
+    s.doc.notice = None;
+
+    s.set_widget(None, "frise", crate::test_support::FRISE_TEST.into())
+        .unwrap_or_else(|e| panic!("flat: {}", e.one_line()));
+    assert_that!(matches!(frise_etapes(&s), Some(ParamValue::Value(_)))).is_true();
+    let message = Message::new("issue-list-lift-column-kept").arg("param", "etapes").arg("column", "notes");
+    let kept = Issue { slide: Some("s-constat".to_owned()), element: Some("fr".to_owned()), message };
+    let fr = kept.localize(&Localizer::new(Some("fr")));
+    assert_that!(fr.as_str()).is_not_equal_to(kept.localize(&Localizer::new(Some("en"))).as_str());
+    assert_that!(s.doc.notice.clone().unwrap_or_default()).contains(fr.as_str());
+}
+
+#[test]
+fn set_widget_stripping_inline_chart_data_tells_it_beside_the_lift_warnings() {
+    let data = crate::lib_tests_support::data_dir();
+    let mut s = nested_frise_session(&data.0);
+    let items = serde_json::json!([{ "id": "a", "texte": "Création", "notes": [{ "id": "n1", "n": "Une note" }] }]);
+    let set = serde_json::from_value(serde_json::json!({ "op": "set_param",
+        "target": { "slide": "s-constat", "element": "fr" }, "param": "etapes", "value": items }))
+    .unwrap_or_else(|e| panic!("op: {e}"));
+    s.apply("notes", vec![set], None).unwrap_or_else(|e| panic!("notes: {}", e.one_line()));
+    // A param the nested timeline does not declare, holding a ref next to inline data: it stays
+    // as is until a schema makes it a chart, whose data then do not lift.
+    let mut deck = s.deck().clone();
+    let slide = deck.slide_mut("s-constat").unwrap_or_else(|| panic!("no s-constat"));
+    let blocks = slide.params.slots_mut().find(|(name, _)| *name == "blocks").map(|(_, children)| children);
+    let blocks = blocks.unwrap_or_else(|| panic!("no blocks"));
+    let fr = blocks.iter_mut().find(|e| e.id == "fr").unwrap_or_else(|| panic!("no fr"));
+    let option = serde_json::json!({ "data": "absente", "dataset": { "source": [["a", "b"], ["x", 1]] } });
+    fr.params.set("graphe".to_owned(), ParamValue::Value(option));
+    s.doc.sources.apply_silent(deck).unwrap_or_else(|e| panic!("silent: {e:?}"));
+    s.doc.notice = None;
+
+    // The flat timeline, now with a chart param `graphe`.
+    let with_chart = crate::test_support::FRISE_TEST.replace("params: (", r#"params: (graphe: p.host("chart"), "#);
+    assert_that!(with_chart.as_str()).is_not_equal_to(crate::test_support::FRISE_TEST);
+    s.set_widget(None, "frise", with_chart).unwrap_or_else(|e| panic!("flat: {}", e.one_line()));
+
+    let graphe = s
+        .deck()
+        .slide("s-constat")
+        .and_then(|sl| sl.locate("fr"))
+        .and_then(|l| l.element.params.get("graphe").cloned());
+    let Some(ParamValue::Value(graphe)) = graphe else { panic!("no graphe: {graphe:?}") };
+    assert_that!(graphe.get("dataset")).is_none();
+    let fr = Localizer::new(Some("fr"));
+    let stripped = fr.tr_with("notice-unreadable-parts", &[("count", 1.into())]);
+    assert_that!(stripped.as_str()).is_not_equal_to(
+        Localizer::new(Some("en")).tr_with("notice-unreadable-parts", &[("count", 1.into())]).as_str(),
+    );
+    let message = Message::new("issue-list-lift-column-kept").arg("param", "etapes").arg("column", "notes");
+    let kept = Issue { slide: Some("s-constat".to_owned()), element: Some("fr".to_owned()), message };
+    let notice = s.doc.notice.clone().unwrap_or_default();
+    assert_that!(notice.as_str()).contains(stripped.as_str());
+    assert_that!(notice.as_str()).contains(kept.localize(&fr).as_str());
 }

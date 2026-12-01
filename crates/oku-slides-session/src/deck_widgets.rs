@@ -45,6 +45,7 @@ use crate::data_ops::prepared;
 use crate::deck_closure::{closure_ops, combined_pins, dependents};
 use crate::deck_pack::{check_pack_id, empty_registry, in_process_pack, only_builtins};
 use crate::error::{OpSnafu, RegistrySnafu, RenderSnafu, SourcesSnafu, TrustedPackBrokenSnafu, WrongDocumentSnafu};
+use crate::files::IssuesAt;
 use crate::pack::PackManifest;
 use crate::{Result, Session};
 
@@ -444,7 +445,7 @@ impl Session {
         let frontier = tags.then(|| self.doc.sources.replica().tag_frontier());
         let deck = self.doc.sources.deck();
         let prepared = prepared(deck, &registry, &self.chart_labels, ops, origin, frontier.as_ref())?;
-        let (ops, warnings) = (prepared.ops, prepared.warnings);
+        let (ops, mut warnings) = (prepared.ops, prepared.warnings);
         let mut next = self.doc.sources.deck().clone();
         // Mode pack : une op sur la slide d'un layout s'écrit dans son exemple (`layout_examples`).
         let pack_ops = matches!(self.mode, crate::Mode::Pack { .. }).then(|| ops.clone());
@@ -474,6 +475,10 @@ impl Session {
                 }
             }
         }
+        // New pins may make a list flat: its inline items are lifted in this same step, and the
+        // inline data a new schema strips is told, once the batch is committed.
+        let stripped =
+            if widgets.is_some() { self.lift_pinned(&mut next, &registry, &mut warnings) } else { Vec::new() };
         let previous = match widgets.map(|w| self.install_widgets(w)).transpose() {
             Ok(previous) => previous,
             Err(e) => {
@@ -500,6 +505,9 @@ impl Session {
         self.install(compiled);
         if let Some(notice) = notice {
             self.set_notice(notice);
+        }
+        if let Some(stripped) = self.dropped_notice(&stripped, IssuesAt::PinChange) {
+            self.set_notice(stripped);
         }
         // What lifting inline data changed (a value not finite, a row cut) is told once.
         if !warnings.is_empty() {

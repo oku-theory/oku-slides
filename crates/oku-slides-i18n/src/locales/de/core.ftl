@@ -153,6 +153,8 @@ op-list-minimum = Die Liste { $subject } braucht mindestens { $min ->
 op-list-cell-too-long = Eine Zelle der Liste { $subject } ist zu lang (Spalte { $column })
 op-list-id-too-long = Eine Eintrags-ID der Liste { $subject } ist zu lang
 op-list-too-many-items = Die Liste { $subject } hat zu viele Einträge (höchstens { $max })
+op-list-too-many-fields = Die Einträge der Liste { $subject } haben zu viele Felder (höchstens { $max })
+op-list-field-name-invalid = Ein Eintrag der Liste { $subject } hat einen ungültigen Feldnamen
 op-slot-rejects = { $subject } ist hier nicht zulässig
 op-wrong-category = { $subject } kann hier nicht verwendet werden
 op-choice-out-of-range = Wert für { $subject } nicht zulässig
@@ -406,4 +408,10 @@ issue-list-cell-invalid = { $element } lässt das Feld „{ $column }“ in { $c
 } aus (erste: { $row }): ihre Zellen passen nicht zu diesem Feld
 issue-list-pending = { $element } wartet darauf, dass seine Daten gelesen werden: die Einträge erscheinen nach dem nächsten Rendern
 issue-list-inline-kept = Die Liste „{ $param }“ konnte nicht in Daten umgewandelt werden: Sie behält ihre eigenen Einträge, schreibgeschützt angezeigt
+issue-list-lift-column-kept = Die Liste „{ $param }“ hat eine Spalte „{ $column }“, die ihr Widget nicht mehr hat: Sie bleibt in ihren Daten erhalten
+issue-list-lift-column-text = Liste „{ $param }“: Werte von „{ $column }“, die nicht zum Feld passen, wurden als Text in „{ $kept }“ behalten
+issue-list-lift-ids-redrawn = Liste „{ $param }“: { $count ->
+    [one] { $count } Eintrags-ID wurde
+   *[other] { $count } Eintrags-IDs wurden
+} ersetzt
 op-replica-full = Der Verlauf der Präsentation erreicht fast { $max } MiB, das Maximum zum erneuten Öffnen: Entfernen Sie Inhalte, bevor Sie weitere hinzufügen.

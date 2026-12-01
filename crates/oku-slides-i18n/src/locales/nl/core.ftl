@@ -153,6 +153,8 @@ op-list-minimum = De lijst { $subject } heeft minstens { $min ->
 op-list-cell-too-long = Een cel van de lijst { $subject } is te lang (kolom { $column })
 op-list-id-too-long = Een item-id van de lijst { $subject } is te lang
 op-list-too-many-items = De lijst { $subject } heeft te veel items (maximaal { $max })
+op-list-too-many-fields = De items van de lijst { $subject } hebben te veel velden (maximaal { $max })
+op-list-field-name-invalid = Een item van de lijst { $subject } heeft een ongeldige veldnaam
 op-slot-rejects = { $subject } is hier niet toegestaan
 op-wrong-category = { $subject } kan hier niet worden gebruikt
 op-choice-out-of-range = Waarde niet toegestaan voor { $subject }
@@ -406,4 +408,10 @@ issue-list-cell-invalid = { $element } laat het veld ‘{ $column }’ weg in { 
 } (eerste: { $row }): de cellen passen niet bij dat veld
 issue-list-pending = { $element } wacht tot zijn gegevens gelezen zijn: de items verschijnen na de volgende weergave
 issue-list-inline-kept = Lijst ‘{ $param }’ kon niet in gegevens worden omgezet: ze houdt haar eigen items, alleen-lezen weergegeven
+issue-list-lift-column-kept = Lijst ‘{ $param }’ heeft een kolom ‘{ $column }’ die haar widget niet meer heeft: bewaard in haar gegevens
+issue-list-lift-column-text = Lijst ‘{ $param }’: waarden van ‘{ $column }’ die niet in het veld passen, zijn als tekst bewaard in ‘{ $kept }’
+issue-list-lift-ids-redrawn = Lijst ‘{ $param }’: { $count ->
+    [one] { $count } item-id is
+   *[other] { $count } item-id's zijn
+} vervangen
 op-replica-full = De geschiedenis van de presentatie nadert { $max } MiB, het maximum om haar te heropenen: verwijder inhoud voordat je meer toevoegt.

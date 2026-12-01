@@ -1,6 +1,8 @@
 //! t-1811: a loaded inline flat list was reported as dropped while it stayed in the deck,
 //! rendered, skipped its asset and link checks, and refused every edit (`op-data-list-inline`).
-//! Its pack had turned the list from nested to flat after it was written. Opening the deck now lifts it into deck data, as prepare does.
+//! Its pack had turned the list from nested to flat after it was written. The pin change that
+//! makes it flat now lifts it into deck data, in the same step, as prepare does; the deck saved
+//! then reopens with the binding and renders the same.
 
 use oku_slides_core::{ListBinding, Op, ParamValue};
 use oku_slides_session::Session;
@@ -39,7 +41,7 @@ fn rendered(s: &Session) -> (Vec<String>, Vec<(String, String)>) {
 }
 
 #[test]
-fn issue_1811_list_a_pack_made_flat_is_lifted_at_open() {
+fn issue_1811_list_a_pack_made_flat_is_lifted_at_the_pin_change() {
     let data = data_dir();
     let mut s = session_in(data.as_ref());
     ok(s.open(&fixture_path()));
@@ -47,11 +49,14 @@ fn issue_1811_list_a_pack_made_flat_is_lifted_at_open() {
     let add = op(json!({ "op": "add_element", "slot": { "owner": { "slide": "s-constat" }, "param": "blocks" },
         "defaults": true, "element": { "id": "fr", "kind": "deck/frise" } }));
     ok(s.apply("frise", vec![add], None));
-    // Nested, its steps stay inline; the pack then makes the list flat.
+    // Nested, its steps stay inline; the pack then makes the list flat, which lifts it.
     assert_that!(matches!(etapes(&s), Some(ParamValue::List(items)) if items.len() == 4)).is_true();
-    ok(s.set_widget(None, "frise", FLAT.to_owned()));
     let before = rendered(&s);
     assert_that!(before.0).is_equal_to(vec!["d0".to_owned(), "d1".into(), "d2".into(), "d3".into()]);
+    ok(s.set_widget(None, "frise", FLAT.to_owned()));
+    let Some(ParamValue::Value(value)) = etapes(&s) else { panic!("etapes is not a binding") };
+    assert_that!(ListBinding::from_value(&value)).is_some();
+    assert_that!(rendered(&s)).is_equal_to(&before);
     let saved = data.as_ref().join("frise.oku-slides.pdf");
     ok(s.save(Some(&saved)));
 

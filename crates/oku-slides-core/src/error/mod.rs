@@ -125,6 +125,15 @@ pub enum ListBound {
         /// Maximum number of items allowed at once.
         max: usize,
     },
+    /// The items of a stored list carry more distinct fields than its data may hold as columns:
+    /// past `max` columns, or past the data's cells over its rows.
+    TooManyFields {
+        /// Maximum number of columns the list's data may have.
+        max: usize,
+    },
+    /// An item of a stored list has a field whose name is no valid column name (a control
+    /// character, too long); the name is left out of the message.
+    FieldNameInvalid,
 }
 
 #[derive(Debug, Snafu)]
@@ -246,6 +255,8 @@ fn bound_reason(bound: &ListBound) -> String {
         ListBound::CellTooLong { column } => format!("the cell {column} is too long"),
         ListBound::IdTooLong => "an item id is too long".to_owned(),
         ListBound::TooManyItems { max } => format!("the list has more than {max} items"),
+        ListBound::TooManyFields { max } => format!("the list items have more than {max} fields"),
+        ListBound::FieldNameInvalid => "an item field name is invalid".to_owned(),
     }
 }
 
@@ -566,6 +577,10 @@ impl Localize for OpError {
                 ListBound::TooManyItems { max } => {
                     l.tr_with("op-list-too-many-items", &[("subject", list), ("max", (*max).into())])
                 }
+                ListBound::TooManyFields { max } => {
+                    l.tr_with("op-list-too-many-fields", &[("subject", list), ("max", (*max).into())])
+                }
+                ListBound::FieldNameInvalid => l.tr_with("op-list-field-name-invalid", &[("subject", list)]),
             };
         }
         if let Some(text) = self.localize_pack(l) {

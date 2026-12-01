@@ -159,6 +159,8 @@ op-list-minimum = У списку { $subject } має бути щонаймен�
 op-list-cell-too-long = Клітинка списку { $subject } надто довга (стовпець { $column })
 op-list-id-too-long = Ідентифікатор пункту списку { $subject } надто довгий
 op-list-too-many-items = У списку { $subject } надто багато пунктів (не більше { $max })
+op-list-too-many-fields = Пункти списку { $subject } мають надто багато полів (не більше { $max })
+op-list-field-name-invalid = Пункт списку { $subject } має неприпустиму назву поля
 op-slot-rejects = { $subject } тут не приймається
 op-wrong-category = { $subject } не можна використати тут
 op-choice-out-of-range = Значення не дозволене для { $subject }
@@ -423,4 +425,12 @@ issue-list-cell-invalid = { $element } пропускає поле «{ $column }
 } (перший: { $row }): його клітинки не підходять для цього поля
 issue-list-pending = { $element } чекає на читання своїх даних: елементи з’являться після наступного рендерингу
 issue-list-inline-kept = Список «{ $param }» не вдалося перетворити на дані: він зберігає власні елементи, доступні лише для читання
+issue-list-lift-column-kept = Список «{ $param }» має стовпець «{ $column }», якого вже немає в його віджеті: його збережено в даних
+issue-list-lift-column-text = Список «{ $param }»: значення «{ $column }», що не підходять для поля, збережено як текст у «{ $kept }»
+issue-list-lift-ids-redrawn = Список «{ $param }»: { $count ->
+    [one] замінено { $count } ідентифікатор елемента
+    [few] замінено { $count } ідентифікатори елементів
+    [many] замінено { $count } ідентифікаторів елементів
+   *[other] замінено { $count } ідентифікатора елементів
+}
 op-replica-full = Історія презентації майже досягла { $max } МіБ — максимуму, за якого її можна знову відкрити: видаліть вміст, перш ніж додавати новий.

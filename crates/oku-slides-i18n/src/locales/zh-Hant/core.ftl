@@ -144,6 +144,8 @@ op-list-minimum = 清單 { $subject } 至少需要 { $min }個項目
 op-list-cell-too-long = 清單 { $subject } 的儲存格過長（欄 { $column }）
 op-list-id-too-long = 清單 { $subject } 的項目 ID 過長
 op-list-too-many-items = 清單 { $subject } 的項目過多（最多 { $max }個）
+op-list-too-many-fields = 清單 { $subject } 的項目欄位過多（最多 { $max }個）
+op-list-field-name-invalid = 清單 { $subject } 的某個項目欄位名稱無效
 op-slot-rejects = 此處不接受 { $subject }
 op-wrong-category = 此處不能使用 { $subject }
 op-choice-out-of-range = { $subject } 不允許此值
@@ -389,4 +391,9 @@ issue-list-cut = { $element }僅列出其部分資料（列：{ $shown }/{ $rows
 issue-list-cell-invalid = { $element }在{ $count }列中略去欄位「{ $column }」（第一列：{ $row }）：其儲存格不適合該欄位
 issue-list-pending = { $element }正在等待讀取其資料：其項目將在下次算繪後顯示
 issue-list-inline-kept = 無法將清單「{ $param }」轉換為資料：它保留自己的項目，以唯讀方式顯示
+issue-list-lift-column-kept = 清單「{ $param }」有一欄「{ $column }」，其元件已不再包含：已保留在其資料中
+issue-list-lift-column-text = 清單「{ $param }」：「{ $column }」中不符合欄位的值已以文字保留在「{ $kept }」中
+issue-list-lift-ids-redrawn = 清單「{ $param }」：{ $count ->
+   *[other] 已取代{ $count }個項目 ID
+}
 op-replica-full = 簡報的歷史接近 { $max } MiB，即可重新開啟的上限：請先移除內容再新增。

@@ -22,7 +22,7 @@ fn registry() -> Arc<WidgetRegistry> {
     crate::test_registry::shared()
 }
 
-fn did(id: &str) -> DataId {
+pub(in crate::replica) fn did(id: &str) -> DataId {
     DataId::try_from(id.to_owned()).unwrap()
 }
 
@@ -35,7 +35,7 @@ fn column(id: &str, name: &str, ty: ColumnType) -> Column {
 }
 
 /// Columns `c1` (Country, text) and `c2` (Sales, number), rows `r1`-`r3`, a few cells.
-fn table() -> Table {
+pub(in crate::replica) fn table() -> Table {
     let cells = [
         (key("r1", "c1"), DataCell::Text("FR".to_owned())),
         (key("r1", "c2"), DataCell::Number(12.5)),
@@ -52,7 +52,7 @@ fn table() -> Table {
     }
 }
 
-fn data(name: &str, table: Table) -> Arc<Data> {
+pub(in crate::replica) fn data(name: &str, table: Table) -> Arc<Data> {
     Arc::new(Data {
         name: name.to_owned(),
         label: Some("Sales by country".to_owned()),
@@ -67,18 +67,18 @@ fn deck_of(data: Vec<(&str, Arc<Data>)>) -> Deck {
 }
 
 /// A deck with one data `d1`, named `sales`.
-fn sample() -> Deck {
+pub(in crate::replica) fn sample() -> Deck {
     deck_of(vec![("d1", data("sales", table()))])
 }
 
 /// `deck` with `edit` applied to the data `id`.
-fn edited(deck: &Deck, id: &str, edit: impl FnOnce(&mut Data)) -> Deck {
+pub(in crate::replica) fn edited(deck: &Deck, id: &str, edit: impl FnOnce(&mut Data)) -> Deck {
     let mut deck = deck.clone();
     edit(Arc::make_mut(deck.data.get_mut(&did(id)).unwrap()));
     deck
 }
 
-fn set_cell(t: &mut Table, row: &str, col: &str, cell: DataCell) {
+pub(in crate::replica) fn set_cell(t: &mut Table, row: &str, col: &str, cell: DataCell) {
     t.cells.insert(key(row, col), cell);
 }
 
@@ -92,10 +92,14 @@ fn base() -> BaseRef {
 }
 
 /// Two peers opened from one snapshot of `deck`.
-fn peers(deck: &Deck) -> (DeckReplica, DeckReplica) {
+pub(in crate::replica) fn peers(deck: &Deck) -> (DeckReplica, DeckReplica) {
     let snap = DeckReplica::new(deck, registry()).unwrap().snapshot().unwrap();
-    let open = || DeckReplica::from_snapshot(&snap, 1 << 26, registry()).unwrap().0;
-    (open(), open())
+    (opened(&snap), opened(&snap))
+}
+
+/// A peer opened on `snap`.
+pub(in crate::replica) fn opened(snap: &[u8]) -> DeckReplica {
+    DeckReplica::from_snapshot(snap, 1 << 26, registry()).unwrap().0
 }
 
 /// `a` and `b` after each applied its deck and both merged the other.
@@ -370,7 +374,7 @@ fn concurrent_add_data_same_name_reports_name_taken() {
 }
 
 /// `t` replaced by a new generation `generation` with rows `rows` and no cells.
-fn replace(t: &mut Table, generation: &str, rows: &[&str]) {
+pub(in crate::replica) fn replace(t: &mut Table, generation: &str, rows: &[&str]) {
     t.generation = generation.to_owned();
     t.rows = Rows::repaired(rows.iter().map(|r| (*r).to_owned()));
     t.cells = imbl::OrdMap::new();

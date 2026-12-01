@@ -2,6 +2,8 @@
 
 use std::collections::{HashMap, HashSet};
 
+use sha2::{Digest, Sha256};
+
 use crate::limits::{MAX_ID_CHARS, NEW_ID_CHARS};
 
 /// Draws a new id absent from the `taken` predicate it is given.
@@ -21,6 +23,32 @@ pub fn valid_id(id: &str) -> bool {
 pub fn new_id(taken: &dyn Fn(&str) -> bool) -> String {
     loop {
         let mut id = uuid::Uuid::new_v4().simple().to_string();
+        id.truncate(NEW_ID_CHARS);
+        if !taken(&id) {
+            return id;
+        }
+    }
+}
+
+/// An id source drawing the same ids from the same `parts`: the first 8 hexadecimal characters
+/// of `sha256(parts, n)` for `n = 0, 1, …`, skipping ids `taken` refuses.
+///
+/// Each part is hashed as its byte length (u64 little-endian) then its bytes, so `["ab", "c"]`
+/// and `["a", "bc"]` differ, then `n` (u64 little-endian); `n` goes on across calls. A lift of
+/// a stored deck draws through one per view (slide, element, param), so peers lifting the
+/// same deck draw the same ids; any other id comes from [`new_id`].
+pub fn seeded_ids(parts: &[&str]) -> impl FnMut(&dyn Fn(&str) -> bool) -> String + use<> {
+    let mut seed = Sha256::new();
+    for part in parts {
+        seed.update((part.len() as u64).to_le_bytes());
+        seed.update(part.as_bytes());
+    }
+    let mut n: u64 = 0;
+    move |taken| loop {
+        let mut hash = seed.clone();
+        hash.update(n.to_le_bytes());
+        n += 1;
+        let mut id = hex::encode(hash.finalize());
         id.truncate(NEW_ID_CHARS);
         if !taken(&id) {
             return id;

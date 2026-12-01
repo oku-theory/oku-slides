@@ -29,6 +29,9 @@ pub enum Origin {
     External,
     /// Import or paste, built by the host itself.
     Host,
+    /// A stored deck's own content, lifted at open, by the CLI or after a pack change: its
+    /// inline flat lists lift tolerantly.
+    Stored,
 }
 
 /// What `prepare_ops` reads: the deck, the widgets, chart labels and an id source.
@@ -148,6 +151,7 @@ pub fn prepare_ops(ops: Vec<Op>, ctx: &mut PrepareCtx<'_, '_>) -> Result<Prepare
     let mut names: BTreeSet<String> = scratch.data.values().map(|d| d.name.to_lowercase()).collect();
     let mut suffixes = HashMap::new();
     let mut warnings = Vec::new();
+    let tolerant = ctx.origin == Origin::Stored;
     for mut op in ops {
         if !live {
             out.push(op);
@@ -156,7 +160,7 @@ pub fn prepare_ops(ops: Vec<Op>, ctx: &mut PrepareCtx<'_, '_>) -> Result<Prepare
         fill_ids(&mut op, &scratch, &given, &mut drawn, ctx.ids)?;
         stamp(&mut op, &scratch, ctx)?;
         let (registry, labels) = (ctx.registry, ctx.labels);
-        let puts = lifter(registry, labels, &given, &drawn, &mut names, &mut suffixes, &mut warnings)
+        let puts = lifter(registry, labels, &given, &drawn, &mut names, &mut suffixes, &mut warnings, tolerant)
             .lift(&mut op, &scratch, ctx.ids)?;
         let kind_seeds = seeds_kind(&op, &scratch);
         for put in puts {
@@ -175,7 +179,7 @@ pub fn prepare_ops(ops: Vec<Op>, ctx: &mut PrepareCtx<'_, '_>) -> Result<Prepare
         out.push(op);
         // `set_kind` to a widget with list defaults seeds them, as data, right after.
         if let Some(target) = kind_seeds.filter(|_| live) {
-            let seeds = lifter(registry, labels, &given, &drawn, &mut names, &mut suffixes, &mut warnings)
+            let seeds = lifter(registry, labels, &given, &drawn, &mut names, &mut suffixes, &mut warnings, tolerant)
                 .seed_kind(&scratch, ctx.ids, &target)?;
             for seed in seeds {
                 live = live && put_scratch(&seed, &mut scratch, &mut drawn, ctx.registry);
@@ -196,8 +200,19 @@ fn lifter<'a>(
     names: &'a mut BTreeSet<String>,
     suffixes: &'a mut HashMap<String, usize>,
     warnings: &'a mut Vec<Issue>,
+    tolerant: bool,
 ) -> Lifter<'a> {
-    Lifter { registry, labels, given: &given.data, drawn, given_tables: &given.tables, names, suffixes, warnings }
+    Lifter {
+        registry,
+        labels,
+        given: &given.data,
+        drawn,
+        given_tables: &given.tables,
+        names,
+        suffixes,
+        warnings,
+        tolerant,
+    }
 }
 
 /// The target of a `set_kind` that changes its widget, whose absent lists take their default.

@@ -37,6 +37,8 @@ pub(crate) struct Lifter<'a> {
     /// Per name text, the first default-name suffix not known to be taken.
     pub(crate) suffixes: &'a mut HashMap<String, usize>,
     pub(crate) warnings: &'a mut Vec<Issue>,
+    /// Lifting a stored deck's own lists: what a batch would be refused is kept and warned.
+    pub(crate) tolerant: bool,
 }
 
 impl Lifter<'_> {
@@ -203,12 +205,13 @@ impl Lifter<'_> {
 
     fn warn(&mut self, target: &Target, key: &'static str, count: usize) {
         if count > 0 {
-            self.warnings.push(Issue {
-                slide: Some(target.slide.clone()),
-                element: target.element.clone(),
-                message: Message::new(key).arg("count", count),
-            });
+            self.push_warning(target, Message::new(key).arg("count", count));
         }
+    }
+
+    /// Adds the warning `message` on `target`.
+    pub(crate) fn push_warning(&mut self, target: &Target, message: Message) {
+        self.warnings.push(Issue { slide: Some(target.slide.clone()), element: target.element.clone(), message });
     }
 }
 

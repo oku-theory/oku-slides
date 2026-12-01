@@ -337,3 +337,35 @@ fn ensure_deck_mode_in_history_returns_in_history() {
     let err = s.ensure_deck_mode().unwrap_err();
     assert_that!(err.kind()).is_equal_to(SessionErrorKind::InHistory);
 }
+
+#[test]
+fn history_restore_reports_the_lift_warnings_of_the_version() {
+    use oku_slides_core::ParamValue;
+    use oku_slides_i18n::Message;
+
+    let data = data_dir();
+    let mut s = session_in(data.path());
+    s.open(&fixture_path()).unwrap();
+    crate::test_support::set_frise_widget(&mut s);
+    crate::lib_tests_support::add_frise_to(&mut s);
+    // A version whose flat list `etapes` holds its items inline, one with a `notes` key the
+    // schema lacks, as an older app stored it.
+    let mut deck = s.deck().clone();
+    let slide = deck.slide_mut("s-constat").unwrap_or_else(|| panic!("no s-constat"));
+    let blocks = slide.params.slots_mut().find(|(name, _)| *name == "blocks").map(|(_, children)| children);
+    let fr = blocks.and_then(|b| b.iter_mut().find(|e| e.id == "fr")).unwrap_or_else(|| panic!("no fr"));
+    let items = json!([{ "id": "a", "date": "2019", "texte": "Création", "notes": "Une note" }]);
+    let items = serde_json::from_value(items).unwrap_or_else(|e| panic!("items: {e}"));
+    fr.params.set("etapes".to_owned(), ParamValue::List(items));
+    s.doc.sources.apply(deck, "Ancienne", None).unwrap_or_else(|e| panic!("old: {e:?}"));
+    let old = s.doc.sources.history().len() - 1;
+    s.handle(set_theme("pro")).unwrap();
+
+    s.handle(req(json!({ "cmd": "history_open" }))).unwrap();
+    s.handle(req(json!({ "cmd": "history_seek", "index": old }))).unwrap();
+    let (mut stash, history) = s.take_history().unwrap();
+    let issues = s.restore_version(&mut stash.sources, &history).unwrap_or_else(|e| panic!("{}", e.one_line()));
+    let message = Message::new("issue-list-lift-column-kept").arg("param", "etapes").arg("column", "notes");
+    let kept = Issue { slide: Some("s-constat".to_owned()), element: Some("fr".to_owned()), message };
+    assert_that!(issues).contains(kept);
+}
