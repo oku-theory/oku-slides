@@ -19,6 +19,7 @@ op-value-not-a-slot = هذا المعامل ليس خانة
 op-value-out-of-bounds = العدد خارج النطاق المسموح
 op-value-unreadable = القيمة ليست بالشكل المتوقع
 op-value-valign = المتوقع top أو middle أو bottom
+op-value-weight = المتوقع عدد صحيح من 100 إلى 900
 op-value-path = يتكوّن المسار من أوامر M وL وC وQ وZ تتبعها أرقامها، ويبدأ بـ M
 knowledge-path-empty = المسار فارغ
 knowledge-path-not-absolute = يجب أن يبدأ المسار بـ /
@@ -200,6 +201,7 @@ issue-unknown-bind = { $param } مرتبط بإعداد عرض غير معروف
 issue-slot-too-deep = العناصر متداخلة بعمق مفرط
 issue-invalid-style = قيمة نمط غير صالحة: { $field } ({ $reason ->
         [valign] { op-value-valign }
+        [weight] { op-value-weight }
         [out-of-bounds] { op-value-out-of-bounds }
        *[other] { op-value-unreadable }
     })

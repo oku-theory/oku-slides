@@ -325,6 +325,51 @@ fn style_invalid_value_returns_its_field_and_reason(
     assert_that!(style.invalid()).is_equal_to(Some((field, reason)));
 }
 
+#[rstest::rstest]
+#[case::fractional(450.5)]
+#[case::too_light(99.0)]
+#[case::too_heavy(901.0)]
+#[case::nan(f64::NAN)]
+fn style_invalid_weight_not_whole_from_100_to_900_returns_its_field(#[case] weight: f64) {
+    let style = Style { weight: Some(TokenValue::Number(weight)), ..Default::default() };
+    assert_that!(style.invalid()).is_equal_to(Some(("style.weight", ValueReason::Weight)));
+}
+
+#[test]
+fn style_invalid_with_whole_weight_or_token_returns_none() {
+    for weight in [
+        TokenValue::Number(100.0),
+        TokenValue::Number(450.0),
+        TokenValue::Number(900.0),
+        TokenValue::Name("strong".into()),
+    ] {
+        let style = Style { weight: Some(weight.clone()), ..Default::default() };
+        assert_that!(style.invalid()).named(&format!("{weight:?}")).is_none();
+    }
+}
+
+/// Typst's `text(weight:)` refuses a float: a whole weight must reach it as an integer.
+#[test]
+fn style_whole_weight_serializes_as_integer() {
+    let style = Style { weight: Some(TokenValue::Number(800.0)), ..Default::default() };
+    let json = serde_json::to_value(&style).unwrap();
+    assert_that!(json["weight"].is_i64()).is_true();
+    assert_that!(json).is_equal_to(serde_json::json!({ "weight": 800 }));
+}
+
+#[test]
+fn style_weight_token_serializes_as_its_name() {
+    let style = Style { weight: Some(TokenValue::Name("strong".into())), ..Default::default() };
+    assert_that!(serde_json::to_value(&style).unwrap()).is_equal_to(serde_json::json!({ "weight": "strong" }));
+}
+
+/// Only the weight is written as an integer: other style numbers keep their form.
+#[test]
+fn style_whole_size_keeps_its_float_form() {
+    let style = Style { size: Some(TokenValue::Number(12.0)), ..Default::default() };
+    assert_that!(serde_json::to_value(&style).unwrap()["size"].is_f64()).is_true();
+}
+
 #[test]
 fn style_invalid_with_known_valign_and_bounded_inset_returns_none() {
     for valign in ["top", "middle", "bottom"] {

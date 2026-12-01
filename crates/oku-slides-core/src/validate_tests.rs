@@ -244,6 +244,7 @@ fn validate_zero_size_frame_is_reported() {
 #[case::tracking(json!({ "tracking": 1e6 }), "style.tracking", "out-of-bounds")]
 #[case::spacing(json!({ "spacing": -1 }), "style.spacing", "out-of-bounds")]
 #[case::indent(json!({ "indent": [-1, 0] }), "style.indent", "out-of-bounds")]
+#[case::weight(json!({ "weight": 450.5 }), "style.weight", "weight")]
 fn validate_style_out_of_its_domain_is_reported_with_its_reason(
     #[case] style: Value,
     #[case] field: &str,
@@ -259,6 +260,7 @@ fn validate_style_out_of_its_domain_is_reported_with_its_reason(
 #[rstest]
 #[case::valign("valign", "top, middle ou bottom est attendu")]
 #[case::bounds("out-of-bounds", "hors de")]
+#[case::weight("weight", "un nombre entier de 100 à 900 est attendu")]
 fn validate_invalid_style_reason_is_localized(#[case] reason: &str, #[case] expected: &str) {
     let fr = oku_slides_i18n::Localizer::new(Some("fr"));
     let msg = Message::new("issue-invalid-style").arg("field", "style.inset").arg("reason", reason).localize(&fr);

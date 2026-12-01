@@ -19,6 +19,7 @@ op-value-not-a-slot = 이 매개변수는 슬롯이 아닙니다
 op-value-out-of-bounds = 숫자가 허용 범위를 벗어났습니다
 op-value-unreadable = 값의 형식이 예상과 다릅니다
 op-value-valign = top, middle 또는 bottom이어야 합니다
+op-value-weight = 100에서 900 사이의 정수여야 합니다
 op-value-path = 경로는 M, L, C, Q, Z 명령과 그 숫자로 이루어지며 M으로 시작합니다
 knowledge-path-empty = 경로가 비어 있습니다
 knowledge-path-not-absolute = 경로는 /로 시작해야 합니다
@@ -179,6 +180,7 @@ issue-unknown-bind = { $param }이(가) 알 수 없는 덱 설정에 연결되�
 issue-slot-too-deep = 요소가 너무 깊이 중첩되었습니다
 issue-invalid-style = 잘못된 스타일 값: { $field } ({ $reason ->
         [valign] { op-value-valign }
+        [weight] { op-value-weight }
         [out-of-bounds] { op-value-out-of-bounds }
        *[other] { op-value-unreadable }
     })

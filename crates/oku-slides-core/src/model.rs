@@ -317,8 +317,9 @@ pub struct Style {
     /// Theme color name or `#rrggbb`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
-    /// Weight: token (`strong`) or number (100 to 900).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Weight: token (`strong`) or whole number (100 to 900), written as an
+    /// integer: Typst's `text(weight:)` refuses a float (`800.0`).
+    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "whole_weight")]
     pub weight: Option<TokenValue>,
     /// Font role (`display`, `body`, `mono`) or family.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -378,6 +379,18 @@ pub struct Style {
 /// Valeurs de [`Style::valign`].
 pub const STYLE_VALIGNS: [&str; 3] = ["top", "middle", "bottom"];
 
+/// Writes a whole numeric weight as an integer (`800`, not `800.0`), anything else as is.
+#[expect(clippy::ref_option, reason = "signature required by serde's serialize_with")]
+fn whole_weight<S: serde::Serializer>(weight: &Option<TokenValue>, s: S) -> Result<S::Ok, S::Error> {
+    match weight {
+        Some(TokenValue::Number(n)) => crate::token_spec::number(n, s),
+        other => other.serialize(s),
+    }
+}
+
+/// Lightest and heaviest numeric weight ([`Style::weight`]), as Typst's `text(weight:)` takes them.
+const STYLE_WEIGHT_RANGE: std::ops::RangeInclusive<f64> = 100.0..=900.0;
+
 /// Plus grande marge intérieure ([`Style::inset`]), en pt : au-delà de
 /// toute page raisonnable.
 pub const STYLE_INSET_MAX: f64 = 4096.0;
@@ -421,13 +434,18 @@ impl Style {
     }
 
     /// Le premier champ hors de son domaine (`style.<champ>`) et pourquoi ;
-    /// `None` si tout est permis. Seuls `valign`, `inset`, `tracking`,
+    /// `None` si tout est permis. Seuls `valign`, un `weight` numérique, `inset`, `tracking`,
     /// `spacing` et `indent` ont un domaine fermé : les autres champs se résolvent au rendu (jeton ou
     /// repli). Un nombre non fini ne se relirait pas (JSON l'écrit `null`).
     #[must_use]
     pub fn invalid(&self) -> Option<(&'static str, ValueReason)> {
         if self.valign.as_deref().is_some_and(|v| !STYLE_VALIGNS.contains(&v)) {
             return Some(("style.valign", ValueReason::Valign));
+        }
+        if let Some(TokenValue::Number(w)) = self.weight
+            && !(w.fract() == 0.0 && STYLE_WEIGHT_RANGE.contains(&w))
+        {
+            return Some(("style.weight", ValueReason::Weight));
         }
         let fits = |v: &f64| v.is_finite() && (0.0..=STYLE_INSET_MAX).contains(v);
         if self.inset.is_some_and(|inset| !inset.iter().all(fits)) {

@@ -19,6 +19,7 @@ op-value-not-a-slot = bu parametre bir yuva değil
 op-value-out-of-bounds = sayı izin verilen aralığın dışında
 op-value-unreadable = değer beklenen biçimde değil
 op-value-valign = top, middle veya bottom bekleniyor
+op-value-weight = 100 ile 900 arasında bir tam sayı bekleniyor
 op-value-path = yol, sayılarıyla birlikte M, L, C, Q ve Z komutlarından oluşur ve M ile başlar
 knowledge-path-empty = yol boş
 knowledge-path-not-absolute = yol / ile başlamalı
@@ -179,6 +180,7 @@ issue-unknown-bind = { $param } bilinmeyen bir sunu ayarına bağlı
 issue-slot-too-deep = öğeler çok derin iç içe
 issue-invalid-style = geçersiz stil değeri: { $field } ({ $reason ->
         [valign] { op-value-valign }
+        [weight] { op-value-weight }
         [out-of-bounds] { op-value-out-of-bounds }
        *[other] { op-value-unreadable }
     })

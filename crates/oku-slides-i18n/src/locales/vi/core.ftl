@@ -19,6 +19,7 @@ op-value-not-a-slot = tham số này không phải là ô chứa
 op-value-out-of-bounds = số nằm ngoài khoảng cho phép
 op-value-unreadable = giá trị không có dạng như mong đợi
 op-value-valign = cần top, middle hoặc bottom
+op-value-weight = cần một số nguyên từ 100 đến 900
 op-value-path = đường dẫn gồm các lệnh M, L, C, Q và Z kèm số của chúng, bắt đầu bằng M
 knowledge-path-empty = đường dẫn trống
 knowledge-path-not-absolute = đường dẫn phải bắt đầu bằng /
@@ -179,6 +180,7 @@ issue-unknown-bind = { $param } được liên kết với một thiết lập b
 issue-slot-too-deep = các phần tử lồng nhau quá sâu
 issue-invalid-style = giá trị kiểu không hợp lệ: { $field } ({ $reason ->
         [valign] { op-value-valign }
+        [weight] { op-value-weight }
         [out-of-bounds] { op-value-out-of-bounds }
        *[other] { op-value-unreadable }
     })

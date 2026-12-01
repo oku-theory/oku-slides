@@ -19,6 +19,7 @@ op-value-not-a-slot = deze parameter is geen slot
 op-value-out-of-bounds = het getal ligt buiten het toegestane bereik
 op-value-unreadable = de waarde heeft niet de verwachte vorm
 op-value-valign = top, middle of bottom wordt verwacht
+op-value-weight = een geheel getal van 100 tot 900 wordt verwacht
 op-value-path = het pad bestaat uit M-, L-, C-, Q- en Z-opdrachten met hun getallen en begint met M
 knowledge-path-empty = het pad is leeg
 knowledge-path-not-absolute = het pad moet beginnen met /
@@ -188,6 +189,7 @@ issue-unknown-bind = { $param } is gekoppeld aan een onbekende deckinstelling
 issue-slot-too-deep = elementen zijn te diep genest
 issue-invalid-style = ongeldige stijlwaarde: { $field } ({ $reason ->
         [valign] { op-value-valign }
+        [weight] { op-value-weight }
         [out-of-bounds] { op-value-out-of-bounds }
        *[other] { op-value-unreadable }
     })

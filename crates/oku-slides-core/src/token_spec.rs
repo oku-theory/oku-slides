@@ -83,7 +83,7 @@ const EXACT_INTEGER_MAX: f64 = 9_007_199_254_740_992.0;
     reason = "exact integer of at most 2^53 in absolute value, checked just before; \
               there is no fallible f64 to i64 conversion"
 )]
-fn number<S: Serializer>(v: &f64, s: S) -> Result<S::Ok, S::Error> {
+pub(crate) fn number<S: Serializer>(v: &f64, s: S) -> Result<S::Ok, S::Error> {
     if v.fract() == 0.0 && v.abs() <= EXACT_INTEGER_MAX {
         // Exact : un entier d'au plus 2^53 en valeur absolue tient dans un i64.
         s.serialize_i64(*v as i64)

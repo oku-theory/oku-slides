@@ -19,6 +19,7 @@ op-value-not-a-slot = этот параметр не является слото
 op-value-out-of-bounds = число вне допустимого диапазона
 op-value-unreadable = значение имеет неожиданную форму
 op-value-valign = ожидается top, middle или bottom
+op-value-weight = ожидается целое число от 100 до 900
 op-value-path = путь состоит из команд M, L, C, Q и Z с их числами и начинается с M
 knowledge-path-empty = путь пуст
 knowledge-path-not-absolute = путь должен начинаться с /
@@ -194,6 +195,7 @@ issue-unknown-bind = { $param } связан с неизвестной наст�
 issue-slot-too-deep = элементы вложены слишком глубоко
 issue-invalid-style = недопустимое значение стиля: { $field } ({ $reason ->
         [valign] { op-value-valign }
+        [weight] { op-value-weight }
         [out-of-bounds] { op-value-out-of-bounds }
        *[other] { op-value-unreadable }
     })

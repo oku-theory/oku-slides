@@ -47,6 +47,11 @@ fn invalid(reason: ValueReason) -> OpError {
     "le nombre est hors des limites permises"
 )]
 #[case::valign(ValueReason::Valign, "top, middle or bottom is expected", "top, middle ou bottom est attendu")]
+#[case::weight(
+    ValueReason::Weight,
+    "a whole number from 100 to 900 is expected",
+    "un nombre entier de 100 à 900 est attendu"
+)]
 #[case::path(
     ValueReason::Path,
     "the path is made of M, L, C, Q and Z commands followed by their numbers, starting with M",

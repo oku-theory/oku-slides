@@ -19,6 +19,7 @@ op-value-not-a-slot = このパラメーターはスロットではありませ�
 op-value-out-of-bounds = 数値が許容範囲外です
 op-value-unreadable = 値が想定された形式ではありません
 op-value-valign = top、middle、bottom のいずれかが必要です
+op-value-weight = 100 から 900 までの整数が必要です
 op-value-path = パスは M、L、C、Q、Z の各コマンドとその数値で構成され、M で始まります
 knowledge-path-empty = パスが空です
 knowledge-path-not-absolute = パスは / で始める必要があります
@@ -179,6 +180,7 @@ issue-unknown-bind = { $param } は不明なデッキ設定に紐付いていま
 issue-slot-too-deep = 要素の入れ子が深すぎます
 issue-invalid-style = 無効なスタイル値: { $field }（{ $reason ->
         [valign] { op-value-valign }
+        [weight] { op-value-weight }
         [out-of-bounds] { op-value-out-of-bounds }
        *[other] { op-value-unreadable }
     }）

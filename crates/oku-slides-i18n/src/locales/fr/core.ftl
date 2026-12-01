@@ -19,6 +19,7 @@ op-value-not-a-slot = ce paramètre n'est pas un slot
 op-value-out-of-bounds = le nombre est hors des limites permises
 op-value-unreadable = la valeur n'a pas la forme attendue
 op-value-valign = top, middle ou bottom est attendu
+op-value-weight = un nombre entier de 100 à 900 est attendu
 op-value-path = le chemin se compose de commandes M, L, C, Q et Z suivies de leurs nombres, en commençant par M
 knowledge-path-empty = le chemin est vide
 knowledge-path-not-absolute = le chemin doit commencer par /
@@ -188,6 +189,7 @@ issue-unknown-bind = { $param } est lié à un réglage du deck inconnu
 issue-slot-too-deep = éléments imbriqués trop profondément
 issue-invalid-style = valeur de style invalide : { $field } ({ $reason ->
         [valign] { op-value-valign }
+        [weight] { op-value-weight }
         [out-of-bounds] { op-value-out-of-bounds }
        *[other] { op-value-unreadable }
     })

@@ -19,6 +19,7 @@ op-value-not-a-slot = พารามิเตอร์นี้ไม่ใช�
 op-value-out-of-bounds = ตัวเลขอยู่นอกช่วงที่อนุญาต
 op-value-unreadable = ค่าไม่มีรูปแบบตามที่คาดไว้
 op-value-valign = ต้องเป็น top, middle หรือ bottom
+op-value-weight = ต้องเป็นจำนวนเต็มตั้งแต่ 100 ถึง 900
 op-value-path = เส้นทางประกอบด้วยคำสั่ง M, L, C, Q และ Z ตามด้วยตัวเลข โดยเริ่มด้วย M
 knowledge-path-empty = เส้นทางว่างเปล่า
 knowledge-path-not-absolute = เส้นทางต้องขึ้นต้นด้วย /
@@ -179,6 +180,7 @@ issue-unknown-bind = { $param } เชื่อมกับการตั้ง
 issue-slot-too-deep = องค์ประกอบซ้อนกันลึกเกินไป
 issue-invalid-style = ค่าสไตล์ไม่ถูกต้อง: { $field } ({ $reason ->
         [valign] { op-value-valign }
+        [weight] { op-value-weight }
         [out-of-bounds] { op-value-out-of-bounds }
        *[other] { op-value-unreadable }
     })

@@ -19,6 +19,7 @@ op-value-not-a-slot = यह पैरामीटर स्लॉट नही�
 op-value-out-of-bounds = संख्या अनुमत सीमा से बाहर है
 op-value-unreadable = मान अपेक्षित रूप में नहीं है
 op-value-valign = top, middle या bottom अपेक्षित है
+op-value-weight = 100 से 900 तक की पूर्ण संख्या अपेक्षित है
 op-value-path = पथ M, L, C, Q और Z कमांड और उनकी संख्याओं से बनता है, और M से शुरू होता है
 knowledge-path-empty = पथ खाली है
 knowledge-path-not-absolute = पथ / से शुरू होना चाहिए
@@ -179,6 +180,7 @@ issue-unknown-bind = { $param } एक अज्ञात डेक सेटि
 issue-slot-too-deep = तत्व बहुत गहराई तक नेस्टेड हैं
 issue-invalid-style = अमान्य शैली मान: { $field } ({ $reason ->
         [valign] { op-value-valign }
+        [weight] { op-value-weight }
         [out-of-bounds] { op-value-out-of-bounds }
        *[other] { op-value-unreadable }
     })

@@ -19,6 +19,7 @@ op-value-not-a-slot = 此參數不是插槽
 op-value-out-of-bounds = 數值超出允許範圍
 op-value-unreadable = 值的格式不符合預期
 op-value-valign = 應為 top、middle 或 bottom
+op-value-weight = 應為 100 到 900 之間的整數
 op-value-path = 路徑由 M、L、C、Q、Z 指令及其數字組成，以 M 開頭
 knowledge-path-empty = 路徑為空
 knowledge-path-not-absolute = 路徑必須以 / 開頭
@@ -179,6 +180,7 @@ issue-unknown-bind = { $param } 連結到未知的簡報設定
 issue-slot-too-deep = 元素巢狀過深
 issue-invalid-style = 無效的樣式值：{ $field }（{ $reason ->
         [valign] { op-value-valign }
+        [weight] { op-value-weight }
         [out-of-bounds] { op-value-out-of-bounds }
        *[other] { op-value-unreadable }
     }）

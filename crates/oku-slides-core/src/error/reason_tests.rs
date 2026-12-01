@@ -48,6 +48,7 @@ fn every_value_reason_key_exists_in_every_locale() {
         ValueReason::OutOfBounds,
         ValueReason::Unreadable,
         ValueReason::Valign,
+        ValueReason::Weight,
         ValueReason::Path,
     ];
     for locale in oku_slides_i18n::available() {

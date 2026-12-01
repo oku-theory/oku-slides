@@ -19,6 +19,7 @@ op-value-not-a-slot = ten parametr nie jest slotem
 op-value-out-of-bounds = liczba jest poza dozwolonym zakresem
 op-value-unreadable = wartość nie ma oczekiwanej postaci
 op-value-valign = oczekiwano top, middle lub bottom
+op-value-weight = oczekiwano liczby całkowitej od 100 do 900
 op-value-path = ścieżka składa się z poleceń M, L, C, Q i Z z ich liczbami i zaczyna się od M
 knowledge-path-empty = ścieżka jest pusta
 knowledge-path-not-absolute = ścieżka musi zaczynać się od /
@@ -194,6 +195,7 @@ issue-unknown-bind = { $param } jest powiązany z nieznanym ustawieniem prezenta
 issue-slot-too-deep = elementy są zagnieżdżone zbyt głęboko
 issue-invalid-style = nieprawidłowa wartość stylu: { $field } ({ $reason ->
         [valign] { op-value-valign }
+        [weight] { op-value-weight }
         [out-of-bounds] { op-value-out-of-bounds }
        *[other] { op-value-unreadable }
     })

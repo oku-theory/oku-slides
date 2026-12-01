@@ -36,6 +36,8 @@ pub enum ValueReason {
     Unreadable,
     /// Ancrage vertical d'un style : `top`, `middle` ou `bottom`.
     Valign,
+    /// Numeric weight of a style: a whole number from 100 to 900.
+    Weight,
     /// Chemin de forme mal formé (voir [`ShapePath`](crate::ShapePath)).
     Path,
 }
@@ -66,6 +68,7 @@ impl ValueReason {
             ValueReason::OutOfBounds => "op-value-out-of-bounds",
             ValueReason::Unreadable => "op-value-unreadable",
             ValueReason::Valign => "op-value-valign",
+            ValueReason::Weight => "op-value-weight",
             ValueReason::Path => "op-value-path",
         }
     }
@@ -91,6 +94,7 @@ impl std::fmt::Display for ValueReason {
             ValueReason::OutOfBounds => "out of bounds",
             ValueReason::Unreadable => "unreadable value",
             ValueReason::Valign => "top, middle or bottom",
+            ValueReason::Weight => "a whole number from 100 to 900",
             ValueReason::Path => "M, L, C, Q and Z commands with numbers, starting with M",
         })
     }
