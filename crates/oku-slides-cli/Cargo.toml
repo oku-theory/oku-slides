@@ -25,6 +25,7 @@ oku-slides-session.workspace = true
 oku-slides-render-worker.workspace = true
 oku-slides-stt.workspace = true
 oku-slides-agent.workspace = true
+oku-slides-replay.workspace = true
 axum.workspace = true
 http-body.workspace = true
 ctrlc.workspace = true
@@ -34,20 +35,27 @@ oku-slides-platform = { workspace = true, features = ["listen"] }
 oku-slides-i18n.workspace = true
 oku-slides-import.workspace = true
 sha2.workspace = true
+hex.workspace = true
+snafu.workspace = true
 base64.workspace = true
 getrandom.workspace = true
 clap.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 time.workspace = true
-tokio = { workspace = true, features = ["rt-multi-thread", "net", "sync", "macros", "time"] }
+tempfile.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "net", "sync", "macros", "time", "process", "io-util"] }
+shell-words.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
 
 [dev-dependencies]
+oku-slides-a2ui.workspace = true
 oku-slides-reference = { workspace = true, features = ["test-support"] }
 rstest.workspace = true
 speculoos.workspace = true
 serde_json.workspace = true
-tempfile.workspace = true
 zip.workspace = true
 uuid.workspace = true
 

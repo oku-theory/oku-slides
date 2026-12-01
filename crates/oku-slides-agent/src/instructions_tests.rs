@@ -572,7 +572,7 @@ fn instruction_source_missing_folder_keeps_the_embedded_texts() {
 #[case::not_utf8(vec![0xff, 0xfe, 0x00])]
 #[case::empty(Vec::new())]
 #[case::blank(b" \n\t\n".to_vec())]
-#[case::too_large(vec![b'a'; usize::try_from(crate::instructions::MAX_OVERRIDE_BYTES).unwrap_or(usize::MAX) + 1])]
+#[case::too_large(vec![b'a'; usize::try_from(oku_slides_platform::config::MAX_INSTRUCTION_OVERRIDE_BYTES).unwrap_or(usize::MAX) + 1])]
 fn instruction_source_unusable_file_keeps_its_embedded_text(#[case] bytes: Vec<u8>) {
     let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("temp dir: {e}"));
     std::fs::write(dir.path().join("agent.md"), bytes).unwrap_or_else(|e| panic!("write: {e}"));
@@ -600,4 +600,24 @@ fn instruction_source_each_file_name_replaces_its_text(
     let storage = oku_slides_platform::storage::Storage::local().unwrap_or_else(|e| panic!("storage: {e}"));
     let texts = InstructionSource::Files { storage, dir: dir.path().to_owned() }.load();
     assert_that!(read(&texts)).is_equal_to(Some("Custom.".to_owned()));
+}
+
+#[test]
+fn embedded_files_covers_every_const() {
+    let files = super::embedded_files();
+    let names: Vec<&str> = files.iter().map(|(name, _)| *name).collect();
+    assert_that!(names).is_equal_to(vec![
+        "agent.md",
+        "deck.md",
+        "knowledge.md",
+        "pack.md",
+        "theme.md",
+        "widgets.md",
+        "design.md",
+        "import.md",
+    ]);
+    let texts: Vec<&str> = files.iter().map(|(_, text)| *text).collect();
+    let consts =
+        [super::INSTRUCTIONS, super::DECK, super::KNOWLEDGE, super::PACK, super::THEME, WIDGETS, super::DESIGN, IMPORT];
+    assert_that!(texts).is_equal_to(consts.to_vec());
 }

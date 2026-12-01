@@ -4,7 +4,6 @@ use std::net::IpAddr;
 use std::path::{Component, Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use axum::Router;
 use axum::body::{Body, HttpBody};
@@ -13,16 +12,17 @@ use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE, LOCATION, SET_COOKIE, WWW_
 use axum::http::{Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use color_eyre::eyre::Result;
-use oku_slides_agent::{AgentCommand, ReportFrom, Stack, Voices};
+use oku_slides_agent::{AgentCommand, ReportFrom, Stack};
 use oku_slides_platform::{Limits, Platform, serve_connections};
 use oku_slides_render::Fonts;
 use oku_slides_session::{
     AGENT_WINDOW_LABEL, Localize, MAX_APPLY_BYTES, Workspace, WorkspaceOutcome, WorkspaceRequest, check_agent_request,
     check_agent_workspace,
 };
-use oku_slides_stt::{Speaker, Stt};
+use oku_slides_stt::Stt;
 
 use crate::guard::{self, Access, Refusal, Token};
+use crate::host::{GRACE, Host, HostOptions};
 use crate::out::Out;
 use crate::sse::Clients;
 
@@ -54,10 +54,6 @@ const MAX_BODY: u64 = 64 * 1024 * 1024;
 
 /// The routes whose requests may apply ops: their body stops at `MAX_APPLY_BYTES`, not `MAX_BODY`.
 const APPLY_ROUTES: [&str; 2] = ["/api", "/api/workspace"];
-
-/// Délai laissé aux requêtes en cours à l'arrêt, puis au runtime pour finir
-/// ses tâches : au-delà, elles sont abandonnées.
-const GRACE: Duration = Duration::from_secs(5);
 
 /// The header naming the page's window, for page reports (`ReportFrom`); the app reads its label.
 const WINDOW_HEADER: &str = "x-oku-window";
@@ -432,18 +428,28 @@ pub fn serve(
     // of `<data>/serve` of this process only, removed at exit and never read
     // back: each tab's agent works in an empty folder there (t-1413).
     let dir = platform.settings.paths.data().join(SERVE_DIR);
-    let workspace = Arc::new(Mutex::new(Workspace::new_in(fonts, platform, input, &dir)?));
-    let settings = &platform.settings;
-    let (host, port) = (settings.serve.host.as_str(), port.unwrap_or(settings.serve.port));
     // Le serveur, les outils MCP et l'agent : un seul runtime tokio.
-    let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
+    let host = Host::start(platform, HostOptions { fonts, input, dir: Some(&dir), speaker: true })?;
+    // The server's state and leases are gone when `run` returns, before the stack stops, on every path.
+    let result = run(out, &host, port, ui, platform);
+    host.shutdown();
+    result?;
+    out.line("cli-stopped", &[])?;
+    Ok(())
+}
+
+/// Everything `serve` does once the host runs: bases lease, bind, token, signal handler, the server.
+fn run(out: &mut Out<'_>, host: &Host, port: Option<u16>, ui: &Path, platform: &Platform) -> Result<()> {
+    let settings = &platform.settings;
+    let (addr, port) = (settings.serve.host.as_str(), port.unwrap_or(settings.serve.port));
+    let runtime = &host.runtime;
     // The tabs lease their data bases: the lease file is kept fresh while the server runs.
-    let leases = platform.bases()?.spawn_refresh(runtime.handle());
-    let listener = runtime.block_on(tokio::net::TcpListener::bind((host, port)))?;
+    let _leases = platform.bases()?.spawn_refresh(runtime.handle());
+    let listener = runtime.block_on(tokio::net::TcpListener::bind((addr, port)))?;
     let bound = listener.local_addr()?;
     // Joignable depuis le réseau : un jeton par lancement, exigé par la garde (t-193).
     let token = if reachable_from_network(bound.ip()) {
-        tracing::warn!("{}", platform.localizer.tr_with("cli-exposed", &[("host", host.into())]));
+        tracing::warn!("{}", platform.localizer.tr_with("cli-exposed", &[("host", addr.into())]));
         Some(Token::generate(bound.port())?)
     } else {
         None
@@ -453,37 +459,28 @@ pub fn serve(
         let stop = Arc::clone(&stop);
         ctrlc::set_handler(move || stop.notify_one())?;
     }
-    let stt = Stt::new(platform);
-    out.line("cli-serving", &[("host", host.into()), ("port", bound.port().into())])?;
+    out.line("cli-serving", &[("host", addr.into()), ("port", bound.port().into())])?;
     if let Some(token) = &token {
-        out.line("cli-serving-token", &[("url", token_url(host, bound.port(), token).into())])?;
+        out.line("cli-serving-token", &[("url", token_url(addr, bound.port(), token).into())])?;
     }
-    out.line("cli-models-dir", &[("dir", stt.models_dir().display().to_string().into())])?;
+    out.line("cli-models-dir", &[("dir", host.stt.models_dir().display().to_string().into())])?;
     let clients = Clients::default();
-    let sessions: Arc<dyn oku_slides_session::agent::Sessions> = workspace.clone();
-    let focus: Arc<dyn oku_slides_session::agent::AgentWorkspace> = workspace.clone();
-    // The dev server is no app: no updater, no quit (`UnavailableApp`).
-    let app = Arc::new(oku_slides_session::agent::UnavailableApp);
-    // One read-aloud voice for the process; without a run loop, its watchdog ends each speech (R40).
-    let speaker = Speaker::for_platform(platform, Some(stt.clone()));
-    let voices = Voices { stt: Some(stt.clone()), speaker: Some(speaker) };
-    let stack = Stack::start(sessions, platform, voices, focus, app, runtime.handle().clone());
     {
         let c = clients.clone();
-        stack.forward(move |name, json| c.send(name, &json));
+        host.stack.forward(move |name, json| c.send(name, &json));
     }
     let shared = Arc::new(Shared {
-        workspace,
-        stack,
-        stt,
+        workspace: host.workspace.clone(),
+        stack: host.stack.clone(),
+        stt: host.stt.clone(),
         clients: clients.clone(),
         platform: platform.clone(),
         ui: ui.to_owned(),
-        host: host.to_owned(),
+        host: addr.to_owned(),
         token,
         one_at_a_time: Arc::new(tokio::sync::Mutex::new(())),
     });
-    let app = Router::new().fallback(handle).with_state(Arc::clone(&shared));
+    let app = Router::new().fallback(handle).with_state(shared);
     // Les flux d'évènements ne finissent jamais d'eux-mêmes : l'arrêt les clôt,
     // sinon ils occuperaient toute la grâce.
     let shutdown = async move {
@@ -495,13 +492,6 @@ pub fn serve(
     if runtime.block_on(serve_connections(listener, app, limits, GRACE, shutdown)) {
         tracing::warn!("arrêt : requêtes en cours abandonnées");
     }
-    // La pile de l'agent s'arrête explicitement, pendant que le runtime qui la
-    // porte tourne encore ; `block_on` est permis ici, hors contexte async.
-    runtime.block_on(shared.stack.shutdown());
-    drop(shared);
-    drop(leases);
-    runtime.shutdown_timeout(GRACE);
-    out.line("cli-stopped", &[])?;
     Ok(())
 }
 

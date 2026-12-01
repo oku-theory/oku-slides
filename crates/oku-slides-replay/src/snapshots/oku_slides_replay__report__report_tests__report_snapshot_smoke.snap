@@ -1,0 +1,92 @@
+---
+source: crates/oku-slides-replay/src/report_tests.rs
+expression: "render_report(&r, &scn, &References::default(), english())"
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>smoke - fake</title>
+<style>
+:root { color-scheme: light dark; --bg: #fafafa; --fg: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --card: #fff; --accent: #0a64d6; --pos: #1a7f37; --neg: #c62828; --warn: #8a5a00; --warn-bg: #fff4d6; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1c1c1e; --fg: #f5f5f7; --muted: #a1a1a6; --line: #3a3a3c; --card: #2c2c2e; --accent: #4da3ff; --pos: #5dd27a; --neg: #ff7b72; --warn: #ffd479; --warn-bg: #3d3216; } }
+body { margin: 0 auto; max-width: 1200px; padding: 16px; background: var(--bg); color: var(--fg); font: 15px/1.45 -apple-system, system-ui, sans-serif; }
+h1 { font-size: 1.6em; margin: 0 0 4px; }
+h2 { font-size: 1.2em; margin: 0 0 8px; }
+h3 { font-size: 1em; margin: 12px 0 4px; color: var(--muted); }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+.meta, .muted { color: var(--muted); }
+.banner { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 12px; margin: 12px 0; }
+.badge { display: inline-block; font-size: 0.8em; border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; margin-left: 6px; color: var(--muted); }
+.badge.manual { color: var(--accent); border-color: var(--accent); }
+.prompt { white-space: pre-wrap; border-left: 3px solid var(--line); padding-left: 10px; margin: 8px 0; }
+.shots { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.shot { margin: 0; width: 240px; font-size: 0.8em; color: var(--muted); }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 4px; }
+.shot.changed img { outline: 3px solid var(--accent); outline-offset: 1px; }
+.shot.missing { border: 1px dashed var(--line); padding: 8px; }
+table { border-collapse: collapse; margin: 8px 0; }
+th, td { border: 1px solid var(--line); padding: 3px 8px; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+.delta.pos { color: var(--pos); }
+.delta.neg { color: var(--neg); }
+.answer { margin: 2px 0; }
+.answer.flagged { color: var(--warn); background: var(--warn-bg); border-radius: 4px; padding: 0 6px; }
+.error { color: var(--neg); font-weight: 600; }
+.warning { color: var(--warn); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; }
+.columns { display: flex; flex-wrap: wrap; gap: 16px; }
+.columns > div { flex: 1 1 360px; min-width: 0; }
+.diff del { color: var(--neg); text-decoration: none; }
+.diff ins { color: var(--pos); text-decoration: none; }
+</style>
+</head>
+<body>
+<h1>smoke <span class="muted">fake</span></h1>
+<p class="meta">started 1970-01-01 0:00:00.0 +00:00:00 · judge opus · rubric feedbeef</p>
+<section><h2>Totals</h2>
+<p>cost 1.0200 USD · duration 4 s · flagged answers: 1</p></section>
+<section class="step" id="step-1">
+<h2>Step 1</h2>
+<p class="prompt">Make a title slide</p>
+<p class="muted">first</p>
+<h3>Slides</h3>
+<div class="shots"><figure class="shot changed"><img src="step-001/slides/01-s1.png" alt="s1" loading="lazy"><figcaption>s1</figcaption></figure></div>
+<h3>Judge</h3>
+<p>headline 4.00/5 · spread 0.00 · samples 1</p>
+<table><tr><th>layout richness</th><th>widget craft</th><th>hierarchy polish</th><th>defects</th><th>instruction fidelity</th><th>fact fidelity</th></tr><tr><td>4.00</td><td>4.00</td><td>4.00</td><td>4.00</td><td>4.00</td><td>4.00</td></tr></table>
+<p>clear title</p>
+<ul>
+<li>slide 1: clear title</li>
+</ul>
+<h3>Answers</h3>
+<p class="answer flagged">flagged (default) choose: picked the first option</p>
+<p class="muted">2.0 s</p>
+</section>
+<section class="step" id="step-2">
+<h2>Step 2 <span class="badge manual">manual edit</span></h2>
+<p class="prompt">second</p>
+<h3>Slides</h3>
+<div class="shots"><figure class="shot changed"><img src="step-002/slides/01-s1.png" alt="s1" loading="lazy"><figcaption>s1</figcaption></figure></div>
+<p class="muted">not judged</p>
+<p class="error">error: timeout</p>
+<p class="muted">2.0 s</p>
+</section>
+<section id="final">
+<h2>Final deck</h2>
+<div class="columns"><div>
+<h3>Deck</h3>
+<div class="shots"><figure class="shot"><img src="step-002/slides/01-s1.png" alt="s1" loading="lazy"><figcaption>s1</figcaption></figure></div>
+</div><div>
+</div></div>
+<p>headline 4.00/5 · spread 0.00 · samples 1</p>
+<table><tr><th>layout richness</th><th>widget craft</th><th>hierarchy polish</th><th>defects</th><th>instruction fidelity</th><th>fact fidelity</th></tr><tr><td>4.00</td><td>4.00</td><td>4.00</td><td>4.00</td><td>4.00</td><td>4.00</td></tr></table>
+<p>a tidy deck</p>
+<ul>
+<li>slide 1: a tidy deck</li>
+</ul>
+</section>
+</body>
+</html>

@@ -20,7 +20,8 @@ the CLI, the session, the agent and dictation.
 - `config_write`: `write_value` sets one `config.toml` key, keeping comments. `program`: `find_program`.
 - `storage`: `Storage`, a synchronous OpenDAL file API on its own small Tokio runtime
   (`read_limited`, `write_atomic`, `delete_dir`, `writer`, `appender`, `reader`, `read_fonts`, …); call it outside
-  async contexts only. `StorageError::kind` gives a `StorageErrorKind`.
+  async contexts only. `StorageError::kind` gives a `StorageErrorKind`. Free functions on `std::fs`, which
+  OpenDAL lacks: `canonical` (realpath), `create_dir` (one folder, refused if already there).
 - `models`: `PinnedFile`, `is_complete`, (feature `download`) `download`: hashed `.part`s renamed once verified,
   `.complete` last, a pinned `.part` resumed by `Range` (`resume.rs` decides, `download/transport.rs` fetches);
   retries capped per file; waits cancellable; nothing past `PinnedFile.size`; `DownloadError::kind`. `http` (feature `download`): `system_tls` for every ureq agent.
@@ -35,7 +36,7 @@ Startup: `telemetry::init` → `Platform::load` (settings → storage → `Local
 Three layers, the last wins: embedded `src/config.default.toml`, then `config.toml` in
 the data dir, then `OKU_SLIDES_<SECTION>__<KEY>` env vars (`OKU_SLIDES_STT__VAD__PAUSE`).
 `OKU_SLIDES_PATHS__DATA` also moves where `config.toml` is read. `PathSettings` puts the data dir at `~/Library/Application Support/me.dartiguenave.oku-slides` on macOS (XDG or
-`APPDATA` elsewhere), with `models/`, `bases/`, `widgets/`, `layouts/`, `themes/`, `instructions/` (agent prompt overrides, `paths.instructions`), `config.toml`; decks in `~/Documents/Oku Slides`.
+`APPDATA` elsewhere), with `models/`, `bases/`, `widgets/`, `layouts/`, `themes/`, `instructions/` (agent prompt overrides, `paths.instructions`, each at most `MAX_INSTRUCTION_OVERRIDE_BYTES`), `config.toml`; decks in `~/Documents/Oku Slides`.
 
 ## Extension points
 

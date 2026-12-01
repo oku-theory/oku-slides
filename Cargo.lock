@@ -6414,7 +6414,10 @@ dependencies = [
  "color-eyre",
  "ctrlc",
  "getrandom 0.3.4",
+ "hex",
  "http-body",
+ "libc",
+ "oku-slides-a2ui",
  "oku-slides-agent",
  "oku-slides-core",
  "oku-slides-i18n",
@@ -6424,12 +6427,15 @@ dependencies = [
  "oku-slides-reference",
  "oku-slides-render",
  "oku-slides-render-worker",
+ "oku-slides-replay",
  "oku-slides-session",
  "oku-slides-stt",
  "rstest",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "shell-words",
+ "snafu",
  "speculoos",
  "tempfile",
  "time",
@@ -6691,6 +6697,27 @@ dependencies = [
  "tempfile",
  "tracing",
  "zip",
+]
+
+[[package]]
+name = "oku-slides-replay"
+version = "13.2.0"
+dependencies = [
+ "hex",
+ "insta",
+ "oku-slides-i18n",
+ "oku-slides-platform",
+ "rstest",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "similar 3.2.0",
+ "snafu",
+ "speculoos",
+ "tempfile",
+ "time",
+ "toml_edit 0.25.15+spec-1.1.0",
+ "tracing",
 ]
 
 [[package]]
@@ -11002,6 +11029,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1340ea94a5856333492c9064b02c778b191dd2c853778d9609debdcdfea3a614"
 dependencies = [
  "indexmap 2.14.2",
+ "serde_core",
+ "serde_spanned 1.1.1",
  "toml_datetime 1.1.1+spec-1.1.0",
  "toml_parser",
  "toml_writer",

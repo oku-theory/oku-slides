@@ -56,6 +56,7 @@ pub use command_error::CommandError;
 pub use config::{Launch, READY_WITHIN};
 pub use error::AgentError;
 pub use events::{AgentEvent, AgentState, PlanItem};
+pub use instructions::embedded_files;
 pub use keeper::{Keep, Keeper};
 pub use link::{Link, agent_fingerprint};
 /// The agent's close decision a page redeems (`Stack::take_close_decision`).

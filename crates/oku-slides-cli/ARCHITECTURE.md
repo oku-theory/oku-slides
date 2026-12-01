@@ -22,29 +22,27 @@ without Tauri. Results go to stdout, logs to stderr, help in the user's language
   at once (the witness chosen by `session::import`, the app's `ReferenceJob::run`, then `score_deck`;
   `auto` = `[import] witness`, `office2pdf|soffice` override it, `none`; t-905); saved like `save`,
   report optional.
-- `bench.rs`: render, export and save latencies. `usage_cmd.rs`: `oku-slides usage`, decks' ledgers
-  (read without rendering, a turn counted once) summed by core `aggregate`, as a table or `--json`.
+- `replay/`: `oku-slides replay run` (t-1912; several `--agent` into one stamped folder, then `matrix.json` and `report.html`, t-1915), `judge` (t-1913), `compare` (t-1914), `train` (t-1916).
+  `driver` checks range, `--base` checkpoint (its steps not failed) and output folder (`outdir`: refused inside git unless ignored), starts a `Host` on a temp-dir platform (`settings`: preset, locale, `--variant` validated and hashed into `run.json`);
+  `turn` sends a step's prompt and answers asks (`events`), `step` writes slides, checkpoint, answers, `run.json`. `judge_cmd` copies the references into `reference/` (`std::fs` lstat, a link refused)
+  and judges steps and final deck, clearing old verdicts first; `process` runs judge and optimizer (stdin prompt, stdout capped, stderr drained, group killed by `killpg`, the crate's one `unsafe`, reaped).
+  `train_cmd` checks both ranges first, then runs the library's `train` on `bench::CliBench` (replays through `drive`; the optimizer in the variant folder, evidence copied to `evidence-NN`), each call wrapped by `guard::WriteGuard` (lstat fingerprint of scenario, out, base, start, evidence, hooks and config compared before git runs, then repo state; detects only, spec D7). `report_cmd`: `report.html`, `compare.html`. `errors`: `ReplayCliError` (`cli-replay-error-…`).
+- `bench.rs`: render, export and save latencies. `usage_cmd.rs`: `oku-slides usage`, decks' ledgers (read without rendering, a turn counted once) summed by core `aggregate`, as a table or `--json`.
 
-## Startup
+Startup: `exit_if_worker` → `color_eyre::install` → `telemetry::init` → `Platform::load` → `command` → `run`.
 
-`main`: `exit_if_worker` → `color_eyre::install` → `telemetry::init` → `Platform::load`
-→ localized `command` parse → `run`.
+## Dev server (`serve.rs`, `host.rs`, `guard.rs`, `sse.rs`)
 
-## Dev server (`serve.rs`, `guard.rs`, `sse.rs`)
-
-`Shared` holds a `Workspace` (`new_in`: its tabs, agents' `work/` included, in a random folder of
+`host.rs` `Host::start` builds what `serve` and `replay` share (runtime, `Workspace`, `Stt`, `Stack`; each caller attaches its `Stack::forward` sink and ends with `Host::shutdown`, on every path); `serve` drops `Shared` and the bases lease before it. `Shared` holds a `Workspace` (`new_in`: its tabs, agents' `work/` included, in a random folder of
 `<data>/serve` per process, removed at exit, never read back), the agent `Stack` (app port `UnavailableApp`: no update, no quit) and `Stt`;
 `serve_connections` runs with `Limits` from `[serve]`. `handle` calls `guard::check` first (ADR-0003;
 off loopback also the launch `Token` of the printed URL, by Bearer header or cookie), then routes
 `POST /api`, `/api/workspace`, `/api/stt`, `/api/agent` (page reports: `ReportFrom::of` on the window the page names in `x-oku-window`), `/api/close-decision` (the agent's close decision, taken by that window), `GET /api/events` (SSE: `Clients`,
 `SseBody`), and static files from `--ui` (default `ui/dist`). Ctrl-C stops it in `GRACE`. A body past `MAX_BODY` (64 MiB), or `MAX_APPLY_BYTES` (8 MiB, session) on the apply routes `/api` and `/api/workspace`, is a 413.
 
-## Extension points
-
-- A command: a `Cmd` variant, its help keys in `command` and `cli.ftl`, an arm in `run`.
-- An API route: an entry in `API` and a branch in `Shared::api`.
+Extension points: a command is a `Cmd` variant, its help keys in `command` and `cli.ftl`, an arm in `run`; an API route is an entry in `API` and a branch in `Shared::api`.
 
 ## Dependencies
 
 `oku-slides-core`, `oku-slides-render`, `oku-slides-render-worker`, `oku-slides-pdf`, `oku-slides-session`, `oku-slides-import`,
-`oku-slides-agent` (`oku-slides-reference` in tests), `oku-slides-stt`, `oku-slides-platform` (feature `listen`), `oku-slides-i18n`. Feature `e2e-fakes` (`just e2e` only) turns on `oku-slides-stt/e2e-fakes`.
+`oku-slides-agent`, `oku-slides-replay` (`oku-slides-reference` in tests), `oku-slides-stt`, `oku-slides-platform` (feature `listen`), `oku-slides-i18n`. Feature `e2e-fakes` (`just e2e` only) turns on `oku-slides-stt/e2e-fakes`.

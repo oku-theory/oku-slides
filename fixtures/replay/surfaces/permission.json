@@ -1,0 +1,132 @@
+{
+  "id": "permission-5",
+  "place": "modal",
+  "live": true,
+  "question": true,
+  "messages": [
+    {
+      "version": "v0.9",
+      "createSurface": {
+        "surfaceId": "permission-5",
+        "catalogId": "urn:oku-slides:a2ui:catalog:v10"
+      }
+    },
+    {
+      "version": "v0.9",
+      "updateComponents": {
+        "surfaceId": "permission-5",
+        "components": [
+          {
+            "id": "root",
+            "component": "Card",
+            "child": "body"
+          },
+          {
+            "id": "body",
+            "component": "Column",
+            "children": [
+              "title",
+              "buttons"
+            ]
+          },
+          {
+            "id": "title",
+            "component": "Text",
+            "text": "Run a command?",
+            "variant": "h4"
+          },
+          {
+            "id": "buttons",
+            "component": "Row",
+            "children": [
+              "option-1",
+              "option-3",
+              "option-2",
+              "option-4",
+              "option-0"
+            ]
+          },
+          {
+            "id": "option-1",
+            "component": "Button",
+            "label": "Allow",
+            "primary": true,
+            "action": {
+              "event": {
+                "name": "permission",
+                "context": {
+                  "index": 1,
+                  "kind": "allow_once"
+                }
+              }
+            }
+          },
+          {
+            "id": "option-3",
+            "component": "Button",
+            "label": "Allow too",
+            "action": {
+              "event": {
+                "name": "permission",
+                "context": {
+                  "index": 3,
+                  "kind": "allow_once"
+                }
+              }
+            }
+          },
+          {
+            "id": "option-2",
+            "component": "Button",
+            "label": "Reject",
+            "action": {
+              "event": {
+                "name": "permission",
+                "context": {
+                  "index": 2,
+                  "kind": "reject_once"
+                }
+              }
+            }
+          },
+          {
+            "id": "option-4",
+            "component": "Button",
+            "label": "Never",
+            "action": {
+              "event": {
+                "name": "permission",
+                "context": {
+                  "index": 4,
+                  "kind": "reject_always"
+                }
+              }
+            }
+          },
+          {
+            "id": "option-0",
+            "component": "Button",
+            "label": "Always allow · always",
+            "danger": true,
+            "action": {
+              "event": {
+                "name": "permission",
+                "context": {
+                  "index": 0,
+                  "kind": "allow_always"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "v0.9",
+      "updateDataModel": {
+        "surfaceId": "permission-5",
+        "value": {}
+      }
+    }
+  ]
+}

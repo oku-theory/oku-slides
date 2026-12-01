@@ -120,6 +120,9 @@ pub struct PathSettings {
     pub instructions: Option<PathBuf>,
 }
 
+/// Largest instruction override file the agent reads, in bytes: the embedded texts are a few KiB each.
+pub const MAX_INSTRUCTION_OVERRIDE_BYTES: u64 = 256 * 1024;
+
 /// Undo history of the decks.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[non_exhaustive]

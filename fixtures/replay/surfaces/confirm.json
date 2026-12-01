@@ -1,0 +1,84 @@
+{
+  "id": "ask-4",
+  "place": "modal",
+  "live": true,
+  "question": true,
+  "messages": [
+    {
+      "version": "v0.9",
+      "createSurface": {
+        "surfaceId": "ask-4",
+        "catalogId": "urn:oku-slides:a2ui:catalog:v10"
+      }
+    },
+    {
+      "version": "v0.9",
+      "updateComponents": {
+        "surfaceId": "ask-4",
+        "components": [
+          {
+            "id": "root",
+            "component": "Card",
+            "child": "body"
+          },
+          {
+            "id": "body",
+            "component": "Column",
+            "children": [
+              "message",
+              "buttons"
+            ]
+          },
+          {
+            "id": "message",
+            "component": "Text",
+            "text": "Replace the file?",
+            "variant": "body"
+          },
+          {
+            "id": "buttons",
+            "component": "Row",
+            "children": [
+              "yes",
+              "no"
+            ]
+          },
+          {
+            "id": "yes",
+            "component": "Button",
+            "label": "Confirm",
+            "primary": true,
+            "action": {
+              "event": {
+                "name": "confirm",
+                "context": {
+                  "confirmed": true
+                }
+              }
+            }
+          },
+          {
+            "id": "no",
+            "component": "Button",
+            "label": "Cancel",
+            "action": {
+              "event": {
+                "name": "confirm",
+                "context": {
+                  "confirmed": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "v0.9",
+      "updateDataModel": {
+        "surfaceId": "ask-4",
+        "value": {}
+      }
+    }
+  ]
+}

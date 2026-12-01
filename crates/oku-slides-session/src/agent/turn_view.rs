@@ -93,6 +93,16 @@ fn outcome(state: &TurnState, l: &Localizer) -> String {
     }
 }
 
+/// How the turn ended, for the host: its ACP stop reason, `error` for a failure, empty while running.
+fn stop(state: &TurnState) -> &str {
+    match state {
+        TurnState::Running => "",
+        TurnState::Done { .. } => "end_turn",
+        TurnState::Stopped { stop, .. } => stop,
+        TurnState::Failed { .. } => "error",
+    }
+}
+
 /// Le modèle de données de la surface du tour.
 pub fn turn_data(v: &TurnView, l: &Localizer) -> Value {
     let secs = match &v.state {
@@ -119,6 +129,7 @@ pub fn turn_data(v: &TurnView, l: &Localizer) -> Value {
         "summary": summary,
         "narration": if running { first_line(&v.narration, NOTE_CHARS) } else { String::new() },
         "outcome": outcome(&v.state, l),
+        "stop": stop(&v.state),
     })
 }
 

@@ -274,6 +274,22 @@ fn canonical_of_a_missing_path_is_not_found() {
 }
 
 #[test]
+fn create_dir_makes_one_folder_and_refuses_an_existing_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("run");
+    create_dir(&path).unwrap();
+    assert_that!(path.is_dir()).is_true();
+    assert_that!(create_dir(&path).unwrap_err().kind()).is_equal_to(StorageErrorKind::AlreadyExists);
+}
+
+#[test]
+fn create_dir_without_its_parent_is_not_found() {
+    let dir = tempfile::tempdir().unwrap();
+    let err = create_dir(&dir.path().join("a/b")).unwrap_err();
+    assert_that!(err.kind()).is_equal_to(StorageErrorKind::NotFound);
+}
+
+#[test]
 fn read_head_of_a_longer_file_reads_its_first_bytes() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("f");

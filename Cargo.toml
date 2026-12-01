@@ -28,6 +28,7 @@ oku-slides-render-worker = { path = "crates/oku-slides-render-worker" }
 oku-slides-extract = { path = "crates/oku-slides-extract" }
 oku-slides-import = { path = "crates/oku-slides-import" }
 oku-slides-reference = { path = "crates/oku-slides-reference" }
+oku-slides-replay = { path = "crates/oku-slides-replay" }
 # Agent : MCP 1.x (ère legacy ≤ 2025-11-25, celle des clients des agents ; voir écart 6) et ACP
 rust-mcp-sdk = "=1.1.0"
 rust-mcp-axum = "=1.0.2"
@@ -46,6 +47,8 @@ schemars = "1"
 imbl = { version = "7", features = ["serde"] }
 snafu = "0.9"
 toml_edit = "0.25"
+# Child process command lines (replay judge and optimizer), split without a shell.
+shell-words = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 # Lecture des parts XML d'un .pptx (import, t-692) : DOM en lecture seule, sans dépendance.
 roxmltree = "0.21"

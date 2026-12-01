@@ -36,6 +36,8 @@ pub enum StorageErrorKind {
     TooLarge,
     /// Écriture ou lecture refusée par le système (droits, bac à sable).
     PermissionDenied,
+    /// The folder [`create_dir`] makes is already there.
+    AlreadyExists,
     /// Any other cause: storage startup, streaming write, system error.
     Other,
 }
@@ -56,6 +58,8 @@ enum StorageInner {
     Stream { action: &'static str, path: PathBuf, source: std::io::Error, backtrace: Backtrace },
     #[snafu(display("cannot resolve {}", path.display()))]
     Canonical { path: PathBuf, source: std::io::Error, backtrace: Backtrace },
+    #[snafu(display("cannot create folder {}", path.display()))]
+    CreateDir { path: PathBuf, source: std::io::Error, backtrace: Backtrace },
 }
 
 impl StorageError {
@@ -68,6 +72,12 @@ impl StorageError {
                 StorageErrorKind::PermissionDenied
             }
             StorageInner::Canonical { source, .. } if source.kind() == std::io::ErrorKind::NotFound => {
+                StorageErrorKind::NotFound
+            }
+            StorageInner::CreateDir { source, .. } if source.kind() == std::io::ErrorKind::AlreadyExists => {
+                StorageErrorKind::AlreadyExists
+            }
+            StorageInner::CreateDir { source, .. } if source.kind() == std::io::ErrorKind::NotFound => {
                 StorageErrorKind::NotFound
             }
             StorageInner::InvalidPath { .. } => StorageErrorKind::InvalidPath,
@@ -111,6 +121,19 @@ pub fn resolve(path: &Path) -> PathBuf {
 /// If `path` does not exist or one of its folders is unreadable.
 pub fn canonical(path: &Path) -> Result<PathBuf, StorageError> {
     Ok(std::fs::canonicalize(path).context(CanonicalSnafu { path })?)
+}
+
+/// Creates the one folder `path`, in an existing parent; fails if it is already there.
+///
+/// OpenDAL only creates folders recursively and accepts an existing one; a caller that must own
+/// a fresh folder (a run's output) needs the refusal.
+///
+/// # Errors
+///
+/// [`StorageErrorKind::AlreadyExists`] when `path` exists, [`StorageErrorKind::NotFound`] when
+/// its parent is missing, [`StorageErrorKind::Other`] for any other system error.
+pub fn create_dir(path: &Path) -> Result<(), StorageError> {
+    Ok(std::fs::create_dir(path).context(CreateDirSnafu { path })?)
 }
 
 /// Extensions des fichiers de police lus par [`Storage::read_fonts`].

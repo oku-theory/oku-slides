@@ -83,6 +83,13 @@ test-oracle:
     cargo nextest run -p oku-slides-data --features oracle --test oracle
     cargo clippy -p oku-slides-data --features oracle --test oracle -- -D warnings
 
+# Replays the smoke scenario against the fake ACP agent (t-1912): `replay run` end to end,
+# its integration tests ignored elsewhere since they need the fake agent's binary.
+replay-smoke:
+    cargo build -p oku-slides-agent --bin oku-slides-fake-agent
+    bin="$(cd "${CARGO_TARGET_DIR:-target}" && pwd)/debug"; \
+      OKU_FAKE_AGENT="$bin/oku-slides-fake-agent" cargo nextest run -p oku-slides-cli --test replay --run-ignored only
+
 # Tests de bout en bout (Playwright, sous Bun) contre un serveur neuf, sur le port
 # `port` (4872 par défaut ; `just e2e 4999` ou `just e2e port=4999` quand une autre
 # session tient déjà le port). Données et decks dans un dossier temporaire, supprimé
@@ -551,7 +558,7 @@ watch cmd="test":
     cargo watch -s "just {{cmd}}"
 
 # Tout ce que vérifie l'intégration continue, en local
-ci: check agents-lint-test commit-lint-test release-sign-test test test-oracle audit
+ci: check agents-lint-test commit-lint-test release-sign-test test test-oracle replay-smoke audit
 
 # Update bundle signing and the publish gate of release.yml on a fake release (t-977, t-1210).
 # Needs minisign (`brew install minisign`, apt `minisign`), jq and cargo-tauri (`just setup`).

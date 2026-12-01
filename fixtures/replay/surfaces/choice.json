@@ -1,0 +1,90 @@
+{
+  "id": "ask-1",
+  "place": "thread",
+  "live": true,
+  "question": true,
+  "messages": [
+    {
+      "version": "v0.9",
+      "createSurface": {
+        "surfaceId": "ask-1",
+        "catalogId": "urn:oku-slides:a2ui:catalog:v10"
+      }
+    },
+    {
+      "version": "v0.9",
+      "updateComponents": {
+        "surfaceId": "ask-1",
+        "components": [
+          {
+            "id": "root",
+            "component": "Card",
+            "child": "body"
+          },
+          {
+            "id": "body",
+            "component": "Column",
+            "children": [
+              "question",
+              "options",
+              "cancel"
+            ]
+          },
+          {
+            "id": "question",
+            "component": "Text",
+            "text": "Which audience?",
+            "variant": "h4"
+          },
+          {
+            "id": "options",
+            "component": "ChoiceChips",
+            "options": [
+              {
+                "id": "opt-a",
+                "label": "Board"
+              },
+              {
+                "id": "opt-b",
+                "label": "Investors",
+                "hint": "formal"
+              }
+            ],
+            "value": {
+              "path": "/choice"
+            },
+            "action": {
+              "event": {
+                "name": "choose",
+                "context": {
+                  "choice": {
+                    "path": "/choice"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "cancel",
+            "component": "Button",
+            "label": "Cancel",
+            "action": {
+              "event": {
+                "name": "dismiss"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "v0.9",
+      "updateDataModel": {
+        "surfaceId": "ask-1",
+        "value": {
+          "choice": ""
+        }
+      }
+    }
+  ]
+}

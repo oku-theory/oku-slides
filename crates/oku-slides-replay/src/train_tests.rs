@@ -1,0 +1,417 @@
+use std::collections::VecDeque;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use oku_slides_platform::storage::Storage;
+use speculoos::prelude::*;
+use time::OffsetDateTime;
+
+use super::*;
+use crate::run::{AgentSpec, RunMeta, StepRecord, StopReason};
+use crate::scores::{Judged, Scores, Verdict};
+use crate::{ReplayError, ReplayErrorKind, StepRange};
+
+const TRAIN: StepRange = StepRange { first: 2, last: 2 };
+const HOLDOUT: StepRange = StepRange { first: 3, last: 3 };
+
+fn tempdir() -> tempfile::TempDir {
+    tempfile::tempdir().unwrap_or_else(|e| panic!("tempdir: {e}"))
+}
+
+fn storage() -> Storage {
+    Storage::local().unwrap_or_else(|e| panic!("storage: {e}"))
+}
+
+fn agent(name: &str) -> AgentSpec {
+    AgentSpec { preset: name.into(), model: None }
+}
+
+fn config(agents: &[&str], iterations: u32) -> TrainConfig {
+    TrainConfig {
+        train: TRAIN,
+        holdout: HOLDOUT,
+        agents: agents.iter().map(|a| agent(a)).collect(),
+        iterations,
+        max_cost_usd: 100.0,
+        patience: 3,
+        min_margin: 0.1,
+        allow_unknown_cost: false,
+    }
+}
+
+/// A record whose one step cost 1 USD, judged for 0.25 USD, and whose final pass `final_judged`.
+fn record(final_judged: Option<Judged>) -> RunRecord {
+    let step_verdict = verdict(3.0, 0.0, Some(0.25));
+    RunRecord {
+        meta: RunMeta {
+            scenario: "s".into(),
+            agent: agent("a"),
+            git_sha: None,
+            start_step: 2,
+            base: None,
+            range: TRAIN,
+            started_at: OffsetDateTime::UNIX_EPOCH,
+            judge_model: None,
+            rubric_sha256: None,
+            variant_sha256: None,
+        },
+        steps: vec![StepRecord {
+            id: 2,
+            skipped: false,
+            manual_edit: false,
+            substitutions: Vec::new(),
+            shots: Vec::new(),
+            answers: Vec::new(),
+            cost_usd: Some(1.0),
+            tokens: None,
+            duration_ms: 0,
+            warnings: Vec::new(),
+            stop: StopReason::EndTurn,
+            judged: Some(step_verdict),
+            error: None,
+            checkpoint: None,
+        }],
+        final_judged,
+    }
+}
+
+fn verdict(headline: f32, spread: f32, cost_usd: Option<f64>) -> Judged {
+    let scores = Scores::from_values([3.0; 6]);
+    Judged::Verdict {
+        samples: vec![Verdict { scores, per_slide: Vec::new(), summary: String::new() }],
+        mean: scores,
+        headline,
+        spread,
+        cost_usd,
+    }
+}
+
+fn range_of(record: RunRecord) -> RangeRun {
+    RangeRun { cost: record.cost(), record: Some(record), error: None }
+}
+
+/// A run judged `headline` with no spread: costs 1.5 USD (turn, step judge, final judge).
+fn ok(headline: f32) -> RangeRun {
+    spread(headline, 0.0)
+}
+
+fn spread(headline: f32, spread: f32) -> RangeRun {
+    range_of(record(Some(verdict(headline, spread, Some(0.25)))))
+}
+
+fn unjudged(reason: &str) -> RangeRun {
+    range_of(record(Some(Judged::Unjudged { raw: String::new(), reason: reason.into() })))
+}
+
+fn failed(error: &str) -> RangeRun {
+    RangeRun { record: None, cost: CostTotal { known_usd: 0.5, unknown_turns: 0 }, error: Some(error.into()) }
+}
+
+/// What the scripted optimizer does at one call.
+enum Plan {
+    /// Writes `text` into `instructions/design.md` of the new variant, at `cost`.
+    Write(&'static str, Option<f64>),
+    /// Leaves a stray file in the new variant.
+    Stray,
+    /// Fails with this error.
+    Fail(ReplayError),
+}
+
+#[derive(Default)]
+struct Script {
+    replays: VecDeque<RangeRun>,
+    plans: VecDeque<Plan>,
+    calls: Vec<(PathBuf, AgentSpec, StepRange)>,
+    evidence: Vec<Vec<PathBuf>>,
+}
+
+impl Script {
+    fn new(replays: Vec<RangeRun>, plans: Vec<Plan>) -> Self {
+        Self { replays: replays.into(), plans: plans.into(), ..Self::default() }
+    }
+}
+
+impl Bench for Script {
+    fn replay(&mut self, variant: &Path, agent: &AgentSpec, range: &StepRange) -> RangeRun {
+        self.calls.push((variant.to_path_buf(), agent.clone(), *range));
+        self.replays.pop_front().unwrap_or_else(|| panic!("unscripted replay {} {range:?}", agent.preset))
+    }
+
+    fn propose(&mut self, _best: &Path, evidence: &[PathBuf], out: &Path) -> Result<Proposal, ReplayError> {
+        self.evidence.push(evidence.to_vec());
+        let plan = self.plans.pop_front().unwrap_or_else(|| panic!("unscripted proposal"));
+        let cost_usd = match plan {
+            Plan::Write(text, cost) => {
+                fs::write(out.join("instructions/design.md"), text).unwrap_or_else(|e| panic!("write: {e}"));
+                cost
+            }
+            Plan::Stray => {
+                fs::write(out.join("stray.txt"), "x").unwrap_or_else(|e| panic!("write: {e}"));
+                Some(0.0)
+            }
+            Plan::Fail(e) => return Err(e),
+        };
+        Ok(Proposal { variant: out.to_path_buf(), rationale: format!("try {}", self.evidence.len()), cost_usd })
+    }
+}
+
+/// A start variant and an output folder.
+struct Dirs {
+    _root: tempfile::TempDir,
+    start: PathBuf,
+    out: PathBuf,
+}
+
+fn dirs() -> Dirs {
+    let root = tempdir();
+    let start = root.path().join("start");
+    fs::create_dir_all(start.join("instructions")).unwrap_or_else(|e| panic!("mkdir: {e}"));
+    fs::write(start.join("instructions/design.md"), "Start.\n").unwrap_or_else(|e| panic!("write: {e}"));
+    let out = root.path().join("train");
+    fs::create_dir_all(&out).unwrap_or_else(|e| panic!("mkdir: {e}"));
+    Dirs { start, out, _root: root }
+}
+
+fn run_train(script: &mut Script, cfg: &TrainConfig, d: &Dirs) -> Result<TrainLog, ReplayError> {
+    train(script, cfg, &d.start, &d.out, &storage())
+}
+
+fn trained(script: &mut Script, cfg: &TrainConfig, d: &Dirs) -> TrainLog {
+    run_train(script, cfg, d).unwrap_or_else(|e| panic!("{e}"))
+}
+
+fn saved(d: &Dirs) -> TrainLog {
+    TrainLog::load(&storage(), &d.out).unwrap_or_else(|e| panic!("{e}"))
+}
+
+fn kept(log: &TrainLog) -> Vec<bool> {
+    log.iterations.iter().map(|i| i.kept).collect()
+}
+
+#[test]
+fn train_baseline_sets_bests() {
+    let d = dirs();
+    let mut script = Script::new(vec![ok(3.0), ok(3.2), ok(3.5)], vec![]);
+    let log = trained(&mut script, &config(&["a"], 0), &d);
+    let ranges: Vec<StepRange> = script.calls.iter().map(|c| c.2).collect();
+    assert_that!(ranges).is_equal_to(vec![TRAIN, TRAIN, HOLDOUT]);
+    let base = &log.iterations[0];
+    assert_that!(base.n).is_equal_to(0);
+    assert_that!(base.train[0].map(|h| (h - 3.1).abs() < 1e-5)).is_equal_to(Some(true));
+    assert_that!(base.holdout.clone()).is_equal_to(vec![Some(3.5)]);
+    assert_that!(log.best.clone()).is_equal_to(d.out.join("variant-00"));
+    assert_that!(script.calls[0].0.clone()).is_equal_to(d.out.join("variant-00"));
+}
+
+#[test]
+fn train_margin_uses_baseline_noise_when_larger() {
+    let d = dirs();
+    // Baseline 3.0 and 3.4: best 3.2, noise 0.4; a gain of 0.3 is noise.
+    let mut script = Script::new(vec![ok(3.0), ok(3.4), ok(3.0), ok(3.5), ok(3.0)], vec![Plan::Write("v1", Some(0.0))]);
+    let log = trained(&mut script, &config(&["a"], 1), &d);
+    assert_that!(kept(&log)).is_equal_to(vec![true, false]);
+}
+
+#[test]
+fn train_holdout_floor_does_not_drift_after_kept_variant() {
+    let d = dirs();
+    // margin 0.1, floor 3.0: 2.91 (floor - 0.9 margin) passes, then 2.85 (floor - 1.5 margin)
+    // fails, although it is within the margin of the kept variant's 2.91.
+    let replays = vec![ok(3.0), ok(3.0), ok(3.0), ok(3.5), ok(2.91), ok(4.0), ok(2.85)];
+    let plans = vec![Plan::Write("v1", Some(0.0)), Plan::Write("v2", Some(0.0))];
+    let mut script = Script::new(replays, plans);
+    let log = trained(&mut script, &config(&["a"], 2), &d);
+    assert_that!(kept(&log)).is_equal_to(vec![true, true, false]);
+    assert_that!(log.best.clone()).is_equal_to(d.out.join("variant-01"));
+}
+
+#[test]
+fn train_cost_includes_judge_and_optimizer() {
+    let d = dirs();
+    let mut script = Script::new(vec![ok(3.0), ok(3.0), ok(3.0), ok(3.0), ok(3.0)], vec![Plan::Write("v1", Some(0.2))]);
+    let log = trained(&mut script, &config(&["a"], 1), &d);
+    // Five runs of 1.5 USD (turn 1, step judge 0.25, final judge 0.25) and the optimizer's 0.2.
+    assert_that!((log.cost.known_usd - 7.7).abs() < 1e-9).is_true();
+    assert_that!(log.cost.unknown_turns).is_equal_to(0);
+}
+
+#[test]
+fn train_unknown_optimizer_cost_counts_as_unknown_turn() {
+    let d = dirs();
+    let mut script = Script::new(vec![ok(3.0), ok(3.0), ok(3.0), ok(3.0), ok(3.0)], vec![Plan::Write("v1", None)]);
+    let cfg = TrainConfig { allow_unknown_cost: true, ..config(&["a"], 1) };
+    let log = trained(&mut script, &cfg, &d);
+    assert_that!(log.cost.unknown_turns).is_equal_to(1);
+}
+
+#[test]
+fn train_optimizer_wrote_outside_stops_best_unchanged() {
+    let d = dirs();
+    let outside = ReplayError::optimizer_wrote_outside(Path::new("/elsewhere"));
+    let mut script = Script::new(vec![ok(3.0), ok(3.0), ok(3.0)], vec![Plan::Fail(outside)]);
+    let got = run_train(&mut script, &config(&["a"], 3), &d).map_err(|e| e.kind());
+    assert_that!(got).is_err_containing(ReplayErrorKind::OptimizerWroteOutside);
+    let log = saved(&d);
+    assert_that!(log.best.clone()).is_equal_to(d.out.join("variant-00"));
+    assert_that!(kept(&log)).is_equal_to(vec![true, false]);
+    assert_that!(script.calls.len()).is_equal_to(3);
+}
+
+#[test]
+fn train_judge_timeout_reason_is_logged() {
+    let d = dirs();
+    let replays = vec![ok(3.0), ok(3.0), ok(3.0), unjudged("judge-timeout")];
+    let mut script = Script::new(replays, vec![Plan::Write("v1", Some(0.0))]);
+    let log = trained(&mut script, &config(&["a"], 1), &d);
+    assert_that!(log.iterations[1].reason.as_str()).contains("judge-timeout");
+    assert_that!(log.iterations[1].kept).is_false();
+}
+
+#[test]
+fn train_config_negative_or_nan_max_cost_is_refused() {
+    for max_cost_usd in [-1.0, f64::NAN, f64::INFINITY] {
+        let cfg = TrainConfig { max_cost_usd, ..config(&["a"], 1) };
+        assert_that!(cfg.validate().map_err(|e| e.kind())).is_err_containing(ReplayErrorKind::BadTrainConfig);
+        let d = dirs();
+        let mut script = Script::default();
+        let got = run_train(&mut script, &cfg, &d).map_err(|e| e.kind());
+        assert_that!(got).is_err_containing(ReplayErrorKind::BadTrainConfig);
+        assert_that!(script.calls.len()).is_equal_to(0);
+    }
+}
+
+#[test]
+fn train_config_no_agent_is_refused() {
+    let cfg = TrainConfig { agents: Vec::new(), ..config(&["a"], 1) };
+    assert_that!(cfg.validate().map_err(|e| e.kind())).is_err_containing(ReplayErrorKind::BadTrainConfig);
+}
+
+#[test]
+fn train_keeps_variant_beating_margin() {
+    let d = dirs();
+    let mut script = Script::new(vec![ok(3.0), ok(3.0), ok(3.0), ok(3.2), ok(3.0)], vec![Plan::Write("v1", Some(0.0))]);
+    let log = trained(&mut script, &config(&["a"], 1), &d);
+    assert_that!(kept(&log)).is_equal_to(vec![true, true]);
+    assert_that!(log.best.clone()).is_equal_to(d.out.join("variant-01"));
+    assert_that!(script.calls[3].0.clone()).is_equal_to(d.out.join("variant-01"));
+}
+
+#[test]
+fn train_rejects_gain_equal_to_margin() {
+    let d = dirs();
+    let mut script =
+        Script::new(vec![ok(3.0), ok(3.0), ok(3.0), ok(3.25), ok(3.0)], vec![Plan::Write("v1", Some(0.0))]);
+    let cfg = TrainConfig { min_margin: 0.25, ..config(&["a"], 1) };
+    let log = trained(&mut script, &cfg, &d);
+    assert_that!(kept(&log)).is_equal_to(vec![true, false]);
+}
+
+#[test]
+fn train_margin_uses_spread_when_larger() {
+    let d = dirs();
+    let replays = vec![ok(3.0), ok(3.0), ok(3.0), spread(3.3, 0.5), ok(3.0)];
+    let mut script = Script::new(replays, vec![Plan::Write("v1", Some(0.0))]);
+    let log = trained(&mut script, &config(&["a"], 1), &d);
+    assert_that!(kept(&log)).is_equal_to(vec![true, false]);
+}
+
+#[test]
+fn train_rejects_when_one_agent_regresses_on_holdout() {
+    let d = dirs();
+    let baseline = vec![ok(3.0), ok(3.0), ok(3.0), ok(3.0), ok(3.0), ok(3.0)];
+    let iteration = vec![ok(3.5), ok(3.0), ok(3.5), ok(2.5)];
+    let mut script = Script::new([baseline, iteration].concat(), vec![Plan::Write("v1", Some(0.0))]);
+    let log = trained(&mut script, &config(&["a", "b"], 1), &d);
+    assert_that!(kept(&log)).is_equal_to(vec![true, false]);
+    assert_that!(log.iterations[1].holdout.clone()).is_equal_to(vec![Some(3.0), Some(2.5)]);
+}
+
+#[test]
+fn train_failed_replay_rejects_and_feeds_evidence() {
+    let d = dirs();
+    let replays = vec![ok(3.0), ok(3.0), ok(3.0), failed("the agent crashed"), ok(3.0), ok(3.0)];
+    let plans = vec![Plan::Write("v1", Some(0.0)), Plan::Write("v2", Some(0.0))];
+    let mut script = Script::new(replays, plans);
+    let log = trained(&mut script, &config(&["a"], 2), &d);
+    assert_that!(kept(&log)).is_equal_to(vec![true, false, false]);
+    assert_that!(log.iterations[1].reason.as_str()).contains("the agent crashed");
+    let notes: String = script.evidence[1]
+        .iter()
+        .map(|p| fs::read_to_string(p).unwrap_or_else(|e| panic!("read {}: {e}", p.display())))
+        .collect();
+    assert_that!(notes.as_str()).contains("the agent crashed");
+}
+
+#[test]
+fn train_refused_layout_rejects_and_continues() {
+    let d = dirs();
+    let replays = vec![ok(3.0), ok(3.0), ok(3.0), ok(3.0), ok(3.0)];
+    let mut script = Script::new(replays, vec![Plan::Stray, Plan::Write("v2", Some(0.0))]);
+    let log = trained(&mut script, &config(&["a"], 2), &d);
+    assert_that!(kept(&log)).is_equal_to(vec![true, false, false]);
+    assert_that!(log.iterations[1].reason.as_str()).contains("stray.txt");
+    assert_that!(script.calls.len()).is_equal_to(5);
+}
+
+#[test]
+fn train_duplicate_variant_is_skipped_without_replay() {
+    let d = dirs();
+    let replays = vec![ok(3.0), ok(3.0), ok(3.0), ok(3.0), ok(3.0)];
+    let mut script = Script::new(replays, vec![Plan::Write("same", Some(0.0)), Plan::Write("same", Some(0.0))]);
+    let log = trained(&mut script, &config(&["a"], 2), &d);
+    assert_that!(kept(&log)).is_equal_to(vec![true, false, false]);
+    assert_that!(script.calls.len()).is_equal_to(5);
+    assert_that!(log.iterations[2].variant_hash.clone()).is_equal_to(log.iterations[1].variant_hash.clone());
+}
+
+#[test]
+fn train_stops_on_cost_cap_before_next_iteration() {
+    let d = dirs();
+    // The baseline costs 4.5 USD: no iteration starts under a 4 USD cap.
+    let mut script = Script::new(vec![ok(3.0), ok(3.0), ok(3.0)], vec![]);
+    let cfg = TrainConfig { max_cost_usd: 4.0, ..config(&["a"], 5) };
+    let log = trained(&mut script, &cfg, &d);
+    assert_that!(log.iterations.len()).is_equal_to(1);
+    assert_that!(script.evidence.len()).is_equal_to(0);
+}
+
+#[test]
+fn train_unknown_cost_stops_without_flag() {
+    let d = dirs();
+    let unknown = range_of(record(Some(verdict(3.0, 0.0, None))));
+    let mut script = Script::new(vec![unknown, ok(3.0), ok(3.0)], vec![]);
+    let got = run_train(&mut script, &config(&["a"], 3), &d).map_err(|e| e.kind());
+    assert_that!(got).is_err_containing(ReplayErrorKind::UnknownCost);
+    assert_that!(script.evidence.len()).is_equal_to(0);
+    assert_that!(saved(&d).iterations.len()).is_equal_to(1);
+}
+
+#[test]
+fn train_stops_after_patience() {
+    let d = dirs();
+    let replays = vec![ok(3.0), ok(3.0), ok(3.0), ok(3.0), ok(3.0), ok(3.0), ok(3.0)];
+    let plans = vec![Plan::Write("v1", Some(0.0)), Plan::Write("v2", Some(0.0))];
+    let mut script = Script::new(replays, plans);
+    let cfg = TrainConfig { patience: 2, ..config(&["a"], 8) };
+    let log = trained(&mut script, &cfg, &d);
+    assert_that!(log.iterations.len()).is_equal_to(3);
+}
+
+#[test]
+fn train_failed_baseline_stops() {
+    let d = dirs();
+    let mut script = Script::new(vec![ok(3.0), failed("no checkpoint"), ok(3.0)], vec![]);
+    let got = run_train(&mut script, &config(&["a"], 3), &d).map_err(|e| e.kind());
+    assert_that!(got).is_err_containing(ReplayErrorKind::BaselineFailed);
+    assert_that!(script.evidence.len()).is_equal_to(0);
+}
+
+#[test]
+fn train_invalid_start_variant_is_refused() {
+    let d = dirs();
+    fs::write(d.start.join("stray.txt"), "x").unwrap_or_else(|e| panic!("write: {e}"));
+    let mut script = Script::default();
+    let got = run_train(&mut script, &config(&["a"], 1), &d).map_err(|e| e.kind());
+    assert_that!(got).is_err_containing(ReplayErrorKind::VariantLayout);
+    assert_that!(script.calls.len()).is_equal_to(0);
+}

@@ -6,11 +6,13 @@
 
 mod bench;
 mod guard;
+mod host;
 mod import;
 mod knowledge_cmd;
 mod library;
 mod out;
 mod pack_render;
+mod replay;
 mod serve;
 mod sse;
 mod usage_cmd;
@@ -126,6 +128,10 @@ enum Cmd {
         #[arg(long, default_value = "ui/dist")]
         ui: PathBuf,
     },
+    Replay {
+        #[command(subcommand)]
+        cmd: replay::ReplayCmd,
+    },
 }
 
 /// La ligne de commande, avec l'aide dans la langue de l'utilisateur.
@@ -190,6 +196,7 @@ fn command(l: &Localizer) -> clap::Command {
                 .mut_arg("port", |a| a.help(help("cli-arg-port")))
                 .mut_arg("ui", |a| a.help(help("cli-arg-ui")))
         })
+        .mut_subcommand("replay", |c| replay::help(c, l))
 }
 
 fn read_deck(storage: &Storage, l: &Localizer, path: &Path) -> Result<Deck> {
@@ -630,6 +637,7 @@ fn run(cli: Cli, platform: &Platform, out: &mut Out<'_>) -> Result<()> {
             usage_cmd::usage(platform, out, &app_fonts, limits, &UsageArgs { decks, by, since, until, json })?;
         }
         Cmd::Serve { input, port, ui } => serve::serve(out, input.as_deref(), port, &ui, app_fonts, platform)?,
+        Cmd::Replay { cmd } => replay::run(cmd, platform, out, app_fonts)?,
     }
     Ok(())
 }

@@ -355,6 +355,40 @@ fn permission_orders_buttons_from_safest_and_keeps_the_agent_index() {
     ]);
 }
 
+/// Each button's action carries the option's index and kind, even with two options of one kind.
+#[test]
+fn permission_buttons_carry_their_kind() {
+    let s = permission(
+        "perm-1",
+        "Écrire ?",
+        &choices(&[
+            ("Une fois", PermissionKind::AllowOnce),
+            ("Encore une fois", PermissionKind::AllowOnce),
+            ("Toujours", PermissionKind::AllowAlways),
+            ("Non", PermissionKind::RejectOnce),
+            ("Jamais", PermissionKind::RejectAlways),
+            ("Autre", PermissionKind::Other),
+        ]),
+        None,
+        None,
+        &fr(),
+    );
+    let json = serde_json::to_value(&s).expect("surface en JSON");
+    let components = json["messages"][1]["updateComponents"]["components"].as_array().expect("components").clone();
+    let mut got: Vec<(u64, String)> = components
+        .iter()
+        .filter(|c| c["component"] == "Button")
+        .map(|c| {
+            let context = &c["action"]["event"]["context"];
+            (context["index"].as_u64().expect("index"), context["kind"].as_str().expect("kind").to_owned())
+        })
+        .collect();
+    got.sort();
+    let expected = ["allow_once", "allow_once", "allow_always", "reject_once", "reject_always", "other"];
+    let expected: Vec<(u64, String)> = (0..).zip(expected.map(str::to_owned)).collect();
+    assert_that!(got).is_equal_to(expected);
+}
+
 #[test]
 fn permission_without_allow_once_has_no_primary() {
     let s = permission(

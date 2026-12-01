@@ -1,0 +1,27 @@
+name = "smoke"
+locale = "en"
+
+[[steps]]
+id = 1
+prompt = "Create a title slide with our logo."
+attachments = ["logo.png"]
+reference = ["renders/s01.png"]
+expect = ["a title slide"]
+
+[[steps]]
+id = 2
+prompt = "Add a slide comparing the two options."
+note = "The agent may ask which layout to use."
+
+[[steps.answers]]
+match = "which layout"
+choice = "two columns"
+
+[[steps]]
+id = 3
+prompt = "Use the new logo everywhere."
+manual_edit = true
+
+[[steps.substitute]]
+for = "logo.png"
+file = "logo.png"

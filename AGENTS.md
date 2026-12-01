@@ -17,7 +17,8 @@ just check         # fmt, clippy -D warnings, tsc, fonts-lfs, agents-lint
 just ci            # check + test + audit (full pre-merge gate)
 just e2e 4999      # Playwright; default port 4872, refuses a taken port
 just web           # UI (HMR, :5174) + Rust API; `web-watch`: auto-restart, temp data; `playbook`: A2UI
-just oku-slides …  # CLI: check, render, save, open, import, serve (--help)
+just oku-slides …  # CLI: check, render, save, open, import, serve, replay (--help)
+just replay-smoke  # `oku-slides replay` end to end on the fake agent and judge (docs/usage.md)
 ```
 
 Ports in use: 4870 `just serve`, 4871 `.claude/launch.json` preview, 4872 `just e2e`, 5173 `just dev` (Vite), 5174 `just web`; pick another for parallel ones.
@@ -103,6 +104,7 @@ Read the matching file before touching its directory.
 - `crates/oku-slides-mcp/AGENTS.md` — MCP tools
 - `crates/oku-slides-platform/AGENTS.md` — Storage, config
 - `crates/oku-slides-reference/AGENTS.md` — reference witness
+- `crates/oku-slides-replay/AGENTS.md` — prompt replay, judge, scores
 - `crates/oku-slides-render/AGENTS.md` — Typst rendering
 - `crates/oku-slides-render-worker/AGENTS.md` — sandboxed Typst worker
 - `crates/oku-slides-session/AGENTS.md` — session, workspace, undo

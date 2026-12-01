@@ -240,7 +240,8 @@
                 "event": {
                   "name": "permission",
                   "context": {
-                    "index": 1
+                    "index": 1,
+                    "kind": "allow_once"
                   }
                 }
               }
@@ -253,7 +254,8 @@
                 "event": {
                   "name": "permission",
                   "context": {
-                    "index": 2
+                    "index": 2,
+                    "kind": "reject_once"
                   }
                 }
               }
@@ -267,7 +269,8 @@
                 "event": {
                   "name": "permission",
                   "context": {
-                    "index": 0
+                    "index": 0,
+                    "kind": "allow_always"
                   }
                 }
               }
@@ -889,7 +892,8 @@
             "running": false,
             "summary": "6 outils · 1 note · 38 s",
             "narration": "",
-            "outcome": ""
+            "outcome": "",
+            "stop": "end_turn"
           }
         }
       }

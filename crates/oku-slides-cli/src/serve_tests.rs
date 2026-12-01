@@ -57,21 +57,15 @@ fn token_url_names_a_host_the_guard_accepts(#[case] host: &str, #[case] prefix: 
 
 /// A server's shared state on a fresh workspace under `data`, and the runtime its agent stack uses.
 fn shared_on(data: &std::path::Path) -> (super::Shared, tokio::runtime::Runtime) {
-    use std::sync::{Arc, Mutex};
+    use std::sync::Arc;
     let mut settings = oku_slides_session::Settings::defaults().unwrap_or_else(|e| panic!("settings: {e}"));
     settings.paths.data = Some(data.to_owned());
     settings.paths.decks = Some(data.join("decks"));
     settings.i18n.locale = Some("fr".into());
     let platform = super::Platform::with_settings(settings).unwrap_or_else(|e| panic!("platform: {e}"));
-    let ws = super::Workspace::new(super::Fonts::default(), &platform, None).unwrap_or_else(|e| panic!("{e}"));
-    let workspace = Arc::new(Mutex::new(ws));
-    let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap_or_else(|e| panic!("{e}"));
-    let sessions: Arc<dyn oku_slides_session::agent::Sessions> = workspace.clone();
-    let stt = super::Stt::new(&platform);
-    let focus: Arc<dyn oku_slides_session::agent::AgentWorkspace> = workspace.clone();
-    let app = Arc::new(oku_slides_session::agent::UnavailableApp);
-    let voices = oku_slides_agent::Voices { stt: Some(stt.clone()), speaker: None };
-    let stack = super::Stack::start(sessions, &platform, voices, focus, app, rt.handle().clone());
+    let opts = crate::host::HostOptions { fonts: super::Fonts::default(), input: None, dir: None, speaker: false };
+    let crate::host::Host { stack, workspace, stt, runtime } =
+        crate::host::Host::start(&platform, opts).unwrap_or_else(|e| panic!("{e}"));
     let shared = super::Shared {
         workspace,
         stack,
@@ -83,7 +77,7 @@ fn shared_on(data: &std::path::Path) -> (super::Shared, tokio::runtime::Runtime)
         token: None,
         one_at_a_time: Arc::new(tokio::sync::Mutex::new(())),
     };
-    (shared, rt)
+    (shared, runtime)
 }
 
 /// Imports `fixtures/import/alto-wealth.pptx` in hi-fi over the blank tab: the imported deck's tab.

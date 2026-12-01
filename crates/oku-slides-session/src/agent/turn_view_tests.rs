@@ -307,3 +307,13 @@ fn turn_surface_prompt_bubble_carries_the_pasted_images() {
     let json = serde_json::to_string(&s).unwrap();
     assert_that!(json.as_str()).contains("\"images\":[{\"mime\":\"image/png\",\"width\":4,\"height\":3}]");
 }
+
+/// The host reads how a turn ended from `stop`: empty while running, `error` for a failure.
+#[test]
+fn turn_data_stop_names_how_the_turn_ended() {
+    let stop = |state| turn_data(&view(state), &fr())["stop"].clone();
+    assert_that!(stop(TurnState::Running)).is_equal_to(json!(""));
+    assert_that!(stop(TurnState::Done { secs: 1 })).is_equal_to(json!("end_turn"));
+    assert_that!(stop(TurnState::Stopped { stop: "max_tokens".into(), secs: 1 })).is_equal_to(json!("max_tokens"));
+    assert_that!(stop(TurnState::Failed { message: "refusé".into(), secs: 1 })).is_equal_to(json!("error"));
+}

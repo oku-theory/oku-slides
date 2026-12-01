@@ -68,6 +68,18 @@ impl PermissionKind {
         }
     }
 
+    /// The kind as the permission buttons carry it in their action context (`kind`).
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::AllowOnce => "allow_once",
+            Self::AllowAlways => "allow_always",
+            Self::RejectOnce => "reject_once",
+            Self::RejectAlways => "reject_always",
+            Self::Other => "other",
+        }
+    }
+
     fn engages(self) -> bool {
         matches!(self, Self::AllowAlways | Self::Other)
     }
@@ -82,7 +94,9 @@ pub struct PermissionChoice {
     pub kind: PermissionKind,
 }
 
-/// An ACP permission asked by the agent: one button per option (Escape: `dismiss`).
+/// An ACP permission asked by the agent: one button per option (Escape: `dismiss`). A button's
+/// action carries the option's `index` and its `kind` (the host reads only the index; a replay
+/// reads the kind).
 ///
 /// The labels come from the agent; nothing else does. Buttons run from the safest to the most
 /// committing; the primary is the first "allow once" option (none without one); "always allow"
@@ -128,7 +142,8 @@ pub fn permission(
         } else {
             option.name.clone()
         };
-        let action = Action::event("permission", [("index", lit(json!(i)))]);
+        let action =
+            Action::event("permission", [("index", lit(json!(i))), ("kind", lit(json!(option.kind.as_str())))]);
         let button = Component::button_builder(bid, label, action).primary(primary == Some(i));
         components.push(button.danger(option.kind.engages()).build());
     }

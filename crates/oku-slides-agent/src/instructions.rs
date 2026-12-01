@@ -15,6 +15,7 @@
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
+use oku_slides_platform::config::MAX_INSTRUCTION_OVERRIDE_BYTES;
 use oku_slides_platform::storage::{Storage, StorageErrorKind};
 use oku_slides_session::DocumentKind;
 
@@ -42,8 +43,20 @@ const DESIGN: &str = include_str!("instructions/design.md");
 /// Fine-tune an imported deck: the bounded loop, sent with the fine-tuning turn only.
 pub(crate) const IMPORT: &str = include_str!("instructions/import.md");
 
-/// Largest override file read, in bytes: the embedded texts are a few KiB each.
-const MAX_OVERRIDE_BYTES: u64 = 256 * 1024;
+/// Every embedded text, under the override file name `[paths] instructions` reads it from.
+#[must_use]
+pub fn embedded_files() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("agent.md", INSTRUCTIONS),
+        ("deck.md", DECK),
+        ("knowledge.md", KNOWLEDGE),
+        ("pack.md", PACK),
+        ("theme.md", THEME),
+        ("widgets.md", WIDGETS),
+        ("design.md", DESIGN),
+        ("import.md", IMPORT),
+    ]
+}
 
 /// Where a tab's instructions come from: the embedded texts, each replaced by the file of
 /// the same name (`agent.md`, `deck.md` …) in an override folder (`[paths] instructions`).
@@ -83,7 +96,7 @@ impl InstructionSource {
 
 /// The override at `path`, `None` to keep the embedded text.
 fn read_override(storage: &Storage, path: &Path) -> Option<String> {
-    let bytes = match storage.read_limited(path, MAX_OVERRIDE_BYTES) {
+    let bytes = match storage.read_limited(path, MAX_INSTRUCTION_OVERRIDE_BYTES) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == StorageErrorKind::NotFound => return None,
         Err(e) => {

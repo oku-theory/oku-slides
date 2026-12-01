@@ -1,0 +1,310 @@
+//! The record of a replay run: its metadata, each step's outcome, and where checkpoints live.
+
+use std::path::{Component, Path, PathBuf};
+
+use oku_slides_platform::storage::{Storage, StorageErrorKind};
+use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
+
+use crate::ask::Decision;
+use crate::error::{BadAgentSnafu, ReplayError, RunRecordInvalidSnafu, path_text};
+use crate::range::StepRange;
+use crate::scenario::Scenario;
+use crate::scores::Judged;
+
+/// Largest `run.json` read: a run folder may come from elsewhere.
+const MAX_RUN_BYTES: u64 = 16 * 1024 * 1024;
+
+/// The file of a run's record, in its agent folder.
+pub const RUN_FILE: &str = "run.json";
+
+/// The checkpoint file of a step, in its `step-NNN` folder.
+pub const CHECKPOINT_FILE: &str = "deck.oku-slides.pdf";
+
+/// An agent preset and, optionally, the model asked of it (`codex:o3`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AgentSpec {
+    /// Preset id of the settings' `[agent.presets]`.
+    pub preset: String,
+    /// Model override; `None`: the preset's own.
+    pub model: Option<String>,
+}
+
+impl AgentSpec {
+    /// Parses `preset` or `preset:model`, split at the first `:`.
+    ///
+    /// # Errors
+    /// [`crate::ReplayErrorKind::BadAgent`] when the preset or the model is empty.
+    pub fn parse(text: &str) -> Result<Self, ReplayError> {
+        let (preset, model) = match text.split_once(':') {
+            None => (text, None),
+            Some((preset, model)) => (preset, Some(model)),
+        };
+        if preset.is_empty() || model.is_some_and(str::is_empty) {
+            return Err(BadAgentSnafu { text }.build().into());
+        }
+        Ok(Self { preset: preset.to_owned(), model: model.map(str::to_owned) })
+    }
+
+    /// The folder name of this agent's run: `codex` or `codex-o3`, safe as a file name.
+    #[must_use]
+    pub fn dir_name(&self) -> String {
+        match &self.model {
+            None => safe_name(&self.preset),
+            Some(model) => format!("{}-{}", safe_name(&self.preset), safe_name(model)),
+        }
+    }
+}
+
+/// `text` as one file name component: characters other than ASCII letters, digits, `-` and `_`
+/// become `_`; never empty.
+#[must_use]
+pub fn safe_name(text: &str) -> String {
+    let out: String =
+        text.chars().map(|c| if c.is_ascii_alphanumeric() || matches!(c, '-' | '_') { c } else { '_' }).collect();
+    if out.is_empty() { "_".to_owned() } else { out }
+}
+
+/// Why a step's turn ended.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StopReason {
+    /// The agent finished its turn.
+    EndTurn,
+    /// The turn was cancelled.
+    Cancelled,
+    /// The step's timeout cancelled the turn.
+    Timeout,
+    /// The agent refused.
+    Refused,
+    /// Another ACP stop reason, or `error` for a failed turn.
+    Other(String),
+}
+
+impl StopReason {
+    /// The reason of an ACP `stop` string.
+    #[must_use]
+    pub fn from_acp(stop: &str) -> Self {
+        match stop {
+            "end_turn" => Self::EndTurn,
+            "cancelled" => Self::Cancelled,
+            "refusal" => Self::Refused,
+            other => Self::Other(other.to_owned()),
+        }
+    }
+}
+
+/// The checkpoint a run started from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BaseRef {
+    /// The run folder (agent level) it came from.
+    pub run: PathBuf,
+    /// SHA-256 of the checkpoint file, hex.
+    pub checkpoint_sha256: String,
+}
+
+/// What a run replayed, with what.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RunMeta {
+    /// The scenario's name.
+    pub scenario: String,
+    /// The agent replayed.
+    pub agent: AgentSpec,
+    /// The `git rev-parse HEAD` of the working folder, when known.
+    pub git_sha: Option<String>,
+    /// The first step replayed.
+    pub start_step: u32,
+    /// The checkpoint resumed from; `None`: a fresh deck.
+    pub base: Option<BaseRef>,
+    /// The steps asked for.
+    pub range: StepRange,
+    /// Start of the run, UTC.
+    #[serde(with = "time::serde::rfc3339")]
+    pub started_at: OffsetDateTime,
+    /// The judge's model, or its command when it is not the default one; `None`: not judged.
+    #[serde(default)]
+    pub judge_model: Option<String>,
+    /// SHA-256 of the rubric the run was judged with, hex; `None`: not judged.
+    #[serde(default)]
+    pub rubric_sha256: Option<String>,
+    /// The `variant_hash` of the `--variant` the run installed; `None`: the built-in instructions.
+    #[serde(default)]
+    pub variant_sha256: Option<String>,
+}
+
+/// One slide's PNG after a step.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SlideShot {
+    /// The slide id.
+    pub slide: String,
+    /// The PNG, relative to the agent folder (`step-001/slides/01-s1.png`).
+    pub file: String,
+    /// SHA-256 of the PNG, hex.
+    pub sha256: String,
+    /// Whether the slide changed at this step (else `file` is an earlier step's).
+    pub changed: bool,
+}
+
+/// The outcome of one step.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StepRecord {
+    /// Step id.
+    pub id: u32,
+    /// Skipped by the scenario: no prompt was sent.
+    pub skipped: bool,
+    /// The reference deck was edited by hand before this step.
+    pub manual_edit: bool,
+    /// The substitutions made (`<for> -> <file>`).
+    pub substitutions: Vec<String>,
+    /// Every slide after the step, in order.
+    pub shots: Vec<SlideShot>,
+    /// The answers given to the agent's asks.
+    pub answers: Vec<Decision>,
+    /// Cost of the turn in USD; `None`: unknown (never counted as 0).
+    pub cost_usd: Option<f64>,
+    /// Total tokens of the turn; `None`: unknown.
+    pub tokens: Option<u64>,
+    /// Wall time of the step.
+    pub duration_ms: u64,
+    /// Deck warnings after the step, and the driver's own (`usage-missing`).
+    pub warnings: Vec<String>,
+    /// Why the turn ended.
+    pub stop: StopReason,
+    /// The judge's outcome, when judged.
+    pub judged: Option<Judged>,
+    /// Why the step failed; the run stops after it.
+    pub error: Option<String>,
+    /// The checkpoint, relative to the agent folder.
+    pub checkpoint: Option<String>,
+}
+
+/// Cost of a run's turns.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+pub struct CostTotal {
+    /// Sum of the known costs, USD.
+    pub known_usd: f64,
+    /// Replayed steps and judge passes whose cost is unknown.
+    pub unknown_turns: usize,
+}
+
+/// A run: one agent over a scenario's steps.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RunRecord {
+    /// What was replayed.
+    pub meta: RunMeta,
+    /// The steps done, in order.
+    pub steps: Vec<StepRecord>,
+    /// The judge's outcome on the final deck.
+    pub final_judged: Option<Judged>,
+}
+
+impl RunRecord {
+    /// Reads `dir/run.json` (16 MiB cap; the folder may come from elsewhere).
+    ///
+    /// # Errors
+    /// [`crate::ReplayErrorKind::RunRecordInvalid`] when it cannot be read, is too large, is not a
+    /// run record, or holds a cost that is not a finite non-negative number.
+    pub fn load(storage: &Storage, dir: &Path) -> Result<Self, ReplayError> {
+        let path = dir.join(RUN_FILE);
+        let invalid =
+            |message: String| ReplayError::from(RunRecordInvalidSnafu { path: path_text(&path), message }.build());
+        let bytes = storage.read_limited(&path, MAX_RUN_BYTES).map_err(|e| match e.kind() {
+            StorageErrorKind::TooLarge => invalid(format!("larger than {MAX_RUN_BYTES} bytes")),
+            _ => invalid(e.to_string()),
+        })?;
+        let record: Self = serde_json::from_slice(&bytes).map_err(|e| invalid(e.to_string()))?;
+        let bad_cost = |c: Option<f64>| c.is_some_and(|c| !c.is_finite() || c < 0.0);
+        for step in &record.steps {
+            if bad_cost(step.cost_usd) {
+                return Err(invalid(format!("step {}: cost is not a finite non-negative number", step.id)));
+            }
+            if let Some(reason) = step.judged.as_ref().and_then(Judged::invalid) {
+                return Err(invalid(format!("step {}: {reason}", step.id)));
+            }
+            if let Some(shot) = step.shots.iter().find(|s| !is_plain_relative(&s.file)) {
+                return Err(invalid(format!("step {}: shot {} leaves the run folder", step.id, shot.file)));
+            }
+        }
+        if let Some(reason) = record.final_judged.as_ref().and_then(Judged::invalid) {
+            return Err(invalid(format!("final deck: {reason}")));
+        }
+        Ok(record)
+    }
+
+    /// Writes `dir/run.json` atomically.
+    ///
+    /// # Errors
+    /// [`crate::ReplayErrorKind::Write`] when it cannot be written.
+    pub fn save(&self, storage: &Storage, dir: &Path) -> Result<(), ReplayError> {
+        write_json(storage, &dir.join(RUN_FILE), self)
+    }
+
+    /// How many answers were given by a default rather than a rule.
+    #[must_use]
+    pub fn flagged(&self) -> usize {
+        self.steps.iter().flat_map(|s| &s.answers).filter(|a| a.flagged).count()
+    }
+
+    /// The known cost of the turns and judge passes, and how many of them have none.
+    #[must_use]
+    pub fn cost(&self) -> CostTotal {
+        let replayed = self.steps.iter().filter(|s| !s.skipped);
+        let (mut known_usd, mut unknown_turns) = (0.0, 0);
+        let judged = self.steps.iter().filter_map(|s| s.judged.as_ref()).chain(&self.final_judged);
+        let costs = replayed.map(|s| s.cost_usd).chain(judged.map(Judged::cost_usd));
+        for cost in costs {
+            match cost {
+                Some(c) => known_usd += c,
+                None => unknown_turns += 1,
+            }
+        }
+        CostTotal { known_usd, unknown_turns }
+    }
+}
+
+/// Whether `file` is a relative path of plain names, staying in the run folder.
+fn is_plain_relative(file: &str) -> bool {
+    let path = Path::new(file);
+    !file.is_empty() && path.components().all(|c| matches!(c, Component::Normal(_)))
+}
+
+/// Writes `bytes` to `path` atomically, creating its folder.
+///
+/// # Errors
+/// [`crate::ReplayErrorKind::Write`] when it cannot be written.
+pub fn write_bytes(storage: &Storage, path: &Path, bytes: Vec<u8>) -> Result<(), ReplayError> {
+    storage.write_atomic(path, bytes).map_err(|e| ReplayError::write(path, e))
+}
+
+/// Writes `value` to `path` as pretty JSON, atomically.
+///
+/// # Errors
+/// [`crate::ReplayErrorKind::Write`] when it cannot be serialized or written.
+pub fn write_json(storage: &Storage, path: &Path, value: &impl Serialize) -> Result<(), ReplayError> {
+    let json = serde_json::to_vec_pretty(value).map_err(|e| ReplayError::write(path, e))?;
+    write_bytes(storage, path, json)
+}
+
+/// The folder of step `step` in the agent folder `run_dir`: `step-NNN`.
+#[must_use]
+pub fn step_dir(run_dir: &Path, step: u32) -> PathBuf {
+    run_dir.join(format!("step-{step:03}"))
+}
+
+/// The checkpoint of step `step` in the agent folder `run_dir`.
+#[must_use]
+pub fn checkpoint_for(run_dir: &Path, step: u32) -> PathBuf {
+    step_dir(run_dir, step).join(CHECKPOINT_FILE)
+}
+
+/// The step whose checkpoint a run starting at `first` resumes from: the greatest id below it.
+///
+/// `None`: no step before `first`, the run starts on a fresh deck.
+#[must_use]
+pub fn start_checkpoint(scenario: &Scenario, first: u32) -> Option<u32> {
+    scenario.steps.iter().map(|s| s.id).filter(|id| *id < first).max()
+}
+
+#[cfg(test)]
+#[path = "run_tests.rs"]
+mod run_tests;

@@ -275,3 +275,177 @@ A file is read again at each new conversation; one that is unreadable or not UTF
 just agent-smoke fixtures/roadmap.json "Make the title of slide 2 punchier"   # real agent (network, account)
 ```
 
+
+## Replay and judge
+
+`oku-slides replay` replays a list of prompts step by step with a real agent, renders every
+step, has a multimodal LLM judge score it, and writes an HTML report; `replay train` lets an
+optimizer agent tune instruction and pack variants against those scores. It is a local bench,
+never part of CI: runs are slow, cost money and vary from one run to the next. Design:
+`docs/superpowers/specs/2026-11-30-replay-eval-design.md`.
+
+### Scenario file
+
+One TOML file; every path in it is relative to its folder and must stay inside it.
+
+```toml
+name = "bakery-pitch"
+locale = "en"                    # UI locale of the run
+theme = "pro"                    # optional: theme of the starting deck
+reference_dir = "renders"        # optional: final reference PNGs (s01.png, s02.png…)
+
+[defaults]
+confirm = "accept"               # accept | refuse: confirmations no rule answers
+choice = "flag"                  # flag (first option, flagged) | fail (stop the run)
+permission = "allow"             # allow | reject: permission asks no rule answers
+
+[weights]                        # optional; these are the defaults
+layout_richness = 3
+widget_craft = 3
+hierarchy_polish = 2
+defects = 2
+instruction_fidelity = 1
+fact_fidelity = 1
+
+[[steps]]
+id = 1                           # strictly increasing; gaps are fine
+prompt = "We sell sourdough to cafés. Outline a five-slide pitch deck."
+
+[[steps]]
+id = 2
+prompt = "Start the deck. Ask me if something is unclear."
+reference = ["changes/v001.md"]  # what the reference deck did at this step
+note = "Cover plus agenda expected."
+expect = ["a cover slide", "an agenda listing five sections"]
+judge = true                     # default: judged when a slide changed
+
+[[steps.answers]]
+match = "audience"               # case-insensitive substring of the question, used once
+choice = "Investors"             # option label or index
+
+[[steps.answers]]
+match = "confirm"                # a kind (confirm, choice, text, permission): every ask of it
+confirm = true
+
+[[steps]]
+id = 3
+prompt = "Put our logo on every slide: https://example.com/logo.svg"
+manual_edit = true               # the reference deck was edited by hand before this step
+
+[[steps.substitute]]
+for = "https://example.com/logo.svg"   # what the prompt names
+file = "assets/logo.svg"               # attached instead; the prompt is sent unchanged
+
+[[steps]]
+id = 4
+prompt = "(attachment)"
+attachments = []
+skip = true
+note = "The attachment is not available locally."
+```
+
+- Answer rules also take `text = "…"` for free-text questions. An ask no rule answers falls
+  back to `[defaults]` and is flagged in `answers.json` and the report. A rule whose label is
+  not offered, or a free-text ask with no `text` rule, fails the step and stops the run.
+- Steps with no deck effect still run: they build the agent's conversation.
+- Unknown keys are refused, and so is a path that is absolute, contains `..`, is missing, or
+  leaves the folder through a symlink.
+
+### Commands
+
+```sh
+oku-slides replay run scn/scenario.toml                      # every step, the selected agent, judged
+oku-slides replay run scn/scenario.toml --steps 1..20 --no-judge
+oku-slides replay run scn/scenario.toml --agent claude --agent codex:o3   # one run per agent
+oku-slides replay run scn/scenario.toml --from 21 --base scn/runs/<stamp>/claude
+oku-slides replay judge --scenario scn/scenario.toml scn/runs/<stamp>/claude   # re-judge in place
+oku-slides replay compare scn/runs/<a>/claude scn/runs/<b>/claude              # compare.html
+oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
+  --train 21..40 --holdout 41..50 --max-cost 40
+```
+
+- **`run`**: `--agent <preset>[:<model>]` (a preset of `[agent.presets]`; repeatable; default:
+  the selected agent), `--steps 23..60|23|23..`, `--from N --base <agent run folder>` (resume
+  from that run's checkpoint of the previous step, in a new conversation), `--variant <dir>`
+  (checked as in training: `instructions/*.md`, at least one, and `packs/<name>/` only; installed
+  for the run only, its hash recorded in `run.json`), `--out <dir>` (default:
+  `runs/` beside the scenario), `--step-timeout-ms` (default 15 minutes), `--no-judge`.
+  Each agent run gets fresh temporary data, decks and instruction folders; your own are never
+  touched. The output folder is refused inside a git work tree unless git ignores it.
+- **Judge flags** (`run`, `judge`, `train`): `--judge "<command>"` (split like a shell line,
+  never run through a shell; default `claude -p`), `--judge-model` (default `opus`; pick one
+  none of the compared agents uses), `--judge-samples N` (calls averaged per pass),
+  `--judge-timeout` (300 s per step), `--final-judge-timeout` (900 s for the final deck). The
+  judge scores six criteria from 1 to 5, weighted into a headline; an invalid answer is retried
+  once, then the step is recorded unjudged with the raw output.
+- **Report**: `run` and `judge` write `report.html` in the agent run folder: per step the
+  prompt, note, substitutions, slide thumbnails, scores, judge comments and answers given
+  (flagged ones marked), then the final deck beside the reference renders.
+- **`compare`**: two or more agent run folders (the first is the baseline for deltas); refused
+  when they differ in scenario, start step, checkpoint, judge model or rubric. `--out` sets
+  the HTML file (default `compare.html` beside the first run's folder).
+- **`train`**: `--train` and `--holdout` ranges, `--max-cost <USD>` (no iteration starts past
+  it), `--iterations` (default 8), `--base`, `--variant <start dir>` (default: the built-in
+  instructions), `--optimizer "<command>"` (default `claude -p`), `--optimizer-timeout` (1800 s),
+  `--allow-unknown-cost`, `--judge-samples` (at least 2, default 2). The baseline replays the
+  train range twice and the holdout once; each iteration the optimizer edits a copy of the
+  best variant, which is replayed and kept only if it beats the best by more than the noise
+  margin with no holdout or agent regression. Training stops after three iterations without
+  gain. The repository is never changed: promote a variant by hand (instructions into
+  `crates/oku-slides-agent/src/instructions/`, packs into `typst/oku-slides/packs/`).
+
+`just replay-smoke` runs the whole pipeline against the fake agent and a fake judge.
+
+### Output
+
+```
+<out>/<UTC stamp>/
+  matrix.json, report.html        # several --agent: the agents side by side
+  <agent>/
+    run.json                      # git commit, preset, model, variant hash, range, judge, steps
+    report.html
+    reference/                    # reference files copied for the judge
+    step-001/
+      slides/01-<slide id>.png    # every slide, 960×540
+      deck.json                   # session snapshot
+      deck.oku-slides.pdf         # checkpoint used by --from
+      transcript.jsonl answers.json usage.json judge.json step.json
+```
+
+`train` writes into `<out>` (default `train/` beside the scenario): `train.json`,
+`report.html` (score curve, iterations, best variant's diff), `variant-NN/`,
+`evidence-NN/` (what each optimizer call was shown), `iteration-NN.md` and the replays under
+`runs/`.
+
+### Cost
+
+Every agent turn, judge call and optimizer call is billed by its provider. `run.json` keeps
+the cost of each turn and judge pass, and the report sums them; a missing cost shows as
+unknown, never as zero. A full
+scenario of a hundred prompts or more takes hours; replay a range (`--steps`, or `--from`
+with `--base`) to iterate. Each judge sample is one call per judged step plus one for the
+final deck, so `--judge-samples` multiplies the judge cost. `train` costs at least three
+range replays for the baseline plus one or two per iteration, all judged with two samples or
+more; `--max-cost` caps it, and an unknown cost stops it unless `--allow-unknown-cost`.
+
+### Privacy
+
+Transcripts, prompts, attachments, reference files and slide renders go to the providers of
+the replayed agents, of the judge and of the optimizer. Do not replay client material with
+an agent or model its owner has not cleared. Keep scenarios and runs of real decks in a
+git-ignored folder.
+
+- The default judge runs `claude -p --restricted --strict-mcp-config --permission-mode dontAsk`
+  with the Read tool only, allowed under the run folder, in that folder; the reference files it
+  needs are copied there.
+- The default optimizer runs the same way with Read, Write and Edit, writes allowed only under
+  its variant folder, working in that folder plus a copy of its evidence.
+- `--restricted` loads no user, project or local settings file, confines the file tools to the
+  working folders and refuses a bypass mode; `--strict-mcp-config` skips MCP servers.
+- That confinement is enforced by `claude`, not by Oku. Managed settings and a `--settings`
+  argument still apply, and an enclosing project's `CLAUDE.md` or `AGENTS.md` may still be read.
+- A custom `--judge` or `--optimizer` command gets none of these flags: it can read, and
+  write, anything your user can.
+- Around each optimizer call, a write guard fingerprints the scenario folder, the training
+  folder, the `--base` run, the start variant, the evidence and the repository state, and stops
+  training on any change. It only detects, after the fact, and only under those roots.

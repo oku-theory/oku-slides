@@ -1,0 +1,31 @@
+:root { color-scheme: light dark; --bg: #fafafa; --fg: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --card: #fff; --accent: #0a64d6; --pos: #1a7f37; --neg: #c62828; --warn: #8a5a00; --warn-bg: #fff4d6; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1c1c1e; --fg: #f5f5f7; --muted: #a1a1a6; --line: #3a3a3c; --card: #2c2c2e; --accent: #4da3ff; --pos: #5dd27a; --neg: #ff7b72; --warn: #ffd479; --warn-bg: #3d3216; } }
+body { margin: 0 auto; max-width: 1200px; padding: 16px; background: var(--bg); color: var(--fg); font: 15px/1.45 -apple-system, system-ui, sans-serif; }
+h1 { font-size: 1.6em; margin: 0 0 4px; }
+h2 { font-size: 1.2em; margin: 0 0 8px; }
+h3 { font-size: 1em; margin: 12px 0 4px; color: var(--muted); }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+.meta, .muted { color: var(--muted); }
+.banner { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 12px; margin: 12px 0; }
+.badge { display: inline-block; font-size: 0.8em; border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; margin-left: 6px; color: var(--muted); }
+.badge.manual { color: var(--accent); border-color: var(--accent); }
+.prompt { white-space: pre-wrap; border-left: 3px solid var(--line); padding-left: 10px; margin: 8px 0; }
+.shots { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.shot { margin: 0; width: 240px; font-size: 0.8em; color: var(--muted); }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 4px; }
+.shot.changed img { outline: 3px solid var(--accent); outline-offset: 1px; }
+.shot.missing { border: 1px dashed var(--line); padding: 8px; }
+table { border-collapse: collapse; margin: 8px 0; }
+th, td { border: 1px solid var(--line); padding: 3px 8px; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+.delta.pos { color: var(--pos); }
+.delta.neg { color: var(--neg); }
+.answer { margin: 2px 0; }
+.answer.flagged { color: var(--warn); background: var(--warn-bg); border-radius: 4px; padding: 0 6px; }
+.error { color: var(--neg); font-weight: 600; }
+.warning { color: var(--warn); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; }
+.columns { display: flex; flex-wrap: wrap; gap: 16px; }
+.columns > div { flex: 1 1 360px; min-width: 0; }
+.diff del { color: var(--neg); text-decoration: none; }
+.diff ins { color: var(--pos); text-decoration: none; }
