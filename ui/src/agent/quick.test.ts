@@ -139,9 +139,9 @@ describe("touches des surfaces produites par la session", () => {
     expect(quickAction(real("ask-2"), "2")).toEqual({ name: "confirm", context: { confirmed: false } });
   });
   test("permission : les chiffres suivent l'ordre affiché, l'index reste celui de l'agent", () => {
-    expect(quickAction(real("perm-3"), "1")).toEqual({ name: "permission", context: { index: 1 } });
-    expect(quickAction(real("perm-3"), "2")).toEqual({ name: "permission", context: { index: 2 } });
-    expect(quickAction(real("perm-3"), "3")).toEqual({ name: "permission", context: { index: 0 } });
+    expect(quickAction(real("perm-3"), "1")).toEqual({ name: "permission", context: { index: 1, kind: "allow_once" } });
+    expect(quickAction(real("perm-3"), "2")).toEqual({ name: "permission", context: { index: 2, kind: "reject_once" } });
+    expect(quickAction(real("perm-3"), "3")).toEqual({ name: "permission", context: { index: 0, kind: "allow_always" } });
   });
   test("reformulation : 2 garde la seconde proposition, 3 garde l'original", () => {
     expect(quickAction(real("ask-4"), "2")).toEqual({ name: "rewrite", context: { kept: 1, text: "Ce que nous visons" } });
