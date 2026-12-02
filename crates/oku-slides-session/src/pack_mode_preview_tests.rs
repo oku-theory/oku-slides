@@ -27,8 +27,16 @@ fn slide_ids(s: &Session) -> Vec<String> {
 #[test]
 fn widget_pack_working_deck_has_one_preview_slide_per_widget() {
     let (_data, s) = editing_base();
-    let want =
-        ["widget-card", "widget-chart", "widget-image", "widget-shape", "widget-stack", "widget-table", "widget-text"];
+    let want = [
+        "widget-card",
+        "widget-chart",
+        "widget-icon",
+        "widget-image",
+        "widget-shape",
+        "widget-stack",
+        "widget-table",
+        "widget-text",
+    ];
     assert_that!(slide_ids(&s)).is_equal_to(want.map(String::from).to_vec());
 }
 
@@ -47,7 +55,7 @@ fn preview_slide_is_a_content_slide_holding_one_block_of_its_widget() {
 #[test]
 fn widget_pack_working_deck_renders_its_preview_slides() {
     let (_data, s) = editing_base();
-    assert_that!(s.compiled.as_ref().map(oku_slides_render_worker::RemoteCompiled::page_count)).is_equal_to(Some(7));
+    assert_that!(s.compiled.as_ref().map(oku_slides_render_worker::RemoteCompiled::page_count)).is_equal_to(Some(8));
 }
 
 #[test]
@@ -118,10 +126,19 @@ fn undoing_a_widget_write_takes_its_preview_slide_back() {
 fn reorder_widgets_in_a_widget_pack_reorders_the_preview_slides() {
     let data = fresh_dir("oku-slides-preview-slides-");
     let mut s = crate::test_support_packs::pack_tab_of(data.path(), BASE_PACK);
-    s.reorder_widgets(None, &["text", "table", "stack", "shape", "image", "chart", "card"].map(String::from)).unwrap();
+    s.reorder_widgets(None, &["text", "table", "stack", "shape", "image", "chart", "card", "icon"].map(String::from))
+        .unwrap();
     let previews: Vec<String> = slide_ids(&s).into_iter().filter(|id| id.starts_with("widget-")).collect();
-    let want =
-        ["widget-text", "widget-table", "widget-stack", "widget-shape", "widget-image", "widget-chart", "widget-card"];
+    let want = [
+        "widget-text",
+        "widget-table",
+        "widget-stack",
+        "widget-shape",
+        "widget-image",
+        "widget-chart",
+        "widget-card",
+        "widget-icon",
+    ];
     assert_that!(previews).is_equal_to(want.map(String::from).to_vec());
 }
 

@@ -175,6 +175,21 @@ fn validate_choice_out_of_its_values_is_reported() {
 }
 
 #[test]
+fn validate_unknown_icon_name_is_reported() {
+    let d = content("blocks", &json!([{ "id": "e", "kind": "base/icon", "params": { "name": "unicorn" } }]));
+    let issues = run(&d);
+    assert_that!(ids(&issues)).is_equal_to(vec!["issue-choice-out-of-range"]);
+    assert_that!(issues[0].message).is_equal_to(message("issue-choice-out-of-range", "param", "name"));
+}
+
+#[test]
+fn validate_known_icon_name_and_color_pass() {
+    let d =
+        content("blocks", &json!([{ "id": "e", "kind": "base/icon", "params": { "name": "rocket", "color": "ink" } }]));
+    assert_that!(run(&d)).is_empty();
+}
+
+#[test]
 fn validate_number_above_max_is_reported() {
     let d = content("blocks", &json!([{ "id": "e", "kind": "t/meter", "params": { "level": 11 } }]));
     assert_that!(ids(&validate(&d, &custom_registry(), None))).is_equal_to(vec!["issue-param-type"]);

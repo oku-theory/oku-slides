@@ -3,7 +3,7 @@
 //! Seul endroit où un kind intégré s'écrit en clair ; `kinds_tests`
 //! vérifie que chacun vaut `qualify(pack, nom)`.
 
-/// Le pack de widgets intégré `base` : texte, carte, image, forme, graphique, tableau, pile.
+/// Le pack de widgets intégré `base` : texte, carte, image, forme, graphique, tableau, pile, icône.
 pub mod base {
     use crate::Namespace;
 
@@ -23,8 +23,10 @@ pub mod base {
     pub const TABLE: &str = "base/table";
     /// Une pile d'éléments en lignes, colonnes ou grille.
     pub const STACK: &str = "base/stack";
+    /// Un pictogramme d'un sous-ensemble de Lucide, avec une légende optionnelle.
+    pub const ICON: &str = "base/icon";
     /// Tous les widgets du pack, dans l'ordre de déclaration.
-    pub const ALL: [&str; 7] = [TEXT, CARD, IMAGE, SHAPE, CHART, TABLE, STACK];
+    pub const ALL: [&str; 8] = [TEXT, CARD, IMAGE, SHAPE, CHART, TABLE, STACK, ICON];
 
     /// L'espace de noms `base`.
     #[must_use]

@@ -14,6 +14,7 @@ export const BASE = {
   chart: "base/chart",
   table: "base/table",
   stack: "base/stack",
+  icon: "base/icon",
 } as const;
 
 /** Le nom d'un widget de `base`. */

@@ -587,3 +587,85 @@ fn framed_image_is_stretched_over_its_whole_frame() {
     let at = (i.y + i.h - 5.0) as usize * info.line_size + (i.x + i.w / 2.0) as usize * channels;
     assert_that!(buf[at] < 40).is_true();
 }
+
+/// Pixels of a slide holding one framed `base/icon` of `params`.
+fn icon_pixels(params: &Value) -> Vec<[u8; 4]> {
+    let deck = common::blank_with_element(&framed("i", base::ICON, params));
+    let compiled = common::renderer().render(&deck, &BTreeMap::new()).unwrap_or_else(|e| panic!("{e:?}"));
+    common::pixels(&compiled).0
+}
+
+/// The icon names `base/icon` offers, from its schema.
+fn icon_names() -> Vec<String> {
+    let r = load_registry(&Fonts::default(), &base_set()).unwrap_or_else(|e| panic!("{e:?}"));
+    match r.get(base::ICON).and_then(|w| w.param("name")).map(|p| p.ty.clone()) {
+        Some(ParamType::Choice { values }) => values,
+        other => panic!("base/icon name: a choice expected, not {other:?}"),
+    }
+}
+
+#[test]
+fn icon_offers_a_curated_set_of_named_pictograms() {
+    let names = icon_names();
+    assert_that!(names.len()).is_greater_than_or_equal_to(80);
+    for name in ["users", "rocket", "chart-pie", "map-pin", "arrow-right"] {
+        asserting(name).that(&names.iter().any(|n| n == name)).is_true();
+    }
+}
+
+#[test]
+fn icon_every_name_renders_on_one_page() {
+    let elements: Vec<Value> = icon_names()
+        .iter()
+        .enumerate()
+        .map(|(i, n)| {
+            json!({ "id": format!("i{i}"), "kind": base::ICON, "params": { "name": n },
+                "frame": { "x": 20 + 70 * (i % 12), "y": 20 + 70 * (i / 12), "w": 60, "h": 60 } })
+        })
+        .collect();
+    let deck = common::deck_with_data(json!({ "version": DECK_VERSION,
+        "slides": [{ "id": "s", "kind": essentiel::BLANK, "params": { "elements": elements } }] }));
+    let compiled = common::renderer().render(&deck, &BTreeMap::new()).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_that!(compiled.page_count()).is_equal_to(1);
+}
+
+#[rstest]
+#[case::rocket_accent("rocket", "accent")]
+#[case::users_ink("users", "ink")]
+#[case::chart_muted("chart-pie", "ink-muted")]
+fn icon_draws_ink_in_its_frame(#[case] name: &str, #[case] color: &str) {
+    let page = icon_pixels(&json!({ "name": name, "color": color }));
+    let background = page[0];
+    asserting("some pixel differs from the page background").that(&page.iter().any(|p| *p != background)).is_true();
+}
+
+#[test]
+fn icon_color_and_name_change_the_drawing() {
+    let accent = icon_pixels(&json!({ "name": "rocket", "color": "accent" }));
+    let ink = icon_pixels(&json!({ "name": "rocket", "color": "ink" }));
+    let other = icon_pixels(&json!({ "name": "users", "color": "accent" }));
+    assert_that!(accent == ink).is_false();
+    assert_that!(accent == other).is_false();
+}
+
+#[test]
+fn icon_empty_label_changes_nothing() {
+    let without = icon_pixels(&json!({ "name": "star" }));
+    let empty = icon_pixels(&json!({ "name": "star", "label": "" }));
+    assert_that!(without == empty).is_true();
+}
+
+#[test]
+fn icon_label_is_an_editable_field_under_the_icon() {
+    let deck = common::blank_with_element(&framed("i", base::ICON, &json!({ "name": "star", "label": "Growth" })));
+    let compiled = common::renderer().render(&deck, &BTreeMap::new()).unwrap_or_else(|e| panic!("{e:?}"));
+    let label = compiled.layout().fields.iter().find(|f| f.owner == "i" && f.field == "label");
+    assert_that!(label.map(|f| f.w > 0.0 && f.h > 0.0)).is_equal_to(Some(true));
+}
+
+#[test]
+fn icon_empty_label_still_emits_its_empty_field() {
+    let deck = common::blank_with_element(&framed("i", base::ICON, &json!({ "name": "star" })));
+    let compiled = common::renderer().render(&deck, &BTreeMap::new()).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_that!(compiled.layout().fields.iter().any(|f| f.owner == "i" && f.field == "label")).is_true();
+}

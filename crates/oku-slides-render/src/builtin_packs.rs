@@ -19,7 +19,7 @@ macro_rules! pack_files {
 
 /// Les fichiers de widgets du pack `base`, par nom (`_commun` compris).
 pub(crate) const BASE_WIDGETS: &[(&str, &[u8])] =
-    pack_files!("base/widgets": "_commun", "text", "card", "image", "shape", "chart", "table", "stack");
+    pack_files!("base/widgets": "_commun", "text", "card", "image", "shape", "chart", "table", "stack", "icon");
 
 /// Les fichiers de layouts du pack `essentiel`, par nom (`_commun` compris).
 const ESSENTIEL_LAYOUTS: &[(&str, &[u8])] =

@@ -278,7 +278,8 @@ pack's kind is dropped with a diagnostic.
 Two packs are built in, and the app embeds and renders them like any pack:
 
 - **`base`** (`packs/base`, widgets) holds `base/text`, `base/card`,
-  `base/image`, `base/shape`, `base/chart`, `base/table` and `base/stack`;
+  `base/image`, `base/shape`, `base/chart`, `base/table`, `base/stack` and
+  `base/icon` (Lucide pictograms, ISC license in `packs/base/LICENSE-lucide.txt`);
 - **`essentiel`** (`packs/essentiel`, layouts) holds the six slide layouts
   `essentiel/title`, `essentiel/toc`, `essentiel/chapter`, `essentiel/content`,
   `essentiel/end` and `essentiel/blank`. Its manifest also gives each layout's

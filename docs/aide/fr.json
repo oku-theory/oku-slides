@@ -2663,7 +2663,7 @@
            "bold": true
           },
           {
-           "t": " : essentiel/title, essentiel/toc, essentiel/chapter, essentiel/content, essentiel/end, essentiel/blank, du pack intégré essentiel. Les widgets d'élément (base/text, base/card, base/image, base/shape, base/chart, base/table, base/stack) viennent du pack intégré base."
+           "t": " : essentiel/title, essentiel/toc, essentiel/chapter, essentiel/content, essentiel/end, essentiel/blank, du pack intégré essentiel. Les widgets d'élément (base/text, base/card, base/image, base/shape, base/chart, base/table, base/stack, base/icon) viennent du pack intégré base."
           }
          ],
          "list": "bullet"
