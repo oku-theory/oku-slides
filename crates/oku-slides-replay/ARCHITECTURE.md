@@ -38,7 +38,7 @@ Spec: `docs/superpowers/specs/2026-11-30-replay-eval-design.md`.
   (the CLI's replays and optimizer): baseline, then per iteration a proposal into `variant-NN`, train then holdout
   replays, kept only above the noise margin (judge spread, at least `min_margin`) with no agent regressing; stops at
   `iterations`, `max_cost_usd`, `patience`, or `OptimizerWroteOutside`. `TrainLog` (`train.json`), `optimizer_prompt`
-  (embedded synthetic `optimizer.md`). `train_report`: `render_train_report` (curve, iterations, best variant's diff).
+  (synthetic `optimizer.md`, then both folders' file lists). `train_report`: `render_train_report` (curve, iterations, best variant's diff).
 - `error`: `ReplayError` (opaque), `ReplayErrorKind` (`ALL`), `args()` for the Fluent message.
 
 ## Rules of the crate

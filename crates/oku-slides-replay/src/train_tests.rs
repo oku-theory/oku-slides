@@ -415,3 +415,26 @@ fn train_invalid_start_variant_is_refused() {
     assert_that!(got).is_err_containing(ReplayErrorKind::VariantLayout);
     assert_that!(script.calls.len()).is_equal_to(0);
 }
+
+#[test]
+fn optimizer_prompt_with_evidence_files_lists_them_after_the_variant_files() {
+    let variant = Path::new("/out/variant-01");
+    let evidence = Path::new("/out/evidence-01");
+    let files = ["instructions/agent.md".to_owned()];
+    let found = ["iteration-00.md".to_owned(), "claude-run.json".to_owned()];
+
+    let prompt = optimizer_prompt(variant, evidence, &files, &found);
+
+    assert_that!(prompt).ends_with(
+        "Files of the variant:\n- instructions/agent.md\nFiles of the evidence:\n- iteration-00.md\n- claude-run.json\n",
+    );
+}
+
+#[test]
+fn optimizer_prompt_without_evidence_files_says_none() {
+    let files = ["instructions/agent.md".to_owned()];
+
+    let prompt = optimizer_prompt(Path::new("/out/variant-01"), Path::new("/out/evidence-01"), &files, &[]);
+
+    assert_that!(prompt).ends_with("Files of the evidence:\n- (none)\n");
+}

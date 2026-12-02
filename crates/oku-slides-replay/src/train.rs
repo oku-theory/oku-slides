@@ -425,15 +425,22 @@ fn iteration(bench: &mut dyn Bench, state: &mut State<'_>, n: u32) -> Result<boo
     Ok(kept)
 }
 
-/// The optimizer's prompt: its instructions, the folders it works with and the variant's files.
+/// The optimizer's prompt: its instructions, the folders it works with and their files.
+///
+/// Both lists are inlined: the optimizer's Read tool cannot list a folder.
 #[must_use]
-pub fn optimizer_prompt(variant: &Path, evidence: &Path, files: &[String]) -> String {
+pub fn optimizer_prompt(variant: &Path, evidence: &Path, files: &[String], evidence_files: &[String]) -> String {
     let mut text = OPTIMIZER_PROMPT.to_owned();
     let _ = write!(text, "\n\nVariant folder (edit here only): {}\n", variant.display());
     let _ = writeln!(text, "Evidence folder (read only): {}\n", evidence.display());
-    let _ = writeln!(text, "Files of the variant:");
-    for file in files {
-        let _ = writeln!(text, "- {file}");
+    for (title, list) in [("Files of the variant:", files), ("Files of the evidence:", evidence_files)] {
+        let _ = writeln!(text, "{title}");
+        if list.is_empty() {
+            let _ = writeln!(text, "- (none)");
+        }
+        for file in list {
+            let _ = writeln!(text, "- {file}");
+        }
     }
     text
 }

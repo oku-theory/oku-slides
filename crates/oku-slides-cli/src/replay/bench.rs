@@ -2,10 +2,10 @@
 //!
 //! The optimizer is a child process (`claude -p` by default) run in the variant folder, its file
 //! tools confined to that folder and the evidence folder, allowed to write and edit the variant
-//! only. Its prompt inlines its instructions and the variant's file list. Its evidence (iteration notes, the last train
-//! runs' records and the worst-judged step's renders) is copied into `evidence-NN` beside the
-//! variant, so it never reads a run folder in place. The [`WriteGuard`] checks after every call
-//! that nothing else changed.
+//! only. Its prompt inlines its instructions and both folders' file lists. Its evidence (iteration
+//! notes, the last train runs' records and the worst-judged step's renders) is copied into
+//! `evidence-NN` beside the variant, so it never reads a run folder in place. The [`WriteGuard`]
+//! checks after every call that nothing else changed.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -134,22 +134,31 @@ impl<'a> CliBench<'a> {
     }
 
     /// Copies the notes, the last train records and their worst step's renders into `dir`.
-    fn gather(&self, notes: &[PathBuf], dir: &Path) -> Result<(), ReplayError> {
+    ///
+    /// Returns the copied files' names, in copy order, for the optimizer's prompt.
+    fn gather(&self, notes: &[PathBuf], dir: &Path) -> Result<Vec<String>, ReplayError> {
         let storage = &self.platform.storage;
         // A new folder: one already there (planted, or left over) is refused, never merged into.
         storage::create_dir(dir).map_err(|e| ReplayError::write(dir, e))?;
-        let copy = |from: &Path, name: &str| -> Result<(), ReplayError> {
+        let mut copied = Vec::new();
+        let mut copy = |from: &Path, name: String| -> Result<(), ReplayError> {
+            // Two sources on one name would overwrite the first copy and list the name twice.
+            if copied.contains(&name) {
+                return Err(ReplayError::write(&dir.join(&name), "two evidence files share this name"));
+            }
             let bytes = storage.read(from).map_err(|e| ReplayError::read(from, e))?;
-            write_bytes(storage, &dir.join(name), bytes)
+            write_bytes(storage, &dir.join(&name), bytes)?;
+            copied.push(name);
+            Ok(())
         };
         for note in notes {
             if let Some(name) = note.file_name().and_then(|n| n.to_str()) {
-                copy(note, name)?;
+                copy(note, name.to_owned())?;
             }
         }
         for (agent, run) in &self.last_train {
             let record = RunRecord::load(storage, run)?;
-            copy(&run.join(RUN_FILE), &format!("{agent}-{RUN_FILE}"))?;
+            copy(&run.join(RUN_FILE), format!("{agent}-{RUN_FILE}"))?;
             let worst = record
                 .steps
                 .iter()
@@ -160,11 +169,11 @@ impl<'a> CliBench<'a> {
                 .min_by(|a, b| a.1.total_cmp(&b.1));
             if let Some((step, _)) = worst {
                 for shot in step.shots.iter().filter(|s| s.changed).take(MAX_SHOTS) {
-                    copy(&run.join(&shot.file), &format!("{agent}-{}", shot.file.replace('/', "-")))?;
+                    copy(&run.join(&shot.file), format!("{agent}-{}", shot.file.replace('/', "-")))?;
                 }
             }
         }
-        Ok(())
+        Ok(copied)
     }
 }
 
@@ -225,7 +234,7 @@ impl Bench for CliBench<'_> {
         let n =
             n.ok_or_else(|| ReplayError::optimizer_failed(format!("{} is not a variant-NN folder", out.display())))?;
         let evidence = self.out.join(format!("evidence-{n}"));
-        self.gather(notes, &evidence)?;
+        let evidence_files = self.gather(notes, &evidence)?;
         let roots = GuardRoots {
             repo: self.watched.repo.clone(),
             dirs: self.watched.dirs.iter().cloned().chain([evidence.clone()]).collect(),
@@ -235,7 +244,7 @@ impl Bench for CliBench<'_> {
         let storage = &self.platform.storage;
         let guard = WriteGuard::snapshot(&roots, storage).map_err(ReplayCliError::into_replay)?;
         let files: Vec<String> = validate_variant(out, storage)?.paths().map(str::to_owned).collect();
-        let prompt = optimizer_prompt(out, &evidence, &files);
+        let prompt = optimizer_prompt(out, &evidence, &files, &evidence_files);
         let argv = self.optimizer.argv(out, &evidence);
         let answer = run_child(&argv, &prompt, out, self.optimizer.timeout, &self.rt);
         // Checked whatever the optimizer answered: a failed call may still have written.
