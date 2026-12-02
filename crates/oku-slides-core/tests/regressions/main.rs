@@ -40,3 +40,4 @@ mod issue_1806_previous_after_first_edit_tag;
 mod issue_1850_lift_column_cap;
 mod issue_1856_rich_cell_links;
 mod issue_1875_v12_deck_opens;
+mod issue_1895_data_lost_second_merge;

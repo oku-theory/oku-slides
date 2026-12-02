@@ -830,11 +830,10 @@ impl DeckReplica {
             check_trees(doc)?;
             read_deck(doc)
         })?;
-        let (ours, theirs) = (data_lost::tables(&self.doc), data_lost::tables(&other.doc));
         let entries = [data_salvage::entries(&self.doc), data_salvage::entries(&other.doc)];
         self.doc.import(&updates).context(ImportSnafu)?;
         let mut report = authors::report_since(&self.doc, &before);
-        report.lost = data_lost::lost(&self.doc, &ours, &theirs, &before, &other.doc.oplog_vv())?;
+        report.lost = data_lost::lost(&self.doc, &before, &other.doc.oplog_vv())?;
         // An entry map the merge replaced (two copies upgraded apart each created `deck.data`,
         // two peers salvaged the same data, a restore after a removal) is kept in the winner or
         // reported lost, after the report, whose `data_lost` leaves it out.

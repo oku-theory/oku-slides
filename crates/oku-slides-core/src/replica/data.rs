@@ -110,7 +110,7 @@ fn cell_key(key: &CellKey) -> String {
 /// A data never changes kind in place: no op switches it, and a whole-deck write that would
 /// (`apply`, `restore`) is refused before anything is written. Switching would delete one
 /// side's container, and a peer's concurrent edits to it would be lost without a report
-/// ([`lost`](super::data_lost) only compares tables).
+/// ([`lost`](super::data_lost) only reports edits to tables and layers).
 pub(super) fn check_kinds(root: &LoroMap, deck: &Deck) -> Res {
     let Some(ValueOrContainer::Container(Container::Map(map))) = root.get(DATA) else { return Ok(()) };
     for (id, data) in &deck.data {

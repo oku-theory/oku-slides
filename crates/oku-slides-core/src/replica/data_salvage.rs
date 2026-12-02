@@ -103,7 +103,7 @@ pub(super) fn salvage(doc: &LoroDoc, sides: &Sides<'_>, lost: &mut Vec<DataId>) 
                 continue;
             };
             if !salvage.keep(key, &id, recorded, replaced, |won| {
-                unseen(doc, imported, sides.before, sides.their_vv, won, &recorded.entry.1)
+                unseen(doc, imported, sides.before, sides.their_vv, won, &mut |c| recorded.entry.1.contains(c))
             })? {
                 tracing::warn!(data = id.as_str(), "replaced data entry not copied");
                 lost.push(id);

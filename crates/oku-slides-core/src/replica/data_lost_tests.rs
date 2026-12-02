@@ -1,4 +1,4 @@
-//! Open-time lifts (`oku-lift` commits) against the loss report, the salvage, the history and the authors.
+//! The loss report against open-time lifts (`oku-lift` commits), sequential merges, the salvage, the history and the authors.
 
 use oku_slides_data::{CellKey, DataCell, Table};
 use speculoos::prelude::*;
@@ -38,12 +38,11 @@ fn edit_after_a_lift_is_kept_whole_by_the_salvage() {
     let db = edited(&lifted(), "d9", |d| replace(d.table_mut().unwrap(), "g10", &["x1"]));
     a.apply(&da, "A", None).unwrap();
     b.apply(&db, "B", None).unwrap();
-    // Each peer merges the other's state from before any merge. The lift itself is no edit,
-    // but both later edits are: the `d9` entry map that lost the key is kept whole, as a
-    // duplicate (t-1880), never reported lost; which one wins depends on the peer ids.
-    let (a0, b0) = (opened(&a.snapshot().unwrap()), opened(&b.snapshot().unwrap()));
-    assert_that!(a.merge(&b0).unwrap().lost).is_empty();
-    assert_that!(b.merge(&a0).unwrap().lost).is_empty();
+    // The lift itself is no edit, but both later edits are: the `d9` entry map that lost the
+    // key is kept whole, as a duplicate (t-1880), never reported lost; which one wins depends
+    // on the peer ids.
+    assert_that!(a.merge(&b).unwrap().lost).is_empty();
+    assert_that!(b.merge(&a).unwrap().lost).is_empty();
     let got = a.deck().0;
     assert_that!(b.deck().0).is_equal_to(&got);
     let r2c2 = CellKey { row: "r2".to_owned(), column: "c2".to_owned() };
@@ -74,4 +73,27 @@ fn lift_commit_is_no_change_since_the_last_tag() {
     let edit = edited(&lifted(), "d9", |d| set_cell(d.table_mut().unwrap(), "r2", "c2", DataCell::Number(5.0)));
     r.apply(&edit, "A", None).unwrap();
     assert_that!(r.changed_outside_tags_since(&frontier)).is_true();
+}
+
+/// A concurrent edit of the table another peer replaced is reported by both, whichever merges
+/// first, and only once: merging again with nothing new reports nothing.
+#[rstest::rstest]
+#[case::editor_first(false)]
+#[case::replacer_first(true)]
+fn edit_of_a_replaced_table_is_reported_once_on_both_sequential_merges(#[case] replacer_first: bool) {
+    let (mut editor, mut replacer) = peers(&sample());
+    editor
+        .apply(
+            &edited(&sample(), "d1", |d| set_cell(d.table_mut().unwrap(), "r2", "c2", DataCell::Number(5.0))),
+            "A",
+            None,
+        )
+        .unwrap();
+    replacer.apply(&edited(&sample(), "d1", |d| replace(d.table_mut().unwrap(), "g2", &["x1"])), "B", None).unwrap();
+    let (first, second) = if replacer_first { (&mut replacer, &mut editor) } else { (&mut editor, &mut replacer) };
+    assert_that!(first.merge(second).unwrap().lost).is_equal_to(vec![did("d1")]);
+    assert_that!(second.merge(first).unwrap().lost).is_equal_to(vec![did("d1")]);
+    let third = opened(&first.snapshot().unwrap());
+    assert_that!(second.merge(&third).unwrap().lost).is_empty();
+    assert_that!(third.deck().0).is_equal_to(second.deck().0);
 }

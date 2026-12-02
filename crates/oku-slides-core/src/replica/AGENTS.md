@@ -16,7 +16,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Keep apply of an unchanged deck write-free; only read repairs may write, once, on the first apply. (ADR-0005, plan:2026-10-10-deck-en-arbre)
 - Remove nodes with this peer's deletion mark in their meta, never tree.delete; reconciling never clears a mark. (ADR-0006, plan:2026-10-10-deck-en-arbre)
 - Create a fresh node when a deleted id is added again; never match or revive a marked node. (ADR-0006, plan:2026-10-10-deck-en-arbre)
-- Remove a data by marking its map with this peer's deletion mark, so undo keeps a peer's edits; delete the key only when its id is added again. Unlike tree marks, `compact` never purges data marks: a removed table stays in the doc and `data_lost` walks it on each merge. (plan:2026-11-21-data-entities-phase1, t-1690)
+- Remove a data by marking its map with this peer's deletion mark, so undo keeps a peer's edits; delete the key only when its id is added again. Unlike tree marks, `compact` never purges data marks: a removed table stays in the doc and `data_lost` traces edits to it through their creation ops on each merge. (plan:2026-11-21-data-entities-phase1, t-1690)
 - Never read, index or write below a marked node; a marked node hides its whole subtree. (ADR-0006, plan:2026-10-10-deck-en-arbre)
 - Create the slot map only with ensure_mergeable_map, never get_or_create_container; key its entries by the parent TreeID string and ignore keys that are not canonical TreeIDs. (ADR-0006, plan:2026-10-10-deck-en-arbre)
 - On import and merge, refuse as corrupted only tree states no code path produces, undo and redo included. (ADR-0006, plan:2026-10-10-deck-en-arbre)

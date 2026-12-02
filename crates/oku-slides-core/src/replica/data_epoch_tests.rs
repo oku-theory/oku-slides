@@ -46,15 +46,23 @@ fn edit_within_one_epoch_keeps_the_layer_container() {
     assert_that!(cells_map(&r, "d1").len()).is_equal_to(1);
 }
 
-#[test]
-fn edit_on_replaced_epoch_is_lost_reported_on_both_peers_and_docs_equal() {
+/// Whichever merges first, the compactor `a` or the editor `b` (t-1895).
+#[rstest::rstest]
+#[case::compactor_first(true)]
+#[case::editor_first(false)]
+fn edit_on_replaced_epoch_is_lost_reported_on_both_peers_and_docs_equal(#[case] compactor_first: bool) {
     let deck = sample();
     let db = edited(&deck, "d1", |d| set_cell(d.table_mut().unwrap(), "r2", "c2", DataCell::Number(5.0)));
     let (mut a, mut b) = peers(&deck);
     a.apply_silent(&compacted(&deck, "d1", "e2"), crate::KnowledgeSync::Changed).unwrap();
     b.apply(&db, "B", None).unwrap();
-    let ra = a.merge(&b).unwrap();
-    let rb = b.merge(&a).unwrap();
+    let (ra, rb) = if compactor_first {
+        let ra = a.merge(&b).unwrap();
+        (ra, b.merge(&a).unwrap())
+    } else {
+        let rb = b.merge(&a).unwrap();
+        (a.merge(&b).unwrap(), rb)
+    };
     assert_that!(ra.lost).is_equal_to(vec![did("d1")]);
     assert_that!(rb.lost).is_equal_to(vec![did("d1")]);
     assert_that!(a.deck().0).is_equal_to(b.deck().0);
@@ -70,20 +78,14 @@ fn compaction_without_a_concurrent_edit_loses_nothing() {
     assert_that!(a.merge(&b).unwrap().lost).is_empty();
 }
 
-/// A copy of `r` from its snapshot: its state before a merge, for the other peer.
-fn copy(r: &DeckReplica) -> DeckReplica {
-    DeckReplica::from_snapshot(&r.snapshot().unwrap(), 1 << 26, registry()).unwrap().0
-}
-
 #[test]
 fn two_copies_compacting_converge_and_report() {
     let deck = sample();
     let (mut a, mut b) = peers(&deck);
     a.apply_silent(&compacted(&deck, "d1", "e2"), crate::KnowledgeSync::Changed).unwrap();
     b.apply_silent(&compacted(&deck, "d1", "e3"), crate::KnowledgeSync::Changed).unwrap();
-    let (a0, b0) = (copy(&a), copy(&b));
-    let ra = a.merge(&b0).unwrap();
-    let rb = b.merge(&a0).unwrap();
+    let ra = a.merge(&b).unwrap();
+    let rb = b.merge(&a).unwrap();
     // One layer wins; the other's creation is reported lost on both peers, never merged.
     assert_that!(ra.lost).is_equal_to(vec![did("d1")]);
     assert_that!(rb.lost).is_equal_to(vec![did("d1")]);
