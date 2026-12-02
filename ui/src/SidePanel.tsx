@@ -5,7 +5,7 @@
  * The packs tab shows the hub's `host-packs` box, the themes tab its `host-theme-picker`, which
  * `AgentPanel` puts in its `side` and `sideThemes` slots; one box at a time wins over the inspector
  * while it is open, and the inspector (or the deck's data) shows again once it goes. A click on the pressed tab folds
- * the panel to its rail; so does the fold button at the rail's foot, which reopens the last tab.
+ * the panel to its rail; so does the fold button, last at the rail's foot, which reopens the last tab.
  */
 import type { ReactNode } from "react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
