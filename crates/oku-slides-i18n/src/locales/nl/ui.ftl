@@ -617,3 +617,4 @@ ui-data-picker-keys = ↑ ↓ om te bladeren · Enter om te kiezen · Esc om te 
 ui-data-picker-list = De gegevens van het deck
 ui-data-picker-new = Nieuwe gegevens
 ui-data-picker-failed = De gegevens van het deck konden niet worden gelezen.
+ui-data-picker-old-chart = Het Base-pakket van deze presentatie is ouder dan de gegevens: werk het bij in Pakketten van de presentatie om de gegevens van deze grafiek te kiezen.

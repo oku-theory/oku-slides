@@ -618,3 +618,4 @@ ui-data-picker-keys = ↑ ↓ pour parcourir · Entrée pour choisir · Échap p
 ui-data-picker-list = Les données du deck
 ui-data-picker-new = Nouvelles données
 ui-data-picker-failed = Les données du deck n'ont pas pu être lues.
+ui-data-picker-old-chart = Le pack Base de ce deck est antérieur aux données : mettez-le à jour dans Packs du deck pour choisir les données de ce graphique.

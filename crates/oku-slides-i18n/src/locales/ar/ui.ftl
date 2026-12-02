@@ -660,3 +660,4 @@ ui-data-picker-keys = ↑ ↓ للتنقل · Enter للاختيار · Esc لل
 ui-data-picker-list = بيانات العرض
 ui-data-picker-new = بيانات جديدة
 ui-data-picker-failed = تعذّرت قراءة بيانات العرض.
+ui-data-picker-old-chart = حزمة Base في هذا العرض التقديمي أقدم من البيانات: حدّثها في حزم العرض التقديمي لاختيار بيانات هذا المخطط.

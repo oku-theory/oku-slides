@@ -608,3 +608,4 @@ ui-data-picker-keys = ब्राउज़ करने के लिए ↑ �
 ui-data-picker-list = डेक का डेटा
 ui-data-picker-new = नया डेटा
 ui-data-picker-failed = डेक का डेटा पढ़ा नहीं जा सका।
+ui-data-picker-old-chart = इस प्रस्तुति का Base पैक डेटा से पुराना है: इस चार्ट का डेटा चुनने के लिए इसे प्रस्तुति के पैक में अपडेट करें।

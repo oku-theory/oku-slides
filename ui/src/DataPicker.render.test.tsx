@@ -141,6 +141,7 @@ describe("DataPicker", () => {
 const TABLE: AddWidget = {
   name: BASE.table, label: "Table", description: null, seed: { params: { data: { data: "base-example-table" } } },
 };
+const CHART: AddWidget = { name: BASE.chart, label: "Chart", description: null, seed: { params: {} } };
 const TEXT: AddWidget = { name: BASE.text, label: "Text", description: null, seed: { params: { body: [] } } };
 
 /** Mounts `useDataPick` on a `dataGraph` read giving `graph`; returns what it added and said. */
@@ -253,13 +254,23 @@ describe("insert flow", () => {
     expect(f.busy()).toBe(false);
   });
 
-  test("insert_broken_seed_says_it_and_adds_nothing", async () => {
-    const broken: AddWidget = { ...TABLE, seed: { params: {} } };
+  // t-1943: a Base pinned from before data entities seeds no view to bind.
+  test("insert_table_seed_without_its_view_binds_its_data_alone", async () => {
+    const old: AddWidget = { ...TABLE, seed: { params: { striped: true } } };
     const f = await flow(() => Promise.resolve(graphOf({ data: [dataNode("d1")] })));
-    await f.run(broken);
+    await f.run(old);
     await click(f.rows()[1]);
-    expect(f.added).toEqual([]);
-    expect(f.said.length).toBe(1);
-    expect(f.busy()).toBe(false);
+    expect(f.added.map((w) => w.seed.params)).toEqual([{ striped: true, data: { data: "d1" } }]);
+    expect(f.said).toEqual([]);
+  });
+
+  test("insert_chart_seed_without_its_view_adds_it_and_says_to_update_base", async () => {
+    const old: AddWidget = { ...CHART, seed: { params: {} } };
+    const f = await flow(() => Promise.resolve(graphOf({ data: [dataNode("d1")] })));
+    await f.run(old);
+    expect(f.reads()).toBe(0);
+    expect(f.rows()).toEqual([]);
+    expect(f.added).toEqual([at(old)]);
+    expect(f.said).toEqual([t("ui-data-picker-old-chart")]);
   });
 });

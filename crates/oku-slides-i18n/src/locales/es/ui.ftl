@@ -617,3 +617,4 @@ ui-data-picker-keys = ↑ ↓ para recorrer · Intro para elegir · Esc para can
 ui-data-picker-list = Los datos de la presentación
 ui-data-picker-new = Datos nuevos
 ui-data-picker-failed = No se pudieron leer los datos de la presentación.
+ui-data-picker-old-chart = El paquete Base de esta presentación es anterior a los datos: actualízalo en Paquetes de la presentación para elegir los datos de este gráfico.

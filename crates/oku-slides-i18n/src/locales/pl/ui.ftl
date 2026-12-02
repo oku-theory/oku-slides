@@ -641,3 +641,4 @@ ui-data-picker-keys = ↑ ↓ – przeglądanie · Enter – wybór · Esc – a
 ui-data-picker-list = Dane prezentacji
 ui-data-picker-new = Nowe dane
 ui-data-picker-failed = Nie udało się odczytać danych prezentacji.
+ui-data-picker-old-chart = Pakiet Base tej prezentacji powstał przed danymi: zaktualizuj go w Pakiety prezentacji, aby wybrać dane tego wykresu.

@@ -584,3 +584,4 @@ ui-data-picker-keys = ↑ ↓ 탐색 · Enter 선택 · Esc 취소
 ui-data-picker-list = 덱의 데이터
 ui-data-picker-new = 새 데이터
 ui-data-picker-failed = 덱의 데이터를 읽을 수 없습니다.
+ui-data-picker-old-chart = 이 프레젠테이션의 Base 팩은 데이터 기능보다 오래되었습니다. 이 차트의 데이터를 선택하려면 프레젠테이션 팩에서 업데이트하세요.

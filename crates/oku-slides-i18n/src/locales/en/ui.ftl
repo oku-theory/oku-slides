@@ -618,3 +618,4 @@ ui-data-picker-keys = ↑ ↓ to browse · Enter to pick · Esc to cancel
 ui-data-picker-list = The deck's data
 ui-data-picker-new = New data
 ui-data-picker-failed = The deck's data could not be read.
+ui-data-picker-old-chart = This deck's Base pack predates data: update it in Deck packs to choose this chart's data.

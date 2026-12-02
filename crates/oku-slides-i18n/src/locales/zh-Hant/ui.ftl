@@ -587,3 +587,4 @@ ui-data-picker-keys = ↑ ↓ 瀏覽 · Enter 選擇 · Esc 取消
 ui-data-picker-list = 簡報的資料
 ui-data-picker-new = 新資料
 ui-data-picker-failed = 無法讀取簡報的資料。
+ui-data-picker-old-chart = 此簡報的 Base 套件早於資料功能：請在「簡報的套件」中更新它，以選擇此圖表的資料。

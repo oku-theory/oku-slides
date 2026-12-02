@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { BASE } from "./builtinKinds";
-import { boundSeed } from "./boundSeed";
+import { bindsData, boundSeed, unbindableSeed } from "./boundSeed";
 
 const TABLE_SEED = { data: { data: "base-example-table" }, striped: true };
 const CHART_SEED = { option: { data: "base-example-chart", xAxis: { type: "category" }, series: [{ type: "bar" }] } };
@@ -26,7 +26,39 @@ test("boundSeed_other_kind_null", () => {
   }
 });
 
-test("boundSeed of a seed without its view throws: the grid's seed is broken", () => {
-  expect(() => boundSeed(BASE.table, {}, "d1")).toThrow();
-  expect(() => boundSeed(BASE.chart, { option: "bar" }, "d1")).toThrow();
+// t-1943: a Base pinned from before data entities seeds no view (its inline-data example is
+// dropped by the grid). A table's view may be its data alone; a chart's needs series.
+test("boundSeed_table_seed_without_its_view_gets_data_only", () => {
+  for (const view of [undefined, null, [], "x"]) {
+    expect(boundSeed(BASE.table, { data: view, striped: true }, "d1")).toEqual({ data: { data: "d1" }, striped: true });
+  }
+});
+
+test("boundSeed_chart_seed_without_its_view_throws", () => {
+  for (const option of [undefined, null, [], "bar"]) {
+    expect(() => boundSeed(BASE.chart, { option }, "d1")).toThrow();
+  }
+});
+
+test("bindsData_table_true_with_or_without_its_view", () => {
+  expect(bindsData(BASE.table, TABLE_SEED)).toBe(true);
+  expect(bindsData(BASE.table, {})).toBe(true);
+});
+
+test("bindsData_chart_only_with_its_view", () => {
+  expect(bindsData(BASE.chart, CHART_SEED)).toBe(true);
+  for (const option of [undefined, null, [], "bar"]) {
+    expect(bindsData(BASE.chart, { option })).toBe(false);
+  }
+});
+
+test("bindsData_other_kind_false", () => {
+  expect(bindsData(BASE.text, { data: { data: "x" } })).toBe(false);
+});
+
+test("unbindableSeed_only_a_chart_without_its_view", () => {
+  expect(unbindableSeed(BASE.chart, {})).toBe(true);
+  expect(unbindableSeed(BASE.chart, CHART_SEED)).toBe(false);
+  expect(unbindableSeed(BASE.table, {})).toBe(false);
+  expect(unbindableSeed(BASE.text, {})).toBe(false);
 });

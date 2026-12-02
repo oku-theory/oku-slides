@@ -584,3 +584,4 @@ ui-data-picker-keys = ↑ ↓ để duyệt · Enter để chọn · Esc để h
 ui-data-picker-list = Dữ liệu của bản trình bày
 ui-data-picker-new = Dữ liệu mới
 ui-data-picker-failed = Không đọc được dữ liệu của bản trình bày.
+ui-data-picker-old-chart = Gói Base của bản trình bày này cũ hơn dữ liệu: hãy cập nhật nó trong Gói của bản trình bày để chọn dữ liệu cho biểu đồ này.

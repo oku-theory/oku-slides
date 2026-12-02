@@ -587,3 +587,4 @@ ui-data-picker-keys = ↑ ↓ 浏览 · Enter 选择 · Esc 取消
 ui-data-picker-list = 演示文稿的数据
 ui-data-picker-new = 新数据
 ui-data-picker-failed = 无法读取演示文稿的数据。
+ui-data-picker-old-chart = 此演示文稿的 Base 包早于数据功能：请在“演示文稿的包”中更新它，以选择此图表的数据。

@@ -599,3 +599,4 @@ ui-data-picker-keys = ব্রাউজ করতে ↑ ↓ · বেছে �
 ui-data-picker-list = ডেকের ডেটা
 ui-data-picker-new = নতুন ডেটা
 ui-data-picker-failed = ডেকের ডেটা পড়া যায়নি।
+ui-data-picker-old-chart = এই উপস্থাপনার Base প্যাকটি ডেটার চেয়ে পুরোনো: এই চার্টের ডেটা বেছে নিতে উপস্থাপনার প্যাক থেকে এটি হালনাগাদ করুন।

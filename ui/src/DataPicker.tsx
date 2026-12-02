@@ -1,11 +1,12 @@
-// "Which data?": inserting a table or a chart in a deck that has data asks what it shows. "New
+// "Which data?": inserting a table, or a chart whose seed has its view, in a deck that has data
+// asks what it shows. "New
 // data" keeps the grid's seed, whose pack example data the session copies; a data of the deck
 // binds the seed to it (`boundSeed`), in the same single add.
 
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactElement } from "react";
 import { errorText, type TabApi } from "./api";
-import { bindsData, boundSeed } from "./boundSeed";
+import { bindsData, boundSeed, unbindableSeed } from "./boundSeed";
 import type { DataNode } from "./dataGraph";
 import { t } from "./i18n";
 import { useModalFrame } from "./modalFrame";
@@ -110,7 +111,7 @@ interface DataPickContext {
 
 /** What the insert flow gives the tab. */
 interface DataPick {
-  /** Inserts `widget`, asking which data first for a table or a chart in a deck with data. */
+  /** Inserts `widget`, asking which data first when `bindsData` holds in a deck with data. */
   insert: (widget: AddWidget) => void;
   /** The picker, to render while asking; `null` otherwise. */
   picker: ReactElement | null;
@@ -120,7 +121,8 @@ interface DataPick {
 
 /**
  * The user's insert of a grid widget: a table or a chart in a deck with data first asks which
- * data (`picker`); any other insert goes straight to `add`. An insert while the deck's data are
+ * data (`picker`); any other insert goes straight to `add`, a chart seeded without its view
+ * with a word on updating Base. An insert while the deck's data are
  * read or asked about is ignored.
  */
 export function useDataPick({ api, add, say }: DataPickContext): DataPick {
@@ -137,8 +139,9 @@ export function useDataPick({ api, add, say }: DataPickContext): DataPick {
   };
   const insert = (widget: AddWidget) => {
     if (busy.current) return;
-    if (!bindsData(widget.name)) {
+    if (!bindsData(widget.name, widget.seed.params)) {
       add(widget);
+      if (unbindableSeed(widget.name, widget.seed.params)) say(t("ui-data-picker-old-chart"), true);
       return;
     }
     busy.current = true;
@@ -170,12 +173,8 @@ export function useDataPick({ api, add, say }: DataPickContext): DataPick {
     if (!asking) return;
     close();
     const { widget } = asking;
-    try {
-      const params = data === null ? null : boundSeed(widget.name, widget.seed.params, data);
-      add(params === null ? widget : { ...widget, seed: { ...widget.seed, params } });
-    } catch (e) {
-      say(errorText(e), true);
-    }
+    const params = data === null ? null : boundSeed(widget.name, widget.seed.params, data);
+    add(params === null ? widget : { ...widget, seed: { ...widget.seed, params } });
   };
   const picker = asking ? <DataPicker nodes={asking.nodes} onPick={pick} onCancel={close} /> : null;
   return { insert, picker, busy: reading || asking !== null };

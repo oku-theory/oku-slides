@@ -227,3 +227,24 @@ fn seed_cache_holds_one_entry_per_pinned_pack_across_versions() {
     // `base` et `acme`, une langue.
     assert_that!(cached).is_equal_to(2);
 }
+
+/// The grid seeds of the current Base table and chart keep their view, which the "Which data?"
+/// picker binds; only a Base pinned from before data entities seeds none (t-1943).
+#[test]
+fn add_packs_current_base_table_and_chart_seed_their_view() {
+    let s = session();
+    let views: Vec<(String, bool)> = s
+        .add_packs()
+        .into_iter()
+        .flat_map(|p| p.widgets)
+        .filter_map(|w| {
+            let param = match w.name.as_str() {
+                "base/table" => "data",
+                "base/chart" => "option",
+                _ => return None,
+            };
+            Some((w.name, w.seed.params.get(param).is_some_and(Value::is_object)))
+        })
+        .collect();
+    assert_that!(views).contains_all_of(&[&("base/table".to_owned(), true), &("base/chart".to_owned(), true)]);
+}

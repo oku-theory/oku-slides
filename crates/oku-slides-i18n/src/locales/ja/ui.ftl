@@ -587,3 +587,4 @@ ui-data-picker-keys = ↑ ↓ で移動 · Enter で選択 · Esc でキャン�
 ui-data-picker-list = デッキのデータ
 ui-data-picker-new = 新しいデータ
 ui-data-picker-failed = デッキのデータを読み込めませんでした。
+ui-data-picker-old-chart = このプレゼンテーションの Base パックはデータより古いバージョンです。このグラフのデータを選ぶには、プレゼンテーションのパックで更新してください。

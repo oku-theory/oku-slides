@@ -599,3 +599,4 @@ ui-data-picker-keys = Gezinmek için ↑ ↓ · Seçmek için Enter · İptal i�
 ui-data-picker-list = Sununun verileri
 ui-data-picker-new = Yeni veri
 ui-data-picker-failed = Sununun verileri okunamadı.
+ui-data-picker-old-chart = Bu sununun Base paketi verilerden eski: bu grafiğin verilerini seçmek için onu Sununun paketleri bölümünde güncelleyin.

@@ -584,3 +584,4 @@ ui-data-picker-keys = ↑ ↓ เพื่อเลื่อนดู · Enter �
 ui-data-picker-list = ข้อมูลของเด็ค
 ui-data-picker-new = ข้อมูลใหม่
 ui-data-picker-failed = ไม่สามารถอ่านข้อมูลของเด็คได้
+ui-data-picker-old-chart = แพ็ก Base ของงานนำเสนอนี้เก่ากว่าข้อมูล: อัปเดตแพ็กนี้ในแพ็กของงานนำเสนอเพื่อเลือกข้อมูลของแผนภูมินี้
