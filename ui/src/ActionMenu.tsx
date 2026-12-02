@@ -17,6 +17,8 @@ export type MenuEntry = {
   /** Tooltip, for a label the menu may cut. */
   title?: string;
   shortcut?: string;
+  /** A pictogram before the label (`Icon`), decorative. */
+  icon?: ReactNode;
 } & ({ disabled?: false; onSelect: () => void } | { disabled: true; onSelect?: undefined });
 
 const BURGER = (
@@ -114,7 +116,7 @@ export function ActionMenu({ label, entries, triggerClass, className, trigger: c
                 e.onSelect();
               }}
             >
-              <span>{e.label}</span>
+              <span className="menu-label">{e.icon}{e.label}</span>
               {e.shortcut && <kbd>{keyLabel(e.shortcut)}</kbd>}
             </button>
           ))}

@@ -218,6 +218,13 @@ test("tab bar deck tab menu opens its data canvas", async () => {
   expect((await menuOf(host, 1)).some((b) => b.textContent === "ui-tab-open-data-canvas")).toBe(false);
 });
 
+test("tab bar every tab menu entry shows an icon", async () => {
+  const host = await mount(false, [tab("a"), tab("b")], { windows: true });
+  const items = await menuOf(host, 0);
+  expect(items.length).toBeGreaterThan(3);
+  expect(items.filter((b) => b.firstElementChild?.tagName.toLowerCase() !== "svg").map((b) => b.textContent)).toEqual([]);
+});
+
 test("TabBar only a data canvas tab gets the canvas icon, never a deck or help tab", async () => {
   const host = await mount(false, [
     tab("deck"),

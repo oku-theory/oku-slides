@@ -32,6 +32,8 @@ import { useUpdateCheck, type AppUpdates } from "./useUpdateCheck";
 import { useThumbsOver } from "./useSlideThumbs";
 import { useKeptUi } from "./useKeptUi";
 import { changeLocale, t } from "./i18n";
+import { Icon } from "./icons";
+import { IconButton } from "./primitives";
 import Dictation from "./Dictation";
 import { DictationDraft } from "./DictationDraft";
 import { useAttachments } from "./agent/useAttachments";
@@ -464,7 +466,7 @@ export default function App({
           data={dataTab ? (
             // The tab opens at once; the list fills it when the session sends it.
             <div className="data-tab">
-              <button type="button" className="token ghost" onClick={onOpenDataCanvas}>{t("ui-tab-open-data-canvas")}</button>
+              <IconButton className="token ghost" label={t("ui-tab-open-data-canvas")} icon={Icon.lineage} onClick={onOpenDataCanvas} />
               {deckData.list.surface && (
                 <HostSettings surface={deckData.list.surface} outcome={deckData.list.outcome} onAction={paneAction} onError={(e) => say(e, true)} />
               )}

@@ -80,6 +80,11 @@ describe("AppMenu", () => {
     ]);
   });
 
+  test("AppMenu every entry shows an icon", async () => {
+    const items = await openMenu({ onCheckUpdates: () => {} });
+    expect(items.filter((b) => !b.querySelector(".menu-label > svg")).map((b) => b.textContent)).toEqual([]);
+  });
+
   test("AppMenu in a pack tab lists the three new entries and the app entries", async () => {
     const items = await openMenu({ kind: "pack" });
     expect(names(items)).toEqual(["ui-menu-new-widget-pack", "ui-menu-new-layout-pack", "ui-menu-new-theme", "ui-help", "ui-about"]);

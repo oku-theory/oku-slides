@@ -224,7 +224,7 @@ export default function TabBar(props: Props) {
           >
             {kind !== "deck" && kind !== "help" && (
               <span className="tab-kind-icon" aria-hidden="true">
-                {kind === "pack" ? Icon.packs : kind === "theme" ? Icon.palette : kind === "knowledge" ? Icon.book : Icon.table}
+                {kind === "pack" ? Icon.packs : kind === "theme" ? Icon.palette : kind === "knowledge" ? Icon.book : Icon.lineage}
               </span>
             )}
             <span className="tab-title">{shownTitle(tab)}</span>
@@ -257,23 +257,24 @@ export default function TabBar(props: Props) {
         )}
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} above onClose={() => setMenu(null)}>
-          {windows && <button role="menuitem" onClick={pick(() => onMove(menu.id, null))}>{t("ui-tab-move-new-window")}</button>}
+          {windows && <button role="menuitem" onClick={pick(() => onMove(menu.id, null))}>{Icon.detach}{t("ui-tab-move-new-window")}</button>}
           {windows &&
             view.windows.map((w, i) =>
               w.label === win.label ? null : (
                 <button key={w.label} role="menuitem" onClick={pick(() => onMove(menu.id, w.label))}>
+                  {Icon.window}
                   {t("ui-tab-move-to", { n: i + 1 })}
                 </button>
               ),
             )}
           {documentKind(win.tabs.find((x) => x.id === menu.id)?.document) === "deck" && (
             <>
-              <button role="menuitem" onClick={pick(() => onOpenKnowledge(menu.id))}>{t("ui-knowledge-open")}</button>
-              <button role="menuitem" onClick={pick(() => onOpenDataCanvas(menu.id))}>{t("ui-tab-open-data-canvas")}</button>
+              <button role="menuitem" onClick={pick(() => onOpenKnowledge(menu.id))}>{Icon.book}{t("ui-knowledge-open")}</button>
+              <button role="menuitem" onClick={pick(() => onOpenDataCanvas(menu.id))}>{Icon.lineage}{t("ui-tab-open-data-canvas")}</button>
             </>
           )}
-          <button role="menuitem" disabled={othersToClose(win.tabs, menu.id).length === 0} onClick={pick(() => onCloseOthers(menu.id))}>{t("ui-tab-close-others")}</button>
-          <button role="menuitem" disabled={stays(menu.id)} onClick={pick(() => onClose(menu.id))}>{t("ui-tab-close")}</button>
+          <button role="menuitem" disabled={othersToClose(win.tabs, menu.id).length === 0} onClick={pick(() => onCloseOthers(menu.id))}>{Icon.closeOthers}{t("ui-tab-close-others")}</button>
+          <button role="menuitem" disabled={stays(menu.id)} onClick={pick(() => onClose(menu.id))}>{Icon.close}{t("ui-tab-close")}</button>
         </ContextMenu>
       )}
     </div>

@@ -935,6 +935,9 @@ body:has(.col-divider.active) { cursor: col-resize; user-select: none; -webkit-u
   border: 0; background: none; color: var(--ink); text-align: start; padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer;
 }
 .action-menu-list [role="menuitem"]:not([aria-disabled="true"]):hover, .action-menu-list [role="menuitem"]:focus-visible { background: var(--shade); outline: none; }
+/* An entry's pictogram, before its label (main menu, tab menu). */
+:is(.action-menu-list [role="menuitem"] > .menu-label, .context-menu button):has(> svg) { display: flex; align-items: center; gap: 10px; }
+:is(.menu-label, .context-menu button) > svg { width: 18px; height: 18px; flex: none; color: var(--ink-muted); }
 .action-menu-list kbd { font: inherit; font-size: 12px; color: var(--ink-muted); }
 /* Le menu burger de la barre, posée sous la feuille : sa liste s'ouvre au-dessus, alignée sur lui. */
 .tools-tray:has(.action-menu-trigger[aria-expanded="true"]) { z-index: 10; }

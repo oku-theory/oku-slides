@@ -4,6 +4,7 @@
 import type { MenuEntry } from "./ActionMenu";
 import { ActionMenu } from "./ActionMenu";
 import { t } from "./i18n";
+import { Icon } from "./icons";
 import type { PackKind } from "./packTypes";
 import type { PresentMode } from "./present";
 import type { TabKind } from "./tabKind";
@@ -31,18 +32,18 @@ interface Props {
 /** The main menu: quick gestures, pack and theme creation, updates and help. */
 export function AppMenu({ kind, present, open, onHelp, onAbout, onCheckUpdates, onNewPack, onNewTheme }: Props) {
   const app: MenuEntry[] = [
-    ...(onCheckUpdates ? [{ label: t("ui-update-check"), onSelect: onCheckUpdates }] : []),
-    { label: t("ui-help"), shortcut: "⌘?", onSelect: onHelp },
-    { label: t("ui-about"), onSelect: onAbout },
+    ...(onCheckUpdates ? [{ label: t("ui-update-check"), icon: Icon.update, onSelect: onCheckUpdates }] : []),
+    { label: t("ui-help"), icon: Icon.help, shortcut: "⌘?", onSelect: onHelp },
+    { label: t("ui-about"), icon: Icon.info, onSelect: onAbout },
   ];
-  const newTheme: MenuEntry = { label: t("ui-menu-new-theme"), onSelect: onNewTheme };
+  const newTheme: MenuEntry = { label: t("ui-menu-new-theme"), icon: Icon.palette, onSelect: onNewTheme };
   const newPacks: MenuEntry[] = [
-    { label: t("ui-menu-new-widget-pack"), onSelect: () => onNewPack("widgets") },
-    { label: t("ui-menu-new-layout-pack"), onSelect: () => onNewPack("layouts") },
+    { label: t("ui-menu-new-widget-pack"), icon: Icon.widget, onSelect: () => onNewPack("widgets") },
+    { label: t("ui-menu-new-layout-pack"), icon: Icon.layout, onSelect: () => onNewPack("layouts") },
   ];
   const deck: MenuEntry[] = [
-    { label: t("ui-present-screen"), shortcut: "⌘↩", onSelect: () => present("screen") },
-    { label: t("ui-toolbar-open"), shortcut: "⌘O", onSelect: open },
+    { label: t("ui-present-screen"), icon: Icon.present, shortcut: "⌘↩", onSelect: () => present("screen") },
+    { label: t("ui-toolbar-open"), icon: Icon.folder, shortcut: "⌘O", onSelect: open },
   ];
   const creating = kind === "deck" || kind === "pack" ? [...newPacks, newTheme] : kind === "theme" ? [newTheme] : [];
   const menuEntries: MenuEntry[] = [...(kind === "deck" ? deck : []), ...creating, ...app];

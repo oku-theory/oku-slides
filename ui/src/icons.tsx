@@ -64,6 +64,17 @@ export const Icon = {
   newChat: stroke(<><path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4 20l1-4.4A7.5 7.5 0 1 1 20 12.5z" /><path d="M12.5 9.5v6M9.5 12.5h6" /></>),
   addRow: stroke(<><rect x="4" y="4" width="16" height="10" rx="1.5" /><path d="M4 9h16" /><path d="M12 16.5v4M10 18.5h4" /></>),
   addColumn: stroke(<><rect x="4" y="4" width="10" height="16" rx="1.5" /><path d="M9 4v16" /><path d="M16.5 12h4M18.5 10v4" /></>),
+  /** The deck's data lineage, its data canvas: three tables, two feeding the third. */
+  lineage: stroke(<><rect x="3.5" y="4" width="6" height="5" rx="1" /><rect x="14.5" y="4" width="6" height="5" rx="1" /><rect x="9" y="15" width="6" height="5" rx="1" /><path d="M6.5 9v1.5A1.5 1.5 0 0 0 8 12h8a1.5 1.5 0 0 0 1.5-1.5V9M12 12v3" /></>),
+  /** Main menu: present on screen, a layout pack, check for updates, help and About. */
+  present: stroke(<><rect x="3.5" y="4.5" width="17" height="12" rx="1.5" /><path d="M10.5 8l4 2.5-4 2.5z" /><path d="M12 16.5V20M8.5 20h7" /></>),
+  layout: stroke(<><rect x="4" y="4" width="16" height="16" rx="1.5" /><path d="M4 9h16M10 9v11" /></>),
+  update: stroke(<><path d="M12 4v11" /><path d="M7.5 10.5L12 15l4.5-4.5" /><path d="M5 19.5h14" /></>),
+  help: stroke(<><circle cx="12" cy="12" r="8.5" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7" /><path d="M12 16.8v.01" /></>),
+  info: stroke(<><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5" /><path d="M12 7.7v.01" /></>),
+  /** Tab menu: move to another window, close the other tabs. */
+  window: stroke(<><rect x="3.5" y="5" width="17" height="14" rx="1.5" /><path d="M3.5 9h17" /></>),
+  closeOthers: stroke(<><path d="M8 4.5h10.5A1.5 1.5 0 0 1 20 6v10.5" /><rect x="4" y="8" width="12" height="12" rx="1.5" /><path d="M8 12l4 4M12 12l-4 4" /></>),
   /** Barre latérale : replier / rouvrir la pile des miniatures. */
   /** Panneau du bas : montrer / masquer les paramètres sous la slide. */
   stack: stroke(<><rect x="5.5" y="12" width="5" height="8" rx="0.5" /><rect x="5.5" y="6" width="5" height="6" rx="0.5" /><rect x="13.5" y="14" width="5" height="6" rx="0.5" /><rect x="13.5" y="4" width="5" height="10" rx="0.5" /></>),

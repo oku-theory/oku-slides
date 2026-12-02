@@ -67,6 +67,15 @@ describe("menu d'actions", () => {
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
   });
 
+  test("ActionMenu entry with an icon draws it before its label", async () => {
+    const icon = createElement("svg", { "aria-hidden": true });
+    const { trigger, items } = await mount({ entries: [{ label: "Aide", icon, onSelect: () => {} }] });
+    await act(async () => trigger().click());
+    const label = items()[0].querySelector(".menu-label");
+    expect(label?.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    expect(items()[0].textContent).toBe("Aide");
+  });
+
   test("ActionMenu choisir une entrée l'exécute et ferme le menu", async () => {
     const { trigger, items, menu, picked } = await mount();
     await act(async () => trigger().click());
