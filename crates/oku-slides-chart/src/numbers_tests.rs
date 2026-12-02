@@ -86,7 +86,7 @@ fn format_large_numbers_never_use_scientific_notation() {
 #[test]
 fn localize_rewrites_a_plain_number_with_unit() {
     let fr = NumberFormat::for_lang(Some("fr"));
-    assert_that!(fr.localize("22.2k")).is_equal_to(Some("22,2k".to_owned()));
+    assert_that!(fr.localize("22.2%")).is_equal_to(Some("22,2%".to_owned()));
     assert_that!(fr.localize("12345.5")).is_equal_to(Some(format!("12{NNBSP}345,5")));
     assert_that!(fr.localize("-0.5")).is_equal_to(Some("\u{2212}0,5".to_owned()));
 }

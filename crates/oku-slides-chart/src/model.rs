@@ -7,6 +7,7 @@
 use oku_slides_data::{DataCell, Dataset};
 
 use crate::color::check_hex;
+use crate::emphasis;
 use crate::error::{ChartError, InconsistentSnafu, InvalidOptionSnafu, Result};
 use crate::ids::validate_ids;
 use crate::labels::ChartLabels;
@@ -16,7 +17,7 @@ use crate::option::{
     SeriesType,
 };
 use crate::refs::{check_columns, check_ref_null};
-use crate::scale::{check_axis, stacked_extent, value_scale};
+use crate::scale::{check_axis, check_tick_precision, stacked_extent, value_scale};
 use crate::waterfall_colors::{WaterfallColorsSet, check_style};
 use oku_slides_i18n::Message;
 use snafu::{ResultExt, ensure};
@@ -51,6 +52,8 @@ pub struct ChartModel {
     pub kind: ChartKind,
     /// Palette des séries ; `None` = celle du thème.
     pub palette: Option<Vec<String>>,
+    /// Name of the value axis (the unit); empty if it has none.
+    pub axis_name: String,
 }
 
 /// Shape of a resolved chart, with its data.
@@ -102,6 +105,8 @@ pub struct CartesianSeries {
     pub stack: Option<String>,
     /// Couleur propre à la série ; `None` = la palette.
     pub color: Option<String>,
+    /// Color of single bars, by dataset row (the category's); empty without any.
+    pub row_colors: Vec<Option<String>>,
 }
 
 /// Waterfall: one change per category; `totals[i]` makes bar `i` a total that
@@ -210,6 +215,7 @@ fn check_shape(option: &ChartOption) -> Result<()> {
     ensure!(!option.series.is_empty(), InconsistentSnafu { reason: Message::new("chart-no-series") });
     check_colors(option)?;
     check_style(option)?;
+    emphasis::check(option)?;
     check_axis(option.x_axis.as_ref())?;
     check_axis(option.y_axis.as_ref())?;
     check_bar_gap(option)
@@ -254,6 +260,7 @@ pub fn normalize(option: &ChartOption, labels: &ChartLabels) -> Result<ChartMode
         grid_show: value_axis.and_then(|a| a.split_line.as_ref()).and_then(|l| l.show).unwrap_or(true),
         kind,
         palette: option.color.clone(),
+        axis_name: emphasis::axis_name(option, horizontal),
     })
 }
 
@@ -395,6 +402,7 @@ fn cartesian(option: &ChartOption, table: Option<&Table<'_>>, labels: &ChartLabe
     let horizontal = is_horizontal(option);
     let val_axis = if horizontal { option.x_axis.as_ref() } else { option.y_axis.as_ref() };
     let (category_label, categories) = categories(option, table, horizontal)?;
+    let ids = option.dataset.as_ref().map_or(&[][..], |d| d.ids.as_slice());
 
     let mut series = Vec::with_capacity(option.series.len());
     for (i, s) in option.series.iter().enumerate() {
@@ -416,10 +424,12 @@ fn cartesian(option: &ChartOption, table: Option<&Table<'_>>, labels: &ChartLabe
             label: s.label.as_ref().and_then(|l| l.show).unwrap_or(false),
             stack: s.stack.clone(),
             color: series_color(s),
+            row_colors: emphasis::row_colors(s, ids, categories.len()),
         });
     }
 
     let (low, high) = stacked_extent(series.iter().map(|s| (s.stack.as_deref(), s.values.as_slice())));
+    check_tick_precision(val_axis, low, high)?;
     let scale = value_scale(val_axis, low, high);
     Ok(Cartesian {
         category_label,
@@ -460,6 +470,7 @@ fn waterfall(option: &ChartOption, table: Option<&Table<'_>>) -> Result<Waterfal
     // Where the engine keeps its own scale (no automatic step), charts-rs stops the
     // axis right at the highest bar and cuts its label: round beyond the running sums.
     let (low, high) = running_extent(&steps, &totals);
+    check_tick_precision(val_axis, low, high)?;
     let scale = value_scale(val_axis, low, high);
     Ok(Waterfall {
         category_label,
@@ -554,6 +565,8 @@ fn scatter(option: &ChartOption, table: Option<&Table<'_>>, labels: &ChartLabels
         all.fold((0.0_f64, 0.0_f64), |(lo, hi), v| (lo.min(v), hi.max(v)))
     };
     let ((x_low, x_high), (y_low, y_high)) = (extent(|p| p.0), extent(|p| p.1));
+    check_tick_precision(option.x_axis.as_ref(), x_low, x_high)?;
+    check_tick_precision(option.y_axis.as_ref(), y_low, y_high)?;
     let x = value_scale(option.x_axis.as_ref(), x_low, x_high);
     let y = value_scale(option.y_axis.as_ref(), y_low, y_high);
     Ok(Scatter {

@@ -154,6 +154,17 @@ pub(crate) fn check_axis(axis: Option<&Axis>) -> Result<()> {
     }
 }
 
+/// Refuses an `interval` below 1 on an axis reaching 1 000 or more, where the engine's
+/// whole-number ticks (`{t}`) would repeat labels; `low` to `high` is the data's extent.
+pub(crate) fn check_tick_precision(axis: Option<&Axis>, low: f64, high: f64) -> Result<()> {
+    let reach = [low, high].into_iter().chain(axis.into_iter().flat_map(|a| [a.min, a.max]).flatten());
+    let reach = reach.fold(0.0_f64, |m, v| m.max(v.abs()));
+    match axis.and_then(|a| a.interval) {
+        Some(step) if step < 1.0 && reach >= 1000.0 => Err(inconsistent(Message::new("chart-axis-interval-fine"))),
+        _ => Ok(()),
+    }
+}
+
 /// Lowest and highest value drawn: stacked series add up per category, by sign.
 ///
 /// `series` gives each series' stack group and values. Without data, `(0, 0)`.

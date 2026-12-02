@@ -6,6 +6,8 @@
 //! `encode` nor `name`: series i reads column i + 1 and takes its name from the header, so
 //! renaming a column in the grid renames the series.
 
+use std::collections::BTreeMap;
+
 use crate::error::Result;
 use crate::labels::ChartLabels;
 use crate::model::{ChartKind, normalize};
@@ -115,7 +117,7 @@ pub fn canonicalize(option: &ChartOption, labels: &ChartLabels) -> Result<ChartO
 }
 
 fn empty_axis() -> Axis {
-    Axis { kind: None, data: None, min: None, max: None, show: None, interval: None, split_line: None }
+    Axis { kind: None, data: None, min: None, max: None, show: None, name: None, interval: None, split_line: None }
 }
 
 /// Vrai si toutes les séries sont des barres ou lignes en forme canonique.
@@ -150,7 +152,15 @@ pub fn sync_series_with_columns(option: &mut ChartOption) {
 /// `rose_type`); not the identity (`name`, `encode`, `data`), nor `label`, nor
 /// `item_style`: its color comes from the palette.
 pub(crate) fn fresh_series(template: &Series) -> Series {
-    Series { name: None, encode: None, data: None, label: None, item_style: None, ..template.clone() }
+    Series {
+        name: None,
+        encode: None,
+        data: None,
+        label: None,
+        item_style: None,
+        row_colors: BTreeMap::new(),
+        ..template.clone()
+    }
 }
 
 /// Before column `at` is removed: removes the series that reads it.

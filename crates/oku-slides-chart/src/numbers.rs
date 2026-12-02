@@ -2,7 +2,9 @@
 //! le rendu est le même pour chaque collaborateur.
 //!
 //! Séparateur décimal et séparateur des milliers, posés seulement à partir
-//! de 10 000 (règle typographique française, appliquée à toutes les langues).
+//! de 10 000 (règle typographique française, appliquée à toutes les langues) ;
+//! un graphique les pose dès 1 000 ([`NumberFormat::from_thousands`]), pour
+//! que ses graduations et ses étiquettes s'écrivent pareil.
 //! Négatifs : signe moins typographique « − » (U+2212) dans toutes les
 //! langues, comme Typst. Langue inconnue ou absente : point décimal, pas de groupes.
 //! Miroir Typst : `typst/oku-slides/src/numbers.typ` ; interface :
@@ -12,6 +14,7 @@ use std::collections::HashSet;
 
 use serde_json::Value as Json;
 
+use crate::model::{ChartKind, ChartModel};
 use crate::option::ChartOption;
 use oku_slides_data::format_number;
 
@@ -23,26 +26,34 @@ const NBSP: char = '\u{00A0}';
 /// Partie entière à partir de laquelle les milliers sont groupés.
 const GROUP_FROM_DIGITS: usize = 5;
 
+/// Idem pour un graphique : les milliers y sont groupés dès 4 chiffres.
+const CHART_GROUP_FROM_DIGITS: usize = 4;
+
+/// Séparateur des milliers d'un nombre que charts-rs écrit en anglais (`{t}`).
+const ENGINE_GROUP: char = ',';
+
 /// Signe moins typographique, celui que Typst écrit.
 const MINUS: char = '\u{2212}';
 
 /// Séparateur entre le nom et la valeur d'une étiquette (« {a}: {d} » des secteurs).
 const NAME_VALUE: &str = ": ";
 
-/// Unités qu'un moteur accole à un nombre (graduations « 22.2k », « 40% »).
-const UNITS: [char; 5] = ['k', 'M', 'G', 'T', '%'];
+/// Unité qu'un moteur accole à un nombre (parts des secteurs : « 40% »).
+const PERCENT: char = '%';
 
 /// Séparateurs d'une langue : décimal et milliers (`None` : pas de groupes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct NumberFormat {
     decimal: char,
     group: Option<char>,
+    /// Chiffres de la partie entière à partir desquels les milliers sont groupés.
+    group_from: usize,
 }
 
 impl Default for NumberFormat {
     /// Point décimal, pas de groupes : l'écriture des nombres sans langue.
     fn default() -> Self {
-        Self { decimal: '.', group: None }
+        Self { decimal: '.', group: None, group_from: GROUP_FROM_DIGITS }
     }
 }
 
@@ -60,7 +71,13 @@ impl NumberFormat {
             "pl" | "uk" | "ru" => (',', NBSP),
             _ => return Self::default(),
         };
-        Self { decimal, group: Some(group) }
+        Self { decimal, group: Some(group), group_from: GROUP_FROM_DIGITS }
+    }
+
+    /// The same format, grouping thousands from 1 000 (a chart's way).
+    #[must_use]
+    pub fn from_thousands(self) -> Self {
+        Self { group_from: CHART_GROUP_FROM_DIGITS, ..self }
     }
 
     /// Un nombre : entier sans décimales, sinon l'écriture la plus courte.
@@ -70,12 +87,12 @@ impl NumberFormat {
         self.localize(&plain).unwrap_or(plain)
     }
 
-    /// Réécrit un nombre écrit sans langue (`-12345.5`, `22.2k`) ; `None` si
+    /// Réécrit un nombre écrit sans langue (`-12345.5`, `40%`) ; `None` si
     /// `plain` n'en est pas un.
     #[must_use]
     pub fn localize(&self, plain: &str) -> Option<String> {
         let (sign, rest) = plain.strip_prefix('-').map_or((None, plain), |r| (Some(MINUS), r));
-        let (number, unit) = match rest.strip_suffix(UNITS) {
+        let (number, unit) = match rest.strip_suffix(PERCENT) {
             Some(n) => (n, &rest[n.len()..]),
             None => (rest, ""),
         };
@@ -87,7 +104,7 @@ impl NumberFormat {
         let mut out = String::with_capacity(plain.len() + int.len() / 3 * 3);
         out.extend(sign);
         match self.group {
-            Some(g) if int.len() >= GROUP_FROM_DIGITS => {
+            Some(g) if int.len() >= self.group_from => {
                 for (i, c) in int.chars().enumerate() {
                     if i > 0 && (int.len() - i) % 3 == 0 {
                         out.push(g);
@@ -108,11 +125,19 @@ impl NumberFormat {
     /// Un texte qui est un nombre, ou une étiquette « nom: nombre » dont seule
     /// la valeur est réécrite ; `None` sinon.
     fn localize_text(self, text: &str) -> Option<String> {
-        if let Some(local) = self.localize(text) {
+        if let Some(local) = self.localize_engine(text) {
             return Some(local);
         }
         let (name, value) = text.rsplit_once(NAME_VALUE)?;
-        self.localize(value).map(|local| format!("{name}{NAME_VALUE}{local}"))
+        self.localize_engine(value).map(|local| format!("{name}{NAME_VALUE}{local}"))
+    }
+
+    /// A number as charts-rs writes it, with or without its `{t}` commas.
+    fn localize_engine(self, text: &str) -> Option<String> {
+        match ungroup_engine(text) {
+            Some(plain) => self.localize(&plain),
+            None => self.localize(text),
+        }
     }
 
     /// Réécrit les textes d'un SVG qui ne sont qu'un nombre (étiquettes de
@@ -151,6 +176,16 @@ impl NumberFormat {
     }
 }
 
+/// `text` without the commas charts-rs's `{t}` puts between thousands
+/// (`-1,234,567`); `None` when it has none or they are not groups of three.
+fn ungroup_engine(text: &str) -> Option<String> {
+    let unsigned = text.strip_prefix('-').unwrap_or(text);
+    let (first, rest) = unsigned.split_once(ENGINE_GROUP)?;
+    let digits = |s: &str, n: usize| s.len() == n && s.bytes().all(|b| b.is_ascii_digit());
+    let first_ok = (1..=3).contains(&first.len()) && first.bytes().all(|b| b.is_ascii_digit());
+    (first_ok && rest.split(ENGINE_GROUP).all(|g| digits(g, 3))).then(|| text.replace(ENGINE_GROUP, ""))
+}
+
 /// Textes des options qui ressemblent à un nombre (catégories, noms,
 /// indicateurs saisis en texte) : [`NumberFormat::localize_svg`] les laisse tels quels.
 /// Les identifiants de lignes et de colonnes (`dataset.ids`, `dataset.columns`)
@@ -175,6 +210,24 @@ pub(crate) fn numeric_texts(option: &ChartOption) -> HashSet<String> {
         visit(&v, &mut out);
     }
     out
+}
+
+/// Mark appended to a numeric category (a year) so that [`NumberFormat::localize_svg`]
+/// skips it; a zero-width word joiner, removed once the numbers are written.
+pub(crate) const PROTECT: &str = "\u{2060}";
+
+/// `model` with its numeric categories marked by [`PROTECT`]: they are labels, not quantities.
+pub(crate) fn protect_categories(model: &ChartModel) -> ChartModel {
+    let mut model = model.clone();
+    let categories = match &mut model.kind {
+        ChartKind::Cartesian(c) => &mut c.categories,
+        ChartKind::Waterfall(w) => &mut w.categories,
+        _ => return model,
+    };
+    for c in categories.iter_mut().filter(|c| NumberFormat::default().localize_text(c.trim()).is_some()) {
+        c.push_str(PROTECT);
+    }
+    model
 }
 
 /// Début de la prochaine balise `<text` (pas `<textPath`).

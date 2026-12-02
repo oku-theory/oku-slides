@@ -149,8 +149,14 @@ pub struct Axis {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max: Option<f64>,
     /// Draws the axis line and labels; shown if absent. The data keep their place.
+    ///
+    /// Hide the value axis when the values are labelled (`label.show`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub show: Option<bool>,
+    /// Value axis only: its name, typically the unit ("EUR", "% of sales"),
+    /// written above the plot at its left.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// Value axis: step between ticks, above 0; the engine's own step if absent.
     ///
     /// A missing `min` or `max` is then rounded to a multiple of it.
@@ -273,6 +279,13 @@ pub struct Series {
     /// Bars, lines or scatter: color of the series.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub item_style: Option<ItemStyle>,
+    /// Bars: color of single bars, by row id (`dataset.ids`), to stress one
+    /// bar and mute the others (`itemStyle.color` is the muted color).
+    ///
+    /// Wins over `itemStyle.color`; `data_read` gives the row ids of the chart's
+    /// data, and an id the data lacks colors nothing.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub row_colors: BTreeMap<String, String>,
     /// Bars: free space of each category band, `"40%"` of it or points.
     ///
     /// The engine's own spacing if absent; the first bar series that sets it decides.

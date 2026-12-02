@@ -17,6 +17,7 @@ mod bar_gap;
 mod canonical;
 mod color;
 mod convert;
+mod emphasis;
 mod error;
 mod header;
 mod ids;

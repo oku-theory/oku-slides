@@ -17,7 +17,7 @@ use crate::header::{Header, append};
 use crate::labels::ChartLabels;
 use crate::model::{CartesianMark, CartesianSeries, ChartKind, ChartModel, Pie, RadarModel, Waterfall, normalize};
 use crate::num::engine_f32;
-use crate::numbers::{NumberFormat, numeric_texts};
+use crate::numbers::{NumberFormat, PROTECT, numeric_texts, protect_categories};
 use crate::option::ChartOption;
 use crate::theme::{ChartTheme, color, transparent};
 use crate::waterfall_colors::{self, effective_palette};
@@ -25,6 +25,10 @@ use crate::{bar_fill, bar_gap};
 
 /// Share of the chart's size left around its plot area, as in LibreOffice (t-1514).
 const PLOT_INSET: f32 = 0.02;
+/// Tick format asking charts-rs for whole numbers ("2,000"), not its "2k" abbreviations;
+/// [`NumberFormat`] then writes them in the deck language.
+const AXIS_FORMATTER: &str = "{t}";
+
 /// Least margin around the plot area: charts-rs's own, which its top axis label overhangs.
 const MIN_PLOT_MARGIN: f32 = 5.0;
 
@@ -78,6 +82,8 @@ impl ChartsRsRenderer {
 
     /// Rend un modèle ; les textes de `keep` (saisis en texte) ne sont pas réécrits.
     fn draw(&self, model: &ChartModel, size: Size, keep: &HashSet<String>) -> Result<String> {
+        // Numeric categories (years) stay as written: marked, so the number pass skips them.
+        let model = &protect_categories(model);
         let (svg, header) = match &model.kind {
             ChartKind::Cartesian(c) if c.horizontal => {
                 let series = c.series.iter().map(cartesian_series).collect();
@@ -146,10 +152,16 @@ impl ChartsRsRenderer {
         };
         let svg = svg.context(RenderSnafu)?;
         let svg = match &model.kind {
-            ChartKind::Cartesian(c) => bar_gap::narrow(svg, c)?,
+            ChartKind::Cartesian(c) => bar_fill::paint_rows(bar_gap::narrow(svg, c)?, c)?,
             _ => svg,
         };
-        Ok(append(self.numbers.localize_svg(&svg, keep), &header))
+        Ok(append(self.localize(&svg, keep), &header))
+    }
+
+    /// `svg` with its numbers in the deck language, thousands grouped from 1 000
+    /// (axis and labels alike) and the marks of [`protect_categories`] removed.
+    fn localize(&self, svg: &str, keep: &HashSet<String>) -> String {
+        self.numbers.from_thousands().localize_svg(svg, keep).replace(PROTECT, "")
     }
 
     /// Pie: renders the raw charts-rs SVG and the header to add to it.
@@ -207,6 +219,7 @@ impl ChartsRsRenderer {
             "axis_font_size": t.axis_size,
             "axis_font_color": t.text_muted,
             "axis_stroke_color": t.axis,
+            "axis_formatter": AXIS_FORMATTER,
         });
         if let Some(min) = w.value_min {
             axis["axis_min"] = json!(min);
@@ -242,7 +255,7 @@ impl ChartsRsRenderer {
         }
         let header = self.header(&mut chart.base, model);
         let svg = bar_fill::paint(chart.svg().context(RenderSnafu)?, &w.colors.rows)?;
-        Ok(append(self.numbers.localize_svg(&svg, keep), &header))
+        Ok(append(self.localize(&svg, keep), &header))
     }
 
     /// Series palette: the option's, else the theme's.
@@ -270,6 +283,7 @@ impl ChartsRsRenderer {
             title_align: model.title_align,
             legend: model.legend_show,
             legend_align: model.legend_align,
+            axis_name: &model.axis_name,
         }
         .place(base, &self.theme)
     }
@@ -309,6 +323,7 @@ impl ChartsRsRenderer {
     }
 
     fn axis_style(&self, a: &mut YAxisConfig) {
+        a.axis_formatter = Some(AXIS_FORMATTER.to_owned());
         a.axis_font_size = self.theme.axis_size;
         a.axis_font_color = color(&self.theme.text_muted);
         a.axis_stroke_color = color(&self.theme.axis);

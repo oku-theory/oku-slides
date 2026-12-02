@@ -12,6 +12,7 @@ fn series(stack: Option<&str>, values: Vec<Option<f64>>) -> CartesianSeries {
         label: false,
         stack: stack.map(str::to_owned),
         color: None,
+        row_colors: Vec::new(),
     }
 }
 

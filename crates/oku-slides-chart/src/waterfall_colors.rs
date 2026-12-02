@@ -16,6 +16,7 @@ use serde::Deserialize;
 use snafu::ensure;
 
 use crate::color::{check_hex, hex_color};
+use crate::emphasis::colors_series_rows;
 use crate::error::{InconsistentSnafu, Result};
 use crate::labels::ChartLabels;
 use crate::model::{ChartKind, Waterfall, normalize};
@@ -115,12 +116,13 @@ pub(crate) fn check_style(option: &ChartOption) -> Result<()> {
     check_hex(rows.values())
 }
 
-/// Does the JSON chart `option` color rows by id (a non-empty `waterfall.rowColors`)?
+/// Does the JSON chart `option` color rows by id (a non-empty `waterfall.rowColors` or `series[].rowColors`)?
 ///
 /// Only such an option needs its dataset's row ids to be drawn.
 #[must_use]
 pub fn colors_rows(option: &serde_json::Map<String, serde_json::Value>) -> bool {
     option.get("waterfall").and_then(|w| WaterfallStyle::deserialize(w).ok()).is_some_and(|w| !w.row_colors.is_empty())
+        || colors_series_rows(option)
 }
 
 impl WaterfallColorsSet {

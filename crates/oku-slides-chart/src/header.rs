@@ -30,6 +30,8 @@ pub(crate) struct Header<'a> {
     pub title_align: HAlign,
     pub legend: bool,
     pub legend_align: HAlign,
+    /// Name of the value axis (its unit), written at the left above the plot; may be empty.
+    pub axis_name: &'a str,
 }
 
 impl Header<'_> {
@@ -67,6 +69,22 @@ impl Header<'_> {
         let entries = if self.legend { legend_entries(base) } else { Vec::new() };
         if !entries.is_empty() {
             y += legend(&mut svg, &entries, theme, self.legend_align, (left, width), y);
+        }
+        if !self.axis_name.is_empty() {
+            let h = theme.axis_size * LINE;
+            let name = ellipsis(&theme.font_family, theme.axis_size, self.axis_name, width);
+            text_tag(
+                &mut svg,
+                left,
+                y + h / 2.0,
+                theme.axis_size,
+                "start",
+                &theme.text_muted,
+                false,
+                &theme.font_family,
+                &name,
+            );
+            y += h;
         }
         if y > base.margin.top {
             y += theme.legend_size * BOTTOM_GAP;

@@ -15,6 +15,7 @@ Charts (ECharts options to SVG) and tables (model only: Typst renders them, in a
 - `scale`: a value axis `interval` becomes exact bounds and a split count; without it, missing bounds follow PowerPoint's and
   LibreOffice's automatic scale (5 % margin, 1/2/5 step, at most 10 ticks, t-1493); `splitLine.show: false` hides the grid (transparent stroke);
   SVG post-passes on charts-rs's `<rect>`s (found by `svg_rects`): `bar_gap` resizes bars and their value labels to `barCategoryGap` (t-1384); `bar_fill` repaints waterfall bars with a row color (t-1840), both missing from charts-rs 1.1.
+- `numbers`: the renderer writes every number of the SVG in the deck language, thousands grouped from 1 000 (`from_thousands`; the grid and Typst group from 10 000). Axes ask charts-rs for `{t}` (whole numbers, not "2k"), read back by `ungroup_engine`; numeric categories (years) are marked with U+2060 while numbers are written, then unmarked. `emphasis.rs`: `series[].rowColors` (bar series, row id to hex; `bar_fill::paint_rows` repaints those bars, `itemStyle.color` mutes the others) and the value axis `name` (the unit, drawn by `header.rs` above the plot; a category axis `name` is refused).
 
 ## Identifiers
 

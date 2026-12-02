@@ -646,3 +646,114 @@ fn render_short_chart_without_header_keeps_its_top_axis_label_inside() {
         asserting(&format!("text from {top} to {bottom}")).that(&(top >= 0.0 && bottom <= size.height)).is_true();
     }
 }
+
+fn sales(lang: &str, extra: &serde_json::Value) -> String {
+    let mut option = json!({
+        "dataset": {
+            "source": [["Year", "Sales"], ["a", 1900], ["b", 2600], ["c", 2800], ["d", 3100]],
+            "ids": ["h", "r-a", "r-b", "r-c", "r-d"]
+        },
+        "xAxis": { "type": "category" },
+        "series": [{ "type": "bar", "label": { "show": true } }]
+    });
+    if let (Some(o), Some(e)) = (option.as_object_mut(), extra.as_object()) {
+        o.extend(e.clone());
+    }
+    let option = parse_option(&option).unwrap_or_else(|e| panic!("{e}"));
+    let renderer = ChartsRsRenderer { numbers: NumberFormat::for_lang(Some(lang)), ..ChartsRsRenderer::default() };
+    renderer.render(&option, SIZE).unwrap_or_else(|e| panic!("rendu impossible : {e}"))
+}
+
+#[test]
+fn render_french_labels_and_ticks_group_thousands_alike() {
+    let svg = sales("fr", &json!({}));
+    for text in ["1\u{202F}900", "3\u{202F}100", "2\u{202F}000", "3\u{202F}500"] {
+        assert_that!(svg.as_str()).contains(format!(">\n{text}\n<").as_str());
+    }
+    for abbreviated in ["2k", "3.5k", "3,5k"] {
+        assert_that!(svg.as_str()).does_not_contain(abbreviated);
+    }
+    assert_that!(svg.as_str()).does_not_contain(">\n1900\n<");
+}
+
+#[test]
+fn render_english_labels_and_ticks_group_thousands_alike() {
+    let svg = sales("en", &json!({}));
+    for text in ["1,900", "3,100", "2,000", "3,500"] {
+        assert_that!(svg.as_str()).contains(format!(">\n{text}\n<").as_str());
+    }
+    assert_that!(svg.as_str()).does_not_contain("2k");
+}
+
+#[test]
+fn render_numeric_categories_stay_years() {
+    let option = parse_option(&json!({
+        "dataset": { "source": [["Year", "Sales"], [2000, 1900], [2024, 3100]] },
+        "xAxis": { "type": "category" },
+        "series": [{ "type": "bar" }]
+    }))
+    .unwrap_or_else(|e| panic!("{e}"));
+    let renderer = ChartsRsRenderer { numbers: NumberFormat::for_lang(Some("fr")), ..ChartsRsRenderer::default() };
+    let svg = renderer.render(&option, SIZE).unwrap_or_else(|e| panic!("rendu impossible : {e}"));
+    assert_that!(svg.as_str()).contains(">\n2000\n<");
+    assert_that!(svg.as_str()).contains(">\n2024\n<");
+    assert_that!(svg.as_str()).does_not_contain("2\u{202F}024");
+    assert_that!(svg.as_str()).does_not_contain("\u{2060}");
+    // The value axis still groups its own 2 000 beside the year 2000.
+    assert_that!(svg.as_str()).contains(">\n2\u{202F}000\n<");
+}
+
+#[test]
+fn render_hidden_value_axis_keeps_the_labels() {
+    let svg = sales("fr", &json!({ "yAxis": { "show": false } }));
+    assert_that!(svg.as_str()).contains(">\n1\u{202F}900\n<");
+    assert_that!(svg.as_str()).does_not_contain(">\n3\u{202F}500\n<");
+}
+
+#[test]
+fn render_value_axis_name_is_drawn_once() {
+    let svg = sales("fr", &json!({ "yAxis": { "name": "k EUR" } }));
+    assert_that!(svg.matches(">k EUR</text>").count()).is_equal_to(1);
+}
+
+fn fills_of_bars(svg: &str, color: &str) -> usize {
+    let want = format!("fill=\"{color}\"").to_lowercase();
+    svg.split("<rect ").filter(|r| r.contains("data-series") && r.to_lowercase().contains(&want)).count()
+}
+
+#[test]
+fn render_row_colors_stress_one_bar_vertical_and_horizontal() {
+    let series = json!([{
+        "type": "bar", "itemStyle": { "color": "#cccccc" }, "rowColors": { "r-d": "#ff0000" }
+    }]);
+    let vertical = sales("fr", &json!({ "series": series }));
+    assert_that!(fills_of_bars(&vertical, "#ff0000")).is_equal_to(1);
+    assert_that!(fills_of_bars(&vertical, "#cccccc")).is_equal_to(3);
+    let horizontal = sales("fr", &json!({ "series": series, "xAxis": {}, "yAxis": { "type": "category" } }));
+    assert_that!(fills_of_bars(&horizontal, "#ff0000")).is_equal_to(1);
+    assert_that!(fills_of_bars(&horizontal, "#cccccc")).is_equal_to(3);
+    for svg in [&vertical, &horizontal] {
+        let red = svg.split("<rect ").find(|r| r.to_lowercase().contains("fill=\"#ff0000\""));
+        assert_that!(red.is_some_and(|r| r.contains("data-category=\"d\""))).is_true();
+    }
+}
+
+#[test]
+fn render_row_colors_paint_the_named_rows_with_a_plain_and_a_stacked_series_horizontally() {
+    let svg = sales(
+        "fr",
+        &json!({
+            "dataset": {
+                "source": [["Q", "A", "B", "C"], ["T1", 3, 4, 5], ["T2", 3, 4, 5]], "ids": ["h", "r1", "r2"]
+            },
+            "xAxis": {}, "yAxis": { "type": "category" },
+            "series": [
+                { "type": "bar", "itemStyle": { "color": "#cccccc" }, "rowColors": { "r2": "#ff0000" } },
+                { "type": "bar", "stack": "s" }, { "type": "bar", "stack": "s" }
+            ]
+        }),
+    );
+    let red: Vec<&str> = svg.split("<rect ").filter(|r| r.to_lowercase().contains("fill=\"#ff0000\"")).collect();
+    assert_that!(red.len()).is_equal_to(1);
+    assert_that!(red[0].contains("data-series=\"A\"") && red[0].contains("data-category=\"T2\"")).is_true();
+}
