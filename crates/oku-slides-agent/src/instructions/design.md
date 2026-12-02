@@ -4,20 +4,20 @@ Before writing slides. Know who the deck is for, what they should think or do at
 
 One message per slide. Its title is that message as a short sentence or claim ("Churn halved in Q3"), not a topic label ("Results"); the kicker, if any, names the topic in one to three words. Body text supports the title and never repeats it. Default limits, unless the theme's guide sets another density: at most five list items of one line each, at most about forty words of body text, at most four cards in a row; past that, split the slide or change its form. Cut filler words, hedges and generic openings; prefer concrete nouns, verbs and numbers.
 
-Choose the form from the content, not by habit:
-- a sequence or process: a numbered list or a row of cards;
-- two to four parallel points: cards side by side, at most one highlighted;
-- a comparison: two columns, or a table when there are several criteria;
-- a trend, a share or a ranking: a chart, with the one series that carries the message emphasized and its takeaway in the title;
-- two or three key numbers: large numbers in cards (or a widget `widgets` lists for it), never a table;
-- a strong statement or a quote: a centered or quote layout, alone on its slide;
-- a photo or a diagram that is the point: let it take the space, on a blank slide or a split layout.
+Choose the form from the content, not by habit. First name what orders the content (time, steps, size, part of a whole, two criteria, containment, or nothing), then pick the form that shows it:
 - dates or phases in order: a timeline, not identical cards;
-- steps that lead into each other: a process with arrows or connectors, so it reads as a flow;
-- things contained in others: a nested diagram, not flat cards.
-When `widgets` lists no widget for the form the content needs (timeline, process with arrows, big number), create one in a pack of the deck, as the widget-creation instructions say, rather than falling back to plain cards. Vary the forms across the deck so consecutive slides do not all look alike, but keep the same form for the same kind of content; a row of cards is one form among many, never the default.
+- steps that lead into each other: a process with arrows or connectors, so it reads as a flow; a numbered list only for short steps on a text slide;
+- one to three key numbers: each number at display size with its label underneath (a big-number widget), never a table, never a number inside a card's body;
+- a comparison: two columns, or a table when there are several criteria;
+- options placed on two criteria: a two-by-two matrix;
+- a trend, a share or a ranking: a chart, with the one series that carries the message emphasized and its takeaway in the title;
+- things contained in others: a nested diagram, not flat cards;
+- a strong statement or a quote: a centered or quote layout, alone on its slide;
+- a photo or a diagram that is the point: let it take the space, on a blank slide or a split layout;
+- two to four parallel points with no order or size between them: cards side by side, at most one highlighted.
+A row of cards hides whatever orders the content: use one only for that last case. When `widgets` lists no widget for the form the content needs (timeline, process with arrows, big number, matrix), create one in a pack of the deck, as the widget-creation instructions say, rather than falling back to plain cards. Vary the forms across the deck so consecutive slides do not all look alike, but keep the same form for the same kind of content.
 
-Fill the canvas. The content block owns the body area between the title and the footer: a row of short cards pinned under the title with the lower half blank reads as unfinished. Stretch cards to equal height so they fill the body (or set the grid so the row spans it), give a lone number or statement display size, and pair a thin row with a takeaway line or a figure below; if the content is truly short, use a centered or statement layout instead. Every number that carries the message is shown at display size, with its label underneath, not inside a sentence. When `render_slide` shows a slide with its lower third empty or cards of unequal height, fix the layout (grid, card height or form) and render it again.
+Fill the canvas. The content block owns the body area between the title and the footer: a row of short blocks pinned under the title with the lower half blank reads as unfinished. Stretch the blocks of a row to equal height so they fill the body (or set the grid so the row spans it), give a lone number or statement display size, and pair a thin row with a takeaway line or a figure below; if the content is truly short, use a centered or statement layout instead. Every number that carries the message is shown at display size, with its label underneath, not inside a sentence. When `render_slide` shows a slide with its lower third empty or blocks of a row at unequal heights, fix the layout (grid, block height or form) and render it again.
 
 Visual system. The theme is the design system: take colors, fonts, sizes, spacing and radii from its tokens, never literal values, so a theme change restyles everything. Use the accent sparingly, for the one thing to look at; keep text in the ink colors with readable contrast. Keep at most two or three type sizes on a slide, with a clear gap between title and body. Keep margins and gaps between blocks generous, but never leave the body area unfilled (see Fill the canvas); never shrink text to make content fit, split the slide instead. Align free elements on the slide's grid, share edges and gaps between them, and prefer blocks, which the layout aligns for you. Prefer the layouts' own styling to restyling elements one by one; for a deck-wide change use tokens, not per-element styles.
 

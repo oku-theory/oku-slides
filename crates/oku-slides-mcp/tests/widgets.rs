@@ -49,6 +49,30 @@ async fn set_widget_in_deck_mode_returns_its_status_then_previews_it() {
     assert_that!(matches!(preview.content.first(), Some(ContentBlock::ImageContent(_)))).is_true();
 }
 
+/// The worked example the agent's widget instructions give (t-1947).
+const WIDGETS_MD: &str = include_str!("../../oku-slides-agent/src/instructions/widgets.md");
+
+/// The source of the instructions' fenced `typst` example.
+fn example_widget() -> &'static str {
+    let start = WIDGETS_MD.find("```typst\n").unwrap_or_else(|| panic!("no typst example")) + "```typst\n".len();
+    let len = WIDGETS_MD[start..].find("```").unwrap_or_else(|| panic!("unclosed typst example"));
+    &WIDGETS_MD[start..start + len]
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn widget_instructions_example_compiles_and_previews() {
+    let h = start().await;
+    let c = client(h.server.url(), Some(h.server.authorization())).await.unwrap();
+    let r = call(&c, "set_widget", json!({ "name": "timeline", "source": example_widget() })).await;
+    assert_that!(r.is_error).is_not_equal_to(Some(true));
+    let change = json_of(&r);
+    assert_that!(change["status"]["diagnostics"].as_array().map(Vec::len)).is_equal_to(Some(0));
+    let steps = json!([{ "id": "a", "date": "2024", "title": "Launch" }, { "id": "b", "date": "2025", "title": "" }]);
+    let preview = call(&c, "preview_widget", json!({ "name": "timeline", "params": { "steps": steps } })).await;
+    assert_that!(preview.is_error).is_not_equal_to(Some(true));
+    assert_that!(matches!(preview.content.first(), Some(ContentBlock::ImageContent(_)))).is_true();
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn set_widget_on_common_reports_diagnostics_and_broken_widgets() {
     let h = start().await;
