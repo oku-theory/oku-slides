@@ -609,7 +609,9 @@ Choices the phase 1 plan made within this design:
 - Whole-table op input (`add_data`, `Replace`, inline datasets) gives row cells by position.
 - Binding a chart to another data (`bind_data`, panel picker) requires the columns the chart
   uses to exist there with the same ids; the picker lists only those data, `bind_data` refuses
-  the rest (`op-data-column-missing`).
+  the rest (`op-data-column-missing`). A table without projection needs none: it shows whatever
+  columns its data has, so it may switch to any data, a query data once its result is ready
+  (t-1937); a projection needs its columns; `align` and the weights, positional, are kept.
 - Pack widget examples carry their own data: a pack's `widgets.json` gains a `data` map (at
   most 16 data, overlay-only) and its examples reference it, so previews and
   `commit_layout_examples` resolve like a deck. Packs have no format number (versions are

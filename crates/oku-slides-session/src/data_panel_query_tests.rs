@@ -179,3 +179,36 @@ fn element_panel_edit_on_a_query_view_is_refused() {
     }
     assert_that!(*s.deck()).is_equal_to(&before);
 }
+
+/// The choice ids of the pane of table `tm`, over the data entered by hand `m`.
+fn manual_table_choices(s: &mut crate::Session) -> Vec<String> {
+    apply(
+        s,
+        vec![json!({
+            "op": "add_element",
+            "slot": { "owner": { "slide": "s-libre" }, "param": "elements" },
+            "element": { "id": "tm", "kind": "base/table", "frame": { "x": 0, "y": 300, "w": 400, "h": 200 },
+                "params": { "data": { "data": "m" } } }
+        })],
+    );
+    let surface = s.data_panel("s-libre", "tm").unwrap_or_else(|| panic!("no pane for the table over m"));
+    let found = components(&surface).into_iter().find_map(|c| match c {
+        ComponentKind::TableData { choices, .. } => Some(choices.into_iter().map(|c| c.id).collect()),
+        _ => None,
+    });
+    found.unwrap_or_else(|| panic!("TableData expected"))
+}
+
+/// t-1937: a table may switch to a query data once its result is ready; before, binding it is
+/// refused (`session-data-query-no-result`), so the picker leaves it out.
+#[rstest::rstest]
+#[case::pending(false, vec!["m"])]
+#[case::ready(true, vec!["m", "q"])]
+fn table_picker_offers_a_query_data_only_with_a_ready_result(#[case] settled: bool, #[case] expected: Vec<&str>) {
+    let (mut s, _dir) = with_query(TOP);
+    if settled {
+        s.settle_queries();
+    }
+    let expected: Vec<String> = expected.into_iter().map(str::to_owned).collect();
+    assert_that!(manual_table_choices(&mut s)).is_equal_to(expected);
+}

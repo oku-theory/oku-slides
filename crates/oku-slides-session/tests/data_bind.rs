@@ -78,13 +78,13 @@ fn bind_edit_to_missing_data_is_refused() {
 }
 
 #[test]
-fn choices_list_only_data_with_used_columns() {
+fn choices_list_every_data_for_a_table() {
     let mut s = session();
     let slide = three_data(&mut s);
     let pane = pane(&mut s, &slide);
     assert_that!((pane["data"].clone(), pane["choices"].clone())).is_equal_to((
         json!({ "id": "d1", "name": "ventes", "users": 1 }),
-        json!([{ "id": "d1", "name": "ventes" }, { "id": "d2", "name": "budget" }]),
+        json!([{ "id": "d1", "name": "ventes" }, { "id": "d2", "name": "budget" }, { "id": "d3", "name": "mois" }]),
     ));
 }
 
@@ -95,7 +95,7 @@ fn every_choice_binds() {
     let choices = pane(&mut s, &slide)["choices"].as_array().cloned().unwrap_or_default();
     let ids: Vec<String> = choices.iter().filter_map(|c| c["id"].as_str()).map(str::to_owned).collect();
     let bound_all = ids.iter().all(|id| bind(&mut s, &slide, id).is_ok() && bound(&mut s, &slide) == json!(id));
-    assert_that!((ids.len(), bound_all)).is_equal_to((2, true));
+    assert_that!((ids.len(), bound_all)).is_equal_to((3, true));
 }
 
 #[test]

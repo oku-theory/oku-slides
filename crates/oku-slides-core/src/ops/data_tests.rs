@@ -431,21 +431,37 @@ fn bind_data_without_columns_requires_only_the_columns_the_chart_uses() {
     assert_that!(data_users.len()).is_equal_to(1);
 }
 
-/// A table reads every column: rebinding it needs them all.
-#[test]
-fn bind_data_without_columns_on_a_table_requires_every_column() {
+/// The table `t` over `d1`, showing `option`.
+fn deck_with_table(option: &Value) -> Deck {
     let mut deck = deck_with_data();
     let table = Op::AddElement {
         slot: blocks(),
         index: None,
         defaults: false,
-        element: element("t", "base/table", "data", &json!({ "data": "d1" })),
+        element: element("t", "base/table", "data", option),
     };
     run(&mut deck, vec![table]).unwrap();
-    let err = refused(
-        &mut deck,
-        vec![Op::BindData { target: target("t"), param: "data".into(), data: did("d2"), columns: None }],
-    );
+    deck
+}
+
+fn bind_table(data: &str) -> Op {
+    Op::BindData { target: target("t"), param: "data".into(), data: did(data), columns: None }
+}
+
+/// t-1937: a table without projection shows whatever columns its data has, so it rebinds to a
+/// data lacking its current columns.
+#[test]
+fn bind_data_without_columns_on_a_table_accepts_other_columns() {
+    let mut deck = deck_with_table(&json!({ "data": "d1" }));
+    run(&mut deck, vec![bind_table("d2")]).unwrap();
+    assert_that!(deck.data_users(&did("d2")).len()).is_equal_to(1);
+}
+
+/// A table's projection names columns by id: rebinding it needs them.
+#[test]
+fn bind_data_without_columns_on_a_projected_table_requires_its_columns() {
+    let mut deck = deck_with_table(&json!({ "data": "d1", "columns": ["c2"] }));
+    let err = refused(&mut deck, vec![bind_table("d2")]);
     assert_that!(err.op_error().kind()).is_equal_to(OpErrorKind::DataRefused(DataFaultKind::ColumnMissing));
 }
 
@@ -484,15 +500,19 @@ fn bind_choices_of_a_projection_list_data_holding_its_columns() {
     assert_that!(choices(&deck, HostType::Chart, &option)).is_equal_to(all);
 }
 
+/// t-1937: a table without projection may switch to any data.
 #[test]
-fn bind_choices_of_a_table_need_every_column() {
+fn bind_choices_of_a_table_list_every_data() {
     let deck = deck_with_choices();
-    assert_that!(choices(&deck, HostType::Table, &json!({ "data": "d2" }))).is_equal_to(vec![
-        "d1".to_owned(),
-        "d2".to_owned(),
-        "d3".to_owned(),
-    ]);
-    assert_that!(choices(&deck, HostType::Table, &json!({ "data": "d3" }))).is_equal_to(vec!["d3".to_owned()]);
+    let all = vec!["d1".to_owned(), "d2".to_owned(), "d3".to_owned()];
+    assert_that!(choices(&deck, HostType::Table, &json!({ "data": "d3" }))).is_equal_to(all);
+}
+
+#[test]
+fn bind_choices_of_a_projected_table_need_its_columns() {
+    let deck = deck_with_choices();
+    let option = json!({ "data": "d3", "columns": ["c2"] });
+    assert_that!(choices(&deck, HostType::Table, &option)).is_equal_to(vec!["d1".to_owned(), "d3".to_owned()]);
 }
 
 #[test]

@@ -24,7 +24,7 @@ use crate::agent::forms::data_surface;
 use crate::data_read::RowsRead;
 use crate::error::{NoChartSnafu, OpSnafu, PrepareSnafu, QueryNoResultSnafu};
 use crate::waterfall_edit::{PaneColors, is_waterfall, swatch_names};
-use crate::{Result, Session, SessionError};
+use crate::{QueryStatus, Result, Session, SessionError};
 
 /// The surface of the selected element's data.
 pub(crate) const HOST_DATA: &str = "host-data";
@@ -82,6 +82,12 @@ fn data_derived(data: &str) -> SessionError {
 }
 
 impl Session {
+    /// The query data of the deck whose result for the current inputs is not ready.
+    fn unready_queries(&self) -> BTreeSet<DataId> {
+        let statuses = self.query_statuses().into_iter();
+        statuses.filter(|(_, status)| !matches!(status, QueryStatus::Ready(_))).map(|(id, _)| id).collect()
+    }
+
     /// Refuses a batch binding a view to a query data with no ready result after it
     /// (`session-data-query-no-result`), or to columns its result lacks: the batch `ops` is
     /// applied again over the deck with only the bound query data turned into data entered by
@@ -207,7 +213,7 @@ impl Session {
             },
         };
         let palette = self.appearance.chart_palette.clone();
-        let (data, choices) = binding(deck, &target)?;
+        let (data, choices) = binding(deck, &target, &self.unready_queries())?;
         Some(PaneRead { target, read, query, title, palette, names: swatch_names(&self.localizer), data, choices })
     }
 
@@ -414,9 +420,9 @@ fn stacked(option: &Value) -> bool {
     first.is_some() && all.iter().all(|s| s.get("stack").and_then(Value::as_str) == first)
 }
 
-/// The data `target` shows and those it can switch to (`bind_choices`); `None`, logged, for a
-/// data the deck does not have.
-fn binding(deck: &Deck, target: &DataTarget) -> Option<(DataRef, Vec<DataChoice>)> {
+/// The data `target` shows and those it can switch to (`bind_choices`), less the `unready` query
+/// data, which `check_query_binds` would refuse; `None`, logged, for a data the deck does not have.
+fn binding(deck: &Deck, target: &DataTarget, unready: &BTreeSet<DataId>) -> Option<(DataRef, Vec<DataChoice>)> {
     let named = target.data().ok()?;
     let Some((id, data)) = deck.data.get_key_value(named) else {
         tracing::debug!(element = %target.element, data = %named, "no data pane: the data is missing");
@@ -429,6 +435,7 @@ fn binding(deck: &Deck, target: &DataTarget) -> Option<(DataRef, Vec<DataChoice>
     };
     let choices = bind_choices(deck, host, &target.value)
         .into_iter()
+        .filter(|choice| choice == id || !unready.contains(choice))
         .filter_map(|id| deck.data.get(&id).map(|d| (id, d)))
         .map(|(id, d)| DataChoice { id: id.as_str().to_owned(), name: d.name.clone(), label: d.label.clone() })
         .collect();

@@ -75,3 +75,4 @@ mod issue_1811_open_lifts_inline_lists;
 mod issue_1840_row_color_survives_sort;
 mod issue_1849_faults_at_a_tag_say_what_is_wrong;
 mod issue_1882_undone_image_keeps_its_bytes;
+mod issue_1937_table_switches_to_other_data;

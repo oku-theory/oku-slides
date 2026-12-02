@@ -246,8 +246,10 @@ fn whole(deck: &Deck, data: &DataId) -> Result<(), OpError> {
 /// `bind_data`: points a chart or table param at `data`, projected on `columns`, or binds a
 /// flat list param to it ([`bind_list`]).
 ///
-/// Rebinding to another data without `columns` keeps the columns the view
-/// reads (for a chart, those its series use), which the new data must have. A second view of the data makes it shared.
+/// Rebinding to another data without `columns` keeps the projection, or for a chart the
+/// columns its series use, which the new data must have; a table without projection shows
+/// whatever columns the new data has. Its positional `align` and weights are kept as they are.
+/// A second view of the data makes it shared.
 /// A query data's columns are left to the session, which holds its result.
 pub(super) fn bind_data(
     deck: &mut Deck,
@@ -385,9 +387,11 @@ fn used_columns(deck: &Deck, host: HostType, option: Option<&Value>) -> Vec<Stri
     }
 }
 
-/// The columns a view without projection reads: those a chart uses, every one of a table.
+/// The columns a view without projection needs by id: those a chart's series use; none of a
+/// table, which shows whatever columns its data has (t-1937).
 fn read_columns(host: HostType, option: Option<&Value>, columns: &[Column]) -> Vec<String> {
     let used = match (host, option) {
+        (HostType::Table, _) => 0,
         (HostType::Chart, Some(option)) => {
             let names: Vec<&str> = columns.iter().map(|c| c.name.as_str()).collect();
             serde_json::from_value::<ChartOption>(option.clone()).map_or(names.len(), |o| o.used_columns(&names))
