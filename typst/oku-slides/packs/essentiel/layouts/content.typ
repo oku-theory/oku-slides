@@ -8,6 +8,7 @@
     kicker: p.plain(),
     title: p.plain(),
     layout: p.choice("default", "columns", "split", "center", "quote"),
+    tone: p.choice("default", "dark", "accent"),
     grid: p.grid(default: default-grid),
     blocks: p.slot(mode: "flow"),
     elements: p.slot(mode: "free"),
@@ -20,7 +21,7 @@
       // Slide à blocs : la grille existe aussi (l'app y accroche un bloc
       // dès qu'on le déplace, et la slide passe alors sur la grille).
       zone: if free { none } else { zone-marker(t, args.grid) },
-      title: args.title, kicker: args.kicker, layout: args.layout, id: ctx.id, wrap: fields(ctx),
+      title: args.title, kicker: args.kicker, layout: args.layout, tone: args.tone, id: ctx.id, wrap: fields(ctx),
       // Un bloc prend la hauteur selon le `grow` de son widget (voir `_layout`).
       grow: if free { () } else { args.blocks.map(b => b.grow) },
       ..if free { (free-area(t, args.elements, grid: args.grid),) } else { args.blocks.map(b => b.body) },

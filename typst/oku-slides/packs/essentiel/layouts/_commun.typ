@@ -7,26 +7,44 @@
 #import "/oku-slides/lib.typ": field, config, interp, format-date, fill-template, template-fields
 #import "/oku-slides/lib.typ": chapter-number, chapter-counter, fields-stack, _is-empty, _heading, _mark
 #import "/oku-slides/lib.typ": styled, text-style, color-of, size-of, space-of, font-of, weight-of
-#import "/oku-slides/lib.typ": leading-of, radius-of, stroke-of
+#import "/oku-slides/lib.typ": leading-of, radius-of, stroke-of, case-of, list-marker, chrome-with, set-page-tone
+
+// Colors of a painted page: `tone` "dark" (the pack's `tone.dark` tokens, which
+// name the theme's dark colors) or "accent" (accent, text on-accent). none for
+// "default": the page keeps its usual look. A dictionary: `bg` (page fill),
+// `ink` (text and title), `muted` (header and footer), `accent` (kicker, list
+// markers and links).
+#let _tone(ctx, t, tone) = {
+  if tone == "dark" {
+    let k = ctx.component.tone.dark
+    (bg: color-of(t, k.bg), ink: color-of(t, k.ink), muted: color-of(t, k.muted), accent: color-of(t, k.accent))
+  } else if tone == "accent" {
+    let on = color-of(t, "on-accent")
+    (bg: color-of(t, "accent"), ink: on, muted: on, accent: on)
+  }
+}
 
 // Champs d'une slide : `wrap` des fonctions de slide, posé par le layout.
 #let fields(ctx) = (name, body, style) => field(ctx, name, body, style: style)
 
 // Titre de slide (heading de niveau 2) précédé d'un surtitre et d'un filet optionnels.
 // wrap : (nom, contenu, style) => contenu ; le widget y pose ses champs.
-#let _slide-title(ctx, t, title, kicker-body, wrap) = {
+#let _slide-title(ctx, t, title, kicker-body, wrap, tone: none) = {
   let c = ctx.component.title
   let items = ()
-  items.push(wrap("kicker", if not _is-empty(kicker-body) { styled(t, t.kicker, kicker-body) },
-    text-style(t, t.kicker) + (case: t.kicker.at("case", default: none))))
+  // On a painted page, the title is in the tone's ink and the kicker in its accent.
+  let title-over = if tone != none { (fill: tone.ink) } else { (:) }
+  let kicker-style = text-style(t, t.kicker) + if tone != none { (fill: tone.accent) } else { (:) }
+  items.push(wrap("kicker", if not _is-empty(kicker-body) { text(..kicker-style, case-of(t.kicker, kicker-body)) },
+    kicker-style + (case: t.kicker.at("case", default: none))))
   let r = c.at("rule", default: none)
   if r != none {
     items.push(rect(width: r.width * 1pt, height: r.height * 1pt, fill: color-of(t, r.color)))
   }
   items.push(wrap("title", {
     set par(leading: leading-of(t, c.at("leading", default: "tight")))
-    _heading(2, title, ..text-style(t, c))
-  }, text-style(t, c) + (leading: leading-of(t, c.at("leading", default: "tight")))))
+    _heading(2, title, ..text-style(t, c) + title-over)
+  }, text-style(t, c) + title-over + (leading: leading-of(t, c.at("leading", default: "tight")))))
   fields-stack(spacing: space-of(t, "sm"), ..items)
 }
 
@@ -79,19 +97,27 @@
 /// layout : "default" | "columns" | "split" | "center" | "quote".
 /// zone : contenu posé en haut à gauche de la zone de corps (repère pour l'app).
 /// grow : corps qui prennent la hauteur restante (voir `_layout`).
+/// tone : "default" | "dark" | "accent" ; la page est peinte en conséquence (fond, textes, en-tête et pied).
 /// wrap : (nom, contenu, style) => contenu ; le widget y pose ses champs.
 #let slide(ctx, title: none, kicker: none, layout: "default", ratio: none, id: none, zone: none, grow: (),
-  wrap: (name, body, style) => body, ..bodies) = context {
+  tone: "default", wrap: (name, body, style) => body, ..bodies) = context {
   let c = config()
   let t = c.tokens
+  let tn = _tone(ctx, t, tone)
   // Titre vide comme absent : pas de ligne de titre.
   let title = if _is-empty(title) { none } else { interp(title, c.vars) }
-  page({
+  page(..if tn != none { (fill: tn.bg, foreground: chrome-with(muted: tn.muted)) }, {
     _mark(id)
+    if tn != none { set-page-tone(tn.bg) }
+    // A painted page: its text, bullets and links take the tone; widgets keep their own surfaces.
+    set text(fill: tn.ink) if tn != none
+    set list(marker: list-marker(t, t.list.marker, tn.accent)) if tn != none
+    show link: set text(fill: tn.accent) if tn != none
+    show link: it => if tn != none { underline(it) } else { it }
     grid(
       rows: if title != none { (auto, 1fr) } else { (1fr,) },
       row-gutter: space-of(t, ctx.component.title.gap),
-      ..if title != none { (_slide-title(ctx, t, title, kicker, wrap),) },
+      ..if title != none { (_slide-title(ctx, t, title, kicker, wrap, tone: tn),) },
       block(width: 100%, height: 100%, {
         if zone != none { place(top + left, zone) }
         // Sans titre, surtitre et titre restent atteignables : marqueurs hors flux.
@@ -203,15 +229,19 @@
 }
 
 /// Slide de chapitre : ouvre une section, alimente le sommaire et l'en-tête.
-#let chapter(ctx, title, subtitle: none, id: none, wrap: (name, body, style) => body) = context {
+#let chapter(ctx, title, subtitle: none, id: none, tone: "default", wrap: (name, body, style) => body) = context {
   let c = config()
   let t = c.tokens
   let k = ctx.component.chapter
-  let ink = color-of(t, k.ink)
+  // A painted tone replaces the chapter's own background, ink and number color.
+  let tn = _tone(ctx, t, tone)
+  let ink = if tn != none { tn.ink } else { color-of(t, k.ink) }
+  let bg = if tn != none { tn.bg } else { color-of(t, k.bg) }
+  let number-color = if tn != none { tn.accent } else { color-of(t, k.at("number-color", default: k.ink)) }
   let pattern = c.params.chapter-numbering
   let title = interp(title, c.vars)
 
-  page(fill: color-of(t, k.bg), foreground: none, {
+  page(fill: bg, foreground: none, {
     _mark(id)
     set text(fill: ink)
     align(start + horizon, fields-stack(
@@ -220,7 +250,7 @@
       ..if pattern != none {
         (text(size: size-of(t, k.number-size), font: font-of(t, "display"),
           weight: weight-of(t, "display"),
-          fill: color-of(t, k.at("number-color", default: k.ink)).transparentize(100% - k.number-opacity * 100%), numbering(pattern, chapter-counter.get().first() + 1)),)
+          fill: number-color.transparentize(100% - k.number-opacity * 100%), numbering(pattern, chapter-counter.get().first() + 1)),)
       },
       wrap("title", {
         set par(leading: leading-of(t, "tight"))

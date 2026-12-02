@@ -200,8 +200,20 @@
 
 #let default-footer(ctx) = _slots(ctx, ctx.tokens.footer)
 
+// Page that a layout paints dark or on accent: the page number and its fill,
+// set where the layout starts the page. A widget reads it with `page-tone`
+// to stay readable (a chart then sits on a light panel). A light page sets nothing.
+#let _page-tone = state("oku-slides-page-tone", none)
+#let set-page-tone(fill) = context _page-tone.update((page: here().page(), fill: fill))
+// Fill of the current page when painted by `set-page-tone`, else none. Call in a context.
+#let page-tone() = {
+  let s = _page-tone.get()
+  if s != none and s.page == here().page() { s.fill }
+}
+
 // Premier plan de chaque slide à chrome : en-tête et pied positionnés par jetons.
-#let chrome = context {
+// `muted` : couleur du texte et du filet quand la page est peinte (slide sombre ou sur l'accent).
+#let chrome-with(muted: none) = context {
   let c = _cfg.get()
   if c == none { return }
   let t = c.tokens
@@ -216,10 +228,12 @@
     let comp = t.at(kind)
     let body = if type(spec) == function { spec(ctx) } else { fn-default(ctx) }
     let rule = if comp.at("rule", default: false) {
-      line(length: 100%, stroke: stroke-of(t, "hairline") + color-of(t, comp.rule-color))
+      line(length: 100%, stroke: stroke-of(t, "hairline") + (if muted != none { muted } else { color-of(t, comp.rule-color) }))
     }
     place(anchor, dx: mx, dy: dy, block(width: w, {
       set text(..text-style(t, comp))
+      // Forced on every run, so an explicit color in a slot (an accent page number) stays readable too.
+      show text: set text(fill: muted) if muted != none
       if kind == "footer" { rule; v(space-of(t, "xs")) }
       case-of(comp, body)
       if kind == "header" { v(space-of(t, "xs")); rule }
@@ -228,3 +242,4 @@
   zone("header", default-header, t.page.header-y * 1pt, top + left)
   zone("footer", default-footer, -t.page.footer-y * 1pt, bottom + left)
 }
+#let chrome = chrome-with()

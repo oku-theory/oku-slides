@@ -48,6 +48,18 @@ expression: registry
           "type": "plain",
           "default": null,
           "bind": null
+        },
+        {
+          "name": "tone",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "default",
+            "dark",
+            "accent"
+          ],
+          "default": "default",
+          "bind": null
         }
       ]
     },
@@ -80,6 +92,18 @@ expression: registry
             "split",
             "center",
             "quote"
+          ],
+          "default": "default",
+          "bind": null
+        },
+        {
+          "name": "tone",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "default",
+            "dark",
+            "accent"
           ],
           "default": "default",
           "bind": null

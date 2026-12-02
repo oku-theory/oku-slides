@@ -384,6 +384,17 @@
               "label": null,
               "default": null,
               "bind": null
+            },
+            {
+              "name": "tone",
+              "type": "choice",
+              "label": null,
+              "default": "default",
+              "values": [
+                "default",
+                "dark",
+                "accent"
+              ]
             }
           ]
         },
@@ -420,6 +431,17 @@
                 "split",
                 "center",
                 "quote"
+              ]
+            },
+            {
+              "name": "tone",
+              "type": "choice",
+              "label": null,
+              "default": "default",
+              "values": [
+                "default",
+                "dark",
+                "accent"
               ]
             },
             {

@@ -195,8 +195,8 @@ fn is_trusted_pack_essentiel_under_the_base_id_is_not_trusted() {
 }
 
 #[rstest]
-#[case(BuiltinPack::Base, &["card", "table"])]
-#[case(BuiltinPack::Essentiel, &["chapter", "columns", "end-slide", "quote", "title", "title-slide", "toc"])]
+#[case(BuiltinPack::Base, &["card", "chart", "table"])]
+#[case(BuiltinPack::Essentiel, &["chapter", "columns", "end-slide", "quote", "title", "title-slide", "toc", "tone"])]
 fn builtin_pack_declares_its_component_groups(#[case] pack: BuiltinPack, #[case] groups: &[&str]) {
     let defaults = pack.component_defaults().unwrap();
     // Les clés suivent l'ordre du manifeste (`preserve_order`) : comparées triées.
@@ -216,8 +216,8 @@ fn default_tokens_have_no_component_and_the_four_frame_families() {
 }
 
 #[rstest]
-#[case(BuiltinPack::Base, 11)]
-#[case(BuiltinPack::Essentiel, 4)]
+#[case(BuiltinPack::Base, 12)]
+#[case(BuiltinPack::Essentiel, 5)]
 fn builtin_pack_shipped_versions_counts_each_line(#[case] pack: BuiltinPack, #[case] count: usize) {
     assert_that!(pack.shipped_versions().count()).is_equal_to(count);
 }

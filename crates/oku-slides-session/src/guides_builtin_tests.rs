@@ -86,15 +86,12 @@ fn previous_hex(pack: BuiltinPack) -> String {
 
 /// The previous shipped base, as kept in `fixtures/packs` (t-1385 changed more than its guides).
 fn previous_base() -> PackFiles {
-    crate::deck_widgets::deck_widgets_tests::fixture_pack("packs/base-cafccbcf")
+    crate::deck_widgets::deck_widgets_tests::fixture_pack("packs/base-18b06ae2")
 }
 
-/// The previous shipped Papier: the current theme without guides and without parent.
+/// The previous shipped Papier, as kept in `fixtures/themes`.
 fn previous_papier() -> PackFiles {
-    let mut m = builtin_theme(PAPIER_NAMESPACE).files.manifest().clone();
-    m.remove("guides");
-    m.insert("parent".into(), Value::Null);
-    PackFiles::theme(m)
+    PackFiles::theme_from_bytes(include_bytes!("../../../fixtures/themes/papier-1b6ea3b0.json")).unwrap()
 }
 
 /// A deck tab whose deck pins the previous shipped base.
