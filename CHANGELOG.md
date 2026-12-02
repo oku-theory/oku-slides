@@ -5,6 +5,43 @@ All notable changes to Oku Slides are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [13.3.0] - 2026-12-02
+
+### Added
+
+- *(ui,session)* shrink placed images, keep drops on fields plain, take back failed-apply assets (t-1881, t-1882, t-1883)
+- *(core,session,cli)* converging, tolerant lifts of inline lists at open, pin change and CLI (t-1850, t-1851, t-1852, t-1853, t-1854, t-1856, t-1858, t-1889, t-1890, t-1891, t-1892, t-1893, t-1894)
+- *(replay)* replay, judge, compare and train on prompt scenarios (t-1898, t-1909, t-1910, t-1911, t-1912, t-1913, t-1914, t-1915, t-1916, t-1917)
+- *(ui,session,cli)* data canvas, the deck's data lineage in its own tab (t-1899)
+- *(ui,session)* data canvas opens as a tab after its deck and wears its theme (t-1933)
+- *(ui)* knowledge base opens from the side panel rail, not the main menu (t-1936)
+- *(ui)* icon-only data canvas button, an icon on every menu entry (t-1935)
+- *(ui)* side panel rail stacks its icons at its foot (t-1941)
+- *(agent)* fill the canvas and match the form to the content in design.md (t-1946)
+- *(agent)* drop card-first forms, show when and how to write a widget (t-1947)
+- *(chart)* group numbers by deck language, emphasize bars, name the unit (t-1952)
+- *(base)* add base/icon, a curated Lucide pictogram in a theme color (t-1950)
+- *(essentiel)* paint content and chapter slides dark or accent (t-1951)
+
+### Fixed
+
+- *(core)* write a whole style weight as an integer, refuse a fractional one (t-1927)
+- *(core)* report a lost data edit on the second of two sequential merges (t-1895)
+- *(i18n)* CJK replay strings keep numbers on their classifier (t-1940)
+- *(core,session)* a table switches to any data from its picker (t-1937)
+- *(ui,i18n,session)* inserting a table or chart on an old Base no longer throws (t-1943)
+- *(replay)* list the evidence files in the optimizer prompt (t-1944)
+
+### Documentation
+
+- *(mcp)* state the data name rule and where row and column ids come from (t-1938)
+
+### Other
+
+- ignore the local /data/ directory (t-1897)
+- *(ui)* permission quick keys expect the option kind (t-1942)
+- *(ui)* bump ws to 8.23.0 so bun audit passes (t-1928)
+
 ## [13.2.0] - 2026-11-30
 
 ### Added
