@@ -30,7 +30,7 @@ The workspace, hand editing, dictation and the agent. Settings are in
 | ⌘⇧G | Show the guides |
 | ⌘⇧E | Show or hide the inspector |
 | ⌘K | Type an instruction for the agent |
-| ⌘⇧K | The deck's knowledge base, in its own tab (also in the main menu and a deck tab's context menu) |
+| ⌘⇧K | The deck's knowledge base, in its own tab (also on the side panel's rail and in a deck tab's context menu) |
 | ⌘⇧L | The deck's data canvas, in a tab after the deck (also in the Data tab and a deck tab's context menu) |
 | ←, →, Delete or ⌫ on its file strip | In the knowledge tab: show the previous or next open file, close the shown one |
 | ⌘1…⌘9 | Go to tab n (⌘9: the last one) |

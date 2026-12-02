@@ -1,5 +1,6 @@
 /**
- * A deck tab's left side panel: a rail of tabs (Packs, Themes, Inspector, Data) and the open tab's body.
+ * A deck tab's left side panel: a rail of tabs (Packs, Themes, Inspector, Data) and the open tab's body;
+ * the rail also opens the deck's knowledge base, in its own workspace tab.
  *
  * The packs tab shows the hub's `host-packs` box, the themes tab its `host-theme-picker`, which
  * `AgentPanel` puts in its `side` and `sideThemes` slots; one box at a time wins over the inspector
@@ -36,6 +37,8 @@ export interface SidePanelProps {
   onInspector: () => void;
   /** Opens the Data tab. */
   onData: () => void;
+  /** Opens (or shows) the deck's knowledge base in its own workspace tab. */
+  onKnowledge: () => void;
   /** Folds the panel to its rail. */
   onFold: () => void;
   /** Closes the open box only, packs or themes (Escape, or its pressed tab over a kept inspector). */
@@ -50,7 +53,7 @@ type SideTab = "packs" | "themes" | "inspector" | "data";
  * (packs, themes) over a kept inspector, which closes that box only. Focus left in a body that goes
  * returns to the rail.
  */
-export function SidePanel({ packs, themes, inspector, data, updates, onPacks, onThemes, onInspector, onData, onFold, onCloseBox }: SidePanelProps) {
+export function SidePanel({ packs, themes, inspector, data, updates, onPacks, onThemes, onInspector, onData, onKnowledge, onFold, onCloseBox }: SidePanelProps) {
   const packsBody = useSlot(packs);
   const themesBody = useSlot(themes);
   const tab: SideTab | null = packsBody ? "packs" : themesBody ? "themes" : inspector ? "inspector" : data ? "data" : null;
@@ -116,6 +119,12 @@ export function SidePanel({ packs, themes, inspector, data, updates, onPacks, on
           pressed={tab === "data"}
           onToggle={toggle("data", onData)}
           icon={Icon.table}
+        />
+        <IconButton
+          className="token ghost knowledge-open"
+          label={t("ui-knowledge-open")}
+          onClick={onKnowledge}
+          icon={Icon.book}
         />
         <IconButton
           className="token ghost fold-toggle"

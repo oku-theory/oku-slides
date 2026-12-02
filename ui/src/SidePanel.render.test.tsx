@@ -43,6 +43,7 @@ async function mount({ packs = false, themes = false, inspector = false, data = 
         onThemes: () => void calls.push("themes"),
         onInspector: () => void calls.push("inspector"),
         onData: () => void calls.push("data"),
+        onKnowledge: () => void calls.push("knowledge"),
         onFold: () => void calls.push("fold"),
         onCloseBox: () => void calls.push("close-box"),
       }),
@@ -73,6 +74,12 @@ test("SidePanel folded data toggle opens the data tab", async () => {
   const { calls, toggle } = await mount();
   await act(async () => toggle("data").click());
   expect(calls).toEqual(["data"]);
+});
+
+test("SidePanel knowledge button opens the knowledge base", async () => {
+  const { host, calls } = await mount();
+  await act(async () => (host.querySelector(".side-rail .knowledge-open") as HTMLButtonElement).click());
+  expect(calls).toEqual(["knowledge"]);
 });
 
 test("SidePanel with the data list shows the data tab pressed", async () => {

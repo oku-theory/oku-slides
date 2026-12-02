@@ -132,7 +132,7 @@ export default function App({
   onNewPack: (kind: PackKind) => void;
   /** Creates an empty theme in its own tab (the app menu). */
   onNewTheme: () => void;
-  /** Opens (or shows) this deck's knowledge base in its own tab (the app menu). */
+  /** Opens (or shows) this deck's knowledge base in its own tab (the side panel's rail). */
   onOpenKnowledge: () => void;
   /** Opens this deck's knowledge tab on file `file` (a receipt's knowledge chip). */
   onOpenKnowledgeFile: (file: string) => void;
@@ -382,7 +382,7 @@ export default function App({
 
   const cur = snap.slides.find((s) => s.id === current);
   const mainMenu = (
-    <AppMenu kind={tabKind(snap)} onNewPack={onNewPack} onNewTheme={onNewTheme} onOpenKnowledge={onOpenKnowledge} present={present} open={open} onHelp={onHelp} onAbout={onAbout} onCheckUpdates={checkUpdates} />
+    <AppMenu kind={tabKind(snap)} onNewPack={onNewPack} onNewTheme={onNewTheme} present={present} open={open} onHelp={onHelp} onAbout={onAbout} onCheckUpdates={checkUpdates} />
   );
   const status = t(snap.dirty ? "ui-status-unsaved" : snap.path ? "ui-status-saved" : "ui-status-never-saved");
   // Historique : ni sélection, ni édition, ni outils (la session les refuserait).
@@ -474,6 +474,7 @@ export default function App({
           onPacks={side.openPacks}
           onThemes={() => side.openThemes(view?.slide.id ?? null)}
           onInspector={inspector.onInspector}
+          onKnowledge={onOpenKnowledge}
           onData={() => {
             side.closeBoxes();
             keptUi.setInspector(false);
