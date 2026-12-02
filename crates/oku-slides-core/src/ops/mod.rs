@@ -349,9 +349,11 @@ pub enum Op {
         /// Id of the new data; drawn when left out.
         #[serde(default)]
         id: Option<DataId>,
-        /// Name shown to the user, unique in the deck (case ignored); queries read the data by it.
+        /// Name queries read the data by, unique in the deck (case ignored):
+        /// lowercase ASCII letters, digits and _, not starting with a digit, up to 64 characters
+        /// (`sales_2025`, not `Sales 2025`).
         name: String,
-        /// Optional longer label.
+        /// Optional title the user reads, free text.
         #[serde(default)]
         label: Option<String>,
         /// The columns and rows of a data entered by hand.
@@ -400,7 +402,8 @@ pub enum Op {
     RenameData {
         /// Id of the data.
         data: DataId,
-        /// The new name.
+        /// The new name:
+        /// lowercase ASCII letters, digits and _, not starting with a digit, up to 64 characters.
         name: String,
     },
     /// Changes the type of a column; refused when a cell does not convert.

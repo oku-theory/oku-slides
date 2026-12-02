@@ -2,6 +2,7 @@ use serde_json::{Value, json};
 use speculoos::prelude::*;
 
 use oku_slides_core::kinds;
+use oku_slides_data::limits::MAX_NAME_CHARS;
 
 use oku_slides_session::DocumentKind;
 use rstest::rstest;
@@ -190,6 +191,53 @@ fn apply_description_states_the_list_binding_rules(#[case] clause: &str) {
 #[case::edit_data("edit_data {data, change}")]
 fn apply_description_states_each_data_op_with_its_arguments(#[case] clause: &str) {
     assert_that!(tool_description("apply").as_str()).contains(clause);
+}
+
+/// The agent learns a data name's rule and where ids come from before a refusal teaches it (t-1938).
+#[rstest]
+#[case::name_rule("a data name is lowercase ASCII letters, digits and _, not starting with a digit")]
+#[case::label("the title the user reads goes in label")]
+#[case::ids("take row and column ids from data_read, never guess one")]
+fn apply_description_states_data_names_and_ids(#[case] clause: &str) {
+    assert_that!(tool_description("apply").as_str()).contains(clause);
+}
+
+/// The length the prose and the schema state is the one `valid_name` enforces (t-1938).
+fn name_cap() -> String {
+    format!("not starting with a digit, up to {MAX_NAME_CHARS} characters")
+}
+
+#[test]
+fn apply_description_states_the_data_name_cap() {
+    assert_that!(tool_description("apply").as_str()).contains(name_cap().as_str());
+}
+
+/// The `name` of `add_data` and `rename_data` carries the rule in the schema itself (t-1938).
+#[rstest]
+#[case::add_data("add_data")]
+#[case::rename_data("rename_data")]
+fn apply_schema_states_the_data_name_rule(#[case] op: &str) {
+    let tool = list().into_iter().find(|t| t.name == "apply").unwrap();
+    let schema = serde_json::to_value(&tool.input_schema).unwrap();
+    let name = op_variant(&schema, op).and_then(|v| v.pointer("/properties/name/description")).and_then(Value::as_str);
+    assert_that!(name).is_some().contains("lowercase ASCII letters, digits and _");
+    assert_that!(name).is_some().contains(name_cap().as_str());
+}
+
+/// The schema object of op `op`: the one whose `op` property is that constant.
+fn op_variant<'s>(node: &'s Value, op: &str) -> Option<&'s Value> {
+    match node {
+        Value::Object(map) => {
+            let tag = map.get("properties").and_then(|p| p.get("op"));
+            let is_op = tag.is_some_and(|t| {
+                t.get("const").and_then(Value::as_str) == Some(op)
+                    || t.get("enum").and_then(Value::as_array).is_some_and(|e| e.len() == 1 && e[0] == op)
+            });
+            if is_op { Some(node) } else { map.values().find_map(|v| op_variant(v, op)) }
+        }
+        Value::Array(items) => items.iter().find_map(|v| op_variant(v, op)),
+        _ => None,
+    }
 }
 
 #[test]
