@@ -86,7 +86,7 @@ fn previous_hex(pack: BuiltinPack) -> String {
 
 /// The previous shipped base, as kept in `fixtures/packs` (t-1385 changed more than its guides).
 fn previous_base() -> PackFiles {
-    crate::deck_widgets::deck_widgets_tests::fixture_pack("packs/base-18b06ae2")
+    crate::deck_widgets::deck_widgets_tests::fixture_pack("packs/base-b39d5d0c")
 }
 
 /// The previous shipped Papier, as kept in `fixtures/themes`.

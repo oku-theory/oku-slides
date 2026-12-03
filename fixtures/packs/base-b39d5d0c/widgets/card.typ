@@ -1,7 +1,7 @@
 // Carte : surtitre, titre, corps, mise en avant ; lit les jetons `card` du pack.
 
 #import "/oku-slides/lib.typ": widget, field, config, fields-stack, _is-empty, styled, text-style, params as p
-#import "/oku-slides/lib.typ": color-of, size-of, space-of, weight-of, radius-of, stroke-of, list-marker
+#import "/oku-slides/lib.typ": color-of, size-of, space-of, weight-of, radius-of, stroke-of, list-marker, page-tone
 
 /// Carte : surtitre, titre et corps, avec filet d'accent en haut.
 /// highlight: true passe la carte sur le fond sombre du thème.
@@ -11,7 +11,11 @@
   let t = config().tokens
   let k = ctx.component.card
   let bg = color-of(t, if highlight { k.highlight-bg } else { k.bg })
-  let ink = if highlight { color-of(t, k.highlight-ink) } else { none }
+  // On a painted slide (dark or accent) the card keeps its own surface and so its own ink; elsewhere
+  // the text keeps the deck's color.
+  let painted = page-tone() != none
+  let ink = if highlight { color-of(t, k.highlight-ink) } else if painted { color-of(t, k.ink) }
+  let styled-ink = if ink != none { (fill: ink) } else { (:) }
   let border = if highlight { none } else { stroke-of(t, k.border-width) + color-of(t, k.border-color) }
   block(
     width: 100%, height: if fill == true or (fill == auto and k.height == "fill") { 100% } else { auto },
@@ -20,7 +24,7 @@
     {
       place(top + left, rect(width: 100%, height: k.top-rule-width * 1pt, fill: color-of(t, k.top-rule-color)))
       block(inset: (x: space-of(t, k.padding-x), y: space-of(t, k.padding-y)), {
-        set text(fill: ink) if ink != none
+        set text(..styled-ink)
         let lst = t.list
         set list(marker: list-marker(t, lst.marker, if highlight { k.highlight-kicker } else { lst.at("marker-color", default: none) }))
         let kicker-c = t.kicker + if highlight { (color: k.highlight-kicker) } else { (:) }
@@ -30,7 +34,7 @@
           wrap("kicker", if not _is-empty(kicker) { styled(t, kicker-c, kicker) },
             text-style(t, kicker-c) + (case: kicker-c.at("case", default: none))),
           wrap("title", if not _is-empty(title) { text(..title-style, title) }, title-style),
-          wrap("body", body, if ink != none { (fill: ink) } else { (:) }),
+          wrap("body", body, styled-ink),
         )
       })
     },

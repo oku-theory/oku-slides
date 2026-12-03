@@ -2,7 +2,7 @@
 // `column-widths` and `row-heights` (weights, from an import) set its geometry when given.
 
 #import "/oku-slides/lib.typ": widget, color-of, size-of, space-of, weight-of, stroke-of, params as p
-#import "/oku-slides/lib.typ": format-number, deck-lang
+#import "/oku-slides/lib.typ": format-number, deck-lang, page-tone
 #import "_commun.typ": placeholder
 
 // Tableau rendu en Typst. `data` : options de `oku-slides-chart::TableOption`,
@@ -77,8 +77,15 @@
   let body-bg = color-of(t, k.at("body-bg", default: none))
   let header-color = color-of(t, k.header-color)
   let header-weight = weight-of(t, k.header-weight)
+  // Fond d'une cellule : celui de l'en-tête, d'une bande, du corps, ou aucun.
+  let cell-fill(x, y) = if head-row and y == 0 { header-bg }
+    else if striped and calc.odd(y - first) { stripe-bg } else { body-bg }
+  // On a painted slide (dark or accent), the text of a cell on a surface of the table's own is in
+  // `body-color`, whatever the slide's ink; a cell without a surface keeps the surrounding ink.
+  let body-color = if page-tone() != none { color-of(t, k.body-color) }
   // Style d'une cellule, repris pour mesurer ses mots.
   let styled-cell(x, y, body) = {
+    let body = if body-color != none and cell-fill(x, y) != none and not (head-row and y == 0) { text(fill: body-color, body) } else { body }
     if head-row and y == 0 { text(weight: header-weight, fill: header-color, body) }
     else if head-col and x == 0 { text(weight: header-weight, body) }
     else { body }
@@ -94,8 +101,7 @@
     rows: row-sizes,
     inset: (x: pad-x, y: space-of(t, k.padding-y)),
     align: (x, y) => col-aligns.at(x) + horizon,
-    fill: (x, y) => if head-row and y == 0 { header-bg }
-      else if striped and calc.odd(y - first) { stripe-bg } else { body-bg },
+    fill: cell-fill,
     stroke: (x, y) => (bottom: rule),
     ..if head-row { (table.header(..cells.slice(0, n)),) } else { () },
     ..cells.slice(first * n),
