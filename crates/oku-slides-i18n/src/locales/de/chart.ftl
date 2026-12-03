@@ -53,6 +53,10 @@ chart-ref-null = `data` darf nicht null sein: stattdessen den Schlüssel entfern
 chart-columns-invalid = `columns` braucht `data` und listet 1 bis 64 gültige, verschiedene Spalten-IDs
 chart-axis-name-value-only = Ein Achsenname gehört nur an die Wertachse, die Zahlen zeigt: dort die Einheit angeben
 chart-row-colors-bars-only = rowColors gehört nur an eine Balkenserie
-chart-bad-series-row-id = Ungültige Zeilen-ID in rowColors einer Serie
+chart-bad-series-row-id = { $count ->
+    [0] keine Zeile „{ $id }“ für rowColors einer Serie: dieses Diagramm hat noch keine Zeilen-IDs; sie entstehen, wenn seine Daten ins Deck kommen, lies sie mit data_read
+   *[other] rowColors einer Serie nennt „{ $id }“, das keine Zeile des Diagramms ist; seine Zeilen-IDs: { $ids }
+}
+chart-malformed-series-row-id = ein Schlüssel in rowColors einer Serie ist keine Zeilen-ID (1 bis 64 Buchstaben, Ziffern, - oder _): lies die Zeilen-IDs mit data_read
 chart-axis-interval-fine = Ein Achsenintervall unter 1 kann ab 1000 keine Teilstriche beschriften: ein größeres Intervall wählen oder die Werte skalieren und die Einheit benennen
 chart-axis-name-no-axis = Dieser Diagrammtyp hat keine Achsen: ein Achsenname ist nicht möglich

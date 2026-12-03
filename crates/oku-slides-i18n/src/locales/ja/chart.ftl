@@ -53,6 +53,10 @@ chart-ref-null = `data` を null にはできません。代わりにキーを�
 chart-columns-invalid = `columns` には `data` が必要で、有効で重複しない列 ID を 1〜64個並べます
 chart-axis-name-value-only = 軸の名前は数値を表示する値軸にだけ付けられます。単位はそこに書いてください
 chart-row-colors-bars-only = rowColors は棒シリーズにだけ指定できます
-chart-bad-series-row-id = シリーズの rowColors に無効な行 ID があります
+chart-bad-series-row-id = { $count ->
+    [0] シリーズの rowColors に行「{ $id }」がありません: このグラフにはまだ行 ID がありません。データがデッキに入るときに作られるので、data_read で読んでください
+   *[other] シリーズの rowColors が「{ $id }」を指していますが、グラフにその行はありません。行 ID: { $ids }
+}
+chart-malformed-series-row-id = シリーズの rowColors のキーが行 ID ではありません (1〜64 文字の英数字、- または _)。data_read で行 ID を読んでください
 chart-axis-interval-fine = 1 未満の軸の間隔では、1000 以上の目盛りにラベルを付けられません。間隔を大きくするか、値の単位を変えて単位名を付けてください
 chart-axis-name-no-axis = このグラフの種類には軸がないため、軸の名前は付けられません

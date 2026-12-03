@@ -53,6 +53,10 @@ chart-ref-null = `data` cannot be null: remove the key instead
 chart-columns-invalid = `columns` needs `data` and lists 1 to 64 valid, distinct column ids
 chart-axis-name-value-only = an axis name goes on the value axis only, the one that shows numbers: put the unit there
 chart-row-colors-bars-only = rowColors goes on a bar series only
-chart-bad-series-row-id = invalid row id in series rowColors
+chart-bad-series-row-id = { $count ->
+    [0] no row “{ $id }” for series rowColors: this chart has no row ids yet; they are drawn when its data enters the deck, read them with data_read
+   *[other] series rowColors names “{ $id }”, which is no row of the chart; its row ids: { $ids }
+}
+chart-malformed-series-row-id = a series rowColors key is not a row id (1 to 64 letters, digits, - or _): read the row ids with data_read
 chart-axis-interval-fine = an axis interval below 1 cannot label ticks from 1000: use a larger interval, or scale the values and name the unit
 chart-axis-name-no-axis = this chart type has no axes: it cannot have an axis name

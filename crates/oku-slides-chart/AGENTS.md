@@ -22,4 +22,4 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Report table errors through ChartError with chart-table-* keys; do not create a separate TableError. (plan:2026-10-08-widget-tableau)
 - Draw chart title, subtitle and legend in oku-slides-chart at theme sizes; charts-rs only leaves room for them. (t-569)
 - Mark waterfall totals with the boolean Total column, not empty values; the waterfall always reads dataset. (t-90)
-- Key waterfall row colors by dataset row id; an id the data no longer has colors nothing, the one accepted silent fallback. Ids survive undo, copy-paste, compaction and chart-table switches; a chart kind change, PPTX import and query results re-mint them. (t-1840)
+- Key waterfall row colors by dataset row id; an id the data no longer has colors nothing, the one accepted silent fallback (bar rowColors refuse it: the core checks new keys against the bound rows). Ids survive undo, copy-paste, compaction and chart-table switches; a chart kind change, PPTX import and query results re-mint them. (t-1840, t-1954)

@@ -39,17 +39,44 @@ fn row_colors_follow_the_rows_by_id() {
     assert_that!(c.series[0].row_colors).is_equal_to(vec![None, Some("#aabbcc".to_owned()), None]);
 }
 
-#[rstest]
-#[case::without_ids(option(json!({
-    "dataset": { "source": [["Year", "Sales"], ["a", 1]] },
-    "series": [{ "type": "bar", "rowColors": { "r-a": "#abc" } }]
-})))]
-#[case::unknown_id(bars(&json!({ "rowColors": { "gone": "#abc" } })))]
-#[case::header_id(bars(&json!({ "rowColors": { "h": "#abc" } })))]
-fn row_colors_naming_no_row_are_refused_in_french(#[case] o: ChartOption) {
+#[test]
+fn row_colors_without_row_ids_are_refused_in_french() {
+    let o = option(json!({
+        "dataset": { "source": [["Year", "Sales"], ["a", 1]] },
+        "series": [{ "type": "bar", "rowColors": { "r-a": "#abc" } }]
+    }));
     let (kind, fr) = refusal(&o);
     assert_that!(kind).is_equal_to(Some(ChartErrorKind::Inconsistent));
-    assert_that!(fr).is_equal_to("identifiant de ligne invalide dans rowColors d’une série".to_owned());
+    assert_that!(fr.as_str()).starts_with("pas de ligne « r-a » pour rowColors");
+    assert_that!(fr.as_str()).contains("data_read");
+}
+
+#[rstest]
+#[case::unknown_id("gone")]
+#[case::header_id("h")]
+fn row_colors_naming_no_row_list_the_row_ids_in_french(#[case] id: &str) {
+    let (kind, fr) = refusal(&bars(&json!({ "rowColors": { id: "#abc" } })));
+    assert_that!(kind).is_equal_to(Some(ChartErrorKind::Inconsistent));
+    assert_that!(fr).is_equal_to(format!(
+        "rowColors d’une série nomme « {id} », qui n’est aucune ligne du graphique ; \
+         ses identifiants de ligne : r-a, r-b, r-c"
+    ));
+}
+
+#[test]
+fn row_colors_of_a_stored_view_wait_for_its_data() {
+    let o = option(json!({ "data": "d", "series": [{ "type": "bar", "rowColors": { "t4": "#abc" } }] }));
+    assert_that!(check(&o)).is_ok();
+}
+
+#[test]
+fn check_row_ids_lists_twenty_ids_at_most() {
+    let ids: Vec<String> = (1..=25).map(|i| format!("t{i}")).collect();
+    let o = option(json!({ "data": "d", "series": [{ "type": "bar", "rowColors": { "x": "#abc" } }] }));
+    let err = check_row_ids(&o, &ids).err().unwrap_or_else(|| panic!("x names no row"));
+    let message = err.localize(&Localizer::new(Some("en")));
+    assert_that!(message.as_str()).ends_with("t19, t20, …");
+    assert_that!(check_row_ids(&o, &["x".to_owned()])).is_ok();
 }
 
 #[rstest]
@@ -80,7 +107,11 @@ fn fine_ticks_beyond_a_thousand_are_refused_in_french() {
 
 #[rstest]
 #[case::named_color(json!({ "r-a": "red" }), "couleur invalide : red (attendu : #rgb ou #rrggbb)")]
-#[case::bad_id(json!({ "r a": "#abc" }), "identifiant de ligne invalide dans rowColors d’une série")]
+#[case::bad_id(
+    json!({ "r a": "#abc" }),
+    "une clé de rowColors d’une série n’est pas un identifiant de ligne (1 à 64 lettres, chiffres, - ou _) : \
+     lisez les identifiants avec data_read"
+)]
 fn bad_row_colors_are_refused_in_french(#[case] rows: Value, #[case] message: &str) {
     let (kind, fr) = refusal(&bars(&json!({ "rowColors": rows })));
     assert_that!(kind).is_equal_to(Some(ChartErrorKind::Inconsistent));

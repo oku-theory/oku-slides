@@ -41,6 +41,7 @@ mod waterfall_colors;
 pub use canonical::{canonicalize, insert_column_series, remove_column_series, sync_series_with_columns};
 pub use color::hex_color;
 pub use convert::convert;
+pub use emphasis::check_row_ids;
 pub use error::{ChartError, ChartErrorKind, Result};
 pub use labels::ChartLabels;
 pub use model::{AxesShown, ChartKind, ChartModel, normalize, parse_option, require_data_in_chart};

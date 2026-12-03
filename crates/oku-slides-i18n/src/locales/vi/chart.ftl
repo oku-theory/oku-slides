@@ -53,6 +53,10 @@ chart-ref-null = `data` không thể là null: hãy xóa khóa thay vào đó
 chart-columns-invalid = `columns` cần `data` và liệt kê từ 1 đến 64 mã cột hợp lệ, khác nhau
 chart-axis-name-value-only = tên trục chỉ đặt cho trục giá trị, trục hiển thị số: hãy ghi đơn vị ở đó
 chart-row-colors-bars-only = rowColors chỉ dùng cho chuỗi cột
-chart-bad-series-row-id = mã dòng không hợp lệ trong rowColors của chuỗi
+chart-bad-series-row-id = { $count ->
+    [0] không có dòng “{ $id }” cho rowColors của chuỗi: biểu đồ này chưa có mã dòng; mã được tạo khi dữ liệu vào bộ trình chiếu, hãy đọc bằng data_read
+   *[other] rowColors của chuỗi chỉ “{ $id }”, không phải dòng nào của biểu đồ; các mã dòng: { $ids }
+}
+chart-malformed-series-row-id = một khóa trong rowColors của chuỗi không phải mã dòng (1 đến 64 chữ cái, chữ số, - hoặc _): hãy đọc mã dòng bằng data_read
 chart-axis-interval-fine = khoảng chia trục nhỏ hơn 1 không thể ghi nhãn vạch từ 1000: hãy dùng khoảng lớn hơn, hoặc đổi tỷ lệ giá trị và đặt tên đơn vị
 chart-axis-name-no-axis = loại biểu đồ này không có trục: không thể đặt tên trục

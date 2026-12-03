@@ -53,6 +53,10 @@ chart-ref-null = `data` mag niet null zijn: verwijder in plaats daarvan de sleut
 chart-columns-invalid = `columns` vereist `data` en noemt 1 tot 64 geldige, verschillende kolom-id's
 chart-axis-name-value-only = een aasnaam hoort alleen bij de waardeas, die getallen toont: zet daar de eenheid
 chart-row-colors-bars-only = rowColors hoort alleen bij een reeks balken
-chart-bad-series-row-id = ongeldige rij-id in rowColors van een reeks
+chart-bad-series-row-id = { $count ->
+    [0] geen rij ‘{ $id }’ voor rowColors van een reeks: deze grafiek heeft nog geen rij-id’s; ze ontstaan wanneer de gegevens in het deck komen, lees ze met data_read
+   *[other] rowColors van een reeks noemt ‘{ $id }’, geen rij van de grafiek; de rij-id’s: { $ids }
+}
+chart-malformed-series-row-id = een sleutel in rowColors van een reeks is geen rij-id (1 tot 64 letters, cijfers, - of _): lees de rij-id’s met data_read
 chart-axis-interval-fine = een asinterval kleiner dan 1 kan vanaf 1000 geen streepjes labelen: gebruik een groter interval, of schaal de waarden en benoem de eenheid
 chart-axis-name-no-axis = dit grafiektype heeft geen assen: een aasnaam is niet mogelijk

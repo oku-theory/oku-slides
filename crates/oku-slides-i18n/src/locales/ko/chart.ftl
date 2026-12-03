@@ -53,6 +53,10 @@ chart-ref-null = `data`는 null일 수 없습니다. 대신 키를 제거하세�
 chart-columns-invalid = `columns`에는 `data`가 필요하며 유효하고 서로 다른 열 ID를 1~64개 나열합니다
 chart-axis-name-value-only = 축 이름은 숫자를 표시하는 값 축에만 붙일 수 있습니다. 단위는 거기에 적으세요
 chart-row-colors-bars-only = rowColors는 막대 시리즈에만 지정할 수 있습니다
-chart-bad-series-row-id = 시리즈의 rowColors에 잘못된 행 ID가 있습니다
+chart-bad-series-row-id = { $count ->
+    [0] 시리즈 rowColors에 행 “{ $id }”이(가) 없습니다: 이 차트에는 아직 행 ID가 없습니다. 데이터가 덱에 들어갈 때 만들어지니 data_read로 읽으세요
+   *[other] 시리즈 rowColors가 “{ $id }”을(를) 가리키지만 차트에 그런 행이 없습니다. 행 ID: { $ids }
+}
+chart-malformed-series-row-id = 시리즈 rowColors의 키가 행 ID가 아닙니다(1~64자의 영문자, 숫자, - 또는 _). data_read로 행 ID를 읽으세요
 chart-axis-interval-fine = 1보다 작은 축 간격으로는 1000부터 눈금에 레이블을 붙일 수 없습니다. 간격을 키우거나 값의 단위를 바꿔 단위 이름을 적으세요
 chart-axis-name-no-axis = 이 차트 유형에는 축이 없으므로 축 이름을 붙일 수 없습니다

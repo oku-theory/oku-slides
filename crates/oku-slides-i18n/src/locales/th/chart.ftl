@@ -53,6 +53,10 @@ chart-ref-null = `data` เป็น null ไม่ได้ ให้ลบค�
 chart-columns-invalid = `columns` ต้องมี `data` และระบุรหัสคอลัมน์ที่ถูกต้องและไม่ซ้ำกัน 1 ถึง 64 รายการ
 chart-axis-name-value-only = ชื่อแกนใช้ได้เฉพาะแกนค่าที่แสดงตัวเลข: ใส่หน่วยไว้ที่นั่น
 chart-row-colors-bars-only = rowColors ใช้ได้เฉพาะชุดข้อมูลแท่ง
-chart-bad-series-row-id = รหัสแถวใน rowColors ของชุดข้อมูลไม่ถูกต้อง
+chart-bad-series-row-id = { $count ->
+    [0] ไม่มีแถว “{ $id }” สำหรับ rowColors ของชุดข้อมูล: แผนภูมินี้ยังไม่มีรหัสแถว รหัสจะถูกสร้างเมื่อข้อมูลเข้าสู่เด็ค อ่านด้วย data_read
+   *[other] rowColors ของชุดข้อมูลระบุ “{ $id }” ซึ่งไม่ใช่แถวใดของแผนภูมิ รหัสแถว: { $ids }
+}
+chart-malformed-series-row-id = คีย์ใน rowColors ของชุดข้อมูลไม่ใช่รหัสแถว (ตัวอักษร ตัวเลข - หรือ _ 1 ถึง 64 ตัว) อ่านรหัสแถวด้วย data_read
 chart-axis-interval-fine = ช่วงแกนที่น้อยกว่า 1 ใส่ป้ายขีดตั้งแต่ 1000 ไม่ได้: ใช้ช่วงที่ใหญ่ขึ้น หรือปรับสเกลค่าแล้วระบุชื่อหน่วย
 chart-axis-name-no-axis = แผนภูมิชนิดนี้ไม่มีแกน: ตั้งชื่อแกนไม่ได้

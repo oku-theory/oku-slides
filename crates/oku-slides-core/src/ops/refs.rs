@@ -8,10 +8,10 @@
 //! unbinding); a view moved to another data is refused (use `bind_data`). Inline data never
 //! get here: the op's value check refuses them (`host.rs`). On refusal the slide is restored.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use oku_slides_chart::{parse_option, parse_table, require_data_in_chart, require_data_in_table};
-use oku_slides_data::DataError;
+use oku_slides_chart::{check_row_ids, parse_option, parse_table, require_data_in_chart, require_data_in_table};
+use oku_slides_data::{DataError, Table};
 use serde_json::Value;
 use snafu::ResultExt;
 
@@ -134,7 +134,7 @@ fn check_slide(deck: &mut Deck, registry: &WidgetRegistry, i: usize, before: &Vi
                 let Some(prev) = prev else { continue };
                 restores.push((key.clone(), with_ref(view, &prev.value)));
             }
-            (_, Some(new)) => check_ref(deck, new, view)?,
+            (_, Some(new)) => check_ref(deck, &key.0, new, view, prev)?,
             (None, None) => require_data(&key.0, view)?,
         }
     }
@@ -151,11 +151,11 @@ fn check_slide(deck: &mut Deck, registry: &WidgetRegistry, i: usize, before: &Vi
     Ok(())
 }
 
-/// A ref to an existing, whole data, projected on columns it has.
+/// A ref to an existing, whole data, projected on columns it has; `subject` owns the view.
 ///
 /// A projection over a query data is refused as derived: its columns are a result, unknown
 /// until it runs, not a missing column.
-fn check_ref(deck: &Deck, data: &str, view: &View) -> Result<(), OpError> {
+fn check_ref(deck: &Deck, subject: &str, data: &str, view: &View, prev: Option<&View>) -> Result<(), OpError> {
     let Some((id, d)) = deck.data.get_key_value(data) else {
         return Err(DataFault::Missing { data: data.to_owned() }.into());
     };
@@ -170,6 +170,9 @@ fn check_ref(deck: &Deck, data: &str, view: &View) -> Result<(), OpError> {
             _ => Ok(()),
         };
     }
+    if matches!(view.kind, Kind::Host(HostType::Chart)) {
+        check_row_colors(d.table(), subject, data, view, prev)?;
+    }
     let mut columns = view.value.get("columns").and_then(Value::as_array).into_iter().flatten().peekable();
     if columns.peek().is_none() {
         return Ok(());
@@ -179,6 +182,36 @@ fn check_ref(deck: &Deck, data: &str, view: &View) -> Result<(), OpError> {
         return Err(DataError::no_column(missing).into());
     }
     Ok(())
+}
+
+/// Refuses `series[].rowColors` keys, new since `prev`, naming no row of the chart's data.
+///
+/// The chart's own check cannot: a stored view has no `dataset`, only the ref. A query data's
+/// rows are a result, minted anew at each run: no row of it can be named. A key `prev` already
+/// had is not checked again: a row removed since leaves it stale, which the render refuses
+/// (listing the row ids), and an unrelated edit of the chart must not fail on it.
+fn check_row_colors(
+    table: Option<&Table>,
+    subject: &str,
+    data: &str,
+    view: &View,
+    prev: Option<&View>,
+) -> Result<(), OpError> {
+    let mut option = parse_option(&view.value).context(ChartSnafu { subject })?;
+    let kept: BTreeSet<String> = prev
+        .and_then(|p| parse_option(&p.value).ok())
+        .into_iter()
+        .flat_map(|o| o.series.into_iter().flat_map(|s| s.row_colors.into_keys()))
+        .collect();
+    for series in &mut option.series {
+        series.row_colors.retain(|id, _| !kept.contains(id));
+    }
+    if option.series.iter().all(|s| s.row_colors.is_empty()) {
+        return Ok(());
+    }
+    let Some(table) = table else { return Err(OpError::data_derived(data)) };
+    let ids: Vec<String> = table.rows.iter().map(str::to_owned).collect();
+    Ok(check_row_ids(&option, &ids).context(ChartSnafu { subject })?)
 }
 
 /// Refuses a view without a ref, as the host would.

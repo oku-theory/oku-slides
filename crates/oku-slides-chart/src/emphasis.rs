@@ -15,8 +15,8 @@ use crate::error::{InconsistentSnafu, Result};
 use crate::model::is_horizontal;
 use crate::option::{Axis, ChartOption, Series, SeriesType};
 
-/// Refuses `rowColors` off a bar series, a bad color, an excess, bad or unknown row id,
-/// and an axis `name` on a category axis or a chart without axes.
+/// Refuses `rowColors` off a bar series, a bad color, an excess, a malformed id, an id naming no row of
+/// `dataset` (when it has one), and an axis `name` on a category axis or a chart without axes.
 pub(crate) fn check(option: &ChartOption) -> Result<()> {
     for s in &option.series {
         let rows = &s.row_colors;
@@ -30,15 +30,14 @@ pub(crate) fn check(option: &ChartOption) -> Result<()> {
         );
         ensure!(
             rows.keys().all(|id| valid_id(id)),
-            InconsistentSnafu { reason: Message::new("chart-bad-series-row-id") }
+            InconsistentSnafu { reason: Message::new("chart-malformed-series-row-id") }
         );
         check_hex(rows.values())?;
-        // Rows are `ids[1..]`; a key naming none (or a chart without ids) would color nothing.
-        let ids = option.dataset.as_ref().map_or(&[][..], |d| d.ids.get(1..).unwrap_or_default());
-        ensure!(
-            rows.keys().all(|id| ids.contains(id)),
-            InconsistentSnafu { reason: Message::new("chart-bad-series-row-id") }
-        );
+    }
+    // A stored view names deck data and has no `dataset`: the core checks its ids
+    // against that data's rows (`check_row_ids`).
+    if let Some(d) = &option.dataset {
+        check_row_ids(option, d.ids.get(1..).unwrap_or_default())?;
     }
     let named = |a: Option<&Axis>| a.is_some_and(|a| a.name.is_some());
     let category_named = match option.series.first().map(|s| s.kind) {
@@ -56,6 +55,28 @@ pub(crate) fn check(option: &ChartOption) -> Result<()> {
         InconsistentSnafu { reason: Message::new("chart-axis-name-no-axis") }
     );
     Ok(())
+}
+
+/// Most row ids an error lists.
+const LISTED_IDS: usize = 20;
+
+/// Refuses a `series[].rowColors` key naming none of the rows `ids` (header excluded).
+///
+/// The error names the key and lists the row ids, the first [`LISTED_IDS`] of them.
+///
+/// # Errors
+///
+/// `chart-bad-series-row-id` when a key names no row of `ids`.
+pub fn check_row_ids(option: &ChartOption, ids: &[String]) -> Result<()> {
+    let unknown = option.series.iter().flat_map(|s| s.row_colors.keys()).find(|id| !ids.contains(id));
+    let Some(id) = unknown else { return Ok(()) };
+    let mut listed = ids.iter().take(LISTED_IDS).map(String::as_str).collect::<Vec<_>>().join(", ");
+    if ids.len() > LISTED_IDS {
+        listed.push_str(", …");
+    }
+    let reason =
+        Message::new("chart-bad-series-row-id").arg("id", id.as_str()).arg("ids", listed).arg("count", ids.len());
+    Err(InconsistentSnafu { reason }.build().into())
 }
 
 /// The name of the value axis (the unit); empty if it has none.

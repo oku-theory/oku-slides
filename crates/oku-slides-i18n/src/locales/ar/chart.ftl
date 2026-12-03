@@ -53,6 +53,10 @@ chart-ref-null = لا يمكن أن تكون `data` قيمة null: احذف ال
 chart-columns-invalid = يتطلب `columns` وجود `data` ويسرد من 1 إلى 64 معرّف عمود صالحًا ومختلفًا
 chart-axis-name-value-only = اسم المحور يوضع على محور القيم فقط، وهو الذي يعرض الأرقام: اكتب الوحدة هناك
 chart-row-colors-bars-only = يُستخدم rowColors مع سلسلة أعمدة فقط
-chart-bad-series-row-id = معرّف صف غير صالح في rowColors الخاص بالسلسلة
+chart-bad-series-row-id = { $count ->
+    [0] لا يوجد صف «{ $id }» في rowColors الخاص بالسلسلة: لا يملك هذا المخطط معرّفات صفوف بعد؛ تُنشأ عند دخول بياناته إلى العرض، اقرأها باستخدام data_read
+   *[other] يشير rowColors الخاص بالسلسلة إلى «{ $id }»، وليس صفًا في المخطط؛ معرّفات الصفوف: { $ids }
+}
+chart-malformed-series-row-id = مفتاح في rowColors الخاص بالسلسلة ليس معرّف صف (من 1 إلى 64 حرفًا أو رقمًا أو - أو _): اقرأ المعرّفات باستخدام data_read
 chart-axis-interval-fine = لا يمكن لفاصل محور أصغر من 1 أن يُسمّي العلامات ابتداءً من 1000: استخدم فاصلاً أكبر، أو غيّر مقياس القيم وسمِّ الوحدة
 chart-axis-name-no-axis = هذا النوع من المخططات بلا محاور: لا يمكن تسمية محور

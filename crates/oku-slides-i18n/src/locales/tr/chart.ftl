@@ -53,6 +53,10 @@ chart-ref-null = `data` null olamaz: bunun yerine anahtarı kaldırın
 chart-columns-invalid = `columns`, `data` gerektirir ve 1 ile 64 arasında geçerli, farklı sütun kimliği listeler
 chart-axis-name-value-only = eksen adı yalnızca sayıları gösteren değer eksenine yazılır: birimi oraya yazın
 chart-row-colors-bars-only = rowColors yalnızca bir çubuk serisine yazılır
-chart-bad-series-row-id = serinin rowColors alanında geçersiz satır kimliği
+chart-bad-series-row-id = { $count ->
+    [0] serinin rowColors alanı için “{ $id }” satırı yok: bu grafiğin henüz satır kimliği yok; veriler deck’e girdiğinde oluşturulur, data_read ile okuyun
+   *[other] serinin rowColors alanı “{ $id }” diyor, ama grafikte böyle bir satır yok; satır kimlikleri: { $ids }
+}
+chart-malformed-series-row-id = serinin rowColors anahtarı bir satır kimliği değil (1–64 harf, rakam, - veya _): kimlikleri data_read ile okuyun
 chart-axis-interval-fine = 1’den küçük bir eksen aralığı 1000’den sonra işaretleri etiketleyemez: daha büyük bir aralık seçin ya da değerleri ölçekleyip birimi adlandırın
 chart-axis-name-no-axis = bu grafik türünün ekseni yok: eksen adı verilemez

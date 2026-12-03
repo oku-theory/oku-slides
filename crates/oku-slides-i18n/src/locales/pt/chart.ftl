@@ -53,6 +53,10 @@ chart-ref-null = `data` não pode ser null: remova a chave em vez disso
 chart-columns-invalid = `columns` exige `data` e lista de 1 a 64 identificadores de coluna válidos e distintos
 chart-axis-name-value-only = o nome de um eixo vai apenas no eixo de valores, o que mostra números: coloque a unidade ali
 chart-row-colors-bars-only = rowColors vai apenas em uma série de barras
-chart-bad-series-row-id = identificador de linha inválido em rowColors de uma série
+chart-bad-series-row-id = { $count ->
+    [0] não há linha “{ $id }” para rowColors de uma série: este gráfico ainda não tem identificadores de linha; eles são gerados quando seus dados entram no deck, leia-os com data_read
+   *[other] rowColors de uma série nomeia “{ $id }”, que não é nenhuma linha do gráfico; seus identificadores de linha: { $ids }
+}
+chart-malformed-series-row-id = uma chave de rowColors de uma série não é um identificador de linha (1 a 64 letras, dígitos, - ou _): leia os identificadores com data_read
 chart-axis-interval-fine = um intervalo de eixo inferior a 1 não consegue graduar a partir de 1000: use um intervalo maior, ou mude a escala dos valores e nomeie a unidade
 chart-axis-name-no-axis = este tipo de gráfico não tem eixos: não pode ter nome de eixo

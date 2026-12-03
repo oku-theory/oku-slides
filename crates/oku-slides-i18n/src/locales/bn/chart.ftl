@@ -53,6 +53,10 @@ chart-ref-null = `data` null হতে পারে না: বরং কী-ট
 chart-columns-invalid = `columns`-এর জন্য `data` লাগে এবং এটি ১ থেকে ৬৪টি বৈধ, ভিন্ন কলাম আইডি তালিকাভুক্ত করে
 chart-axis-name-value-only = অক্ষের নাম শুধু মান অক্ষে বসে, যেটি সংখ্যা দেখায়: একক সেখানে লিখুন
 chart-row-colors-bars-only = rowColors শুধু বার সিরিজে বসে
-chart-bad-series-row-id = সিরিজের rowColors-এ অবৈধ সারির শনাক্তকারী
+chart-bad-series-row-id = { $count ->
+    [0] সিরিজের rowColors-এর জন্য “{ $id }” সারি নেই: এই চার্টে এখনো সারির শনাক্তকারী নেই; ডেটা ডেকে ঢুকলে সেগুলো তৈরি হয়, data_read দিয়ে পড়ুন
+   *[other] সিরিজের rowColors “{ $id }” বলে, যা চার্টের কোনো সারি নয়; সারির শনাক্তকারী: { $ids }
+}
+chart-malformed-series-row-id = সিরিজের rowColors-এর একটি কী সারির শনাক্তকারী নয় (১ থেকে ৬৪টি অক্ষর, অঙ্ক, - বা _): data_read দিয়ে শনাক্তকারী পড়ুন
 chart-axis-interval-fine = 1-এর কম অক্ষ ব্যবধান 1000 থেকে চিহ্নে লেবেল দিতে পারে না: বড় ব্যবধান নিন, বা মানের স্কেল বদলে একক নাম লিখুন
 chart-axis-name-no-axis = এই চার্ট ধরনে কোনো অক্ষ নেই: অক্ষের নাম দেওয়া যায় না

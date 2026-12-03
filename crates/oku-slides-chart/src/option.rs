@@ -283,7 +283,7 @@ pub struct Series {
     /// bar and mute the others (`itemStyle.color` is the muted color).
     ///
     /// Wins over `itemStyle.color`; `data_read` gives the row ids of the chart's
-    /// data, and an id the data lacks colors nothing.
+    /// data, and an id the data lacks is refused, the error listing the row ids.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub row_colors: BTreeMap<String, String>,
     /// Bars: free space of each category band, `"40%"` of it or points.
