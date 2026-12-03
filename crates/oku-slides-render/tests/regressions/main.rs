@@ -24,3 +24,4 @@ mod issue_1414_render_stays_offline;
 mod issue_1690_cell_text_is_not_typst;
 mod issue_1927_style_weight_reaches_typst_as_integer;
 mod issue_1951_slide_tone;
+mod issue_1953_chart_group_space_the_font_draws;

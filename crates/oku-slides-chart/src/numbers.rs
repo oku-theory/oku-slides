@@ -80,6 +80,22 @@ impl NumberFormat {
         Self { group_from: CHART_GROUP_FROM_DIGITS, ..self }
     }
 
+    /// The same format, with a thousands separator the font can draw.
+    ///
+    /// A font without U+202F (Instrument Sans, Inter) gets a no-break space instead, or a plain
+    /// space if it lacks that too: the SVG shaper would draw a missing U+202F as a half space,
+    /// too thin to see, and never fall back to another font.
+    #[must_use]
+    pub fn drawn_by(self, drawable: impl Fn(char) -> bool) -> Self {
+        match self.group {
+            Some(NARROW_NBSP) if !drawable(NARROW_NBSP) => {
+                let group = if drawable(NBSP) { NBSP } else { ' ' };
+                Self { group: Some(group), ..self }
+            }
+            _ => self,
+        }
+    }
+
     /// Un nombre : entier sans décimales, sinon l'écriture la plus courte.
     #[must_use]
     pub fn format(&self, n: f64) -> String {

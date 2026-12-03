@@ -202,3 +202,28 @@ fn cell_as_f64_accepts_the_ascii_minus_only() {
     assert_that!(DataCell::Text("-2,5".to_owned()).as_f64()).is_equal_to(Some(-2.5));
     assert_that!(DataCell::Text("\u{2212}2,5".to_owned()).as_f64()).is_none();
 }
+
+#[test]
+fn drawn_by_a_font_without_narrow_space_groups_with_a_no_break_space() {
+    let f = NumberFormat::for_lang(Some("fr")).from_thousands().drawn_by(|c| c != NNBSP);
+    assert_that!(f.format(1900.0)).is_equal_to(format!("1{NBSP}900"));
+    assert_that!(f.format(-1234.5)).is_equal_to(format!("\u{2212}1{NBSP}234,5"));
+}
+
+#[test]
+fn drawn_by_a_font_without_any_no_break_space_groups_with_a_space() {
+    let f = NumberFormat::for_lang(Some("fr")).from_thousands().drawn_by(|c| c != NNBSP && c != NBSP);
+    assert_that!(f.format(1900.0)).is_equal_to("1 900".to_owned());
+}
+
+#[test]
+fn drawn_by_a_font_with_narrow_space_keeps_it() {
+    let f = NumberFormat::for_lang(Some("fr")).from_thousands().drawn_by(|_| true);
+    assert_that!(f.format(1900.0)).is_equal_to(format!("1{NNBSP}900"));
+}
+
+#[test]
+fn drawn_by_leaves_other_separators_alone() {
+    let de = NumberFormat::for_lang(Some("de")).from_thousands();
+    assert_that!(de.drawn_by(|_| false)).is_equal_to(de);
+}

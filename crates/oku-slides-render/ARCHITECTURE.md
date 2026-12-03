@@ -36,7 +36,7 @@ library (no deck text is Typst code); one compiled document gives SVG, PNG and P
   table params given the dataset `plan_views` cut (plain values; row ids only for a waterfall `rowColors`), bound lists their items (`list_views`:
   `read_lists`, `BaseCells` read, kept by `set_deck`; a base read failing is pending; refused cells: one `issue-list-cell-invalid` per column in schema order, listed per resolved view in `ReadLists.refused`); a query data reads its ready result
   (`Results`, `set_results`; `with_results`), else draws a failure frame. `charts` (private): a `host("chart")`
-  becomes an SVG drawn by `oku-slides-chart`, `/charts/<fingerprint>.svg` (option, resolved dataset, size, font, palette, labels), at its box size (measured at compilation), never scaled; `undrawn_charts` lists those that fail, with a localized reason.
+  becomes an SVG drawn by `oku-slides-chart`, `/charts/<fingerprint>.svg` (option, resolved dataset, size, font, palette, labels), at its box size (measured at compilation), never scaled, numbers grouped with a separator its font draws; `undrawn_charts` lists those that fail, with a localized reason.
 - `tables` (private): guard pass before Typst (canonical form, or `null` if invalid); Typst draws the table, no Rust pass. `diagnostic`: localized Typst messages; `palette`: colors.
 
 ## Extension points

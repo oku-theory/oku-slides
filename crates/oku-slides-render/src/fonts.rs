@@ -59,16 +59,14 @@ impl Fonts {
         self.0.fonts.get(index).cloned()
     }
 
-    /// Nom et fichier de la face normale (400, droite) de `family`, ou de sa
-    /// première face.
-    pub(crate) fn regular_face(&self, family: &str) -> Option<(String, Bytes)> {
+    /// The regular face (400, upright) of `family`, or its first face.
+    pub(crate) fn regular_face(&self, family: &str) -> Option<&Font> {
         let faces = || self.0.fonts.iter().filter(|f| f.info().family.eq_ignore_ascii_case(family));
         let regular = |f: &&Font| {
             let v = f.info().variant;
             v.weight == FontWeight::REGULAR && v.style == FontStyle::Normal
         };
-        let face = faces().find(regular).or_else(|| faces().next())?;
-        Some((face.info().family.clone(), face.data().clone()))
+        faces().find(regular).or_else(|| faces().next())
     }
 
     pub(crate) fn book(&self) -> &LazyHash<FontBook> {

@@ -27,6 +27,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 use typst::foundations::Bytes;
 use typst::syntax::FileId;
+use typst::text::Font;
 
 use crate::error::RenderError;
 use crate::fonts::Fonts;
@@ -185,14 +186,15 @@ impl Charts {
         fonts: &Fonts,
         registry: &WidgetRegistry,
     ) -> Result<(), RenderError> {
-        let family = register_font(fonts, self.font.as_deref().unwrap_or(DEFAULT_FONT));
-        // Les nombres s'écrivent dans la langue du deck (`params.lang`).
+        let requested = self.font.as_deref().unwrap_or(DEFAULT_FONT);
+        let face = fonts.regular_face(requested).or_else(|| fonts.regular_face(DEFAULT_FONT));
+        let family = face.map_or_else(|| requested.to_owned(), register_font);
+        // Numbers are written in the deck's language (`params.lang`), with separators the
+        // chart's font draws; without a face, the font is unknown and the separators stay.
         let lang = deck.get("params").and_then(|p| p.get("lang")).and_then(Json::as_str);
-        let renderer = ChartsRsRenderer {
-            theme: self.theme(family),
-            labels: self.labels.clone(),
-            numbers: NumberFormat::for_lang(lang),
-        };
+        let numbers =
+            NumberFormat::for_lang(lang).drawn_by(|c| face.is_none_or(|f| f.info().coverage.contains(u32::from(c))));
+        let renderer = ChartsRsRenderer { theme: self.theme(family), labels: self.labels.clone(), numbers };
         let mut wanted = HashSet::new();
         let mut failure = None;
         let measured = &self.measured;
@@ -266,22 +268,17 @@ impl Charts {
     }
 }
 
-/// Donne à charts-rs la face normale de `family` (pour mesurer le texte),
-/// une fois par processus. Sans cette police, celle de Typst par défaut.
-fn register_font(fonts: &Fonts, family: &str) -> String {
-    let fallback = DEFAULT_FONT;
-    let Some(face) = fonts.regular_face(family).or_else(|| fonts.regular_face(fallback)) else {
-        return family.to_owned();
-    };
-    let (name, data) = face;
+/// Hands `face` to charts-rs (to measure text), once per process; returns its family.
+fn register_font(face: &Font) -> String {
+    let name = face.info().family.clone();
     let mut registered = REGISTERED.lock().unwrap_or_else(PoisonError::into_inner);
     let registered = registered.get_or_insert_with(HashSet::new);
     if !registered.contains(&name) {
-        match oku_slides_chart::register_fonts(&[&data[..]]) {
+        match oku_slides_chart::register_fonts(&[&face.data()[..]]) {
             Ok(()) => {
                 registered.insert(name.clone());
             }
-            Err(err) => tracing::warn!(family = name, error = %err, "police refusée par le moteur de graphiques"),
+            Err(err) => tracing::warn!(family = name, error = %err, "chart engine refused the font"),
         }
     }
     name

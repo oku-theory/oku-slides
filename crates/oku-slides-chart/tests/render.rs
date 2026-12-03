@@ -757,3 +757,38 @@ fn render_row_colors_paint_the_named_rows_with_a_plain_and_a_stacked_series_hori
     assert_that!(red.len()).is_equal_to(1);
     assert_that!(red[0].contains("data-series=\"A\"") && red[0].contains("data-category=\"T2\"")).is_true();
 }
+
+/// The texts a chart of `kind` draws for quarterly sales, in French, its values labelled.
+fn french_quarter_texts(kind: &str, axes: &serde_json::Value) -> Vec<String> {
+    let mut option = json!({
+        "dataset": { "source": [["Quarter", "Sales"], ["T1", 1900], ["T2", 2600], ["T3", 2800]] },
+        "series": [{ "type": kind, "label": { "show": true } }]
+    });
+    let (Some(o), Some(a)) = (option.as_object_mut(), axes.as_object()) else { panic!("axes must be an object") };
+    o.extend(a.clone());
+    let option = parse_option(&option).unwrap_or_else(|e| panic!("{e}"));
+    let renderer = ChartsRsRenderer { numbers: NumberFormat::for_lang(Some("fr")), ..ChartsRsRenderer::default() };
+    let svg = renderer.render(&option, SIZE).unwrap_or_else(|e| panic!("cannot render: {e}"));
+    svg.split("<text")
+        .skip(1)
+        .filter_map(|t| t.split_once('>'))
+        .map(|(_, t)| t.split('<').next().unwrap_or("").trim().to_owned())
+        .collect()
+}
+
+/// t-1953: line and waterfall value labels group thousands like the bar labels and the ticks.
+#[rstest::rstest]
+#[case::line("line")]
+#[case::waterfall("waterfall")]
+fn render_french_value_labels_group_thousands_for_line_and_waterfall(#[case] kind: &str) {
+    let texts = french_quarter_texts(kind, &json!({ "xAxis": { "type": "category" } }));
+    assert_that!(texts).contains("1\u{202F}900".to_owned());
+    assert_that!(texts).does_not_contain("1900".to_owned());
+}
+
+/// t-1953: pie labels are shares, written with the French decimal comma.
+#[test]
+fn render_french_pie_labels_write_shares_with_a_decimal_comma() {
+    let texts = french_quarter_texts("pie", &json!({}));
+    assert_that!(texts).contains("T2: 35,6%".to_owned());
+}
