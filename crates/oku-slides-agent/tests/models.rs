@@ -2,7 +2,9 @@
 #![expect(clippy::panic, reason = "test helpers fail through panic!, out of reach of allow-panic-in-tests")]
 mod common;
 
-use common::{Relayed, TestStack, cmd, logged, read_log, stack_with_sink_and_log, wait_for, wait_turn_done};
+use common::{
+    Relayed, TestStack, cmd, logged, read_log, stack_with_sink_and_log, stack_with_two_agents, wait_for, wait_turn_done,
+};
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
@@ -27,6 +29,16 @@ fn click_model(stack: &TestStack, tab: &str, id: &str) -> Result<(), String> {
     tokio::task::block_in_place(|| {
         stack.handle(cmd(json!({ "cmd": "show_settings", "tab": tab })))?;
         let click = json!({ "cmd": "surface_action", "tab": tab, "surface": "host-voice", "name": "agent_model",
+            "context": { "id": id } });
+        stack.handle(cmd(click))
+    })
+}
+
+/// Picks agent `id` in the box of `tab` (writes `config.toml`: off the runtime threads).
+fn click_agent(stack: &TestStack, tab: &str, id: &str) -> Result<(), String> {
+    tokio::task::block_in_place(|| {
+        stack.handle(cmd(json!({ "cmd": "show_settings", "tab": tab })))?;
+        let click = json!({ "cmd": "surface_action", "tab": tab, "surface": "host-voice", "name": "select",
             "context": { "id": id } });
         stack.handle(cmd(click))
     })
@@ -146,4 +158,36 @@ async fn agent_model_before_any_reply_is_refused() {
     let (stack, _, _) = stack_with_sink_and_log(script(), &["t-1"]).await;
     assert_that!(click_model(&stack, "t-1", "deep"))
         .is_err_containing("Cet agent ne propose pas ce modèle.".to_owned());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_model_relaunched_agent_lists_its_models_before_its_first_reply() {
+    let (stack, rx, log, _) = stack_with_two_agents(script(), json!({ "turns": [] }), &["t-1"]).await;
+    prompt(&stack, &rx, "t-1", "un", 1).await;
+    click_agent(&stack, "t-1", "bis").unwrap_or_else(|e| panic!("bis: {e}"));
+    click_agent(&stack, "t-1", "faux").unwrap_or_else(|e| panic!("faux: {e}"));
+    // Relaunched, `faux` has told nothing yet: its models from the first launch are listed.
+    click_model(&stack, "t-1", "deep").unwrap_or_else(|e| panic!("model: {e}"));
+    prompt(&stack, &rx, "t-1", "deux", 2).await;
+    assert_that!(asked(&log)).is_equal_to(vec!["deep".to_owned()]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_model_offered_models_are_saved_in_the_data_folder() {
+    let (stack, rx, _, data) = stack_with_two_agents(script(), json!({ "turns": [] }), &["t-1"]).await;
+    prompt(&stack, &rx, "t-1", "un", 1).await;
+    let file = data.join("agent-models.json");
+    let saved = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        loop {
+            if let Ok(text) = std::fs::read_to_string(&file)
+                && text.contains("\"deep\"")
+            {
+                return text;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("models never saved in {}", file.display()));
+    assert_that!(saved.contains("\"faux\"")).is_true();
 }

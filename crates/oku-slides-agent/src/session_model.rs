@@ -3,8 +3,9 @@
 //! An agent tells its models in a session config option of category `model` (in the
 //! `session/new`, `session/load` and `session/resume` replies, `session/set_config_option`
 //! and `config_option_update`); the app asks for its chosen one with `session/set_config_option`.
+//! What each preset's agent offered last is remembered, so the box lists it before a session tells it.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Mutex, PoisonError};
 
 use agent_client_protocol::schema::v1::{
@@ -12,6 +13,7 @@ use agent_client_protocol::schema::v1::{
     SessionConfigSelectOptions, SessionId,
 };
 use oku_slides_session::{AgentModelView, AgentModelsView};
+use serde::{Deserialize, Serialize};
 use tokio::sync::watch;
 
 /// A session's model option: its id, the value in use and the offered values.
@@ -26,15 +28,28 @@ pub(crate) struct ModelOptions {
 }
 
 /// A model the agent offers.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct ModelValue {
     /// Its value id.
     pub id: String,
     /// Its name.
     pub name: String,
     /// Its description, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
 }
+
+/// The models a preset's agent offered at its last launch that told them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct RememberedModels {
+    /// The fingerprint of the agent that offered them (`agent_fingerprint`).
+    pub agent: String,
+    /// The offered models, in the agent's order.
+    pub models: Vec<ModelValue>,
+}
+
+/// The remembered models, by preset id.
+pub(crate) type Remembered = BTreeMap<String, RememberedModels>;
 
 impl ModelOptions {
     /// The model `id` is offered.
@@ -79,25 +94,47 @@ pub(crate) enum Offered {
     NoChoice,
     /// The last session that told its models.
     Models(ModelOptions),
+    /// No session of this launch epoch has answered yet: what the same agent offered before.
+    Remembered(Vec<ModelValue>),
 }
 
 impl Offered {
+    /// The model `id` is listed.
+    pub(crate) fn offers(&self, id: &str) -> bool {
+        match self {
+            Self::Models(o) => o.offers(id),
+            Self::Remembered(values) => values.iter().any(|v| v.id == id),
+            Self::Unknown | Self::NoChoice => false,
+        }
+    }
+
     /// What the box shows, with the model the app asks for; `None` without a choice.
     pub(crate) fn view(&self, chosen: Option<String>) -> Option<AgentModelsView> {
+        let views = |values: &[ModelValue]| {
+            values
+                .iter()
+                .map(|v| AgentModelView { id: v.id.clone(), name: v.name.clone(), hint: v.description.clone() })
+                .collect()
+        };
         match self {
             Self::Unknown => Some(AgentModelsView::Unknown { chosen }),
             Self::NoChoice => None,
-            Self::Models(o) => Some(AgentModelsView::Offered {
-                models: o
-                    .values
-                    .iter()
-                    .map(|v| AgentModelView { id: v.id.clone(), name: v.name.clone(), hint: v.description.clone() })
-                    .collect(),
-                current: o.current.clone(),
-                chosen,
-            }),
+            Self::Models(o) => {
+                Some(AgentModelsView::Offered { models: views(&o.values), current: o.current.clone(), chosen })
+            }
+            Self::Remembered(values) => Some(AgentModelsView::Remembered { models: views(values), chosen }),
         }
     }
+}
+
+/// The agent of a launch epoch.
+#[derive(Debug, Clone)]
+struct Launched {
+    epoch: u64,
+    /// Its preset id; `None`: a link built for tests, whose models are not remembered.
+    preset: Option<String>,
+    /// Its fingerprint (`agent_fingerprint`).
+    agent: String,
 }
 
 /// The model options of live sessions, by launch and session, and the last one told.
@@ -107,6 +144,44 @@ struct Models {
     /// The launch epoch of `last`.
     epoch: u64,
     last: Option<Offered>,
+    /// The agent of the current launch epoch.
+    launched: Option<Launched>,
+    /// What each preset's agent offered last.
+    remembered: Remembered,
+    /// `remembered` changed since [`ModelBoard::unsaved`] last returned it.
+    unsaved: bool,
+    /// Presets a session told about since the start: what the disk held of them is stale.
+    decided: BTreeSet<String>,
+}
+
+impl Models {
+    /// Remembers `offered`, told at launch epoch `epoch`, for that epoch's preset; whether it changed.
+    fn remember(&mut self, epoch: u64, offered: &Offered) -> bool {
+        let Some(Launched { epoch: launched, preset: Some(preset), agent }) = &self.launched else { return false };
+        if *launched != epoch {
+            return false;
+        }
+        if matches!(offered, Offered::Models(_) | Offered::NoChoice) {
+            self.decided.insert(preset.clone());
+        }
+        let changed = match offered {
+            Offered::Models(o) => {
+                let told = RememberedModels { agent: agent.clone(), models: o.values.clone() };
+                self.remembered.insert(preset.clone(), told.clone()).as_ref() != Some(&told)
+            }
+            Offered::NoChoice => self.remembered.remove(preset).is_some(),
+            Offered::Unknown | Offered::Remembered(_) => false,
+        };
+        self.unsaved |= changed;
+        changed
+    }
+
+    /// What the agent of launch epoch `epoch` offered before, if it is the same agent.
+    fn remembered(&self, epoch: u64) -> Option<Vec<ModelValue>> {
+        let Launched { epoch: launched, preset: Some(preset), agent } = self.launched.as_ref()? else { return None };
+        let found = self.remembered.get(preset).filter(|r| *launched == epoch && r.agent == *agent)?;
+        Some(found.models.clone())
+    }
 }
 
 /// Shared by the connection and the tab actors; its revision advances when `offered` changes.
@@ -140,14 +215,19 @@ impl ModelBoard {
             if epoch < state.epoch {
                 return;
             }
-            let changed = state.epoch != epoch || state.last.as_ref() != Some(&offered);
+            let remembered = state.remember(epoch, &offered);
+            let changed = remembered || state.epoch != epoch || state.last.as_ref() != Some(&offered);
             state.epoch = epoch;
             state.last = Some(offered);
             changed
         };
         if changed {
-            self.revision.send_modify(|r| *r = r.wrapping_add(1));
+            self.bump();
         }
+    }
+
+    fn bump(&self) {
+        self.revision.send_modify(|r| *r = r.wrapping_add(1));
     }
 
     /// The model option of session `id` of launch `generation`, if known.
@@ -161,8 +241,39 @@ impl ModelBoard {
         let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         match &state.last {
             Some(offered) if state.epoch == epoch => offered.clone(),
-            Some(_) | None => Offered::Unknown,
+            Some(_) | None => state.remembered(epoch).map_or(Offered::Unknown, Offered::Remembered),
         }
+    }
+
+    /// Launch epoch `epoch` runs agent `agent` (its fingerprint) of preset `preset`.
+    pub(crate) fn launched(&self, epoch: u64, preset: Option<&str>, agent: &str) {
+        let launched = Launched { epoch, preset: preset.map(str::to_owned), agent: agent.to_owned() };
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).launched = Some(launched);
+        self.bump();
+    }
+
+    /// Adds the models read back from the disk; a preset told since the start keeps what it told.
+    pub(crate) fn recall(&self, read: Remembered) {
+        {
+            let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+            for (preset, models) in read {
+                if !state.decided.contains(&preset) {
+                    state.remembered.insert(preset, models);
+                }
+            }
+        }
+        self.bump();
+    }
+
+    /// The remembered models, if they changed since this last returned them.
+    pub(crate) fn unsaved(&self) -> Option<Remembered> {
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        std::mem::take(&mut state.unsaved).then(|| state.remembered.clone())
+    }
+
+    /// The models [`ModelBoard::unsaved`] returned were not written: the next change retries.
+    pub(crate) fn not_saved(&self) {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).unsaved = true;
     }
 
     /// Forgets session `id` of launch `generation`.

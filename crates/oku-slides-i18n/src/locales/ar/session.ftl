@@ -756,6 +756,8 @@ voice-agent-model-later = تظهر نماذج الوكيل بعد ردّه ال�
 voice-agent-model-asked = النموذج المطلوب: { $model }. تظهر نماذج الوكيل بعد ردّه الأول.
 voice-agent-model-missing = لا يقدّم هذا الوكيل { $model }: يستخدم النموذج المعروض.
 voice-agent-model-next = يسري النموذج الجديد بدءًا من الرسالة التالية في كل علامة تبويب.
+voice-agent-model-remembered = نماذج آخر تشغيل لهذا الوكيل. يسري النموذج الجديد بدءًا من الرسالة التالية في كل علامة تبويب.
+voice-agent-model-not-remembered = لم يكن { $model } في آخر قائمة لهذا الوكيل: لا يُطلب إلا إذا قدّمه الوكيل.
 
 deck-packs-guide = { $origin ->
     [builtin] دليل للوكلاء (مدمج)

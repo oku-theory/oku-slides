@@ -746,6 +746,8 @@ voice-agent-model-later = 代理的模型會在它首次回覆後列出。
 voice-agent-model-asked = 要求的模型：{ $model }。代理的模型會在它首次回覆後列出。
 voice-agent-model-missing = 此代理不提供 { $model }：它使用顯示的模型。
 voice-agent-model-next = 新模型從每個分頁的下一則訊息起生效。
+voice-agent-model-remembered = 此代理上次啟動時提供的模型。新模型從每個分頁的下一則訊息起生效。
+voice-agent-model-not-remembered = { $model } 不在此代理上次的清單中：僅當代理提供它時才會請求。
 
 deck-packs-guide = { $origin ->
     [builtin] AI 代理指南 (內建)

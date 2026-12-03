@@ -260,3 +260,53 @@ fn launch_of_runs_the_agent_in_the_agent_process_dir() {
     let launch = AgentChoice::launch_of(&AgentPreset::new("Bare", "agent-acp", Vec::new()), &platform);
     assert_that!(launch.process_dir).is_equal_to(platform.settings.paths.data().join("agent-process"));
 }
+
+/// The choice of `platform` on a link of preset `codex`, which remembers what it offers.
+fn codex_choice(platform: &Platform) -> AgentChoice {
+    let launch = Launch {
+        command: "codex-acp".into(),
+        args: Vec::new(),
+        path: None,
+        process_dir: platform.settings.paths.data().join(crate::config::AGENT_PROCESS_DIR),
+        ready_within: std::time::Duration::from_secs(1),
+    };
+    AgentChoice::new(platform, Link::for_preset("codex", launch, None, platform.storage.clone()))
+}
+
+/// A choice on `data` that recalled what an earlier one, offered `fast` and `deep`, saved.
+fn recalled_after_an_offer(data: &std::path::Path) -> AgentChoice {
+    let earlier = codex_choice(&codex_platform(data, None));
+    offer(&earlier);
+    earlier.save_models();
+    let choice = codex_choice(&codex_platform(data, None));
+    choice.recall_models();
+    choice
+}
+
+#[test]
+fn agents_view_after_a_restart_lists_the_models_offered_before() {
+    let dir = tempfile::tempdir().unwrap();
+    let choice = recalled_after_an_offer(dir.path());
+    let ids: Vec<String> = match choice.agents_view().models {
+        Some(AgentModelsView::Remembered { models, chosen: None }) => models.into_iter().map(|m| m.id).collect(),
+        other => panic!("remembered models expected: {other:?}"),
+    };
+    assert_that!(ids).is_equal_to(vec!["fast".to_owned(), "deep".to_owned()]);
+}
+
+#[test]
+fn check_model_remembered_from_an_earlier_launch_is_accepted() {
+    let dir = tempfile::tempdir().unwrap();
+    let choice = recalled_after_an_offer(dir.path());
+    assert_that!(choice.check_model("deep")).is_equal_to(Ok(("codex".to_owned(), false)));
+}
+
+#[test]
+fn recall_models_from_a_malformed_file_remembers_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join(crate::model_memory::MODELS_FILE), "{ not json").unwrap();
+    let choice = codex_choice(&codex_platform(dir.path(), Some("deep")));
+    choice.recall_models();
+    let expected = AgentModelsView::Unknown { chosen: Some("deep".into()) };
+    assert_that!(choice.agents_view().models).is_equal_to(Some(expected));
+}

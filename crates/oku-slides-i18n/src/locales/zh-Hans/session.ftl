@@ -746,6 +746,8 @@ voice-agent-model-later = 智能体的模型会在它首次回复后列出。
 voice-agent-model-asked = 请求的模型：{ $model }。智能体的模型会在它首次回复后列出。
 voice-agent-model-missing = 此智能体不提供 { $model }：它使用显示的模型。
 voice-agent-model-next = 新模型从每个标签页的下一条消息起生效。
+voice-agent-model-remembered = 此智能体上次启动时提供的模型。新模型从每个标签页的下一条消息起生效。
+voice-agent-model-not-remembered = { $model } 不在此智能体上次的列表中：仅当智能体提供它时才会请求。
 
 deck-packs-guide = { $origin ->
     [builtin] 智能体指南 (内置)

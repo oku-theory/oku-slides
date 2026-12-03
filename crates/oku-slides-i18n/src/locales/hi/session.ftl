@@ -764,6 +764,8 @@ voice-agent-model-later = एजेंट के मॉडल उसके प�
 voice-agent-model-asked = माँगा गया मॉडल: { $model }। एजेंट के मॉडल उसके पहले उत्तर के बाद दिखते हैं।
 voice-agent-model-missing = यह एजेंट { $model } नहीं देता: यह दिखाया गया मॉडल इस्तेमाल करता है।
 voice-agent-model-next = नया मॉडल हर टैब के अगले संदेश से लागू होता है।
+voice-agent-model-remembered = इस एजेंट के पिछले लॉन्च के मॉडल। नया मॉडल हर टैब के अगले संदेश से लागू होता है।
+voice-agent-model-not-remembered = { $model } इस एजेंट की पिछली सूची में नहीं था: एजेंट के देने पर ही इसे माँगा जाता है।
 
 deck-packs-guide = { $origin ->
     [builtin] एजेंट के लिए गाइड (अंतर्निहित)

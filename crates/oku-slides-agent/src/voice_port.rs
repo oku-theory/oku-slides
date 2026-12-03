@@ -41,6 +41,14 @@ pub(crate) fn applied_of(outcome: Switch) -> VoiceApplied {
     }
 }
 
+/// Runs `f` on the choice of `voice`, if still alive, off the runtime threads: it touches the disk.
+async fn on_choice(voice: &Weak<AppVoice>, f: fn(&AgentChoice)) {
+    let Some(choice) = voice.upgrade().map(|v| v.choice.clone()) else { return };
+    if let Err(e) = tokio::task::spawn_blocking(move || f(&choice)).await {
+        tracing::warn!(error = %e, "modèles d'agent retenus : tâche perdue");
+    }
+}
+
 /// Un refus de sorte `kind`.
 fn refused(kind: VoiceErrorKind) -> VoiceError {
     VoiceError::new(kind)
@@ -272,12 +280,16 @@ impl AppVoice {
         if let Some(stt) = stt {
             crate::stt_watch::spawn(stt, Arc::downgrade(&voice));
         }
-        // What the sessions tell of models shows in every tab's box.
+        // What the sessions tell of models shows in every tab's box, and is remembered on disk.
+        // Weak: the choice holds the link, whose board feeds `models`; a strong one would never end.
         let (mut models, me) = (voice.choice.models_revision(), Arc::downgrade(&voice));
         voice.rt.spawn(async move {
+            on_choice(&me, AgentChoice::recall_models).await;
             while models.changed().await.is_ok() {
                 let Some(voice) = me.upgrade() else { break };
                 voice.bump();
+                drop(voice);
+                on_choice(&me, AgentChoice::save_models).await;
             }
         });
         voice

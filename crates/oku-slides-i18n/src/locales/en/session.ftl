@@ -765,6 +765,8 @@ voice-agent-model-later = The agent's models are listed after its first reply.
 voice-agent-model-asked = Model asked: { $model }. The agent's models are listed after its first reply.
 voice-agent-model-missing = This agent does not offer { $model }: it uses the model shown.
 voice-agent-model-next = A new model applies from the next message in each tab.
+voice-agent-model-remembered = Models from this agent's last launch. A new model applies from the next message in each tab.
+voice-agent-model-not-remembered = { $model } was not in this agent's last list: it is asked only if the agent offers it.
 
 deck-packs-guide = { $origin ->
     [builtin] Guide for agents (built in)

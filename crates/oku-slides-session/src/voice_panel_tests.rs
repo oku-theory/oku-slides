@@ -440,6 +440,36 @@ fn voice_panel_unknown_models_show_a_note_without_select(#[case] chosen: Option<
     assert_that!(component(&p, "a-model-note")["text"].clone()).is_equal_to(json!(expected));
 }
 
+/// The models `big` and `mini` remembered from the agent's last launch; `chosen` asked by the app.
+fn remembered(chosen: Option<&str>) -> AgentModelsView {
+    let AgentModelsView::Offered { models, .. } = offered(None) else { unreachable!("offered() lists models") };
+    AgentModelsView::Remembered { models, chosen: chosen.map(str::to_owned) }
+}
+
+#[test]
+fn voice_panel_remembered_models_show_the_list_with_its_note() {
+    let p = VoicePanel::build(&agents(|a| a.models = Some(remembered(None))), &fr());
+    let options = component(&p, "a-model")["options"].as_array().map(Vec::len);
+    let note = component(&p, "a-model-note")["text"].clone();
+    assert_that!((options, note)).is_equal_to((Some(2), json!(fr().tr("voice-agent-model-remembered"))));
+}
+
+#[rstest]
+#[case::nothing_chosen(None, "")]
+#[case::chosen_listed(Some("mini"), "mini")]
+#[case::chosen_not_listed(Some("huge"), "")]
+fn voice_panel_remembered_models_select_the_chosen_one_if_listed(#[case] chosen: Option<&str>, #[case] value: &str) {
+    let p = VoicePanel::build(&agents(|a| a.models = Some(remembered(chosen))), &en());
+    assert_that!(data(&p)["agent_model"].clone()).is_equal_to(json!(value));
+}
+
+#[test]
+fn voice_panel_remembered_model_not_listed_is_said_absent_from_the_last_list() {
+    let p = VoicePanel::build(&agents(|a| a.models = Some(remembered(Some("huge")))), &fr());
+    let expected = fr().tr_with("voice-agent-model-not-remembered", &[("model", "huge".into())]);
+    assert_that!(component(&p, "a-model-missing")["text"].clone()).is_equal_to(json!(expected));
+}
+
 #[rstest]
 #[case::en(en())]
 #[case::fr(fr())]

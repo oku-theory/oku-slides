@@ -746,6 +746,8 @@ voice-agent-model-later = โมเดลของเอเจนต์จะแ
 voice-agent-model-asked = โมเดลที่ขอ: { $model } โมเดลของเอเจนต์จะแสดงหลังการตอบกลับครั้งแรก
 voice-agent-model-missing = เอเจนต์นี้ไม่มี { $model } ให้เลือก จึงใช้โมเดลที่แสดงอยู่
 voice-agent-model-next = โมเดลใหม่จะมีผลตั้งแต่ข้อความถัดไปในแต่ละแท็บ
+voice-agent-model-remembered = โมเดลจากการเปิดครั้งล่าสุดของเอเจนต์นี้ โมเดลใหม่มีผลตั้งแต่ข้อความถัดไปในแต่ละแท็บ
+voice-agent-model-not-remembered = { $model } ไม่อยู่ในรายการล่าสุดของเอเจนต์นี้ จะขอใช้ก็ต่อเมื่อเอเจนต์มีให้เลือก
 
 deck-packs-guide = { $origin ->
     [builtin] คู่มือสำหรับเอเจนต์ (ในตัว)

@@ -746,6 +746,8 @@ voice-agent-model-later = エージェントのモデルは最初の応答の後
 voice-agent-model-asked = 指定したモデル: { $model }。エージェントのモデルは最初の応答の後に表示されます。
 voice-agent-model-missing = このエージェントは { $model } を提供していません。表示中のモデルを使います。
 voice-agent-model-next = 新しいモデルは各タブの次のメッセージから適用されます。
+voice-agent-model-remembered = このエージェントの前回起動時のモデルです。新しいモデルは各タブの次のメッセージから適用されます。
+voice-agent-model-not-remembered = { $model } はこのエージェントの前回の一覧にありませんでした。エージェントが提供する場合のみ要求します。
 
 deck-packs-guide = { $origin ->
     [builtin] エージェント向けガイド (内蔵)

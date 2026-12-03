@@ -752,6 +752,8 @@ voice-agent-model-later = Ajanın modelleri ilk yanıtından sonra listelenir.
 voice-agent-model-asked = İstenen model: { $model }. Ajanın modelleri ilk yanıtından sonra listelenir.
 voice-agent-model-missing = Bu ajan { $model } modelini sunmuyor: gösterilen modeli kullanır.
 voice-agent-model-next = Yeni model her sekmedeki bir sonraki mesajdan itibaren geçerli olur.
+voice-agent-model-remembered = Bu ajanın son açılışındaki modeller. Yeni model her sekmede bir sonraki mesajdan itibaren geçerlidir.
+voice-agent-model-not-remembered = { $model } bu ajanın son listesinde yoktu: yalnızca ajan sunarsa istenir.
 
 deck-packs-guide = { $origin ->
     [builtin] Ajanlar için kılavuz (yerleşik)

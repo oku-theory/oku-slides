@@ -191,6 +191,8 @@ impl Link {
     }
 
     fn build(preset: Option<String>, launch: Launch, model: Option<String>, storage: Storage) -> Self {
+        let models = Arc::new(ModelBoard::default());
+        models.launched(0, preset.as_deref(), &agent_fingerprint(&launch.command, &launch.args));
         Self {
             inner: Arc::new(Inner {
                 launch: StdMutex::new(Current { launch, epoch: 0, preset, model }),
@@ -198,7 +200,7 @@ impl Link {
                 failure: StdMutex::default(),
                 state: Mutex::new(State::default()),
                 routes: Routes::default(),
-                models: Arc::default(),
+                models,
                 usage: Arc::default(),
                 stderr: StderrTail::new(oku_slides_platform::telemetry::home().map(str::to_owned)),
                 shutdown: CancellationToken::new(),
@@ -275,10 +277,13 @@ impl Link {
     pub fn switch(&self, preset: &str, launch: Launch, model: Option<String>) {
         {
             let mut current = self.inner.launch.lock().unwrap_or_else(PoisonError::into_inner);
+            let agent = agent_fingerprint(&launch.command, &launch.args);
             current.launch = launch;
             current.epoch += 1;
             current.preset = Some(preset.to_owned());
             current.model = model;
+            // Under the launch lock: the board never sees an epoch without its agent.
+            self.inner.models.launched(current.epoch, Some(preset), &agent);
         }
         // L'échec de l'agent précédent ne dit rien du nouveau.
         *self.inner.failure.lock().unwrap_or_else(PoisonError::into_inner) = None;

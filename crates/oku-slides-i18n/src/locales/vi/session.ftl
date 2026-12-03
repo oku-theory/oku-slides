@@ -746,6 +746,8 @@ voice-agent-model-later = Các mô hình của tác nhân hiện ra sau phản h
 voice-agent-model-asked = Mô hình yêu cầu: { $model }. Các mô hình của tác nhân hiện ra sau phản hồi đầu tiên của nó.
 voice-agent-model-missing = Tác nhân này không cung cấp { $model }: nó dùng mô hình đang hiển thị.
 voice-agent-model-next = Mô hình mới áp dụng từ tin nhắn tiếp theo trong mỗi thẻ.
+voice-agent-model-remembered = Các mô hình từ lần khởi chạy gần nhất của tác nhân này. Mô hình mới áp dụng từ tin nhắn tiếp theo trong mỗi thẻ.
+voice-agent-model-not-remembered = { $model } không có trong danh sách gần nhất của tác nhân này: chỉ được yêu cầu nếu tác nhân cung cấp.
 
 deck-packs-guide = { $origin ->
     [builtin] Hướng dẫn cho tác nhân AI (tích hợp)

@@ -14,7 +14,7 @@ use oku_slides_platform::find_program;
 use oku_slides_session::{AgentPresetView, AgentsView, Platform};
 
 use crate::error::{Reason, Unusable};
-use crate::session_model::Offered;
+use crate::model_memory::{self, MODELS_FILE};
 use crate::{Launch, Link};
 
 /// Pourquoi un agent ne peut pas être choisi.
@@ -29,7 +29,7 @@ pub(crate) enum Refusal {
 /// Why a model of the active agent cannot be chosen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ModelRefusal {
-    /// The active agent does not offer it, or offers no choice yet.
+    /// The active agent does not offer it, now or at its last launch.
     Unknown,
     /// Its preset id cannot be written as a `config.toml` key.
     NotSaved,
@@ -133,6 +133,27 @@ impl AgentChoice {
         self.link.models_revision()
     }
 
+    /// Reads back the models each agent offered last. Blocks: reads the disk.
+    ///
+    /// An unreadable file is logged and remembers nothing: the box waits for a session as before.
+    pub(crate) fn recall_models(&self) {
+        let file = self.platform.settings.paths.data().join(MODELS_FILE);
+        match model_memory::load(&self.platform.storage, &file) {
+            Ok(read) => self.link.models().recall(read),
+            Err(e) => tracing::warn!(error = %snafu::Report::from_error(&e), "modèles d'agent retenus illisibles"),
+        }
+    }
+
+    /// Writes the models each agent offered last, if they changed. Blocks: writes the disk.
+    pub(crate) fn save_models(&self) {
+        let Some(remembered) = self.link.models().unsaved() else { return };
+        let file = self.platform.settings.paths.data().join(MODELS_FILE);
+        if let Err(e) = model_memory::save(&self.platform.storage, &file, &remembered) {
+            tracing::warn!(error = %snafu::Report::from_error(&e), "modèles d'agent retenus non écrits");
+            self.link.models().not_saved();
+        }
+    }
+
     /// The model asked of the sessions of preset `id`, if one is chosen.
     pub(crate) fn chosen_model(&self, id: &str) -> Option<String> {
         self.models.lock().unwrap_or_else(PoisonError::into_inner).get(id).cloned()
@@ -143,8 +164,7 @@ impl AgentChoice {
     /// Gives the preset checked, to save the choice for, and whether `model` is already chosen.
     pub(crate) fn check_model(&self, model: &str) -> Result<(String, bool), ModelRefusal> {
         let active = self.active();
-        let Offered::Models(offered) = self.link.offered_models() else { return Err(ModelRefusal::Unknown) };
-        if !offered.offers(model) {
+        if !self.link.offered_models().offers(model) {
             return Err(ModelRefusal::Unknown);
         }
         // `write_value` splits its key on dots: such a preset id would name another key.

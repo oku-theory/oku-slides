@@ -28,6 +28,7 @@ mod events;
 mod instructions;
 mod keeper;
 mod link;
+mod model_memory;
 mod page_reports;
 mod permission;
 mod prompt_images;

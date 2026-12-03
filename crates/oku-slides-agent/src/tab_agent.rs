@@ -458,7 +458,8 @@ impl TabAgent {
             // Its reply told no options: the offer of the agent's other sessions stands in.
             None => match board.offered(live.epoch) {
                 Offered::Models(o) if o.offers(&wanted) => o.config_id,
-                Offered::Models(_) | Offered::NoChoice | Offered::Unknown => return,
+                // A remembered list has no option id to send back: only a session's reply gives one.
+                Offered::Models(_) | Offered::Remembered(_) | Offered::NoChoice | Offered::Unknown => return,
             },
         };
         let asked = SetSessionConfigOptionRequest::new(id.clone(), config_id, wanted.as_str());

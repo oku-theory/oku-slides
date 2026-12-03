@@ -132,6 +132,13 @@ pub enum AgentModelsView {
         /// The model the app asks for, if any; it may not be offered.
         chosen: Option<String>,
     },
+    /// No session of this launch has told its models yet: those the agent offered before.
+    Remembered {
+        /// The models offered at the agent's last launch, in its order.
+        models: Vec<AgentModelView>,
+        /// The model the app asks for, if any; it may not be offered.
+        chosen: Option<String>,
+    },
 }
 
 /// Les agents tels que les montre la boîte.

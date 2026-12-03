@@ -746,6 +746,8 @@ voice-agent-model-later = 에이전트의 모델은 첫 응답 후에 표시됩�
 voice-agent-model-asked = 요청한 모델: { $model }. 에이전트의 모델은 첫 응답 후에 표시됩니다.
 voice-agent-model-missing = 이 에이전트는 { $model }을(를) 제공하지 않습니다. 표시된 모델을 사용합니다.
 voice-agent-model-next = 새 모델은 각 탭의 다음 메시지부터 적용됩니다.
+voice-agent-model-remembered = 이 에이전트의 마지막 실행 때 모델입니다. 새 모델은 각 탭의 다음 메시지부터 적용됩니다.
+voice-agent-model-not-remembered = { $model }은(는) 이 에이전트의 마지막 목록에 없었습니다. 에이전트가 제공할 때만 요청합니다.
 
 deck-packs-guide = { $origin ->
     [builtin] 에이전트 가이드 (기본 제공)

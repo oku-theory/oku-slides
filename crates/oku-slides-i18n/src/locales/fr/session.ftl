@@ -765,6 +765,8 @@ voice-agent-model-later = Les modèles de l'agent s'affichent après sa premièr
 voice-agent-model-asked = Modèle demandé : { $model }. Les modèles de l'agent s'affichent après sa première réponse.
 voice-agent-model-missing = Cet agent ne propose pas { $model } : il utilise le modèle affiché.
 voice-agent-model-next = Un nouveau modèle vaut à partir du prochain message de chaque onglet.
+voice-agent-model-remembered = Modèles du dernier lancement de cet agent. Un nouveau modèle vaut à partir du prochain message de chaque onglet.
+voice-agent-model-not-remembered = { $model } n'était pas dans la dernière liste de cet agent : il n'est demandé que si l'agent le propose.
 
 deck-packs-guide = { $origin ->
     [builtin] Guide pour les agents (intégré)

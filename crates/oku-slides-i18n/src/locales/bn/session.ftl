@@ -749,6 +749,8 @@ voice-agent-model-later = এজেন্টের মডেলগুলো ত�
 voice-agent-model-asked = চাওয়া মডেল: { $model }। এজেন্টের মডেলগুলো তার প্রথম উত্তরের পরে দেখা যায়।
 voice-agent-model-missing = এই এজেন্ট { $model } দেয় না: এটি দেখানো মডেলটি ব্যবহার করে।
 voice-agent-model-next = নতুন মডেল প্রতিটি ট্যাবের পরের বার্তা থেকে কার্যকর হয়।
+voice-agent-model-remembered = এই এজেন্টের শেষ চালুর মডেল। নতুন মডেল প্রতিটি ট্যাবের পরের বার্তা থেকে কার্যকর হয়।
+voice-agent-model-not-remembered = { $model } এই এজেন্টের শেষ তালিকায় ছিল না: এজেন্ট এটি দিলে তবেই এটি চাওয়া হয়।
 
 deck-packs-guide = { $origin ->
     [builtin] এজেন্টের জন্য নির্দেশিকা (অন্তর্নির্মিত)

@@ -5,7 +5,7 @@ use oku_slides_session::{AgentModelView, AgentModelsView};
 use rstest::rstest;
 use speculoos::prelude::*;
 
-use super::{ModelBoard, ModelOptions, ModelValue, Offered, model_options};
+use super::{ModelBoard, ModelOptions, ModelValue, Offered, Remembered, RememberedModels, model_options};
 
 fn value(id: &str) -> SessionConfigSelectOption {
     SessionConfigSelectOption::new(id.to_owned(), id.to_uppercase())
@@ -220,4 +220,118 @@ fn board_revision_advances_on_a_new_epoch_with_the_same_offer() {
     revision.mark_unchanged();
     board.told(2, 1, &SessionId::new("s"), Some(options("a", &["a"])));
     assert_that!(revision.has_changed().unwrap_or(false)).is_true();
+}
+
+/// Values `ids`, named in capitals.
+fn values(ids: &[&str]) -> Vec<ModelValue> {
+    options("", ids).values
+}
+
+/// A board whose launch epoch 0 runs `codex` (fingerprint `fp`) and told models `a`, `b`.
+fn told_by_codex() -> ModelBoard {
+    let board = ModelBoard::default();
+    board.launched(0, Some("codex"), "fp");
+    board.told(1, 0, &SessionId::new("s"), Some(options("a", &["a", "b"])));
+    board
+}
+
+#[test]
+fn offered_view_remembered_lists_them_with_the_chosen_model() {
+    let view = Offered::Remembered(values(&["a"])).view(Some("a".into()));
+    let expected = AgentModelsView::Remembered {
+        models: vec![AgentModelView { id: "a".into(), name: "A".into(), hint: None }],
+        chosen: Some("a".into()),
+    };
+    assert_that!(view).is_equal_to(Some(expected));
+}
+
+#[rstest]
+#[case::models(Offered::Models(options("a", &["a", "b"])), true)]
+#[case::remembered(Offered::Remembered(values(&["a", "b"])), true)]
+#[case::models_without_it(Offered::Models(options("a", &["a"])), false)]
+#[case::unknown(Offered::Unknown, false)]
+#[case::no_choice(Offered::NoChoice, false)]
+fn offered_offers_only_a_listed_model(#[case] offered: Offered, #[case] expected: bool) {
+    assert_that!(offered.offers("b")).is_equal_to(expected);
+}
+
+#[test]
+fn board_relaunched_agent_before_any_session_offers_its_remembered_models() {
+    let board = told_by_codex();
+    board.launched(1, Some("claude"), "other");
+    board.launched(2, Some("codex"), "fp");
+    assert_that!(board.offered(2)).is_equal_to(Offered::Remembered(values(&["a", "b"])));
+}
+
+#[test]
+fn board_remembered_models_of_another_command_are_not_offered() {
+    let board = told_by_codex();
+    board.launched(1, Some("codex"), "changed");
+    assert_that!(board.offered(1)).is_equal_to(Offered::Unknown);
+}
+
+#[test]
+fn board_told_no_choice_forgets_the_remembered_models() {
+    let board = told_by_codex();
+    board.told(1, 0, &SessionId::new("s"), None);
+    board.launched(1, Some("codex"), "fp");
+    assert_that!(board.offered(1)).is_equal_to(Offered::Unknown);
+}
+
+#[test]
+fn board_launch_without_preset_remembers_nothing() {
+    let board = ModelBoard::default();
+    board.launched(0, None, "fp");
+    board.told(1, 0, &SessionId::new("s"), Some(options("a", &["a"])));
+    assert_that!(board.unsaved()).is_none();
+}
+
+#[test]
+fn board_unsaved_returns_the_remembered_models_once_after_a_change() {
+    let board = told_by_codex();
+    let expected: Remembered =
+        [("codex".to_owned(), RememberedModels { agent: "fp".into(), models: values(&["a", "b"]) })].into();
+    assert_that!((board.unsaved(), board.unsaved())).is_equal_to((Some(expected), None));
+}
+
+#[test]
+fn board_told_the_same_models_again_leaves_nothing_unsaved() {
+    let board = told_by_codex();
+    let _saved = board.unsaved();
+    board.told(1, 0, &SessionId::new("t"), Some(options("b", &["a", "b"])));
+    assert_that!(board.unsaved()).is_none();
+}
+
+#[test]
+fn board_recall_offers_the_models_read_back_and_leaves_nothing_unsaved() {
+    let board = ModelBoard::default();
+    board.launched(0, Some("codex"), "fp");
+    board.recall([("codex".to_owned(), RememberedModels { agent: "fp".into(), models: values(&["a"]) })].into());
+    assert_that!((board.offered(0), board.unsaved())).is_equal_to((Offered::Remembered(values(&["a"])), None));
+}
+
+#[test]
+fn board_recall_never_replaces_models_told_since_the_start() {
+    let board = told_by_codex();
+    board.recall([("codex".to_owned(), RememberedModels { agent: "fp".into(), models: values(&["z"]) })].into());
+    board.launched(1, Some("codex"), "fp");
+    assert_that!(board.offered(1)).is_equal_to(Offered::Remembered(values(&["a", "b"])));
+}
+
+#[test]
+fn board_recall_after_a_session_told_no_choice_keeps_the_list_forgotten() {
+    let board = ModelBoard::default();
+    board.launched(0, Some("codex"), "fp");
+    board.told(1, 0, &SessionId::new("s"), None);
+    board.recall([("codex".to_owned(), RememberedModels { agent: "fp".into(), models: values(&["z"]) })].into());
+    board.launched(1, Some("codex"), "fp");
+    assert_that!(board.offered(1)).is_equal_to(Offered::Unknown);
+}
+
+#[test]
+fn board_not_saved_returns_the_models_again_from_unsaved() {
+    let board = told_by_codex();
+    let taken = board.unsaved();
+    board.not_saved();
+    assert_that!(board.unsaved()).is_equal_to(taken);
 }
