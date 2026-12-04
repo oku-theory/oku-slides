@@ -335,3 +335,23 @@ fn board_not_saved_returns_the_models_again_from_unsaved() {
     board.not_saved();
     assert_that!(board.unsaved()).is_equal_to(taken);
 }
+
+#[test]
+fn board_claim_listing_is_granted_once_per_epoch() {
+    let board = ModelBoard::default();
+    assert_that!((board.claim_listing(0), board.claim_listing(0), board.claim_listing(1)))
+        .is_equal_to((true, false, true));
+}
+
+#[test]
+fn board_claim_listing_of_an_epoch_that_told_its_models_is_refused() {
+    let board = told_by_codex();
+    assert_that!(board.claim_listing(0)).is_false();
+}
+
+#[test]
+fn board_claim_listing_of_an_older_epoch_is_refused() {
+    let board = ModelBoard::default();
+    let _newer = board.claim_listing(2);
+    assert_that!(board.claim_listing(1)).is_false();
+}

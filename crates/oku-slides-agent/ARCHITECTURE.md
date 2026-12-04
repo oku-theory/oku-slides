@@ -35,7 +35,8 @@ with the UI context; agent updates become A2UI turn surfaces.
 
 ## Flow
 
-Idle, no agent runs. A tab's first `Prompt` launches the agent (killed if not ready within
+Idle until the box opens (`Link::list_models`: a tool-less session tells the models, then
+closes) or a tab's first `Prompt` launches the agent (killed if not ready within
 `READY_WITHIN`), then opens or resumes the tab's session (one thread per tab). The MCP hub
 numbers turns (`SurfaceHub::begin_turn`); the actor stamps what it emits, and `link` stamps ACP
 updates with the hub's open turn, so the reducer survives `broadcast` lag. A stopped agent fails

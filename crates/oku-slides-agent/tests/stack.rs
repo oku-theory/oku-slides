@@ -539,7 +539,12 @@ async fn select_agent_does_not_resume_the_other_agent_session() {
     let bis = data.join("log-bis.jsonl");
     assert_that!(sessions_in(&bis, "session/load")).is_empty();
     assert_that!(sessions_in(&bis, "session/resume")).is_empty();
-    assert_that!(sessions_in(&bis, "session/new")).has_length(1);
+    // Picked in the box, `bis` also opened a tool-less session to list its models.
+    let tab_sessions = logged(&bis, "session/new")
+        .iter()
+        .filter(|r| r["mcpServers"].as_array().is_some_and(|a| !a.is_empty()))
+        .count();
+    assert_that!(tab_sessions).is_equal_to(1);
     let relayed = rx.lock().unwrap().clone();
     assert_that!(relayed.iter().any(|(_, v)| v.to_string().contains(&lost))).is_false();
 }

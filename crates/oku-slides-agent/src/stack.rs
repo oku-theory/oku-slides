@@ -248,11 +248,12 @@ impl Stack {
                 }
             }
             AgentCommand::SetDraft { tab, text, origin } => return self.set_draft(&tab, text, origin),
-            // Démarre l'onglet (outils, gardien ; pas l'agent ACP) : la boîte va au hub de l'onglet.
+            // Starts the tab (tools, keeper) and, in the background, the ACP agent to list its models.
             AgentCommand::ShowSettings { tab } => {
                 let Some(t) = self.open(&tab) else { return Ok(()) };
                 // Opened by the user: no turn, so the box cannot leave the thread.
                 t.hub.show_settings(None);
+                self.voice.list_models();
             }
             AgentCommand::Attach { tab, name, data } => {
                 let l = self.platform.live_localizer.current();

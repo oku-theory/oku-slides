@@ -152,6 +152,8 @@ struct Models {
     unsaved: bool,
     /// Presets a session told about since the start: what the disk held of them is stale.
     decided: BTreeSet<String>,
+    /// The last launch epoch whose models were asked without a prompt ([`ModelBoard::claim_listing`]).
+    listed: Option<u64>,
 }
 
 impl Models {
@@ -274,6 +276,26 @@ impl ModelBoard {
     /// The models [`ModelBoard::unsaved`] returned were not written: the next change retries.
     pub(crate) fn not_saved(&self) {
         self.state.lock().unwrap_or_else(PoisonError::into_inner).unsaved = true;
+    }
+
+    /// Whether launch epoch `epoch` should open a session only to tell its models: once per epoch,
+    /// and only while that epoch told nothing.
+    pub(crate) fn claim_listing(&self, epoch: u64) -> bool {
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let told = state.epoch == epoch && state.last.is_some();
+        if told || state.listed.is_some_and(|l| l >= epoch) {
+            return false;
+        }
+        state.listed = Some(epoch);
+        true
+    }
+
+    /// Lets launch epoch `epoch` list its models again, after a listing that told nothing.
+    pub(crate) fn release_listing(&self, epoch: u64) {
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        if state.listed == Some(epoch) {
+            state.listed = None;
+        }
     }
 
     /// Forgets session `id` of launch `generation`.

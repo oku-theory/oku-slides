@@ -154,10 +154,53 @@ async fn agent_model_not_offered_is_refused() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn agent_model_before_any_reply_is_refused() {
-    let (stack, _, _) = stack_with_sink_and_log(script(), &["t-1"]).await;
-    assert_that!(click_model(&stack, "t-1", "deep"))
-        .is_err_containing("Cet agent ne propose pas ce modèle.".to_owned());
+async fn agent_model_box_opened_before_any_prompt_lists_the_agent_models() {
+    let (stack, rx, log) = stack_with_sink_and_log(script(), &["t-1"]).await;
+    tokio::task::block_in_place(|| stack.handle(cmd(json!({ "cmd": "show_settings", "tab": "t-1" }))))
+        .unwrap_or_else(|e| panic!("box: {e}"));
+    wait_for(&rx, |(ch, v)| *ch == "mcp" && v["tab"] == "t-1" && v.to_string().contains("Deep")).await;
+    click_model(&stack, "t-1", "deep").unwrap_or_else(|e| panic!("model: {e}"));
+    prompt(&stack, &rx, "t-1", "un", 1).await;
+    // The listing session is never prompted: the tab opens its own, asked `deep` first.
+    assert_that!((logged(&log, "session/new").len(), logged(&log, "session/prompt").len())).is_equal_to((2, 1));
+    assert_that!(asked(&log)).is_equal_to(vec!["deep".to_owned()]);
+    let closed = logged(&log, "session/close");
+    assert_that!(closed.iter().map(|c| c["sessionId"].clone()).collect::<Vec<_>>()).is_equal_to(vec![json!("sess-1")]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_model_listing_refused_is_retried_when_the_box_reopens() {
+    let mut script = script();
+    script["refuse_first_session"] = json!(true);
+    let (stack, rx, log) = stack_with_sink_and_log(script, &["t-1"]).await;
+    let open = || {
+        tokio::task::block_in_place(|| stack.handle(cmd(json!({ "cmd": "show_settings", "tab": "t-1" }))))
+            .unwrap_or_else(|e| panic!("box: {e}"));
+    };
+    open();
+    // Refused, the listing is released: reopening the box asks again.
+    tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        while logged(&log, "session/new").is_empty() {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("no listing"));
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    open();
+    wait_for(&rx, |(ch, v)| *ch == "mcp" && v["tab"] == "t-1" && v.to_string().contains("Deep")).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_model_box_opened_twice_lists_the_models_once() {
+    let (stack, rx, log) = stack_with_sink_and_log(script(), &["t-1"]).await;
+    tokio::task::block_in_place(|| stack.handle(cmd(json!({ "cmd": "show_settings", "tab": "t-1" }))))
+        .unwrap_or_else(|e| panic!("box: {e}"));
+    wait_for(&rx, |(ch, v)| *ch == "mcp" && v["tab"] == "t-1" && v.to_string().contains("Deep")).await;
+    tokio::task::block_in_place(|| stack.handle(cmd(json!({ "cmd": "show_settings", "tab": "t-1" }))))
+        .unwrap_or_else(|e| panic!("box: {e}"));
+    prompt(&stack, &rx, "t-1", "un", 1).await;
+    assert_that!(logged(&log, "session/new")).has_length(2);
 }
 
 #[tokio::test(flavor = "multi_thread")]

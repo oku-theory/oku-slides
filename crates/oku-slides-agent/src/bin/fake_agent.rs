@@ -28,6 +28,7 @@
 //! avant le choix par numéro, sans avancer la numérotation des autres tours.
 //! Ces deux requêtes sont journalisées.
 //! `new_session_delay_ms` fait attendre la réponse à `session/new` (ouverture lente),
+//! `refuse_first_session` refuse la première,
 //! `load_delay_ms` celle à `session/load`. `late_replay_ms` (agent non conforme) envoie
 //! le rejeu de `session/load` après sa réponse, au bout de ce délai.
 //! `models` (`[{ "id", "name" }]`) offers these models in a `model` select option of every
@@ -46,20 +47,20 @@
 
 use std::collections::HashMap;
 use std::io::Write as _;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use agent_client_protocol::schema::v1::{
-    AgentCapabilities, CancelNotification, ContentBlock, ContentChunk, Cost, InitializeRequest, InitializeResponse,
-    LoadSessionRequest, LoadSessionResponse, McpCapabilities, McpServer, NewSessionRequest, NewSessionResponse, Plan,
-    PlanEntry, PlanEntryPriority, PlanEntryStatus, PromptCapabilities, PromptRequest, PromptResponse,
-    ResumeSessionRequest, ResumeSessionResponse, SessionCapabilities, SessionConfigOption, SessionConfigOptionCategory,
-    SessionConfigSelectOption, SessionId, SessionNotification, SessionResumeCapabilities, SessionUpdate,
-    SetSessionConfigOptionRequest, SetSessionConfigOptionResponse, StopReason, TextContent, ToolCall, ToolCallStatus,
-    Usage, UsageUpdate,
+    AgentCapabilities, CancelNotification, CloseSessionRequest, CloseSessionResponse, ContentBlock, ContentChunk, Cost,
+    InitializeRequest, InitializeResponse, LoadSessionRequest, LoadSessionResponse, McpCapabilities, McpServer,
+    NewSessionRequest, NewSessionResponse, Plan, PlanEntry, PlanEntryPriority, PlanEntryStatus, PromptCapabilities,
+    PromptRequest, PromptResponse, ResumeSessionRequest, ResumeSessionResponse, SessionCapabilities,
+    SessionCloseCapabilities, SessionConfigOption, SessionConfigOptionCategory, SessionConfigSelectOption, SessionId,
+    SessionNotification, SessionResumeCapabilities, SessionUpdate, SetSessionConfigOptionRequest,
+    SetSessionConfigOptionResponse, StopReason, TextContent, ToolCall, ToolCallStatus, Usage, UsageUpdate,
 };
-use agent_client_protocol::{Agent, Client, ConnectionTo, Stdio};
+use agent_client_protocol::{Agent, Client, ConnectionTo, Responder, Stdio};
 use oku_slides_mcp::McpCaller;
 use serde::Deserialize;
 use serde_json::Value;
@@ -109,6 +110,9 @@ struct Script {
     /// Attente avant de répondre à `session/new`, en millisecondes.
     #[serde(default)]
     new_session_delay_ms: u64,
+    /// Answers the first `session/new` with an error (logged), the next ones normally.
+    #[serde(default)]
+    refuse_first_session: bool,
     /// Attente avant de répondre à `session/load`, en millisecondes.
     #[serde(default)]
     load_delay_ms: u64,
@@ -148,6 +152,7 @@ impl Script {
             by_prompt: HashMap::new(),
             by_prefix: HashMap::new(),
             new_session_delay_ms: 0,
+            refuse_first_session: false,
             load_delay_ms: 0,
             late_replay_ms: None,
             models: Vec::new(),
@@ -238,6 +243,8 @@ struct State {
     log: Option<Mutex<std::fs::File>>,
     /// Nombre de sessions créées jusqu'ici (numérotation `sess-{n}`, 1 = la première).
     sessions: AtomicUsize,
+    /// Whether `refuse_first_session` already refused one.
+    refused: AtomicBool,
     /// URL et en-tête `Authorization` du serveur MCP de chaque session, par `SessionId`.
     mcp: Mutex<HashMap<String, (String, String)>>,
     /// Compteur de tours joués, par session.
@@ -266,6 +273,7 @@ impl State {
             script,
             log,
             sessions: AtomicUsize::new(0),
+            refused: AtomicBool::new(false),
             mcp: Mutex::new(HashMap::new()),
             turns: Mutex::new(HashMap::new()),
             wait_cancel: Mutex::new(HashMap::new()),
@@ -307,11 +315,8 @@ impl State {
         if let Some(ms) = self.script.init_delay_ms {
             tokio::time::sleep(Duration::from_millis(ms)).await;
         }
-        let sessions = if self.script.resume {
-            SessionCapabilities::new().resume(SessionResumeCapabilities::new())
-        } else {
-            SessionCapabilities::new()
-        };
+        let sessions = SessionCapabilities::new().close(SessionCloseCapabilities::new());
+        let sessions = if self.script.resume { sessions.resume(SessionResumeCapabilities::new()) } else { sessions };
         InitializeResponse::new(req.protocol_version).agent_capabilities(
             AgentCapabilities::new()
                 .mcp_capabilities(McpCapabilities::new().http(self.script.http))
@@ -627,11 +632,41 @@ fn send_cost(
     cx.send_notification(SessionNotification::new(session.clone(), SessionUpdate::UsageUpdate(update)))
 }
 
+/// Answers `session/load`: replays the session, after its reply when `late_replay_ms` is set.
+async fn load_session(
+    s5: &Arc<State>,
+    req: LoadSessionRequest,
+    responder: Responder<LoadSessionResponse>,
+    cx: ConnectionTo<Client>,
+) -> agent_client_protocol::Result<()> {
+    let value = serde_json::to_value(&req).unwrap_or_default();
+    if !s5.reopen("session/load", &value, &req.session_id, &req.mcp_servers) {
+        return responder.respond_with_internal_error("unknown session");
+    }
+    if s5.script.load_delay_ms > 0 {
+        tokio::time::sleep(Duration::from_millis(s5.script.load_delay_ms)).await;
+    }
+    let loaded = LoadSessionResponse::new().config_options(s5.reopen_options(&req.session_id.0));
+    let Some(late) = s5.script.late_replay_ms else {
+        s5.replay(&cx, &req.session_id)?;
+        return responder.respond(loaded);
+    };
+    responder.respond(loaded)?;
+    let (state, session) = (s5.clone(), req.session_id.clone());
+    cx.spawn({
+        let cx = cx.clone();
+        async move {
+            tokio::time::sleep(Duration::from_millis(late)).await;
+            state.replay(&cx, &session)
+        }
+    })
+}
+
 #[tokio::main]
 async fn main() -> agent_client_protocol::Result<()> {
     let state = Arc::new(State::from_args());
     let (s1, s2, s3, s4) = (state.clone(), state.clone(), state.clone(), state.clone());
-    let (s5, s6, s7) = (state.clone(), state.clone(), state.clone());
+    let (s5, s6, s7, s8) = (state.clone(), state.clone(), state.clone(), state.clone());
     Agent
         .builder()
         .name("oku-slides-fake-agent")
@@ -643,6 +678,10 @@ async fn main() -> agent_client_protocol::Result<()> {
         )
         .on_receive_request(
             async move |req: NewSessionRequest, responder, _cx: ConnectionTo<Client>| {
+                if s2.script.refuse_first_session && !s2.refused.swap(true, Ordering::Relaxed) {
+                    s2.log("session/new", &serde_json::to_value(&req).unwrap_or_default());
+                    return responder.respond_with_internal_error("refused");
+                }
                 responder.respond(s2.new_session(&req).await)
             },
             agent_client_protocol::on_receive_request!(),
@@ -676,27 +715,7 @@ async fn main() -> agent_client_protocol::Result<()> {
         )
         .on_receive_request(
             async move |req: LoadSessionRequest, responder, cx: ConnectionTo<Client>| {
-                let value = serde_json::to_value(&req).unwrap_or_default();
-                if !s5.reopen("session/load", &value, &req.session_id, &req.mcp_servers) {
-                    return responder.respond_with_internal_error("unknown session");
-                }
-                if s5.script.load_delay_ms > 0 {
-                    tokio::time::sleep(Duration::from_millis(s5.script.load_delay_ms)).await;
-                }
-                let loaded = LoadSessionResponse::new().config_options(s5.reopen_options(&req.session_id.0));
-                let Some(late) = s5.script.late_replay_ms else {
-                    s5.replay(&cx, &req.session_id)?;
-                    return responder.respond(loaded);
-                };
-                responder.respond(loaded)?;
-                let (state, session) = (s5.clone(), req.session_id.clone());
-                cx.spawn({
-                    let cx = cx.clone();
-                    async move {
-                        tokio::time::sleep(Duration::from_millis(late)).await;
-                        state.replay(&cx, &session)
-                    }
-                })
+                load_session(&s5, req, responder, cx).await
             },
             agent_client_protocol::on_receive_request!(),
         )
@@ -707,6 +726,13 @@ async fn main() -> agent_client_protocol::Result<()> {
                     return responder.respond_with_internal_error("unknown session");
                 }
                 responder.respond(ResumeSessionResponse::new().config_options(s6.reopen_options(&req.session_id.0)))
+            },
+            agent_client_protocol::on_receive_request!(),
+        )
+        .on_receive_request(
+            async move |req: CloseSessionRequest, responder, _cx: ConnectionTo<Client>| {
+                s8.log("session/close", &serde_json::to_value(&req).unwrap_or_default());
+                responder.respond(CloseSessionResponse::new())
             },
             agent_client_protocol::on_receive_request!(),
         )

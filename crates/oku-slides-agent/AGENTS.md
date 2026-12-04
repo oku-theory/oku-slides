@@ -29,7 +29,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Start a Tune turn only from the host through Stack::tune; never deserialize AgentCommand::Tune from the UI. (t-692)
 - Ask the chosen agent model before a prompt only if the session offers it and uses another; never restart the agent for it. (plan:2026-10-29-modele-agent-acp, t-1257)
 - Let only the box choose the agent model; no MCP tool sends VoiceEvent::SelectAgentModel. (plan:2026-10-29-modele-agent-acp, t-1257)
-- Remember a preset's model list only from a session of its own launch epoch, keyed by agent fingerprint; list it only while no session of the current launch has told one. (t-1955)
+- Remember a preset's model list only from a session of its own launch epoch, keyed by agent fingerprint; list it only while no session of the current launch has told one; launch the agent without a prompt only for that listing, a session in the process folder without MCP servers, never prompted. (t-1955, t-1957)
 
 ## Pitfalls
 

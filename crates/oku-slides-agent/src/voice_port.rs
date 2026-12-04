@@ -295,6 +295,11 @@ impl AppVoice {
         voice
     }
 
+    /// Launches the active agent in the background to list its models in the box, before any prompt.
+    pub(crate) fn list_models(&self) {
+        self.rt.spawn(self.choice.list_models());
+    }
+
     /// La révision : elle avance à chaque changement de ce que la boîte montre.
     pub(crate) fn revision(&self) -> watch::Receiver<u64> {
         self.revision.subscribe()
@@ -487,6 +492,8 @@ impl AppVoice {
             tracing::warn!(error = %snafu::Report::from_error(&e), "choix d'agent non enregistré : rien ne bascule");
             return Err(refused(VoiceErrorKind::AgentNotSaved));
         }
+        // Picked in the box: its models show there without waiting for a prompt.
+        self.list_models();
         self.bump();
         Ok(VoiceApplied::Now)
     }

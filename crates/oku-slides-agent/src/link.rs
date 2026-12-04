@@ -12,8 +12,9 @@ use std::time::{Duration, Instant};
 
 use agent_client_protocol::schema::ProtocolVersion;
 use agent_client_protocol::schema::v1::{
-    ClientCapabilities, FileSystemCapabilities, InitializeRequest, RequestPermissionOutcome, RequestPermissionRequest,
-    RequestPermissionResponse, SelectedPermissionOutcome, SessionId, SessionNotification, SessionUpdate,
+    ClientCapabilities, CloseSessionRequest, FileSystemCapabilities, InitializeRequest, NewSessionRequest,
+    RequestPermissionOutcome, RequestPermissionRequest, RequestPermissionResponse, SelectedPermissionOutcome,
+    SessionId, SessionNotification, SessionUpdate,
 };
 use agent_client_protocol::{Agent, Client, ConnectionTo};
 use oku_slides_mcp::SurfaceHub;
@@ -34,6 +35,9 @@ use crate::session_model::{ModelBoard, Offered, model_options};
 use crate::stderr_tail::{StderrTail, forward};
 use crate::usage_board::{UsageBoard, tells};
 use crate::{AgentEvent, Launch};
+
+/// Beyond this, the session opened only to list models goes unanswered: the box waits for a prompt.
+const LISTING_WITHIN: Duration = Duration::from_secs(30);
 
 /// Nom du client annoncé à l'agent.
 const CLIENT_NAME: &str = "oku-slides";
@@ -56,6 +60,7 @@ pub(crate) struct Live {
 
 /// Ce que l'agent sait faire d'une session existante.
 #[derive(Debug, Clone, Copy, Default)]
+#[expect(clippy::struct_excessive_bools, reason = "independent ACP capability flags, not a state machine")]
 pub(crate) struct SessionCaps {
     /// `session/load` (rejoue l'historique).
     pub load: bool,
@@ -63,6 +68,8 @@ pub(crate) struct SessionCaps {
     pub resume: bool,
     /// `ContentBlock::Image` dans un prompt.
     pub image: bool,
+    /// `session/close` (frees a session the host no longer uses).
+    pub close: bool,
 }
 
 /// Empreinte d'un lancement d'agent : ses arguments ne sont jamais écrits en clair.
@@ -235,6 +242,53 @@ impl Link {
     /// What the current agent's sessions told about models.
     pub(crate) fn offered_models(&self) -> Offered {
         self.inner.models.offered(self.launch_now().1)
+    }
+
+    /// Launches the current agent if needed and opens a session only to read its models.
+    ///
+    /// Once per launch epoch, and only while that epoch told none: the box lists them before any
+    /// prompt. The session runs in the process folder, without tools, and is never prompted.
+    pub(crate) async fn list_models(&self) {
+        let (launch, epoch) = self.launch_now();
+        if !self.inner.models.claim_listing(epoch) {
+            return;
+        }
+        let models = &self.inner.models;
+        let live = match self.connect().await {
+            Ok(live) if live.epoch == epoch => live,
+            // Switched meanwhile: this launch's folder is not the new agent's; it lists on its own.
+            Ok(_) => return models.release_listing(epoch),
+            Err(e) => {
+                // The box shows the failure as for a prompt (`failure`); reopening it retries.
+                models.release_listing(epoch);
+                return tracing::info!(error = %snafu::Report::from_error(&e), "modèles : agent non lancé");
+            }
+        };
+        let request = NewSessionRequest::new(launch.process_dir);
+        let r = match tokio::time::timeout(LISTING_WITHIN, live.cx.send_request(request).block_task()).await {
+            Ok(Ok(r)) => r,
+            Ok(Err(e)) => {
+                models.release_listing(epoch);
+                return tracing::info!(error = %e, "modèles : session refusée");
+            }
+            Err(_) => {
+                models.release_listing(epoch);
+                return tracing::info!("modèles : session sans réponse");
+            }
+        };
+        // A reply without options tells nothing: optional in ACP, it does not mean no choice.
+        if let Some(options) = r.config_options {
+            models.told(live.generation, live.epoch, &r.session_id, model_options(&options));
+        }
+        models.forget(live.generation, &r.session_id);
+        if live.caps.close {
+            let close = live.cx.send_request(CloseSessionRequest::new(r.session_id)).block_task();
+            match tokio::time::timeout(LISTING_WITHIN, close).await {
+                Ok(Ok(_)) => {}
+                Ok(Err(e)) => tracing::info!(error = %e, "modèles : session non fermée"),
+                Err(_) => tracing::info!("modèles : fermeture sans réponse"),
+            }
+        }
     }
 
     /// The models told by the sessions, shared with the tab actors.
@@ -674,6 +728,7 @@ async fn handshake(cx: &ConnectionTo<Agent>) -> agent_client_protocol::Result<Op
         load: caps.load_session,
         resume: caps.session_capabilities.resume.is_some(),
         image: caps.prompt_capabilities.image,
+        close: caps.session_capabilities.close.is_some(),
     }))
 }
 

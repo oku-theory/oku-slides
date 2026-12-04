@@ -1969,7 +1969,7 @@
            "bold": true
           },
           {
-           "t": " : choisi dans la boîte Dictée et agent parmi les modèles qu'il propose, listés après sa première réponse, ou dès avant son premier message s'il a déjà tourné (agent-models.json, dans le dossier des données, garde sa dernière liste) ; enregistré en model dans son [agent.presets.<id>] de config.toml, il vaut à partir du prochain message de chaque onglet."
+           "t": " : choisi dans la boîte Dictée et agent parmi les modèles qu'il propose ; ouvrir la boîte démarre l'agent pour les lister, et en attendant sa réponse la boîte montre sa dernière liste (agent-models.json, dans le dossier des données) ; enregistré en model dans son [agent.presets.<id>] de config.toml, il vaut à partir du prochain message de chaque onglet."
           }
          ],
          "list": "bullet"

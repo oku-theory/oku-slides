@@ -133,6 +133,12 @@ impl AgentChoice {
         self.link.models_revision()
     }
 
+    /// Launches the active agent if needed to read its models (see `Link::list_models`).
+    pub(crate) fn list_models(&self) -> impl Future<Output = ()> + Send + 'static {
+        let link = self.link.clone();
+        async move { link.list_models().await }
+    }
+
     /// Reads back the models each agent offered last. Blocks: reads the disk.
     ///
     /// An unreadable file is logged and remembers nothing: the box waits for a session as before.

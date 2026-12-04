@@ -1969,7 +1969,7 @@
            "bold": true
           },
           {
-           "t": ": picked in the Dictation and agent box from the models it offers, listed once it has replied, or before its first message if it already ran (agent-models.json in the data folder keeps its last list); saved as model in its [agent.presets.<id>] of config.toml, it applies from the next message of each tab."
+           "t": ": picked in the Dictation and agent box from the models it offers; opening the box starts the agent to list them, and until it answers the box shows its last list (agent-models.json in the data folder); saved as model in its [agent.presets.<id>] of config.toml, it applies from the next message of each tab."
           }
          ],
          "list": "bullet"
