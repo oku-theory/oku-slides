@@ -28,6 +28,7 @@ Ports in use: 4870 `just serve`, 4871 `.claude/launch.json` preview, 4872 `just 
 - Every run outside `just e2e` and `just web-watch` (`just dev/web/serve`, the launch.json preview, the raw binary) writes into the real `~/Library/Application Support/me.dartiguenave.oku-slides` and `~/Documents/Oku Slides`. Set `OKU_SLIDES_PATHS__DATA` and `OKU_SLIDES_PATHS__DECKS` to a **fresh** temp dir per run (also in subagent prompts): a reused dir restores old tabs and fails e2e falsely.
 - In a worktree, the launch.json preview serves the main checkout's `ui/dist`, and the first `just test` builds cold (over 10 min): run it in the background.
 - UI tests and e2e specs: read `docs/agents/ui-e2e.md` before writing or running one.
+- Tuning the agent's instruction overrides or packs (`replay train`): follow `docs/agents/prompt-tuning.md`.
 - `.cargo/config.toml` `MACOSX_DEPLOYMENT_TARGET` must equal `bundle.macOS.minimumSystemVersion`
   in `src-tauri/tauri.conf.json`, or typst rebuilds on every `just dev` / `just test` switch.
 - Adding a WinRT API needs a `windows` feature in the workspace: read `docs/agents/build-deps.md` first.

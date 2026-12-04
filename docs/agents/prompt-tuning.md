@@ -1,0 +1,105 @@
+# Tuning the agent's instructions with `replay train`
+
+Read before tuning the agent's instruction overrides or packs. Steps for an LLM agent to follow
+end to end. User-facing reference: `docs/usage.md` ("Replay and judge"); design:
+`docs/superpowers/specs/2026-11-30-replay-eval-design.md`; code: `crates/oku-slides-replay`
+(`train.rs`, `variant.rs`, `optimizer.md`) and `crates/oku-slides-cli/src/replay/`.
+
+## What is tuned
+
+- The agent's instructions are eight embedded files in `crates/oku-slides-agent/src/instructions/`:
+  `agent.md`, `deck.md`, `knowledge.md`, `pack.md`, `theme.md`, `widgets.md`, `design.md`, `import.md`.
+- At run time a file of the same name in `[paths] instructions` (`OKU_SLIDES_PATHS__INSTRUCTIONS`,
+  default `<data>/instructions`) replaces its embedded text. A missing, empty, non-UTF-8 or
+  over-256 KiB file keeps the embedded text, with a warning.
+- A **variant** is a folder `instructions/*.md` (at least one, none empty, each at most 256 KiB)
+  plus optional `packs/<name>/**` (each with its `manifest.json`); regular files only, no links,
+  at most 512 files and 8 MiB. Any other entry rejects it.
+- `replay train` never changes the repository. Promotion (step 6) is a manual commit.
+
+## Rules
+
+- Training costs real money and hours: ask the user for the scenario, the ranges, the agents and
+  the `--max-cost` budget before starting; never pick a budget yourself.
+- Never replay client material with an agent, judge or optimizer its owner has not cleared.
+  Keep scenarios and runs of real decks in a folder outside the repository, or git-ignored.
+- Never copy a client deck's content or names into `rubric.md`, `optimizer.md` or a promoted
+  instruction file: examples stay synthetic.
+- Training is a local bench, never part of CI. Launch long commands with `nohup` and a log file,
+  in the background, and wait for them to exit.
+- Use `just oku-slides replay …` from the repository root (or the built `oku-slides` binary).
+  Each agent run makes its own temporary data, decks and instruction folders.
+
+## Procedure
+
+1. **Scenario.** Use the user's `scenario.toml` (format: `docs/usage.md` "Scenario file"). Check
+   it loads with a short unjudged run: `replay run <scn> --steps 1..2 --no-judge`. Every ask the
+   agent may raise needs an answer rule, or the run takes `[defaults]` and flags it.
+2. **Base run.** Replay up to the step before the training range once, unjudged, to get the
+   checkpoints training starts from:
+   `replay run <scn> --steps 1..<T-1> --no-judge --agent <preset[:model]>` → `<scn>/runs/<stamp>/<agent>`.
+   Skip it when training starts at step 1 (no `--base`).
+3. **Ranges.** Pick `--train` and `--holdout` as disjoint ranges after the base, holdout after
+   train (for example `21..40` and `41..50`). Keep each range short (10 to 20 steps): the
+   baseline replays train twice and holdout once, then every iteration replays both, per agent.
+4. **Train.**
+
+   ```sh
+   nohup just oku-slides replay train <scn>/scenario.toml \
+     --base <scn>/runs/<stamp>/<agent> --agent <preset[:model]> \
+     --train 21..40 --holdout 41..50 --max-cost <USD> --iterations 8 \
+     [--variant <start dir>] [--out <dir>] > train.log 2>&1 &
+   ```
+
+   - The start variant defaults to the embedded instructions. To resume from a promising earlier
+     result, pass its `variant-NN/` as `--variant`.
+   - The judge is `claude -p` with `--judge-model opus` and two samples by default; use a judge
+     model none of the trained agents uses. The optimizer is `claude -p`, confined by `claude`
+     to its variant folder (read only on its evidence).
+   - Several `--agent` train one variant for all of them: it is kept only when no agent regresses.
+   - Stops at `--iterations`, at `--max-cost`, after three iterations without a kept variant, or
+     when the write guard sees the optimizer write outside its variant folder.
+5. **Read the result** in the training folder (default `train/` beside the scenario):
+   - The last line of the log names the best variant folder, the iteration count and the cost.
+   - `train.json`: per iteration the variant hash, the optimizer's rationale, the train and holdout
+     headlines per agent, `kept`, and `reason` (`gain X over margin Y`, or the regression).
+   - `report.html`: score curve and the best variant's diff against the start.
+   - A kept variant beat the best by more than the noise margin (the largest judge spread seen,
+     at least 0.1) with no agent regressing on train or holdout. If no iteration was kept,
+     report that to the user with the main judge criticisms from `evidence-NN/`; do not promote.
+6. **Confirm before promoting.** Replay from the training start to the end of the scenario
+   (`--from` runs to the last step), with and without the best variant, then compare; the steps
+   after the holdout are the ones training never scored:
+
+   ```sh
+   just oku-slides replay run <scn> --from <T> --base <base run> --variant <train dir>/variant-NN
+   just oku-slides replay run <scn> --from <T> --base <base run>
+   just oku-slides replay compare <start run> <variant run>
+   ```
+
+   Give the user the cost estimate first. Show them `report.html`'s diff and `compare.html`;
+   promote only with their agreement.
+7. **Promote** in a worktree, on a branch citing an Oku task:
+   - Copy each `instructions/<name>.md` of the best variant over
+     `crates/oku-slides-agent/src/instructions/<name>.md`, keeping the repository file's ending
+     (with or without a final newline): the text goes out as is. Read
+     `crates/oku-slides-agent/AGENTS.md` first.
+   - Copy each `packs/<name>/` into `typst/oku-slides/packs/<name>/` after reading
+     `typst/oku-slides/AGENTS.md`.
+   - Run `just test` and `just check`. `instructions_tests` refuses a text naming a tool its tab
+     kind does not list, a built-in layout or component group name, or the old template terms:
+     fix the text by hand rather than the test.
+   - Commit with the training folder's `train.json` iteration and gain in the message
+     (for example `feat(agent): sharpen the design instructions (t-N)`, body: scenario name,
+     ranges, agents, kept iteration, gain over margin), then land as `AGENTS.md` Workflow says.
+
+## Pitfalls
+
+- An output folder inside a git work tree is refused unless git ignores it, and `train` refuses
+  a folder that already holds a training: pass a fresh `--out`.
+- An unknown cost (an agent that reports none) stops training; `--allow-unknown-cost` only when
+  the user accepts an unbounded bill.
+- Judge scores vary between runs: never promote on a single run's gain, only on a kept iteration
+  confirmed by step 6.
+- A variant the layout check refuses, or one identical to an earlier one, is recorded as not kept
+  (`refused: …`, `skipped: …`) and counts toward the three iterations without gain.
