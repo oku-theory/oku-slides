@@ -5,6 +5,22 @@ All notable changes to Oku Slides are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [13.4.0] - 2026-12-04
+
+### Added
+
+- *(agent)* ask who the deck is for, paint the rhythm, show the data (t-1949)
+- *(agent)* list the agent's models before its first reply (t-1955)
+
+### Fixed
+
+- *(chart)* check rowColors of a bound chart against its data rows (t-1954)
+- *(chart)* group thousands with a space the chart font draws (t-1953)
+
+### Documentation
+
+- *(agents)* procedure to tune instruction overrides with replay train (t-1960)
+
 ## [13.3.0] - 2026-12-02
 
 ### Added
