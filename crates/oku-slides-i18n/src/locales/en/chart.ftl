@@ -57,6 +57,8 @@ chart-bad-series-row-id = { $count ->
     [0] no row “{ $id }” for series rowColors: this chart has no row ids yet; they are drawn when its data enters the deck, read them with data_read
    *[other] series rowColors names “{ $id }”, which is no row of the chart; its row ids: { $ids }
 }
+chart-row-ids-next = { $list }, { $id }
+chart-row-ids-more = { $list } and { $rest } more
 chart-malformed-series-row-id = a series rowColors key is not a row id (1 to 64 letters, digits, - or _): read the row ids with data_read
 chart-axis-interval-fine = an axis interval below 1 cannot label ticks from 1000: use a larger interval, or scale the values and name the unit
 chart-axis-name-no-axis = this chart type has no axes: it cannot have an axis name

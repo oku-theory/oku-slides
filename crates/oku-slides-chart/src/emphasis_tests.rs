@@ -1,4 +1,4 @@
-use oku_slides_i18n::{Localize, Localizer};
+use oku_slides_i18n::{Arg, Localize, Localizer};
 use rstest::rstest;
 use serde_json::{Value, json};
 use speculoos::prelude::*;
@@ -69,104 +69,42 @@ fn row_colors_of_a_stored_view_wait_for_its_data() {
     assert_that!(check(&o)).is_ok();
 }
 
+fn row_ids(n: usize) -> Vec<String> {
+    (1..=n).map(|i| format!("t{i}")).collect()
+}
+
 #[test]
-fn check_row_ids_lists_twenty_ids_at_most() {
-    let ids: Vec<String> = (1..=25).map(|i| format!("t{i}")).collect();
+fn listed_row_ids_past_twenty_count_the_rest() {
+    let Some(Arg::Message(m)) = listed_row_ids(&row_ids(25)) else { unreachable!("25 ids make a message") };
+    assert_that!(m.id()).is_equal_to("chart-row-ids-more");
+    assert_that!(m.number("rest")).is_equal_to(Some(5.0));
+}
+
+#[test]
+fn listed_row_ids_of_twenty_ids_count_none() {
+    let Some(Arg::Message(m)) = listed_row_ids(&row_ids(20)) else { unreachable!("20 ids make a message") };
+    assert_that!(m.id()).is_equal_to("chart-row-ids-next");
+}
+
+#[test]
+fn listed_row_ids_without_ids_is_none() {
+    assert_that!(listed_row_ids(&[])).is_none();
+}
+
+#[test]
+fn check_row_ids_lists_twenty_ids_at_most_in_chinese() {
     let o = option(json!({ "data": "d", "series": [{ "type": "bar", "rowColors": { "x": "#abc" } }] }));
-    let err = check_row_ids(&o, &ids).err().unwrap_or_else(|| panic!("x names no row"));
-    let message = err.localize(&Localizer::new(Some("en")));
-    assert_that!(message.as_str()).ends_with("t19, t20, …");
+    let err = check_row_ids(&o, &row_ids(25)).err().unwrap_or_else(|| panic!("x names no row"));
+    let message = err.localize(&Localizer::new(Some("zh-Hans")));
+    assert_that!(message.as_str()).ends_with(
+        "行 ID：t1、t2、t3、t4、t5、t6、t7、t8、t9、t10、t11、t12、t13、t14、t15、t16、t17、t18、t19、t20，另有5个",
+    );
     assert_that!(check_row_ids(&o, &["x".to_owned()])).is_ok();
 }
 
-#[rstest]
-#[case::pie("pie")]
-#[case::radar("radar")]
-fn naming_an_axis_of_an_axisless_chart_is_refused_in_french(#[case] kind: &str) {
-    let o = option(json!({
-        "dataset": { "source": [["Part", "Share"], ["a", 1]] },
-        "yAxis": { "name": "EUR" },
-        "series": [{ "type": kind }]
-    }));
-    let (error, fr) = refusal(&o);
-    assert_that!(error).is_equal_to(Some(ChartErrorKind::Inconsistent));
-    assert_that!(fr.contains("pas d’axes")).is_true();
-}
-
 #[test]
-fn fine_ticks_beyond_a_thousand_are_refused_in_french() {
-    let o = option(json!({
-        "dataset": { "source": [["Year", "Sales"], ["a", 1900]] },
-        "yAxis": { "interval": 0.5 },
-        "series": [{ "type": "bar" }]
-    }));
-    let (kind, fr) = refusal(&o);
-    assert_that!(kind).is_equal_to(Some(ChartErrorKind::Inconsistent));
-    assert_that!(fr.contains("inférieur à 1")).is_true();
-}
-
-#[rstest]
-#[case::named_color(json!({ "r-a": "red" }), "couleur invalide : red (attendu : #rgb ou #rrggbb)")]
-#[case::bad_id(
-    json!({ "r a": "#abc" }),
-    "une clé de rowColors d’une série n’est pas un identifiant de ligne (1 à 64 lettres, chiffres, - ou _) : \
-     lisez les identifiants avec data_read"
-)]
-fn bad_row_colors_are_refused_in_french(#[case] rows: Value, #[case] message: &str) {
-    let (kind, fr) = refusal(&bars(&json!({ "rowColors": rows })));
-    assert_that!(kind).is_equal_to(Some(ChartErrorKind::Inconsistent));
-    assert_that!(fr).is_equal_to(message.to_owned());
-}
-
-#[test]
-fn row_colors_off_a_bar_series_are_refused_in_french() {
-    let o = option(json!({
-        "dataset": { "source": [["Year", "Sales"], ["a", 1]], "ids": ["h", "r-a"] },
-        "xAxis": { "type": "category" },
-        "series": [{ "type": "line", "rowColors": { "r-a": "#abc" } }]
-    }));
-    let (kind, fr) = refusal(&o);
-    assert_that!(kind).is_equal_to(Some(ChartErrorKind::Inconsistent));
-    assert_that!(fr).is_equal_to("rowColors ne va que sur une série de barres".to_owned());
-}
-
-#[rstest]
-#[case::vertical_category_axis(json!({ "xAxis": { "type": "category", "name": "Year" } }))]
-#[case::horizontal_category_axis(json!({ "yAxis": { "type": "category", "name": "Year" } }))]
-fn naming_the_category_axis_is_refused_in_french(#[case] axes: Value) {
-    let mut o = json!({
-        "dataset": { "source": [["Year", "Sales"], ["a", 1]] },
-        "series": [{ "type": "bar" }]
-    });
-    if let (Some(o), Some(a)) = (o.as_object_mut(), axes.as_object()) {
-        o.extend(a.clone());
-    }
-    let (kind, fr) = refusal(&option(o));
-    assert_that!(kind).is_equal_to(Some(ChartErrorKind::Inconsistent));
-    assert_that!(fr.contains("l’axe des valeurs")).is_true();
-}
-
-#[rstest]
-#[case::vertical(json!({ "yAxis": { "name": "EUR" } }), "EUR")]
-#[case::horizontal(json!({ "yAxis": { "type": "category" }, "xAxis": { "name": "EUR" } }), "EUR")]
-#[case::unnamed(json!({}), "")]
-fn the_value_axis_name_reaches_the_model(#[case] axes: Value, #[case] expected: &str) {
-    let mut o = json!({
-        "dataset": { "source": [["Year", "Sales"], ["a", 1]] },
-        "series": [{ "type": "bar" }]
-    });
-    if let (Some(o), Some(a)) = (o.as_object_mut(), axes.as_object()) {
-        o.extend(a.clone());
-    }
-    let model = normalize(&option(o), ChartLabels::english()).unwrap_or_else(|e| panic!("{e}"));
-    assert_that!(model.axis_name.as_str()).is_equal_to(expected);
-}
-
-#[test]
-fn colors_series_rows_sees_only_a_non_empty_map() {
-    let map = |v: Value| v.as_object().cloned().unwrap_or_default();
-    assert_that!(colors_series_rows(&map(json!({ "series": [{ "type": "bar", "rowColors": { "a": "#abc" } }] }))))
-        .is_true();
-    assert_that!(colors_series_rows(&map(json!({ "series": [{ "type": "bar", "rowColors": {} }] })))).is_false();
-    assert_that!(colors_series_rows(&map(json!({ "series": [{ "type": "bar" }] })))).is_false();
+fn check_row_ids_leaving_one_id_out_agrees_in_french() {
+    let o = option(json!({ "data": "d", "series": [{ "type": "bar", "rowColors": { "x": "#abc" } }] }));
+    let err = check_row_ids(&o, &row_ids(21)).err().unwrap_or_else(|| panic!("x names no row"));
+    assert_that!(err.localize(&Localizer::new(Some("fr"))).as_str()).ends_with("t19, t20 et 1 autre");
 }

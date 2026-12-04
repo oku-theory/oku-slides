@@ -7,7 +7,7 @@
 
 use oku_slides_data::limits::MAX_ROWS;
 use oku_slides_data::valid_id;
-use oku_slides_i18n::Message;
+use oku_slides_i18n::{Arg, Message};
 use snafu::ensure;
 
 use crate::color::{check_hex, hex_color};
@@ -70,13 +70,24 @@ const LISTED_IDS: usize = 20;
 pub fn check_row_ids(option: &ChartOption, ids: &[String]) -> Result<()> {
     let unknown = option.series.iter().flat_map(|s| s.row_colors.keys()).find(|id| !ids.contains(id));
     let Some(id) = unknown else { return Ok(()) };
-    let mut listed = ids.iter().take(LISTED_IDS).map(String::as_str).collect::<Vec<_>>().join(", ");
-    if ids.len() > LISTED_IDS {
-        listed.push_str(", …");
+    let mut reason = Message::new("chart-bad-series-row-id").arg("id", id.as_str()).arg("count", ids.len());
+    if let Some(listed) = listed_row_ids(ids) {
+        reason = reason.arg("ids", listed);
     }
-    let reason =
-        Message::new("chart-bad-series-row-id").arg("id", id.as_str()).arg("ids", listed).arg("count", ids.len());
     Err(InconsistentSnafu { reason }.build().into())
+}
+
+/// The first [`LISTED_IDS`] of `ids` as one list, its separator and the count of the others said in Fluent.
+///
+/// `chart-row-ids-next` appends an id to the list, `chart-row-ids-more` counts the ids left out.
+/// `None` without ids: `chart-bad-series-row-id` then says the chart has no row ids, listing none.
+fn listed_row_ids(ids: &[String]) -> Option<Arg> {
+    let (first, others) = ids.split_first()?;
+    let list = others.iter().take(LISTED_IDS - 1).fold(Arg::from(first.as_str()), |list, id| {
+        Message::new("chart-row-ids-next").arg("list", list).arg("id", id.as_str()).into()
+    });
+    let rest = ids.len().saturating_sub(LISTED_IDS);
+    Some(if rest > 0 { Message::new("chart-row-ids-more").arg("list", list).arg("rest", rest).into() } else { list })
 }
 
 /// The name of the value axis (the unit); empty if it has none.

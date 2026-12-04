@@ -57,6 +57,8 @@ chart-bad-series-row-id = { $count ->
     [0] brak wiersza „{ $id }” dla rowColors serii: ten wykres nie ma jeszcze identyfikatorów wierszy; powstają, gdy jego dane trafiają do decku, odczytaj je przez data_read
    *[other] rowColors serii wskazuje „{ $id }”, który nie jest żadnym wierszem wykresu; identyfikatory wierszy: { $ids }
 }
+chart-row-ids-next = { $list }, { $id }
+chart-row-ids-more = { $list } i jeszcze { $rest }
 chart-malformed-series-row-id = klucz w rowColors serii nie jest identyfikatorem wiersza (od 1 do 64 liter, cyfr, - lub _): odczytaj identyfikatory przez data_read
 chart-axis-interval-fine = odstęp osi mniejszy niż 1 nie opisze podziałek od 1000: użyj większego odstępu albo przeskaluj wartości i nazwij jednostkę
 chart-axis-name-no-axis = ten typ wykresu nie ma osi: nie może mieć nazwy osi

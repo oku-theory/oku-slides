@@ -57,6 +57,8 @@ chart-bad-series-row-id = { $count ->
     [0] 系列 rowColors 中没有行“{ $id }”：此图表还没有行 ID；数据进入演示文稿时才会生成，请用 data_read 读取
    *[other] 系列 rowColors 指向“{ $id }”，但图表中没有该行；行 ID：{ $ids }
 }
+chart-row-ids-next = { $list }、{ $id }
+chart-row-ids-more = { $list }，另有{ $rest }个
 chart-malformed-series-row-id = 系列 rowColors 的键不是行 ID（1到64个字母、数字、- 或 _）：请用 data_read 读取行 ID
 chart-axis-interval-fine = 小于 1 的坐标轴间隔无法为 1000 以上的刻度加标签：请用更大的间隔，或改变数值的比例并写明单位
 chart-axis-name-no-axis = 此图表类型没有坐标轴：不能设置坐标轴名称

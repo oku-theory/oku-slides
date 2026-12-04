@@ -57,6 +57,8 @@ chart-bad-series-row-id = { $count ->
     [0] không có dòng “{ $id }” cho rowColors của chuỗi: biểu đồ này chưa có mã dòng; mã được tạo khi dữ liệu vào bộ trình chiếu, hãy đọc bằng data_read
    *[other] rowColors của chuỗi chỉ “{ $id }”, không phải dòng nào của biểu đồ; các mã dòng: { $ids }
 }
+chart-row-ids-next = { $list }, { $id }
+chart-row-ids-more = { $list } và { $rest } ID khác
 chart-malformed-series-row-id = một khóa trong rowColors của chuỗi không phải mã dòng (1 đến 64 chữ cái, chữ số, - hoặc _): hãy đọc mã dòng bằng data_read
 chart-axis-interval-fine = khoảng chia trục nhỏ hơn 1 không thể ghi nhãn vạch từ 1000: hãy dùng khoảng lớn hơn, hoặc đổi tỷ lệ giá trị và đặt tên đơn vị
 chart-axis-name-no-axis = loại biểu đồ này không có trục: không thể đặt tên trục

@@ -57,6 +57,8 @@ chart-bad-series-row-id = { $count ->
     [0] シリーズの rowColors に行「{ $id }」がありません: このグラフにはまだ行 ID がありません。データがデッキに入るときに作られるので、data_read で読んでください
    *[other] シリーズの rowColors が「{ $id }」を指していますが、グラフにその行はありません。行 ID: { $ids }
 }
+chart-row-ids-next = { $list }、{ $id }
+chart-row-ids-more = { $list }ほか{ $rest }件
 chart-malformed-series-row-id = シリーズの rowColors のキーが行 ID ではありません (1〜64 文字の英数字、- または _)。data_read で行 ID を読んでください
 chart-axis-interval-fine = 1 未満の軸の間隔では、1000 以上の目盛りにラベルを付けられません。間隔を大きくするか、値の単位を変えて単位名を付けてください
 chart-axis-name-no-axis = このグラフの種類には軸がないため、軸の名前は付けられません

@@ -57,6 +57,11 @@ chart-bad-series-row-id = { $count ->
     [0] pas de ligne « { $id } » pour rowColors d’une série : ce graphique n’a pas encore d’identifiants de ligne ; ils sont tirés quand ses données entrent dans le deck, lisez-les avec data_read
    *[other] rowColors d’une série nomme « { $id } », qui n’est aucune ligne du graphique ; ses identifiants de ligne : { $ids }
 }
+chart-row-ids-next = { $list }, { $id }
+chart-row-ids-more = { $rest ->
+    [one] { $list } et { $rest } autre
+   *[other] { $list } et { $rest } autres
+}
 chart-malformed-series-row-id = une clé de rowColors d’une série n’est pas un identifiant de ligne (1 à 64 lettres, chiffres, - ou _) : lisez les identifiants avec data_read
 chart-axis-interval-fine = un intervalle d’axe inférieur à 1 ne peut pas graduer à partir de 1000 : prendre un intervalle plus grand, ou changer l’échelle des valeurs et nommer l’unité
 chart-axis-name-no-axis = ce type de graphique n’a pas d’axes : il ne peut pas avoir de nom d’axe
