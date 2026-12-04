@@ -43,6 +43,7 @@ const LIBRARY: &[(&str, &str)] = lib_files!(
     "src/params.typ",
     "src/widget.typ",
     "src/data.typ",
+    "src/effects.typ",
 );
 
 /// Les données JSON de la bibliothèque (jetons par défaut, thèmes intégrés), lues par `json()`.

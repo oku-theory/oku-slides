@@ -8,6 +8,7 @@
 #import "src/core.typ": chapter-number, chapter-counter, chrome-with, set-page-tone, page-tone
 #import "src/slides.typ": deck, blank-slide, kicker, _heading, _mark
 #import "src/data.typ": render-deck, render-slide, body-size
+#import "src/effects.typ": soft-shadow
 #let papier = json("themes/papier.json").tokens
 #let pro = json("themes/pro.json").tokens
 #let neutre = json("themes/neutre.json").tokens

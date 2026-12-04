@@ -346,7 +346,13 @@ the deck warnings.
 `zone-marker`, `grid-frame`, `default-grid`, `_paragraphs`, `_text-args`,
 `_text-over`, the token readers (`color-of`, `size-of`, `space-of`,
 `radius-of`, `stroke-of`, `weight-of`, `font-of`, `leading-of`,
-`list-marker`) and `format-number`, `deck-lang`.
+`list-marker`), `format-number`, `deck-lang` and `soft-shadow`.
+
+`soft-shadow(t, body, color:, blur:, spread:, dx:, dy:, radius:, opacity:)`
+draws a smooth shadow or glow under `body` without changing its size in the
+flow. Typst has no blur, so it stacks translucent layers whose outsets close
+in on the body's edge. `color` is a color or a color token (`ink` by
+default); the shadow shows through a translucent body.
 
 ### Parameter descriptors (`p.*`)
 

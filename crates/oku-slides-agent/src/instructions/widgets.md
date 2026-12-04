@@ -28,3 +28,5 @@ When to write one: the deck's content needs a form no listed widget gives (a tim
     })
   })
 ```
+
+Shadow or glow: import soft-shadow (#import "/oku-slides/lib.typ": soft-shadow) and wrap the block in soft-shadow(t, body, radius: …, blur: 16pt, dy: 6pt, opacity: 18%), never stacked translucent rects, which show as bands. Give radius the body's corner radius, or square corners stick out. The color is ink by default; a glow is soft-shadow(t, body, color: "accent", dy: 0pt, blur: 24pt, opacity: 50%). The body needs an opaque fill, or the shadow shows through it. The shadow takes no room: the body keeps its size, and a full-height body still fills its cell.
