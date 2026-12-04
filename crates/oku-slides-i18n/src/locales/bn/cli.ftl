@@ -115,6 +115,10 @@ cli-arg-replay-judge-timeout = প্রতিটি ধাপের জন্�
 cli-arg-replay-final-judge-timeout = চূড়ান্ত ডেকের জন্য বিচারককে দেওয়া সময়, সেকেন্ডে
 cli-arg-replay-no-judge = রানটি মূল্যায়ন করবেন না
 cli-replay-step = ধাপ { $step } { $seconds } সেকেন্ডে শেষ, পরিবর্তিত স্লাইড: { $changed }
+cli-replay-model-not-used = { $used ->
+    [none] এজেন্ট মডেল বাছাইয়ের সুযোগ দেয় না: মডেল { $asked } ব্যবহার হয়নি।
+   *[other] এজেন্ট { $asked } নয়, মডেল { $used }-এ চলেছে: এজেন্ট যে মডেল id দেয় তা দিন।
+}
 cli-replay-done = রান { $dir }-এ লেখা হয়েছে। ধাপ: { $steps }, জানা খরচ: { $cost } USD, অজানা খরচের ধাপ: { $unknown }, চিহ্নিত উত্তর: { $flagged }
 cli-replay-judge-step = ধাপ { $step } মূল্যায়িত: { $headline }/5
 cli-replay-judge-step-unjudged = ধাপ { $step } মূল্যায়িত হয়নি: { $reason }

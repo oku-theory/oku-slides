@@ -131,6 +131,10 @@ cli-arg-replay-judge-timeout = الوقت الممنوح للمُقيِّم لك
 cli-arg-replay-final-judge-timeout = الوقت الممنوح للمُقيِّم للعرض النهائي، بالثواني
 cli-arg-replay-no-judge = عدم تقييم التشغيل
 cli-replay-step = اكتملت الخطوة { $step } في { $seconds } ث، الشرائح المعدّلة: { $changed }
+cli-replay-model-not-used = { $used ->
+    [none] لا يتيح الوكيل اختيار النموذج: لم يُستخدم النموذج { $asked }.
+   *[other] عمل الوكيل على النموذج { $used } وليس { $asked }: حدِّد معرّف نموذج يتيحه الوكيل.
+}
 cli-replay-done = كُتب التشغيل في { $dir }. الخطوات: { $steps }، التكلفة المعروفة: { $cost } USD، خطوات بتكلفة مجهولة: { $unknown }، إجابات معلَّمة: { $flagged }
 cli-replay-judge-step = قُيِّمت الخطوة { $step }: { $headline }/5
 cli-replay-judge-step-unjudged = لم تُقيَّم الخطوة { $step }: { $reason }

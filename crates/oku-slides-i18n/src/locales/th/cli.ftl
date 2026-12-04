@@ -101,6 +101,10 @@ cli-arg-replay-judge-timeout = เวลาที่ให้ผู้ประ�
 cli-arg-replay-final-judge-timeout = เวลาที่ให้ผู้ประเมินสำหรับสไลด์สุดท้าย เป็นวินาที
 cli-arg-replay-no-judge = ไม่ประเมินการรัน
 cli-replay-step = ขั้น { $step } เสร็จใน { $seconds } วินาที สไลด์ที่เปลี่ยน: { $changed }
+cli-replay-model-not-used = { $used ->
+    [none] เอเจนต์ไม่มีตัวเลือกโมเดล: ไม่ได้ใช้โมเดล { $asked }
+   *[other] เอเจนต์ทำงานบนโมเดล { $used } ไม่ใช่ { $asked }: โปรดระบุ id โมเดลที่เอเจนต์มีให้
+}
 cli-replay-done = เขียนการรันไว้ที่ { $dir } แล้ว ขั้น: { $steps } ค่าใช้จ่ายที่ทราบ: { $cost } USD ขั้นที่ไม่ทราบค่าใช้จ่าย: { $unknown } คำตอบที่ถูกตั้งค่าสถานะ: { $flagged }
 cli-replay-judge-step = ประเมินขั้นตอน { $step } แล้ว: { $headline }/5
 cli-replay-judge-step-unjudged = ไม่ได้ประเมินขั้นตอน { $step }: { $reason }

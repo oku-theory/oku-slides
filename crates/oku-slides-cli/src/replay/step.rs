@@ -69,6 +69,26 @@ pub(crate) fn new_usage(
     }
 }
 
+/// The model a usage record ran on, when it is not the one asked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OtherModel<'r> {
+    /// The agent named the model it ran on.
+    Named(&'r str),
+    /// The agent named no model.
+    Untold,
+}
+
+/// The first record of `records` not run on `asked`; `None` when every record ran on it.
+///
+/// The agent may ignore a model id it does not offer: the run must not go on with another.
+pub(crate) fn other_model<'r>(records: &'r [UsageRecord], asked: &str) -> Option<OtherModel<'r>> {
+    records
+        .iter()
+        .map(|r| r.model.as_deref())
+        .find(|m| *m != Some(asked))
+        .map(|m| m.map_or(OtherModel::Untold, OtherModel::Named))
+}
+
 /// The USD cost and the tokens of `records`; each `None` unless every record has it.
 pub(crate) fn usage_totals(records: &[UsageRecord]) -> (Option<f64>, Option<u64>) {
     if records.is_empty() {

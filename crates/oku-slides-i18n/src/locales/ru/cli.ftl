@@ -124,6 +124,10 @@ cli-arg-replay-judge-timeout = Время судьи на каждый шаг, �
 cli-arg-replay-final-judge-timeout = Время судьи на итоговую презентацию, в секундах
 cli-arg-replay-no-judge = Не оценивать прогон
 cli-replay-step = Шаг { $step } выполнен за { $seconds } с, изменённые слайды: { $changed }
+cli-replay-model-not-used = { $used ->
+    [none] Агент не предлагает выбор модели: модель { $asked } не использовалась.
+   *[other] Агент работал на модели { $used }, а не { $asked }: укажите идентификатор модели, которую предлагает агент.
+}
 cli-replay-done = Прогон записан в { $dir }. Шагов: { $steps }, известная стоимость: { $cost } USD, шагов с неизвестной стоимостью: { $unknown }, отмеченных ответов: { $flagged }
 cli-replay-judge-step = Шаг { $step } оценён: { $headline }/5
 cli-replay-judge-step-unjudged = Шаг { $step } не оценён: { $reason }

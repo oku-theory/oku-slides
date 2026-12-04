@@ -102,6 +102,10 @@ cli-arg-replay-judge-timeout = Thời gian cho giám khảo ở mỗi bước, t
 cli-arg-replay-final-judge-timeout = Thời gian cho giám khảo với bộ trình chiếu cuối, tính bằng giây
 cli-arg-replay-no-judge = Không chấm lượt chạy
 cli-replay-step = Bước { $step } xong trong { $seconds } giây, trang chiếu đã đổi: { $changed }
+cli-replay-model-not-used = { $used ->
+    [none] Tác tử không cho chọn mô hình: mô hình { $asked } không được dùng.
+   *[other] Tác tử đã chạy trên mô hình { $used }, không phải { $asked }: hãy chỉ định id mô hình mà tác tử cung cấp.
+}
 cli-replay-done = Đã ghi lần chạy vào { $dir }. Số bước: { $steps }, chi phí đã biết: { $cost } USD, bước chưa rõ chi phí: { $unknown }, câu trả lời bị đánh dấu: { $flagged }
 cli-replay-judge-step = Bước { $step } đã chấm: { $headline }/5
 cli-replay-judge-step-unjudged = Bước { $step } chưa chấm: { $reason }

@@ -115,6 +115,10 @@ cli-arg-replay-judge-timeout = Tempo dado ao juiz para cada etapa, em segundos
 cli-arg-replay-final-judge-timeout = Tempo dado ao juiz para o deck final, em segundos
 cli-arg-replay-no-judge = Não julgar a execução
 cli-replay-step = Passo { $step } concluído em { $seconds } s, slides alterados: { $changed }
+cli-replay-model-not-used = { $used ->
+    [none] O agente não oferece escolha de modelo: o modelo { $asked } não foi usado.
+   *[other] O agente rodou no modelo { $used }, não em { $asked }: informe um id de modelo que o agente oferece.
+}
 cli-replay-done = Execução gravada em { $dir }. Passos: { $steps }, custo conhecido: { $cost } USD, passos de custo desconhecido: { $unknown }, respostas sinalizadas: { $flagged }
 cli-replay-judge-step = Etapa { $step } julgada: { $headline }/5
 cli-replay-judge-step-unjudged = Etapa { $step } não julgada: { $reason }

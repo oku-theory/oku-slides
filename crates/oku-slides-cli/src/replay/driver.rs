@@ -28,8 +28,8 @@ use crate::replay::outdir::{check_out_dir, git_command};
 use crate::replay::report_cmd::write_report;
 use crate::replay::settings::{install_variant, run_settings};
 use crate::replay::step::{
-    StepFiles, USAGE_MISSING, capture, checkpoint_relative, ledger_turns, new_usage, sha256_hex, usage_totals,
-    write_shots, write_step_files,
+    OtherModel, StepFiles, USAGE_MISSING, capture, checkpoint_relative, ledger_turns, new_usage, other_model,
+    sha256_hex, usage_totals, write_shots, write_step_files,
 };
 use crate::replay::turn::{Tab, TurnOutcome};
 
@@ -298,7 +298,9 @@ fn run_steps(
     let mut previous: BTreeMap<String, (Option<u128>, SlideShot)> = BTreeMap::new();
     for step in steps {
         let started = Instant::now();
-        let done = one_step(platform, &mut tab, scenario, step, opts.step_timeout, run_dir, &mut previous, l)?;
+        let asked = record.meta.agent.model.clone();
+        let turn = StepTurn { timeout: opts.step_timeout, model: asked.as_deref() };
+        let done = one_step(platform, &mut tab, scenario, step, turn, run_dir, &mut previous, l)?;
         let failed = done.error.clone();
         let changed = done.shots.iter().filter(|s| s.changed).count();
         record
@@ -320,6 +322,14 @@ fn run_steps(
     Ok(())
 }
 
+/// How a step's turn runs: its time limit and the model the run asked for.
+#[derive(Clone, Copy)]
+struct StepTurn<'a> {
+    timeout: Duration,
+    /// The model of `--agent preset:model`; a turn on another one fails the step.
+    model: Option<&'a str>,
+}
+
 /// One step: its turn (unless skipped), its cost, its pictures and its checkpoint.
 #[expect(clippy::too_many_arguments, reason = "the run's parts, each borrowed differently")]
 fn one_step(
@@ -327,25 +337,37 @@ fn one_step(
     tab: &mut Tab<'_>,
     scenario: &Scenario,
     step: &Step,
-    timeout: Duration,
+    turn: StepTurn<'_>,
     run_dir: &Path,
     previous: &mut BTreeMap<String, (Option<u128>, SlideShot)>,
     l: &Localizer,
 ) -> Result<StepRecord> {
     let storage = &platform.storage;
     let mut warnings = Vec::new();
-    let (outcome, substitutions, usage) = if step.skip {
+    let (mut outcome, substitutions, usage) = if step.skip {
         let outcome = TurnOutcome { answers: Vec::new(), stop: StopReason::Other("skipped".to_owned()), error: None };
         (outcome, Vec::new(), Vec::new())
     } else {
         let (attachments, substitutions) = tab.attach(storage, step, l)?;
         let before = ledger_turns(tab, l)?;
         let since = OffsetDateTime::now_utc();
-        let outcome = tab.turn(scenario, step, attachments, timeout, l);
+        let outcome = tab.turn(scenario, step, attachments, turn.timeout, l);
         let usage = if outcome.error.is_none() { new_usage(tab, &before, since, l)? } else { Vec::new() };
         (outcome, substitutions, usage)
     };
     let (cost_usd, tokens) = usage_totals(&usage);
+    if let Some(asked) = turn.model
+        && outcome.error.is_none()
+        && let Some(used) = other_model(&usage, asked)
+    {
+        // `none` selects the message's no-model variant.
+        let used = match used {
+            OtherModel::Named(m) => m,
+            OtherModel::Untold => "none",
+        };
+        let args = [("asked", asked.to_owned().into()), ("used", used.to_owned().into())];
+        outcome.error = Some(l.tr_with("cli-replay-model-not-used", &args));
+    }
     if !step.skip && outcome.error.is_none() && cost_usd.is_none() {
         warnings.push(USAGE_MISSING.to_owned());
     }

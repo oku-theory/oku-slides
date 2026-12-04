@@ -115,6 +115,10 @@ cli-arg-replay-judge-timeout = Tijd voor de beoordelaar per stap, in seconden
 cli-arg-replay-final-judge-timeout = Tijd voor de beoordelaar voor het eindresultaat, in seconden
 cli-arg-replay-no-judge = De run niet beoordelen
 cli-replay-step = Stap { $step } klaar in { $seconds } s, gewijzigde dia's: { $changed }
+cli-replay-model-not-used = { $used ->
+    [none] De agent biedt geen modelkeuze: model { $asked } is niet gebruikt.
+   *[other] De agent draaide op model { $used }, niet op { $asked }: geef een model-id op die de agent aanbiedt.
+}
 cli-replay-done = Uitvoering geschreven naar { $dir }. Stappen: { $steps }, bekende kosten: { $cost } USD, stappen met onbekende kosten: { $unknown }, gemarkeerde antwoorden: { $flagged }
 cli-replay-judge-step = Stap { $step } beoordeeld: { $headline }/5
 cli-replay-judge-step-unjudged = Stap { $step } niet beoordeeld: { $reason }

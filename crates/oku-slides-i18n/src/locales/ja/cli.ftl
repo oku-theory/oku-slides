@@ -101,6 +101,10 @@ cli-arg-replay-judge-timeout = 各ステップで採点者に与える時間 (�
 cli-arg-replay-final-judge-timeout = 最終デッキで採点者に与える時間 (秒)
 cli-arg-replay-no-judge = 実行を採点しない
 cli-replay-step = ステップ { $step } が { $seconds }秒で完了、変更されたスライド: { $changed }
+cli-replay-model-not-used = { $used ->
+    [none] エージェントはモデルを選べません：モデル{ $asked }は使われませんでした。
+   *[other] エージェントは{ $asked }ではなくモデル{ $used }で動作しました。エージェントが提供するモデル ID を指定してください。
+}
 cli-replay-done = 実行結果を { $dir } に書き込みました。ステップ: { $steps }、判明したコスト: { $cost } USD、コスト不明のステップ: { $unknown }、フラグ付きの回答: { $flagged }
 cli-replay-judge-step = ステップ { $step } を採点しました: { $headline }/5
 cli-replay-judge-step-unjudged = ステップ { $step } は採点されていません: { $reason }

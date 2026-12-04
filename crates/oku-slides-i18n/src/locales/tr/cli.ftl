@@ -114,6 +114,10 @@ cli-arg-replay-judge-timeout = Değerlendiriciye her adım için verilen süre, 
 cli-arg-replay-final-judge-timeout = Değerlendiriciye son sunum için verilen süre, saniye
 cli-arg-replay-no-judge = Çalıştırmayı değerlendirme
 cli-replay-step = Adım { $step } { $seconds } sn içinde tamamlandı, değişen slaytlar: { $changed }
+cli-replay-model-not-used = { $used ->
+    [none] Ajan model seçimi sunmuyor: { $asked } modeli kullanılmadı.
+   *[other] Ajan { $asked } yerine { $used } modeliyle çalıştı: ajanın sunduğu bir model kimliği verin.
+}
 cli-replay-done = Çalıştırma { $dir } klasörüne yazıldı. Adımlar: { $steps }, bilinen maliyet: { $cost } USD, maliyeti bilinmeyen adımlar: { $unknown }, işaretlenen yanıtlar: { $flagged }
 cli-replay-judge-step = Adım { $step } değerlendirildi: { $headline }/5
 cli-replay-judge-step-unjudged = Adım { $step } değerlendirilmedi: { $reason }

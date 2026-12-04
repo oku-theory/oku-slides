@@ -452,14 +452,18 @@ impl TabAgent {
     async fn ensure_model(&self, live: &Live, id: &SessionId) {
         let Some(wanted) = self.link.wanted_model() else { return };
         let board = self.link.models();
+        let not_offered =
+            || tracing::warn!(tab = %self.ctx.tab.tab(), model = %wanted, "modèle de l'agent non proposé");
         let config_id = match board.session(live.generation, id) {
-            Some(o) if o.current != wanted && o.offers(&wanted) => o.config_id,
-            Some(_) => return,
+            Some(o) if o.current == wanted => return,
+            Some(o) if o.offers(&wanted) => o.config_id,
+            Some(_) => return not_offered(),
             // Its reply told no options: the offer of the agent's other sessions stands in.
             None => match board.offered(live.epoch) {
                 Offered::Models(o) if o.offers(&wanted) => o.config_id,
+                Offered::Models(_) => return not_offered(),
                 // A remembered list has no option id to send back: only a session's reply gives one.
-                Offered::Models(_) | Offered::Remembered(_) | Offered::NoChoice | Offered::Unknown => return,
+                Offered::Remembered(_) | Offered::NoChoice | Offered::Unknown => return,
             },
         };
         let asked = SetSessionConfigOptionRequest::new(id.clone(), config_id, wanted.as_str());

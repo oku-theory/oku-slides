@@ -101,6 +101,10 @@ cli-arg-replay-judge-timeout = 각 단계에서 평가자에게 주는 시간(�
 cli-arg-replay-final-judge-timeout = 최종 덱에서 평가자에게 주는 시간(초)
 cli-arg-replay-no-judge = 실행을 평가하지 않음
 cli-replay-step = { $step }단계가 { $seconds }초 만에 완료됨, 변경된 슬라이드: { $changed }
+cli-replay-model-not-used = { $used ->
+    [none] 에이전트가 모델 선택을 제공하지 않습니다: 모델 { $asked }은(는) 사용되지 않았습니다.
+   *[other] 에이전트가 { $asked }이(가) 아닌 모델 { $used }(으)로 실행되었습니다: 에이전트가 제공하는 모델 ID를 지정하세요.
+}
 cli-replay-done = 실행 결과를 { $dir }에 기록했습니다. 단계: { $steps }, 확인된 비용: { $cost } USD, 비용 미확인 단계: { $unknown }, 표시된 답변: { $flagged }
 cli-replay-judge-step = 단계 { $step } 평가됨: { $headline }/5
 cli-replay-judge-step-unjudged = 단계 { $step } 평가되지 않음: { $reason }

@@ -53,3 +53,27 @@ fn step_records_leave_out_an_earlier_turn_filed_late() {
     let got = step_records([&late, &own, &known].into_iter(), &before, since);
     assert_that!(got).is_equal_to(vec![own]);
 }
+
+fn ran_on(model: Option<&str>) -> UsageRecord {
+    let mut r = record(None, None);
+    r.model = model.map(str::to_owned);
+    r
+}
+
+#[test]
+fn other_model_every_record_on_the_asked_model_is_none() {
+    let records = [ran_on(Some("claude-sonnet-5-5")), ran_on(Some("claude-sonnet-5-5"))];
+    assert_that!(other_model(&records, "claude-sonnet-5-5")).is_none();
+}
+
+#[test]
+fn other_model_names_the_model_the_agent_kept() {
+    let records = [ran_on(Some("claude-opus-5-5"))];
+    assert_that!(other_model(&records, "sonnet")).is_equal_to(Some(OtherModel::Named("claude-opus-5-5")));
+}
+
+#[test]
+fn other_model_a_record_without_model_is_not_the_asked_one() {
+    let records = [ran_on(Some("m")), ran_on(None)];
+    assert_that!(other_model(&records, "m")).is_equal_to(Some(OtherModel::Untold));
+}

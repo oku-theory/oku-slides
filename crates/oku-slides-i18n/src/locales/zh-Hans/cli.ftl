@@ -101,6 +101,10 @@ cli-arg-replay-judge-timeout = 每个步骤给评判的时间，单位为秒
 cli-arg-replay-final-judge-timeout = 最终演示文稿给评判的时间，单位为秒
 cli-arg-replay-no-judge = 不评判本次运行
 cli-replay-step = 第 { $step } 步用时 { $seconds }秒完成，改动的幻灯片：{ $changed }
+cli-replay-model-not-used = { $used ->
+    [none] 代理不提供模型选择：未使用模型{ $asked }。
+   *[other] 代理使用的是模型{ $used }，而不是{ $asked }：请指定代理提供的模型 ID。
+}
 cli-replay-done = 运行结果已写入 { $dir }。步骤：{ $steps }，已知费用：{ $cost } USD，费用未知的步骤：{ $unknown }，被标记的回答：{ $flagged }
 cli-replay-judge-step = 步骤 { $step } 已评判：{ $headline }/5
 cli-replay-judge-step-unjudged = 步骤 { $step } 未评判：{ $reason }
