@@ -35,12 +35,14 @@ end to end. User-facing reference: `docs/usage.md` ("Replay and judge"); design:
 1. **Scenario.** Use the user's `scenario.toml` (format: `docs/usage.md` "Scenario file"). Check
    it loads with a short unjudged run: `replay run <scn> --steps 1..2 --no-judge`. Every ask the
    agent may raise needs an answer rule, or the run takes `[defaults]` and flags it.
-2. **Base run.** Replay up to the step before the training range once, unjudged, to get the
-   checkpoints training starts from:
-   `replay run <scn> --steps 1..<T-1> --no-judge --agent <preset[:model]>` → `<scn>/runs/<stamp>/<agent>`.
-   Skip it when training starts at step 1 (no `--base`).
-3. **Ranges.** Pick `--train` and `--holdout` as disjoint ranges after the base, holdout after
-   train (for example `21..40` and `41..50`). Keep each range short (10 to 20 steps): the
+2. **Base run.** Replay once, unjudged, up to the step before the **holdout** range: training
+   replays the train range from the base checkpoint of the step before it, and the holdout range
+   from the base checkpoint of the step before the holdout, so the base must hold both:
+   `replay run <scn> --steps 1..<H-1> --no-judge --agent <preset[:model]>` → `<scn>/runs/<stamp>/<agent>`.
+   A base that stops before the train range makes `train` fail at once ("le point de reprise de
+   l'étape N manque"). Training always needs it, since the holdout comes after the train range.
+3. **Ranges.** Pick `--train` and `--holdout` as disjoint ranges, holdout after train (for
+   example `21..40` and `41..50`, base `1..40`). Keep each range short (10 to 20 steps): the
    baseline replays train twice and holdout once, then every iteration replays both, per agent.
 4. **Train.**
 

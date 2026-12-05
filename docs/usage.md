@@ -395,7 +395,8 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
   changed the rubric (t-1991): re-judge runs judged before (`replay judge`) to compare them
   with newer ones.
 - **`train`**: `--train` and `--holdout` ranges, `--max-cost <USD>` (no iteration starts past
-  it), `--iterations` (default 8), `--base`, `--variant <start dir>` (default: the built-in
+  it), `--iterations` (default 8), `--base` (a run holding the checkpoints of the steps before
+  the train and the holdout ranges), `--variant <start dir>` (default: the built-in
   instructions), `--optimizer "<command>"` (default `claude -p`), `--optimizer-timeout` (1800 s),
   `--allow-unknown-cost`, `--judge-samples` (at least 2, default 2). The baseline replays the
   train range twice and the holdout once; each iteration the optimizer edits a copy of the
