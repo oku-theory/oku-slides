@@ -476,7 +476,8 @@ fn design_for_a_kind_goes_only_to_deck_tabs(#[case] kind: DocumentKind, #[case] 
 }
 
 /// The design paragraph keeps its core rules: one message per slide, theme tokens, render check,
-/// no invented data, and pack and theme guides within it (t-1720).
+/// no invented data, pack and theme guides within it (t-1720), and no upkeep of a computed
+/// table of contents (t-1973).
 #[rstest]
 #[case("One message per slide.")]
 #[case("take colors, fonts, sizes, spacing and radii from its tokens, never literal values")]
@@ -484,6 +485,8 @@ fn design_for_a_kind_goes_only_to_deck_tabs(#[case] kind: DocumentKind, #[case] 
 #[case("Never make up figures, quotes, names or sources")]
 #[case("apply them within these principles")]
 #[case("leave the rest alone")]
+#[case("A table of contents layout that lists the chapters itself")]
+#[case("a table of contents written by hand in text is yours to keep in step")]
 fn design_instructions_keep_their_core_rules(#[case] rule: &str) {
     assert_that!(embedded().design_for(DocumentKind::Deck).unwrap_or_default().to_owned()).contains(rule);
 }
