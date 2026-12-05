@@ -25,7 +25,9 @@ pub use compare::{CompareRow, Comparison, RunSummary, compare};
 pub use compare_report::render_comparison;
 pub use error::{ReplayError, ReplayErrorKind};
 pub use html::page;
-pub use judge::{JudgeInput, JudgeRunner, judge, judge_prompt, parse_verdict, rubric_sha256, unwrap_envelope};
+pub use judge::{
+    JudgeInput, JudgeRunner, PageShot, judge, judge_prompt, parse_verdict, rubric_sha256, unwrap_envelope,
+};
 pub use range::StepRange;
 pub use report::{References, StepReference, render_report};
 pub use run::{

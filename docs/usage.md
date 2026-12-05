@@ -378,13 +378,18 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
   none of the compared agents uses), `--judge-samples N` (calls averaged per pass),
   `--judge-timeout` (300 s per step), `--final-judge-timeout` (900 s for the final deck). The
   judge scores six criteria from 1 to 5, weighted into a headline; an invalid answer is retried
-  once, then the step is recorded unjudged with the raw output.
+  once, then the step is recorded unjudged with the raw output. A step's judge sees the slides
+  that changed, with their pages, plus the deck's unchanged contents slide and chapter dividers
+  (by layout kind, at most 8, contents first) as context to check structure and page
+  references, never scored.
 - **Report**: `run` and `judge` write `report.html` in the agent run folder: per step the
   prompt, note, substitutions, slide thumbnails, scores, judge comments and answers given
   (flagged ones marked), then the final deck beside the reference renders.
 - **`compare`**: two or more agent run folders (the first is the baseline for deltas); refused
   when they differ in scenario, start step, checkpoint, judge model or rubric. `--out` sets
-  the HTML file (default `compare.html` beside the first run's folder).
+  the HTML file (default `compare.html` beside the first run's folder). The context slides
+  changed the rubric (t-1991): re-judge runs judged before (`replay judge`) to compare them
+  with newer ones.
 - **`train`**: `--train` and `--holdout` ranges, `--max-cost <USD>` (no iteration starts past
   it), `--iterations` (default 8), `--base`, `--variant <start dir>` (default: the built-in
   instructions), `--optimizer "<command>"` (default `claude -p`), `--optimizer-timeout` (1800 s),

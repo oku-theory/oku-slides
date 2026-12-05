@@ -12,7 +12,7 @@ Spec: `docs/superpowers/specs/2026-11-30-replay-eval-design.md`.
   `AnswerRule`, `Substitute`, `Defaults` (`Toggle`, `ChoiceDefault`). `Scenario::steps_in` filters by range.
 - `range`: `StepRange::parse` (`"23..60"`, `"23"`, `"23.."`; an open end is `u32::MAX`, never materialized).
 - `scores`: `Scores`, `Weights` (`headline`, `validate`), `Verdict`, `SlideComment`, `Judged` (`cost_usd`).
-- `judge`: `judge_prompt` (the embedded `rubric.md`, then the step as data, the slide paths numbered from 1),
+- `judge`: `judge_prompt` (the embedded `rubric.md`, the step as data, the `PageShot`s numbered from 1, then unchanged context by page),
   `parse_verdict` (a claude `result` envelope or plain text; one JSON object or exactly one fenced `json` block;
   scores finite in 1..=5, slides in range, comments and summary bounded), `judge` (`samples` calls through a
   `JudgeRunner`, each retried once on a refused verdict; mean scores, headline, spread, summed cost; a timeout

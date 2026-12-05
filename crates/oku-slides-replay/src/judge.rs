@@ -22,6 +22,18 @@ const MAX_SUMMARY: usize = 16 * 1024;
 /// Longest raw output kept in an `Unjudged`, in bytes.
 const MAX_RAW: usize = 64 * 1024;
 
+/// Heading of the prompt's list of context slides.
+pub(crate) const CONTEXT_HEADER: &str = "Unchanged context slides";
+
+/// A slide's PNG and its page in the deck, from 1; the path is relative to the run folder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PageShot {
+    /// Its page in the deck, from 1.
+    pub page: u32,
+    /// The PNG.
+    pub file: PathBuf,
+}
+
 /// What the judge sees of one step or of the final deck; paths are relative to the run folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct JudgeInput {
@@ -33,8 +45,12 @@ pub struct JudgeInput {
     pub expect: Vec<String>,
     /// Text of the step's reference files.
     pub reference_text: String,
-    /// The PNG of every slide, in order.
-    pub slides: Vec<PathBuf>,
+    /// The slides to judge, in order; verdicts number them from 1.
+    pub slides: Vec<PageShot>,
+    /// The deck's contents and chapter slides not judged, shown to check structure and order.
+    pub context: Vec<PageShot>,
+    /// Contents and chapter slides left out of `context` by its cap.
+    pub context_omitted: u32,
     /// PNG renders of the reference deck.
     pub reference_slides: Vec<PathBuf>,
     /// The deck's warnings after the step.
@@ -77,7 +93,20 @@ pub fn judge_prompt(input: &JudgeInput) -> String {
     let _ = write!(out, "{data:#}");
     out.push_str("\n```\n\nSlides to judge, numbered from 1 in this order (read each file):\n");
     for (i, slide) in input.slides.iter().enumerate() {
-        let _ = writeln!(out, "{}. {}", i + 1, slide.display());
+        let _ = writeln!(out, "{}. {} (page {})", i + 1, slide.file.display(), slide.page);
+    }
+    if !input.context.is_empty() || input.context_omitted > 0 {
+        let _ = write!(
+            out,
+            "\n{CONTEXT_HEADER}, by page (read each file; they are not judged and never numbered as slides, \
+             see the rubric):\n"
+        );
+        for slide in &input.context {
+            let _ = writeln!(out, "- page {}: {}", slide.page, slide.file.display());
+        }
+        if input.context_omitted > 0 {
+            let _ = writeln!(out, "{} more contents or chapter slides are not shown.", input.context_omitted);
+        }
     }
     if !input.reference_slides.is_empty() {
         out.push_str("\nReference renders, for comparison only (not judged):\n");

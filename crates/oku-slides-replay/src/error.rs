@@ -117,6 +117,12 @@ impl ReplayError {
         PathOutsideScenarioSnafu { step: step_label(step), path: path_text(path) }.build().into()
     }
 
+    /// A file of the run at `path` is not what the replay wrote: `RunRecordInvalid`.
+    #[must_use]
+    pub fn run_record_invalid(path: &Path, message: impl std::fmt::Display) -> Self {
+        RunRecordInvalidSnafu { path: path_text(path), message: message.to_string() }.build().into()
+    }
+
     /// The judge's command failed or reported an error: `JudgeError`.
     #[must_use]
     pub fn judge_failed(message: impl std::fmt::Display) -> Self {

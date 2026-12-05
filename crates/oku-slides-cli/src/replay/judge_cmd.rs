@@ -4,18 +4,19 @@
 //! reference copy: Storage (OpenDAL) drops symlinks from listings and has no lstat, so a link
 //! would be hidden instead of refused.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::num::NonZeroU8;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use color_eyre::eyre::Result;
+use oku_slides_core::kinds::essentiel;
 use oku_slides_platform::storage::{self, Storage, StorageErrorKind};
 use oku_slides_platform::{Platform, find_program};
 use oku_slides_replay::{
-    JudgeInput, JudgeRunner, Judged, References, ReplayError, RunRecord, Scenario, StepRecord, StepReference, judge,
-    rubric_sha256, safe_name, step_dir, write_json,
+    JudgeInput, JudgeRunner, Judged, PageShot, References, ReplayError, RunRecord, Scenario, SlideShot, StepRecord,
+    StepReference, judge, rubric_sha256, safe_name, step_dir, write_json,
 };
 use tokio::runtime::Runtime;
 
@@ -32,6 +33,12 @@ const DEFAULT_PROGRAM: &str = "claude";
 const MAX_REFERENCE: u64 = 64 * 1024 * 1024;
 /// The verdict of a judged step, in its `step-NNN` folder.
 const JUDGE_FILE: &str = "judge.json";
+/// The deck of a step, in its `step-NNN` folder: the session snapshot the driver writes.
+const DECK_FILE: &str = "deck.json";
+/// Largest step `deck.json` read.
+const MAX_STEP_DECK: u64 = 16 * 1024 * 1024;
+/// Most contents and chapter slides a step's judge sees as context: bounds the images per call.
+const MAX_CONTEXT_SLIDES: usize = 8;
 
 /// What the `--judge*` options ask for.
 pub(crate) struct JudgeOptions {
@@ -245,6 +252,19 @@ pub(crate) fn judge_run(
     if record.meta.agent.model.as_deref() == Some(command.label.as_str()) {
         tracing::warn!(model = command.label, "replay: the judge is the model it judges");
     }
+    // Every step's slides are picked before the old verdicts go, so a bad deck.json leaves them.
+    let mut picks = BTreeMap::new();
+    let mut final_pick = None;
+    let last_id = record.steps.last().map(|s| s.id);
+    for step in record.steps.iter().filter(|s| judged.contains(&s.id) || Some(s.id) == last_id) {
+        let deck = StepDeck::load(storage, &run_dir, step.id).map_err(|e| replay(&e, l))?;
+        if judged.contains(&step.id) {
+            picks.insert(step.id, step_slides(&deck, &step.shots, false).map_err(|e| replay(&e, l))?);
+        }
+        if Some(step.id) == last_id {
+            final_pick = Some(step_slides(&deck, &step.shots, true).map_err(|e| replay(&e, l))?);
+        }
+    }
     // A verdict is never attributed to a judge that did not give it, even when this pass is
     // interrupted: the old verdicts go first, and the judge is named with the last save.
     clear_verdicts(storage, record, &run_dir).map_err(|e| replay(&e, l))?;
@@ -254,16 +274,10 @@ pub(crate) fn judge_run(
     let empty = StepReference::default();
     for i in 0..record.steps.len() {
         let id = record.steps[i].id;
-        if !judged.contains(&id) {
-            continue;
-        }
+        let Some(pick) = picks.remove(&id) else { continue };
         let Some(step) = scenario.steps.iter().find(|s| s.id == id) else { continue };
         let done = &record.steps[i];
         let reference = refs.steps.get(&id).unwrap_or(&empty);
-        let changed: Vec<PathBuf> = done.shots.iter().filter(|s| s.changed).map(|s| PathBuf::from(&s.file)).collect();
-        // A step judged by the scenario's choice may change nothing: then its whole deck is judged.
-        let slides =
-            if changed.is_empty() { done.shots.iter().map(|s| PathBuf::from(&s.file)).collect() } else { changed };
         let input = JudgeInput {
             prompt: step.prompt.clone(),
             note: step.note.clone(),
@@ -272,7 +286,9 @@ pub(crate) fn judge_run(
             reference_slides: reference.slides.clone(),
             warnings: done.warnings.clone(),
             final_pass: false,
-            slides,
+            slides: pick.slides,
+            context: pick.context,
+            context_omitted: pick.omitted,
         };
         let outcome = judge_pass(&step_judge, &input, scenario, command.samples);
         write_json(storage, &step_dir(&run_dir, id).join(JUDGE_FILE), &outcome).map_err(|e| replay(&e, l))?;
@@ -281,7 +297,7 @@ pub(crate) fn judge_run(
         write_json(storage, &step_dir(&run_dir, id).join("step.json"), &record.steps[i]).map_err(|e| replay(&e, l))?;
         record.save(storage, &run_dir).map_err(|e| replay(&e, l))?;
     }
-    if let Some(last) = record.steps.last() {
+    if let (Some(last), Some(pick)) = (record.steps.last(), final_pick) {
         let mut expect: Vec<String> = Vec::new();
         let mut prompts = Vec::new();
         for step in scenario.steps.iter().filter(|s| record.steps.iter().any(|r| r.id == s.id && !r.skipped)) {
@@ -293,7 +309,9 @@ pub(crate) fn judge_run(
             note: String::new(),
             expect,
             reference_text: String::new(),
-            slides: last.shots.iter().map(|s| PathBuf::from(&s.file)).collect(),
+            slides: pick.slides,
+            context: pick.context,
+            context_omitted: pick.omitted,
             reference_slides: final_references(scenario, last.id, &refs),
             warnings: last.warnings.clone(),
             final_pass: true,
@@ -307,6 +325,112 @@ pub(crate) fn judge_run(
     record.meta.rubric_sha256 = Some(rubric_sha256());
     record.save(storage, &run_dir).map_err(|e| replay(&e, l))?;
     Ok(refs)
+}
+
+/// A step's `deck.json`, read for what picks the judged and context slides: each slide's id,
+/// layout kind and page.
+#[derive(Debug, serde::Deserialize)]
+struct StepDeck {
+    /// In deck order.
+    slides: Vec<DeckSlide>,
+    /// The file, for errors.
+    #[serde(skip)]
+    path: PathBuf,
+}
+
+/// A slide of a step's `deck.json`.
+#[derive(Debug, serde::Deserialize)]
+struct DeckSlide {
+    id: String,
+    /// Its layout kind, such as `essentiel/toc`.
+    kind: String,
+    /// Its page in the deck, from 1; 0: not rendered.
+    page: u32,
+}
+
+impl StepDeck {
+    /// Reads `deck.json` of step `step` in `run_dir`.
+    ///
+    /// # Errors
+    /// `RunRecordInvalid` when it is missing, too large or malformed.
+    fn load(storage: &Storage, run_dir: &Path, step: u32) -> Result<Self, ReplayError> {
+        let path = step_dir(run_dir, step).join(DECK_FILE);
+        let bytes =
+            storage.read_limited(&path, MAX_STEP_DECK).map_err(|e| ReplayError::run_record_invalid(&path, e))?;
+        Self::parse(&bytes, &path)
+    }
+
+    /// Parses `bytes`, read from `path`.
+    ///
+    /// # Errors
+    /// `RunRecordInvalid` when they are not a deck.
+    fn parse(bytes: &[u8], path: &Path) -> Result<Self, ReplayError> {
+        let mut deck: Self = serde_json::from_slice(bytes).map_err(|e| ReplayError::run_record_invalid(path, e))?;
+        path.clone_into(&mut deck.path);
+        Ok(deck)
+    }
+
+    /// The page of slide `id`, from 1.
+    ///
+    /// # Errors
+    /// `RunRecordInvalid` when the deck lacks it or did not render it.
+    fn page(&self, id: &str) -> Result<u32, ReplayError> {
+        let slide = self.slides.iter().find(|s| s.id == id);
+        match slide.map(|s| s.page) {
+            Some(page) if page > 0 => Ok(page),
+            Some(_) => Err(ReplayError::run_record_invalid(&self.path, format!("slide {id} has no page"))),
+            None => {
+                Err(ReplayError::run_record_invalid(&self.path, format!("a shot shows slide {id}, not in the deck")))
+            }
+        }
+    }
+}
+
+/// What a step's judge sees: the slides to judge and the unchanged context slides.
+#[derive(Debug)]
+struct StepSlides {
+    slides: Vec<PageShot>,
+    /// Contents and chapter slides not judged, by page.
+    context: Vec<PageShot>,
+    /// Contents and chapter slides left out by [`MAX_CONTEXT_SLIDES`].
+    omitted: u32,
+}
+
+/// Picks what the judge sees of a step's `deck` and `shots`: the changed slides, with the
+/// unchanged contents and chapter slides (by layout kind) as context; the whole deck and no
+/// context for the final pass (`whole`) or a step that changed nothing.
+///
+/// The context keeps contents slides first, then dividers, each in deck order, up to
+/// [`MAX_CONTEXT_SLIDES`]; it is listed by page.
+///
+/// # Errors
+/// `RunRecordInvalid` when a slide to show has no shot or no page.
+fn step_slides(deck: &StepDeck, shots: &[SlideShot], whole: bool) -> Result<StepSlides, ReplayError> {
+    let whole = whole || !shots.iter().any(|s| s.changed);
+    let page_shot = |shot: &SlideShot| -> Result<PageShot, ReplayError> {
+        Ok(PageShot { page: deck.page(&shot.slide)?, file: PathBuf::from(&shot.file) })
+    };
+    let slides = shots.iter().filter(|s| whole || s.changed).map(page_shot).collect::<Result<Vec<_>, _>>()?;
+    if whole {
+        return Ok(StepSlides { slides, context: Vec::new(), omitted: 0 });
+    }
+    let changed: BTreeSet<&str> = shots.iter().filter(|s| s.changed).map(|s| s.slide.as_str()).collect();
+    let changed = &changed;
+    let unjudged =
+        |kind: &'static str| deck.slides.iter().filter(move |s| s.kind == kind && !changed.contains(s.id.as_str()));
+    let candidates: Vec<&DeckSlide> = unjudged(essentiel::TOC).chain(unjudged(essentiel::CHAPTER)).collect();
+    let mut context = Vec::new();
+    for slide in candidates.iter().take(MAX_CONTEXT_SLIDES) {
+        let Some(shot) = shots.iter().find(|s| s.slide == slide.id) else {
+            let message = format!("slide {} has no shot", slide.id);
+            return Err(ReplayError::run_record_invalid(&deck.path, message));
+        };
+        context.push(page_shot(shot)?);
+    }
+    context.sort_by_key(|s| s.page);
+    let left = candidates.len().saturating_sub(MAX_CONTEXT_SLIDES);
+    let omitted = u32::try_from(left).unwrap_or(u32::MAX);
+    Ok(StepSlides { slides, context, omitted })
 }
 
 /// The final renders a run whose last step is `last` is judged against: none unless it reached
