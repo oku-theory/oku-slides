@@ -4,6 +4,42 @@ expression: registry
 ---
 {
   "widgets": {
+    "base/before-after": {
+      "name": "base/before-after",
+      "label": null,
+      "category": "element",
+      "grow": true,
+      "params": [
+        {
+          "name": "before-label",
+          "label": null,
+          "type": "plain",
+          "default": null,
+          "bind": null
+        },
+        {
+          "name": "before",
+          "label": null,
+          "type": "rich",
+          "default": null,
+          "bind": null
+        },
+        {
+          "name": "after-label",
+          "label": null,
+          "type": "plain",
+          "default": null,
+          "bind": null
+        },
+        {
+          "name": "after",
+          "label": null,
+          "type": "rich",
+          "default": null,
+          "bind": null
+        }
+      ]
+    },
     "base/card": {
       "name": "base/card",
       "label": null,
@@ -214,6 +250,39 @@ expression: registry
         }
       ]
     },
+    "base/process": {
+      "name": "base/process",
+      "label": null,
+      "category": "element",
+      "params": [
+        {
+          "name": "steps",
+          "label": null,
+          "type": "list",
+          "item": [
+            {
+              "name": "title",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "detail",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            }
+          ],
+          "item-label": null,
+          "min": 0,
+          "max": 6,
+          "default": null,
+          "bind": null
+        }
+      ]
+    },
     "base/shape": {
       "name": "base/shape",
       "label": null,
@@ -311,6 +380,53 @@ expression: registry
         }
       ]
     },
+    "base/team": {
+      "name": "base/team",
+      "label": null,
+      "category": "element",
+      "params": [
+        {
+          "name": "members",
+          "label": null,
+          "type": "list",
+          "item": [
+            {
+              "name": "name",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "role",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "photo",
+              "label": null,
+              "type": "asset",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "lead",
+              "label": null,
+              "type": "flag",
+              "default": false,
+              "bind": null
+            }
+          ],
+          "item-label": null,
+          "min": 0,
+          "max": 12,
+          "default": null,
+          "bind": null
+        }
+      ]
+    },
     "base/text": {
       "name": "base/text",
       "label": null,
@@ -321,6 +437,46 @@ expression: registry
           "name": "body",
           "label": null,
           "type": "rich",
+          "default": null,
+          "bind": null
+        }
+      ]
+    },
+    "base/timeline": {
+      "name": "base/timeline",
+      "label": null,
+      "category": "element",
+      "params": [
+        {
+          "name": "steps",
+          "label": null,
+          "type": "list",
+          "item": [
+            {
+              "name": "date",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "title",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "detail",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            }
+          ],
+          "item-label": null,
+          "min": 0,
+          "max": 8,
           "default": null,
           "bind": null
         }

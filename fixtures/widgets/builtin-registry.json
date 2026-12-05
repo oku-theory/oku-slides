@@ -5,6 +5,42 @@
       "kind": "widgets",
       "widgets": [
         {
+          "name": "before-after",
+          "label": null,
+          "description": null,
+          "category": "element",
+          "grow": true,
+          "typography": false,
+          "params": [
+            {
+              "name": "before-label",
+              "type": "plain",
+              "label": null,
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "before",
+              "type": "rich",
+              "label": null,
+              "default": null
+            },
+            {
+              "name": "after-label",
+              "type": "plain",
+              "label": null,
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "after",
+              "type": "rich",
+              "label": null,
+              "default": null
+            }
+          ]
+        },
+        {
           "name": "card",
           "label": null,
           "description": null,
@@ -218,6 +254,41 @@
           ]
         },
         {
+          "name": "process",
+          "label": null,
+          "description": null,
+          "category": "element",
+          "grow": false,
+          "typography": false,
+          "params": [
+            {
+              "name": "steps",
+              "type": "list",
+              "label": null,
+              "default": null,
+              "item-label": null,
+              "item": [
+                {
+                  "name": "title",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "detail",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                }
+              ],
+              "min": 0,
+              "max": 6
+            }
+          ]
+        },
+        {
           "name": "shape",
           "label": null,
           "description": null,
@@ -315,6 +386,53 @@
           ]
         },
         {
+          "name": "team",
+          "label": null,
+          "description": null,
+          "category": "element",
+          "grow": false,
+          "typography": false,
+          "params": [
+            {
+              "name": "members",
+              "type": "list",
+              "label": null,
+              "default": null,
+              "item-label": null,
+              "item": [
+                {
+                  "name": "name",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "role",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "photo",
+                  "type": "asset",
+                  "label": null,
+                  "default": null
+                },
+                {
+                  "name": "lead",
+                  "type": "flag",
+                  "label": null,
+                  "default": false
+                }
+              ],
+              "min": 0,
+              "max": 12
+            }
+          ]
+        },
+        {
           "name": "text",
           "label": null,
           "description": null,
@@ -327,6 +445,48 @@
               "type": "rich",
               "label": null,
               "default": null
+            }
+          ]
+        },
+        {
+          "name": "timeline",
+          "label": null,
+          "description": null,
+          "category": "element",
+          "grow": false,
+          "typography": false,
+          "params": [
+            {
+              "name": "steps",
+              "type": "list",
+              "label": null,
+              "default": null,
+              "item-label": null,
+              "item": [
+                {
+                  "name": "date",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "title",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "detail",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                }
+              ],
+              "min": 0,
+              "max": 8
             }
           ]
         }

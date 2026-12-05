@@ -6,7 +6,20 @@ use crate::{Namespace, qualify, split_kind};
 
 #[test]
 fn base_kinds_are_qualified_by_the_base_namespace() {
-    let names = ["text", "card", "image", "shape", "chart", "table", "stack", "icon"];
+    let names = [
+        "text",
+        "card",
+        "image",
+        "shape",
+        "chart",
+        "table",
+        "stack",
+        "icon",
+        "timeline",
+        "process",
+        "team",
+        "before-after",
+    ];
     let built: Vec<String> = names.iter().map(|n| qualify(&base::namespace(), n)).collect();
     assert_that!(base::ALL.map(str::to_owned).to_vec()).is_equal_to(built);
 }
@@ -14,7 +27,7 @@ fn base_kinds_are_qualified_by_the_base_namespace() {
 #[test]
 fn base_kinds_split_into_the_base_namespace() {
     let namespaces: Vec<Option<&str>> = base::ALL.iter().map(|k| split_kind(k).map(|(ns, _)| ns)).collect();
-    assert_that!(namespaces).is_equal_to(vec![Some(base::NAMESPACE); 8]);
+    assert_that!(namespaces).is_equal_to(vec![Some(base::NAMESPACE); 12]);
 }
 
 #[test]

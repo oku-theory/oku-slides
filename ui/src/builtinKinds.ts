@@ -15,6 +15,10 @@ export const BASE = {
   table: "base/table",
   stack: "base/stack",
   icon: "base/icon",
+  timeline: "base/timeline",
+  process: "base/process",
+  team: "base/team",
+  "before-after": "base/before-after",
 } as const;
 
 /** Le nom d'un widget de `base`. */

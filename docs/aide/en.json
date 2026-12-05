@@ -2663,7 +2663,7 @@
            "bold": true
           },
           {
-           "t": ": essentiel/title, essentiel/toc, essentiel/chapter, essentiel/content, essentiel/end, essentiel/blank, from the built-in essentiel pack. The element widgets (base/text, base/card, base/image, base/shape, base/chart, base/table, base/stack, base/icon) come from the built-in base pack."
+           "t": ": essentiel/title, essentiel/toc, essentiel/chapter, essentiel/content, essentiel/end, essentiel/blank, from the built-in essentiel pack. The element widgets (base/text, base/card, base/image, base/shape, base/chart, base/table, base/stack, base/icon, base/timeline, base/process, base/team, base/before-after) come from the built-in base pack."
           }
          ],
          "list": "bullet"

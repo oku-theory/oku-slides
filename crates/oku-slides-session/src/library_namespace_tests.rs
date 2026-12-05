@@ -52,10 +52,10 @@ fn library_add_version_new_version_of_the_same_pack_keeps_its_namespace() {
 }
 
 #[test]
-fn library_builtin_base_has_its_id_and_eight_widget_files() {
+fn library_builtin_base_has_its_id_and_twelve_widget_files() {
     let base = builtin_versions().iter().find(|b| b.manifest.namespace == kinds::base::namespace()).unwrap();
     let files = base.files.widgets().keys().filter(|f| !f.is_common()).count();
-    assert_that!((base.manifest.id, files)).is_equal_to((BASE_PACK, 8));
+    assert_that!((base.manifest.id, files)).is_equal_to((BASE_PACK, 12));
 }
 
 #[rstest]

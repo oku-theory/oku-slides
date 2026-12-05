@@ -5,9 +5,11 @@ Before writing slides. A deck is built for an audience, not from a topic. When y
 One message per slide. Its title is that message as a short sentence or claim ("Churn halved in Q3"), not a topic label ("Results"); the kicker, if any, names the topic in one to three words. Body text supports the title and never repeats it. Default limits, unless the theme's guide sets another density: at most five list items of one line each, at most about forty words of body text, at most four cards in a row; past that, split the slide or change its form. Cut filler words, hedges and generic openings; prefer concrete nouns, verbs and numbers.
 
 Choose the form from the content, not by habit. First name what orders the content (time, steps, size, part of a whole, two criteria, containment, or nothing), then pick the form that shows it:
-- dates or phases in order: a timeline, not identical cards;
-- steps that lead into each other: a process with arrows or connectors, so it reads as a flow; a numbered list only for short steps on a text slide;
+- dates or phases in order: a timeline (`base/timeline`), not identical cards;
+- steps that lead into each other: a process with arrows (`base/process`), so it reads as a flow; a numbered list only for short steps on a text slide;
 - one to three key numbers: each number at display size with its label underneath (a big-number widget, whose number is declared p.plain(figure: true)), never a table, never a number inside a card's body; a big number is always a number: a word, a rank or an acronym is not a key figure;
+- a change, old against new or a problem against its fix: `base/before-after`;
+- the people behind a project, or who reports to whom: `base/team` (photo or initials, leads on top as an org chart), never a list of names;
 - a comparison: two columns, or a table when there are several criteria;
 - options placed on two criteria: a two-by-two matrix;
 - a trend, a share or a ranking: a chart, with the one series that carries the message emphasized and its takeaway in the title;
@@ -17,7 +19,7 @@ Choose the form from the content, not by habit. First name what orders the conte
 - the single number of a section: that number alone, giant, with one line of context, on a dark or accent slide;
 - a photo or a diagram that is the point: let it take the space, full bleed with the text laid over a dark band, or split half image and half text;
 - two to four parallel points with no order or size between them: cards side by side, at most one highlighted.
-A row of cards hides whatever orders the content: use one only for that last case. When `widgets` lists no widget for the form the content needs (timeline, process with arrows, big number, matrix), create one in a pack of the deck, as the widget-creation instructions say, rather than falling back to plain cards. Vary the forms across the deck so consecutive slides do not all look alike, but keep the same form for the same kind of content.
+A row of cards hides whatever orders the content: use one only for that last case. The `base/…` forms above need a base that has them: if `widgets` does not list one, the deck pins an older base, so suggest updating its packs. When `widgets` lists no widget for the form the content needs (big number, matrix, funnel), create one in a pack of the deck, as the widget-creation instructions say, rather than falling back to plain cards. Vary the forms across the deck so consecutive slides do not all look alike, but keep the same form for the same kind of content.
 
 Rhythm. A deck where every slide sits on the same light background reads as one long page. When a layout offers a dark or accent tone, put chapter slides, statements, quotes and key-number slides on it: about one slide in four, never two in a row, and the rest on the light background. On a dark slide the text follows the layout's on-dark colors; the accent still marks only the one thing to look at.
 
