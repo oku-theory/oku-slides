@@ -1,0 +1,16 @@
+{
+  "models": [{ "id": "m1", "name": "Model one" }, { "id": "m2", "name": "Model two" }],
+  "turns": [
+    {
+      "mcp": [
+        { "tool": "apply", "args": { "label": "Title", "ops": [
+          { "op": "add_slide", "defaults": true,
+            "slide": { "id": "s-title", "kind": "essentiel/content", "params": { "title": "Smoke" } } }
+        ] } }
+      ],
+      "chunks": ["Title slide added."],
+      "usage": [120, 100, 20],
+      "cost": { "amount": 0.01, "currency": "USD" }
+    }
+  ]
+}

@@ -134,6 +134,9 @@ fn shot<'a>(step: &'a Value, slide: &str) -> &'a Value {
         .unwrap_or_else(|| panic!("no shot of {slide} in {step}"))
 }
 
+/// A one-step scenario: prompt `first`.
+const ONE_STEP: &str = "name = \"one\"\n\n[[steps]]\nid = 1\nprompt = \"first\"\n";
+
 const TWO_STEPS: &str =
     "name = \"two\"\n\n[[steps]]\nid = 1\nprompt = \"first\"\n\n[[steps]]\nid = 2\nprompt = \"second\"\n";
 
@@ -260,7 +263,7 @@ fn replay_from_without_checkpoint_is_refused_before_launch() {
 #[ignore = "needs OKU_FAKE_AGENT, run by just replay-smoke"]
 fn replay_from_first_step_needs_no_base() {
     let s = setup("replay-from-first", "fake-agent.json");
-    let scn = scenario(&s.dir, Some("name = \"one\"\n\n[[steps]]\nid = 1\nprompt = \"first\"\n"));
+    let scn = scenario(&s.dir, Some(ONE_STEP));
     let out = replay(&s, &[arg(&scn), "--from", "1"]);
     assert_success("replay run", &out, &[]);
     let record = json(&agent_dir(&s.dir.join("scn/runs")).join("run.json"));
@@ -373,7 +376,7 @@ fn replay_smoke_with_fake_judge_writes_scores() {
 #[ignore = "needs OKU_FAKE_AGENT, run by just replay-smoke"]
 fn replay_judge_hang_is_unjudged() {
     let s = setup("replay-judge-hang", "fake-agent.json");
-    let scn = scenario(&s.dir, Some("name = \"one\"\n\n[[steps]]\nid = 1\nprompt = \"first\"\n"));
+    let scn = scenario(&s.dir, Some(ONE_STEP));
     let hang = fixture("hang.sh");
     let started = Instant::now();
     let args = [arg(&scn), "--judge", arg(&hang), "--judge-timeout", "1", "--final-judge-timeout", "1"];
@@ -591,8 +594,8 @@ fn replay_broken_agent_is_kept_failed_and_others_run() {
 #[test]
 #[ignore = "needs OKU_FAKE_AGENT, run by just replay-smoke"]
 fn replay_same_preset_two_models_get_two_folders() {
-    let s = setup("replay-models", "fake-agent.json");
-    let scn = scenario(&s.dir, Some("name = \"one\"\n\n[[steps]]\nid = 1\nprompt = \"first\"\n"));
+    let s = setup("replay-models", "fake-agent-models.json");
+    let scn = scenario(&s.dir, Some(ONE_STEP));
     let out = replay(&s, &[arg(&scn), "--agent", "fake:m1", "--agent", "fake:m2"]);
     assert_success("replay run", &out, &[]);
     let stamped = stamped_dir(&s.dir.join("scn/runs"));
@@ -600,6 +603,22 @@ fn replay_same_preset_two_models_get_two_folders() {
     assert_that!(stamped.join("fake-m2/run.json").is_file()).is_true();
     let matrix = json(&stamped.join("matrix.json"));
     assert_that!(matrix["runs"].as_array().map(Vec::len)).is_equal_to(Some(2));
+}
+
+/// Regression t-2008: an asked model the agent does not offer fails the step, naming both.
+#[test]
+#[ignore = "needs OKU_FAKE_AGENT, run by just replay-smoke"]
+fn replay_model_the_agent_does_not_offer_fails_the_step() {
+    let s = setup("replay-model-not-offered", "fake-agent-models.json");
+    let scn = scenario(&s.dir, Some(ONE_STEP));
+    let out = replay_fr(&s, &[arg(&scn), "--agent", "fake:m3"]);
+    assert!(!out.status.success(), "{}", describe("replay run", &out));
+    let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert_that!(stderr.as_str()).contains("L’agent a tourné sur le modèle m1, pas sur m3");
+    let stamped = stamped_dir(&s.dir.join("scn/runs"));
+    let record = json(&stamped.join("fake-m3/run.json"));
+    let failed = record["steps"].as_array().and_then(|steps| steps.first()).map(|step| step["error"].clone());
+    assert_that!(failed.as_ref().is_some_and(Value::is_string)).is_true();
 }
 
 #[test]
