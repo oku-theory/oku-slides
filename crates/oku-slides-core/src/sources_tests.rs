@@ -841,3 +841,22 @@ fn source_bundle_okf_bundle_holds_the_deck_texts_and_cited_assets() {
     assert_that!(at(&image)).is_equal_to(Some(png));
     assert_that!(at("/index.md")).is_equal_to(Some(crate::ROOT_INDEX.as_bytes().to_vec()));
 }
+
+#[test]
+fn validation_issues_unchanged_deck_has_no_image_issue() {
+    let b = SourceBundle::new(roadmap(), crate::test_registry::shared()).unwrap();
+    assert_that!(ids_of(&b.validation_issues(), "img")).is_empty();
+}
+
+#[test]
+fn validation_issues_applied_image_without_its_asset_returns_it() {
+    let deck = roadmap();
+    let mut image = crate::Element::new("img", base::IMAGE);
+    image.params.set("asset", crate::ParamValue::Text("sha256:00".into()));
+    let slot =
+        crate::SlotRef { owner: crate::Target { slide: "s-constat".into(), element: None }, param: "blocks".into() };
+    let with_image = with_op(&deck, crate::Op::AddElement { slot, index: None, defaults: false, element: image });
+    let mut b = SourceBundle::new(deck, crate::test_registry::shared()).unwrap();
+    b.apply(with_image, "image", None).unwrap();
+    assert_that!(ids_of(&b.validation_issues(), "img")).is_equal_to(vec!["issue-missing-asset"]);
+}

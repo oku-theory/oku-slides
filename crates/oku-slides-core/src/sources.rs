@@ -650,6 +650,19 @@ impl SourceBundle {
     /// manquant… ; enfin les versions de pack et de thème du deck, si elles manquent. Un
     /// problème déjà signalé ne l'est pas deux fois.
     fn with_validation(&self, mut issues: Vec<Issue>) -> Vec<Issue> {
+        for issue in self.validation_issues() {
+            if !issues.contains(&issue) {
+                issues.push(issue);
+            }
+        }
+        issues
+    }
+
+    /// What [`validate`] says of the current deck with this bundle's registry and assets, then
+    /// its pack and theme versions' issues; each issue once.
+    #[must_use]
+    pub fn validation_issues(&self) -> Vec<Issue> {
+        let mut issues: Vec<Issue> = Vec::new();
         let assets: HashSet<String> = self.assets.keys().cloned().collect();
         for issue in validate(&self.deck, self.registry(), Some(&assets)) {
             if !issues.contains(&issue) {

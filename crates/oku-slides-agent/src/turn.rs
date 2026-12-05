@@ -2,7 +2,7 @@
 //! while it runs (a cancel, a new instruction).
 
 use agent_client_protocol::schema::v1::{
-    CancelNotification, ContentBlock, PromptRequest, SessionId, TextContent, Usage,
+    CancelNotification, ContentBlock, PromptRequest, PromptResponse, SessionId, StopReason, TextContent, Usage,
 };
 use agent_client_protocol::{Agent, ConnectionTo};
 use oku_slides_session::DocumentKind;
@@ -157,36 +157,23 @@ pub(crate) async fn run(
     blocks.extend(crate::prompt_images::document_block(&pasted));
     blocks.push(ContentBlock::Text(TextContent::new(text)));
     prompting();
-    let request = cx.send_request(PromptRequest::new(session.clone(), blocks)).block_task();
-    tokio::pin!(request);
     let mut pending = Pending::default();
-    let mut cancel_sent = false;
-    let mut open = true;
-    let response = loop {
-        tokio::select! {
-            r = &mut request => break r,
-            cmd = rx.recv(), if open => {
-                // Any command during a turn stops it, once. An instruction or a new
-                // conversation is applied afterwards.
-                if !cancel_sent {
-                    // Its questions too, those still on their way included.
-                    ctx.hub.cut_turn();
-                    // Connection over: the turn will fail on its own.
-                    if let Err(e) = cx.send_notification(CancelNotification::new(session.clone())) {
-                        tracing::debug!(error = %e, "session/cancel not sent");
-                    }
-                    cancel_sent = true;
-                }
-                match cmd {
-                    None => open = false,
-                    Some(Command::Cancel) => pending.prompt = None,
-                    Some(Command::NewConversation) => pending.new_conversation = true,
-                    Some(Command::Prompt(next)) => pending.prompt = Some(next),
-                }
-            }
-        }
-    };
-    pending.cut = cancel_sent;
+    let mut response = reply(ctx, cx, rx, &session, blocks, &mut pending).await;
+    // One deck-wide review per turn, outside the reply loop: its own reply ends the turn (t-1974).
+    if let Ok(first) = &response
+        && !pending.cut
+        && first.stop_reason == StopReason::EndTurn
+        && ctx.kind == DocumentKind::Deck
+        && let Some(review) = turn_review(ctx).await
+    {
+        let usage = first.usage.clone();
+        tracing::debug!(tab = %ctx.tab.tab(), turn, "agent turn: deck review sent");
+        let block = vec![ContentBlock::Text(TextContent::new(review))];
+        response = reply(ctx, cx, rx, &session, block, &mut pending).await.map(|mut r| {
+            r.usage = add_usage(usage, r.usage.take());
+            r
+        });
+    }
     ctx.end_turn(turn).await;
     let response = match response {
         Ok(response) => response,
@@ -198,6 +185,77 @@ pub(crate) async fn run(
     ctx.emit(AgentEvent::TurnEnded { turn, stop: as_text(&response.stop_reason) });
     ctx.emit(AgentEvent::idle());
     (pending, Ok(response.usage))
+}
+
+/// Sends `blocks` as one `session/prompt` and waits for its reply. Any command meanwhile stops
+/// the turn once (`pending.cut`): an instruction or a new conversation is applied afterwards.
+async fn reply(
+    ctx: &Ctx,
+    cx: &ConnectionTo<Agent>,
+    rx: &mut mpsc::UnboundedReceiver<Command>,
+    session: &SessionId,
+    blocks: Vec<ContentBlock>,
+    pending: &mut Pending,
+) -> agent_client_protocol::Result<PromptResponse> {
+    let request = cx.send_request(PromptRequest::new(session.clone(), blocks)).block_task();
+    tokio::pin!(request);
+    let mut open = true;
+    loop {
+        tokio::select! {
+            r = &mut request => break r,
+            cmd = rx.recv(), if open => {
+                if !pending.cut {
+                    // Its questions too, those still on their way included.
+                    ctx.hub.cut_turn();
+                    // Connection over: the turn will fail on its own.
+                    if let Err(e) = cx.send_notification(CancelNotification::new(session.clone())) {
+                        tracing::debug!(error = %e, "session/cancel not sent");
+                    }
+                    pending.cut = true;
+                }
+                match cmd {
+                    None => open = false,
+                    Some(Command::Cancel) => pending.prompt = None,
+                    Some(Command::NewConversation) => pending.new_conversation = true,
+                    Some(Command::Prompt(next)) => pending.prompt = Some(next),
+                }
+            }
+        }
+    }
+}
+
+/// The session's deck review of the open turn ([`oku_slides_session::Session::turn_review`]),
+/// worded in the current interface language; `None` when there is nothing to review.
+async fn turn_review(ctx: &Ctx) -> Option<String> {
+    let tab = ctx.tab.clone();
+    let l = ctx.localizer.current();
+    match tokio::task::spawn_blocking(move || tab.with(|s| s.turn_review(&l))).await {
+        Ok(Ok(review)) => review,
+        Ok(Err(e)) => {
+            tracing::warn!(error = %e.one_line(), "deck review not built: tab session not found");
+            None
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, "deck review not built: blocking task lost");
+            None
+        }
+    }
+}
+
+/// The token usage of two replies of one turn, summed; `None` when neither had any.
+fn add_usage(a: Option<Usage>, b: Option<Usage>) -> Option<Usage> {
+    let (mut a, b) = match (a, b) {
+        (Some(a), Some(b)) => (a, b),
+        (a, b) => return a.or(b),
+    };
+    let opt = |x: Option<u64>, y: Option<u64>| x.or(y).map(|_| x.unwrap_or(0) + y.unwrap_or(0));
+    a.total_tokens += b.total_tokens;
+    a.input_tokens += b.input_tokens;
+    a.output_tokens += b.output_tokens;
+    a.thought_tokens = opt(a.thought_tokens, b.thought_tokens);
+    a.cached_read_tokens = opt(a.cached_read_tokens, b.cached_read_tokens);
+    a.cached_write_tokens = opt(a.cached_write_tokens, b.cached_write_tokens);
+    Some(a)
 }
 
 /// The paragraph of the tab kind; a refusal for a kind that starts no agent.

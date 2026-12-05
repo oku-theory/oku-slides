@@ -59,3 +59,21 @@ fn first_turn_blocks_send_the_override_files() {
     assert_that!(texts(&blocks))
         .is_equal_to(["Core.", "Deck.\n\nKnowledge.", "Widgets.", "Design."].map(str::to_owned).to_vec());
 }
+
+#[test]
+fn add_usage_two_replies_are_summed() {
+    use agent_client_protocol::schema::v1::Usage;
+    let a = Usage::new(10, 6, 4).cached_read_tokens(3);
+    let b = Usage::new(5, 2, 3);
+    let sum = super::add_usage(Some(a), Some(b)).unwrap();
+    assert_that!((sum.total_tokens, sum.input_tokens, sum.output_tokens)).is_equal_to((15, 8, 7));
+    assert_that!(sum.cached_read_tokens).is_equal_to(Some(3));
+    assert_that!(sum.thought_tokens).is_none();
+}
+
+#[test]
+fn add_usage_one_missing_keeps_the_other() {
+    use agent_client_protocol::schema::v1::Usage;
+    assert_that!(super::add_usage(None, Some(Usage::new(1, 1, 0))).map(|u| u.total_tokens)).is_equal_to(Some(1));
+    assert_that!(super::add_usage(None, None)).is_none();
+}

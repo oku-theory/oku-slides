@@ -28,6 +28,7 @@ pub mod spoken;
 mod surface_ops;
 mod tabs;
 mod traces;
+pub mod turn_review;
 pub(crate) mod turn_touches;
 pub(crate) mod turn_undo;
 pub mod turn_view;

@@ -256,3 +256,63 @@ async fn instructions_ask_for_a_report_at_the_end_of_each_turn() {
     let blocks = logged(&h.log, "session/prompt")[0]["prompt"].as_array().cloned().unwrap();
     assert_that!(blocks[0]["text"].as_str().unwrap().contains("report")).is_true();
 }
+
+/// The roadmap fixture plus an image whose asset the deck lacks: one validation issue, in a fresh
+/// folder kept alive by the guard.
+fn deck_with_an_issue() -> (tempfile::TempDir, std::path::PathBuf) {
+    let dir = tempfile::Builder::new().prefix("oku-slides-turn-review-").tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let text = std::fs::read_to_string(roadmap()).unwrap_or_else(|e| panic!("{e}"));
+    let mut deck: serde_json::Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}"));
+    let image = json!({ "id": "img-sans-asset", "kind": "base/image", "params": { "asset": "sha256:00" } });
+    let blocks = deck["slides"]
+        .as_array_mut()
+        .and_then(|slides| slides.iter_mut().find(|s| s["id"] == "s-constat"))
+        .and_then(|slide| slide["params"]["blocks"].as_array_mut())
+        .unwrap_or_else(|| panic!("s-constat blocks"));
+    blocks.push(image);
+    let path = dir.path().join("revue.json");
+    std::fs::write(&path, deck.to_string()).unwrap_or_else(|e| panic!("{e}"));
+    (dir, path)
+}
+
+const REVIEW: &str = "<oku-slides-deck-review>";
+
+fn set_theme(name: &str) -> serde_json::Value {
+    json!({ "tool": "apply", "args": { "ops": [{ "op": "set_theme", "theme": theme_ref(name) }] } })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn changing_turn_gets_one_deck_review_and_its_fixes_do_not_loop() {
+    let (_dir, path) = deck_with_an_issue();
+    // The review's reply changes the deck again: still no third prompt.
+    let script = json!({
+        "turns": [{ "mcp": [set_theme("pro")] }],
+        "by_prefix": { "<oku-slides-deck-review>": { "mcp": [set_theme("papier")], "chunks": ["Corrigé."] } },
+    });
+    let h = start_deck(script, Deck::File(path)).await;
+    let t = h.tab("t-1");
+    let mut rx = t.agent.subscribe();
+    t.agent.prompt("change le thème".into(), AgentUi::default());
+    until(&mut rx, ended).await;
+    let prompts = logged(&h.log, "session/prompt");
+    assert_that!(prompts).has_length(2);
+    let review = prompt_texts(&h.log, 1);
+    assert_that!(review).has_length(1);
+    assert_that!(review[0].starts_with(REVIEW)).is_true();
+    assert_that!(review[0]).contains("img-sans-asset");
+    // Same ACP session, and the fixes join the turn's one undo entry.
+    assert_that!(prompts[1]["sessionId"]).is_equal_to(&prompts[0]["sessionId"]);
+    let s = t.session.lock().unwrap();
+    assert_that!(s.snapshot().undo_label.as_deref()).is_equal_to(Some("Agent : change le thème"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn read_only_turn_gets_no_deck_review() {
+    let (_dir, path) = deck_with_an_issue();
+    let h = start_deck(json!({ "turns": [{ "chunks": ["Voici."] }] }), Deck::File(path)).await;
+    let t = h.tab("t-1");
+    let mut rx = t.agent.subscribe();
+    t.agent.prompt("explique la slide".into(), AgentUi::default());
+    until(&mut rx, ended).await;
+    assert_that!(logged(&h.log, "session/prompt")).has_length(1);
+}

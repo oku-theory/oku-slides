@@ -43,6 +43,11 @@ impl TurnSteps {
         }
     }
 
+    /// Whether the open turn added a step to the `steps` now stacked.
+    fn open_added(&self, steps: u64) -> bool {
+        self.0.back().filter(|s| s.after.is_none()).is_some_and(|s| steps > s.before)
+    }
+
     /// Le tour qui a créé l'étape de rang `step` (le tour ouvert compris).
     fn owner(&self, step: u64) -> Option<u32> {
         self.0.iter().rev().find(|s| s.before < step && s.after.is_none_or(|a| step <= a)).map(|s| s.turn)
@@ -71,6 +76,11 @@ impl Session {
     pub(super) fn turn_steps_end(&mut self) {
         let steps = self.turn_deck_steps();
         self.turn_steps.end(steps);
+    }
+
+    /// Whether the open agent turn added an undo step to the deck (deck or theme mode).
+    pub(crate) fn turn_changed_deck(&self) -> bool {
+        matches!(self.mode, Mode::Deck | Mode::Theme { .. }) && self.turn_steps.open_added(self.turn_deck_steps())
     }
 
     /// Le tour de l'agent dont l'étape est au sommet de la pile d'annulation du deck.
