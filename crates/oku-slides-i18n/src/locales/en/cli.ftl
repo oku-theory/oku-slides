@@ -217,6 +217,11 @@ replay-report-col-steps-mean = steps mean
 replay-report-col-cost = cost (USD)
 replay-report-col-duration = duration
 replay-report-col-flagged = flagged answers
+replay-report-col-lint = slide lint
+replay-report-lint = { $total ->
+    [0] slide lint: no findings
+   *[other] slide lint: { $counts }
+}
 replay-report-step-missing = step not in this run
 replay-report-final-decks = Final decks
 replay-report-cost-unknown = { $cost } (+{ $unknown } turns of unknown cost)

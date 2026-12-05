@@ -148,3 +148,14 @@ import-warning-nesting-too-deep = Zbyt głębokie zagnieżdżenie, obcięto: { $
 import-warning-font-embedded-unreadable = Nieczytelna osadzona czcionka: { $detail }
 import-warning-truncated = Zbyt wiele ostrzeżeń: kolejne pominięto
 render-chart-too-many-values = za dużo wartości do narysowania ({ $count }, najwyżej { $max })
+
+lint-at-slide = slajd { $number } ({ $slide })
+lint-at-element = slajd { $number } ({ $slide }), element { $element }
+lint-underfilled = { $at }: treść wypełnia tylko { $fill }% obszaru treści; dodaj treść, powiększ ją lub wybierz luźniejszy układ
+lint-overflow = { $at }: { $side ->
+    [page] wylewa się na kolejną stronę; skróć tekst lub podziel slajd
+    [right] wychodzi { $pt } pt poza prawą krawędź; skróć go lub zwęź
+   *[bottom] wychodzi { $pt } pt poza dolną krawędź; skróć tekst lub podziel slajd
+}
+lint-overlap = { $at }: jego tekst nachodzi na { $with } ({ $pct }% mniejszego); przesuń jeden z nich lub zmień rozmiar
+lint-placeholder = { $at }: { $field } nadal zawiera tekst zastępczy „{ $text }”; wpisz właściwy tekst

@@ -37,6 +37,7 @@ fn step(id: u32, cost_usd: Option<f64>) -> StepRecord {
         judged: None,
         error: None,
         checkpoint: Some("step-001/deck.oku-slides.pdf".into()),
+        lint: None,
     }
 }
 
@@ -272,4 +273,20 @@ fn run_record_load_judged_verdict_round_trips() {
     run.meta.judge_model = Some("opus".into());
     run.meta.rubric_sha256 = Some("ab".into());
     assert_that!(save_and_load(&run)).is_ok().is_equal_to(run);
+}
+
+#[test]
+fn step_record_older_run_without_lint_reads_none() {
+    let mut json = serde_json::to_value(step(1, None)).unwrap_or_else(|e| panic!("{e}"));
+    json.as_object_mut().map(|o| o.remove("lint"));
+    let read: StepRecord = serde_json::from_value(json).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(read.lint).is_none();
+    assert_that!(read.lint_total()).is_none();
+}
+
+#[test]
+fn step_record_lint_total_sums_every_rule() {
+    let mut s = step(1, None);
+    s.lint = Some([("overflow".to_owned(), 2), ("placeholder".to_owned(), 1), ("overlap".to_owned(), 0)].into());
+    assert_that!(s.lint_total()).is_equal_to(Some(3));
 }

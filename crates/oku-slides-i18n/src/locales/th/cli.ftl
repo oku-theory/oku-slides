@@ -203,6 +203,11 @@ replay-report-col-steps-mean = ค่าเฉลี่ยของขั้น
 replay-report-col-cost = ค่าใช้จ่าย (USD)
 replay-report-col-duration = ระยะเวลา
 replay-report-col-flagged = คำตอบที่ถูกตั้งค่าสถานะ
+replay-report-col-lint = ตรวจสไลด์
+replay-report-lint = { $total ->
+    [0] ตรวจสไลด์: ไม่พบปัญหา
+   *[other] ตรวจสไลด์: { $counts }
+}
 replay-report-step-missing = ขั้นนี้ไม่มีในการรันนี้
 replay-report-final-decks = เด็คสุดท้าย
 replay-report-cost-unknown = { $cost } (+{ $unknown } รอบที่ไม่ทราบค่าใช้จ่าย)

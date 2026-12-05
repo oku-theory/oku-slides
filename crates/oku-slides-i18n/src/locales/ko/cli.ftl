@@ -203,6 +203,11 @@ replay-report-col-steps-mean = 단계 평균
 replay-report-col-cost = 비용 (USD)
 replay-report-col-duration = 소요 시간
 replay-report-col-flagged = 표시된 답변
+replay-report-col-lint = 슬라이드 검사
+replay-report-lint = { $total ->
+    [0] 슬라이드 검사: 문제 없음
+   *[other] 슬라이드 검사: { $counts }
+}
 replay-report-step-missing = 이 실행에 없는 단계
 replay-report-final-decks = 최종 덱
 replay-report-cost-unknown = { $cost } (+비용 미확인 { $unknown }회)

@@ -6,7 +6,7 @@ use crate::compare::{Comparison, RunSummary};
 use oku_slides_i18n::Localizer;
 
 use crate::html::{escape, figure, page, put, rel_url, t, tw};
-use crate::report::{DIMENSIONS, answers, judged_block};
+use crate::report::{DIMENSIONS, answers, judged_block, lint_line};
 use crate::run::{RunRecord, SlideShot};
 
 /// The comparison `c` of `runs` (in the same order), as a complete page in the language of `l`.
@@ -36,6 +36,9 @@ pub fn render_comparison(c: &Comparison, runs: &[RunRecord], l: &Localizer) -> S
                 delta_span(delta)
             );
             if let Some(step) = run.steps.iter().find(|s| s.id == *id) {
+                if let Some(counts) = &step.lint {
+                    put!(body, "<p class=\"muted\">{}</p>\n", lint_line(counts, l));
+                }
                 shots(&mut body, summary, &step.shots, true, l);
                 answers(&mut body, &step.answers, l);
                 if let Some(error) = &step.error {
@@ -74,7 +77,7 @@ fn headline_table(body: &mut String, c: &Comparison, l: &Localizer) {
     for key in DIMENSIONS {
         put!(body, "<th>{}</th>", t(l, key));
     }
-    for key in ["steps-mean", "cost", "duration", "flagged"] {
+    for key in ["steps-mean", "cost", "duration", "flagged", "lint"] {
         put!(body, "<th>{}</th>", t(l, &format!("replay-report-col-{key}")));
     }
     body.push_str("</tr>\n");
@@ -94,10 +97,12 @@ fn headline_table(body: &mut String, c: &Comparison, l: &Localizer) {
         let seconds = tw(l, "replay-report-seconds", &[("seconds", &(run.duration_ms / 1000).to_string())]);
         put!(
             body,
-            "<td>{}</td><td>{}</td><td>{seconds}</td><td>{}</td></tr>\n",
+            "<td>{}</td><td>{}</td><td>{seconds}</td><td>{}</td><td>{} {}</td></tr>\n",
             number(run.steps_mean),
             cost(run, l),
-            run.flagged
+            run.flagged,
+            run.lint.map_or_else(|| "-".to_owned(), |n| n.to_string()),
+            lint_delta_span(run.lint_delta)
         );
     }
     body.push_str("</table>\n</section>\n");
@@ -128,6 +133,21 @@ fn delta_span(delta: Option<f32>) -> String {
                 "delta"
             };
             format!("<span class=\"{class}\">{d:+.2}</span>")
+        }
+    }
+}
+
+/// A signed change of the lint findings, red when they grow (fewer is better); `-` when unknown.
+fn lint_delta_span(delta: Option<i64>) -> String {
+    match delta {
+        None => "<span class=\"delta\">-</span>".to_owned(),
+        Some(d) => {
+            let class = match d.signum() {
+                1 => "delta neg",
+                -1 => "delta pos",
+                _ => "delta",
+            };
+            format!("<span class=\"{class}\">{d:+}</span>")
         }
     }
 }

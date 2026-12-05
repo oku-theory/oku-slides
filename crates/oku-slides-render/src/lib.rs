@@ -21,12 +21,14 @@
 //! - Les packs intégrés ([`BuiltinPack`] : `base`, widgets ; `essentiel`, layouts) et leurs
 //!   versions livrées, de confiance ([`is_trusted_pack`]) ; ceux qu'un échec borné n'accuse
 //!   jamais ([`is_never_blamed`]).
+//! - [`lint`]: defects of a rendered deck ([`Finding`]), at the [`LintThresholds`].
 
 mod builtin_packs;
 mod charts;
 mod diagnostic;
 mod error;
 mod fonts;
+mod lint;
 mod list_views;
 mod palette;
 mod probe_cache;
@@ -56,6 +58,7 @@ pub use diagnostic::{Diagnostic, Severity, SourceAt};
 use error::{BaseRegistrySnafu, CompileSnafu, ImageSnafu, NoPageSnafu, PdfSnafu};
 pub use error::{RegistryError, RegistryErrorKind, RenderError, RenderErrorKind};
 pub use fonts::Fonts;
+pub use lint::{Finding, FindingKind, LintThresholds, OverflowSide, lint};
 pub use list_views::{BaseCells, ReadLists, read_lists};
 pub use palette::{chart_palette, resolve_color};
 pub use probe_cache::FileProbeCache;

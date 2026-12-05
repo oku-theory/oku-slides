@@ -203,6 +203,11 @@ replay-report-col-steps-mean = 步骤平均
 replay-report-col-cost = 费用 (USD)
 replay-report-col-duration = 时长
 replay-report-col-flagged = 被标记的回答
+replay-report-col-lint = 幻灯片检查
+replay-report-lint = { $total ->
+    [0] 幻灯片检查：无问题
+   *[other] 幻灯片检查：{ $counts }
+}
 replay-report-step-missing = 此次运行中没有该步骤
 replay-report-final-decks = 最终演示文稿
 replay-report-cost-unknown = { $cost }（另有费用未知的 { $unknown }轮）

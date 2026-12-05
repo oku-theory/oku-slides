@@ -34,6 +34,8 @@ pub struct RenderSlot {
     pack_epoch: u64,
     /// The query results the next renders read ([`RenderSlot::set_results`]).
     results: Results,
+    /// Whether the worker lints this slot's renders ([`RenderSlot::lint_renders`]).
+    lint: bool,
 }
 
 impl std::fmt::Debug for RenderSlot {
@@ -45,7 +47,22 @@ impl std::fmt::Debug for RenderSlot {
 impl RenderSlot {
     /// L'emplacement `id`, ouvert dans le travailleur ; `accuse` : `false` pour un essai.
     pub(crate) fn opened(worker: RenderWorker, id: SlotId, registry: Arc<WidgetRegistry>, accuse: bool) -> Self {
-        Self { worker, id, registry, chart_palette: Vec::new(), accuse, pack_epoch: 0, results: Results::new() }
+        Self {
+            worker,
+            id,
+            registry,
+            chart_palette: Vec::new(),
+            accuse,
+            pack_epoch: 0,
+            results: Results::new(),
+            lint: false,
+        }
+    }
+
+    /// Has the worker lint every later render of this slot ([`RemoteCompiled::lint`]): the
+    /// deck's slot, not previews or trials, whose findings no one reads.
+    pub fn lint_renders(&mut self) {
+        self.lint = true;
     }
 
     /// Rendered widgets: those of the packs of `set` (none, if empty).
@@ -153,7 +170,7 @@ impl RenderSlot {
             return Err(RenderError::pack_disabled(pack));
         }
         let ids: Vec<String> = assets.keys().cloned().collect();
-        let req = render_request(self.id, deck, ids.clone(), &self.results);
+        let req = render_request(self.id, deck, ids.clone(), &self.results, self.lint);
         let mut resent = false;
         let mut data_resent = false;
         let header = loop {
@@ -299,12 +316,12 @@ fn send_results(
 /// The render request of `deck` for `slot`, without its data (sent apart, see `send_data`) nor
 /// its knowledge bundle (up to 16 MiB), which rendering never reads (t-1731); the query data
 /// read the ready results of `results` (sent apart, see `send_results`).
-fn render_request(slot: SlotId, deck: &Deck, assets: Vec<String>, results: &Results) -> Request {
+fn render_request(slot: SlotId, deck: &Deck, assets: Vec<String>, results: &Results, lint: bool) -> Request {
     let data = deck.data.keys().map(|id| id.as_str().to_owned()).collect();
     let results = ready_results(deck, results).map(|(id, _)| id.to_owned()).collect();
     let mut bare = deck.without_knowledge();
     bare.data.clear();
-    Request::Render { slot, deck: Box::new(bare), assets, data, results }
+    Request::Render { slot, deck: Box::new(bare), assets, data, results, lint }
 }
 
 /// Sends the worker every asset of `assets` it is not known to have.

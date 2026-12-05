@@ -1,13 +1,17 @@
 //! Outils de lecture : ils ne changent rien.
 
+use std::collections::HashMap;
+
 use oku_slides_core::PackKind;
 use oku_slides_session::Request;
+use oku_slides_session::lint::{Finding, lines};
 use rust_mcp_sdk::schema::CallToolResult;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use snafu::ResultExt;
 
+use crate::lint_reply::MAX_WARNINGS;
 use crate::tool_error::{ResponseSnafu, ToolError};
 use crate::tools::{SlideId, Tools, png, text};
 
@@ -27,25 +31,41 @@ pub(crate) struct PacksArgs {
 }
 
 impl Tools {
+    /// The deck's outline; each slide with the installed render's lint `warnings`, if any.
     pub(crate) async fn deck_outline(&self) -> CallToolResult {
+        let l = self.localizer.current();
         let r = self
-            .with_session(|s| {
+            .with_session(move |s| {
                 let snap = s.snapshot();
                 let deck = s.deck();
+                let mut found: HashMap<&str, Vec<Finding>> = HashMap::new();
+                for f in s.lint().unwrap_or_default() {
+                    found.entry(f.slide.as_str()).or_default().push(f.clone());
+                }
+                let mut warned = false;
                 let slides: Vec<Value> = snap
                     .slides
                     .iter()
                     .map(|sl| {
                         let elements = deck.slide(sl.id).map_or(0, |sl| sl.element_ids().count());
-                        json!({
+                        let mut slide = json!({
                             "id": sl.id,
                             "kind": sl.kind,
                             "title": sl.title,
                             "elements": elements,
-                        })
+                        });
+                        if let Some(findings) = found.get(sl.id) {
+                            warned = true;
+                            let shown = &findings[..findings.len().min(MAX_WARNINGS)];
+                            slide["warnings"] = json!(lines(shown, deck, &l));
+                            if findings.len() > shown.len() {
+                                slide["more_warnings"] = json!(findings.len() - shown.len());
+                            }
+                        }
+                        slide
                     })
                     .collect();
-                Ok(json!({
+                let mut outline = json!({
                     "mode": match (&snap.history, &snap.editing, &snap.theming) {
                         (Some(_), _, _) => "history",
                         (None, Some(_), _) => "pack",
@@ -73,7 +93,12 @@ impl Tools {
                     "layout_packs": snap.layouts,
                     "dirty": snap.dirty,
                     "slides": slides,
-                }))
+                });
+                if warned {
+                    // Lint warnings quote deck text.
+                    outline["untrusted"] = json!(true);
+                }
+                Ok(outline)
             })
             .await;
         self.reply(r, |v| self.json_result(&v))

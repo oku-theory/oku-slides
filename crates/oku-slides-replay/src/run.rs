@@ -1,5 +1,6 @@
 //! The record of a replay run: its metadata, each step's outcome, and where checkpoints live.
 
+use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
 
 use oku_slides_platform::storage::{Storage, StorageErrorKind};
@@ -176,6 +177,18 @@ pub struct StepRecord {
     pub error: Option<String>,
     /// The checkpoint, relative to the agent folder.
     pub checkpoint: Option<String>,
+    /// Slide lint findings of the deck after the step, per rule (`oku_slides_session::lint::counts`);
+    /// `None`: not recorded (a run older than the lint, or a deck never rendered).
+    #[serde(default)]
+    pub lint: Option<BTreeMap<String, u32>>,
+}
+
+impl StepRecord {
+    /// The number of slide lint findings after the step, every rule together.
+    #[must_use]
+    pub fn lint_total(&self) -> Option<u32> {
+        self.lint.as_ref().map(|c| c.values().fold(0_u32, |sum, n| sum.saturating_add(*n)))
+    }
 }
 
 /// Cost of a run's turns.

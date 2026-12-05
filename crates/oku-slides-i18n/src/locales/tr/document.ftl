@@ -138,3 +138,14 @@ import-warning-nesting-too-deep = İç içe yerleştirme çok derin, kesildi: { 
 import-warning-font-embedded-unreadable = Gömülü yazı tipi okunamadı: { $detail }
 import-warning-truncated = Çok fazla uyarı: sonrakiler atlandı
 render-chart-too-many-values = çizilecek çok fazla değer ({ $count }, en çok { $max })
+
+lint-at-slide = slayt { $number } ({ $slide })
+lint-at-element = slayt { $number } ({ $slide }), öğe { $element }
+lint-underfilled = { $at }: içerik, gövde alanının yalnızca %{ $fill } kadarını dolduruyor; içerik ekleyin, büyütün ya da daha seyrek bir düzen seçin
+lint-overflow = { $at }: { $side ->
+    [page] başka bir sayfaya taşıyor; metni kısaltın ya da slaytı bölün
+    [right] sağ kenarı { $pt } pt aşıyor; kısaltın ya da daraltın
+   *[bottom] alt kenarı { $pt } pt aşıyor; metni kısaltın ya da slaytı bölün
+}
+lint-overlap = { $at }: metni { $with } üzerine çiziliyor (küçüğün %{ $pct } kadarı); birini taşıyın ya da boyutunu değiştirin
+lint-placeholder = { $at }: { $field } hâlâ “{ $text }” yer tutucusunu içeriyor; gerçek metni yazın

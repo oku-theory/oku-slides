@@ -146,3 +146,14 @@ import-warning-nesting-too-deep = Verschachtelung zu tief, abgeschnitten: { $det
 import-warning-font-embedded-unreadable = Eingebettete Schriftart unlesbar: { $detail }
 import-warning-truncated = Zu viele Warnungen: weitere werden ausgelassen
 render-chart-too-many-values = zu viele Werte zum Zeichnen ({ $count }, höchstens { $max })
+
+lint-at-slide = Folie { $number } ({ $slide })
+lint-at-element = Folie { $number } ({ $slide }), Element { $element }
+lint-underfilled = { $at }: der Inhalt füllt nur { $fill } % des Inhaltsbereichs; Inhalt ergänzen, vergrößern oder ein luftigeres Layout wählen
+lint-overflow = { $at }: { $side ->
+    [page] läuft auf eine weitere Seite über; Text kürzen oder die Folie teilen
+    [right] ragt { $pt } pt über den rechten Rand; kürzen oder schmaler machen
+   *[bottom] ragt { $pt } pt über den unteren Rand; Text kürzen oder die Folie teilen
+}
+lint-overlap = { $at }: sein Text liegt über { $with } ({ $pct } % des kleineren); eines von beiden verschieben oder in der Größe ändern
+lint-placeholder = { $at }: { $field } enthält noch den Platzhalter „{ $text }“; den echten Text schreiben

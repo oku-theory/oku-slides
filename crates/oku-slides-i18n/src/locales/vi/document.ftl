@@ -138,3 +138,14 @@ import-warning-nesting-too-deep = Lồng nhau quá sâu, đã cắt: { $detail }
 import-warning-font-embedded-unreadable = Không đọc được phông chữ nhúng: { $detail }
 import-warning-truncated = Quá nhiều cảnh báo: các cảnh báo tiếp theo bị bỏ qua
 render-chart-too-many-values = quá nhiều giá trị để vẽ ({ $count }, tối đa { $max })
+
+lint-at-slide = trang chiếu { $number } ({ $slide })
+lint-at-element = trang chiếu { $number } ({ $slide }), phần tử { $element }
+lint-underfilled = { $at }: nội dung chỉ lấp { $fill }% vùng thân; thêm nội dung, phóng to hoặc dùng bố cục thoáng hơn
+lint-overflow = { $at }: { $side ->
+    [page] tràn sang trang khác; rút ngắn văn bản hoặc tách trang chiếu
+    [right] vượt mép phải { $pt } pt; rút ngắn hoặc thu hẹp
+   *[bottom] vượt mép dưới { $pt } pt; rút ngắn văn bản hoặc tách trang chiếu
+}
+lint-overlap = { $at }: văn bản bị vẽ chồng lên { $with } ({ $pct }% của phần nhỏ hơn); di chuyển hoặc đổi kích thước một trong hai
+lint-placeholder = { $at }: { $field } vẫn chứa văn bản giữ chỗ “{ $text }”; hãy viết văn bản thật

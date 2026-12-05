@@ -159,7 +159,7 @@ fn with_knowledge() -> Deck {
 #[test]
 fn slot_render_request_has_no_knowledge() {
     let deck = with_knowledge();
-    let Request::Render { deck: sent, .. } = render_request(7, &deck, Vec::new(), &Results::new()) else {
+    let Request::Render { deck: sent, .. } = render_request(7, &deck, Vec::new(), &Results::new(), false) else {
         panic!("not a render request");
     };
     assert_that!(sent.knowledge.is_empty()).is_true();
@@ -202,7 +202,7 @@ fn slot_render_request_lists_ready_results_of_query_data_only() {
     deck.data.insert(id("p"), Arc::new(Data { name: "p".into(), ..(*deck.data[&id("q")]).clone() }));
     deck.data.insert(id("m"), Arc::new(manual));
     let results = Results::from([(id("q"), Some(sized(1, 1))), (id("p"), None), (id("m"), Some(sized(1, 1)))]);
-    let Request::Render { results: listed, .. } = render_request(7, &deck, Vec::new(), &results) else {
+    let Request::Render { results: listed, .. } = render_request(7, &deck, Vec::new(), &results, false) else {
         panic!("not a render request");
     };
     assert_that!(listed).is_equal_to(vec!["q".to_owned()]);

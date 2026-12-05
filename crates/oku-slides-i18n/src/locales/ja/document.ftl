@@ -137,3 +137,14 @@ import-warning-nesting-too-deep = 入れ子が深すぎるため切り詰めま�
 import-warning-font-embedded-unreadable = 埋め込みフォントを読み取れません: { $detail }
 import-warning-truncated = 警告が多すぎます。以降の警告は省略されます
 render-chart-too-many-values = 描画する値が多すぎます（{ $count }、最大{ $max }）
+
+lint-at-slide = スライド { $number }（{ $slide }）
+lint-at-element = スライド { $number }（{ $slide }）の要素 { $element }
+lint-underfilled = { $at }：内容が本文エリアの { $fill }% しか埋めていません。内容を追加するか、拡大するか、余白の多いレイアウトにしてください
+lint-overflow = { $at }：{ $side ->
+    [page] 別のページにはみ出しています。テキストを短くするかスライドを分けてください
+    [right] 右端を { $pt } pt 超えています。短くするか幅を狭めてください
+   *[bottom] 下端を { $pt } pt 超えています。テキストを短くするかスライドを分けてください
+}
+lint-overlap = { $at }：テキストが { $with } に重なっています（小さい方の { $pct }%）。どちらかを移動するかサイズを変えてください
+lint-placeholder = { $at }：{ $field } に仮テキスト「{ $text }」が残っています。実際のテキストを書いてください

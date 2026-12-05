@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use oku_slides_render::{BaseCells, Diagnostic, Layout, RenderError, UndrawnChart};
+use oku_slides_render::{BaseCells, Diagnostic, Finding, Layout, RenderError, UndrawnChart};
 
 use crate::client::{Deferred, RenderWorker, Shared, blame, unexpected};
 use crate::protocol::{CompiledHeader, Request, Response, SlotId};
@@ -46,6 +46,8 @@ pub struct RemoteCompiled {
     base_cells: Vec<BaseCells>,
     /// The deck's charts it could not draw.
     undrawn_charts: Vec<UndrawnChart>,
+    /// The slide lint of this generation, if its slot asked for it.
+    lint: Vec<Finding>,
     /// `None` pour une copie de test, qui ne libère rien.
     _release: Option<Release>,
 }
@@ -73,7 +75,15 @@ impl RemoteCompiled {
         header: CompiledHeader,
     ) -> Result<Self, RenderError> {
         let CompiledHeader {
-            generation, page_hashes, mut layout, tokens, warnings, base_cells, undrawn_charts, ..
+            generation,
+            page_hashes,
+            mut layout,
+            tokens,
+            warnings,
+            base_cells,
+            undrawn_charts,
+            lint,
+            ..
         } = header;
         // Créée d'abord : si l'en-tête est invalide, son `Drop` libère la génération.
         let release = Release { shared: worker.1.clone(), slot, generation, epoch };
@@ -93,6 +103,7 @@ impl RemoteCompiled {
             layout,
             base_cells,
             undrawn_charts,
+            lint,
             _release: Some(release),
         })
     }
@@ -125,6 +136,13 @@ impl RemoteCompiled {
     #[must_use]
     pub fn undrawn_charts(&self) -> &[UndrawnChart] {
         &self.undrawn_charts
+    }
+
+    /// The slide lint of this generation, in deck order; empty unless its slot lints
+    /// ([`RenderSlot::lint_renders`](crate::RenderSlot::lint_renders)).
+    #[must_use]
+    pub fn lint(&self) -> &[Finding] {
+        &self.lint
     }
 
     /// SVG of a page (0-based).
@@ -202,6 +220,7 @@ impl RemoteCompiled {
             layout: self.layout.clone(),
             base_cells: self.base_cells.clone(),
             undrawn_charts: self.undrawn_charts.clone(),
+            lint: self.lint.clone(),
             _release: None,
         }
     }

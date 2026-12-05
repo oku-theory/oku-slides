@@ -43,6 +43,7 @@ fn step(id: u32, headline: Option<f32>) -> StepRecord {
         judged: headline.map(verdict),
         error: None,
         checkpoint: None,
+        lint: None,
     }
 }
 
@@ -210,4 +211,25 @@ fn compare_delta_is_none_when_the_first_run_is_unjudged_at_the_end() {
     assert_that!(c.runs[1].headline_delta).is_none();
     assert_that!(c.runs[1].delta).is_none();
     assert_that!(c.rows()[1].delta.as_str()).is_equal_to("-");
+}
+
+#[test]
+fn compare_lint_delta_is_the_last_steps_against_first_run() {
+    let mut a = run("claude", &[(1, None)], None);
+    let mut b = run("codex", &[(1, None)], None);
+    a.steps[0].lint = Some([("overflow".to_owned(), 3)].into());
+    b.steps[0].lint = Some([("overflow".to_owned(), 1), ("placeholder".to_owned(), 0)].into());
+    let c = compare(&dirs(vec![a, b])).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(c.runs[1].lint).is_equal_to(Some(1));
+    assert_that!(c.runs[1].lint_delta).is_equal_to(Some(-2));
+}
+
+#[test]
+fn compare_lint_unrecorded_has_no_delta() {
+    let a = run("claude", &[(1, None)], None);
+    let mut b = run("codex", &[(1, None)], None);
+    b.steps[0].lint = Some([("overflow".to_owned(), 1)].into());
+    let c = compare(&dirs(vec![a, b])).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(c.runs[0].lint).is_none();
+    assert_that!(c.runs[1].lint_delta).is_none();
 }

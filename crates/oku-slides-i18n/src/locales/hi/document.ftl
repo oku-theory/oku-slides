@@ -144,3 +144,14 @@ import-warning-nesting-too-deep = नेस्टिंग बहुत गह�
 import-warning-font-embedded-unreadable = एम्बेड किया गया फ़ॉन्ट अपठनीय: { $detail }
 import-warning-truncated = बहुत अधिक चेतावनियाँ: बाकी छोड़ दी गईं
 render-chart-too-many-values = बनाने के लिए बहुत अधिक मान ({ $count }, अधिकतम { $max })
+
+lint-at-slide = स्लाइड { $number } ({ $slide })
+lint-at-element = स्लाइड { $number } ({ $slide }), तत्व { $element }
+lint-underfilled = { $at }: सामग्री मुख्य क्षेत्र का केवल { $fill }% भरती है; सामग्री जोड़ें, उसे बड़ा करें या कम भरा लेआउट चुनें
+lint-overflow = { $at }: { $side ->
+    [page] दूसरे पेज पर फैल जाता है; टेक्स्ट छोटा करें या स्लाइड को बाँटें
+    [right] दाएँ किनारे से { $pt } pt आगे जाता है; उसे छोटा या संकरा करें
+   *[bottom] निचले किनारे से { $pt } pt आगे जाता है; टेक्स्ट छोटा करें या स्लाइड को बाँटें
+}
+lint-overlap = { $at }: इसका टेक्स्ट { $with } के ऊपर बनता है (छोटे वाले का { $pct }%); किसी एक को हटाएँ या उसका आकार बदलें
+lint-placeholder = { $at }: { $field } में अब भी प्लेसहोल्डर “{ $text }” है; असली टेक्स्ट लिखें

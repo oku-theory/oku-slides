@@ -33,6 +33,7 @@ mod import_tools;
 mod knowledge_tools;
 mod lexicon;
 mod limits;
+mod lint_reply;
 mod open_tools;
 mod paths;
 mod read_tools;

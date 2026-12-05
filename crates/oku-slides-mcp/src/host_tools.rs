@@ -71,8 +71,8 @@ pub(crate) fn installable(state: UpdateState) -> Result<String, AppRefusal> {
 
 /// What `pack_update` found in the session.
 enum PackUpdated {
-    /// The update was applied.
-    Done,
+    /// The update was applied; the slide lint's warnings it brought.
+    Done(Vec<String>),
     /// The tab is not in deck mode.
     NotDeck,
     /// The panel offers no such update on that pack.
@@ -142,6 +142,7 @@ impl Tools {
             Ok(a) => a,
             Err(r) => return r,
         };
+        let l = self.localizer.current();
         let done = self
             .on_packs(move |s| {
                 if !s.in_deck_mode() {
@@ -150,11 +151,13 @@ impl Tools {
                 let Some(event) = packs_event_for(&s.deck_packs()?, &pack, action) else {
                     return Ok(PackUpdated::NotOffered);
                 };
-                s.packs_action(event).map(|()| PackUpdated::Done)
+                let mark = s.lint_mark();
+                s.packs_action(event)?;
+                Ok(PackUpdated::Done(s.lint_lines_since(&mark, &l)))
             })
             .await;
         match done {
-            Ok(PackUpdated::Done) => self.packs_changed().await,
+            Ok(PackUpdated::Done(warnings)) => self.packs_changed(warnings).await,
             Ok(PackUpdated::NotDeck) => self.fail_with(&PacksDeckModeSnafu.build()),
             Ok(PackUpdated::NotOffered) => self.fail_with(&NoPackUpdateSnafu.build()),
             Err(e) => self.fail_with(&e),

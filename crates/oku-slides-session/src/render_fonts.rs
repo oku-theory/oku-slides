@@ -39,7 +39,8 @@ impl Session {
     pub(crate) fn open_deck_renderer(&mut self) -> Result<()> {
         if self.renderer.is_none() {
             let set = self.usable_packs()?;
-            let slot = new_renderer(&self.worker, &self.render_fonts, &self.localizer, &set, &self.registry)?;
+            let mut slot = new_renderer(&self.worker, &self.render_fonts, &self.localizer, &set, &self.registry)?;
+            slot.lint_renders();
             self.renderer = Some(slot);
         }
         Ok(())
@@ -76,7 +77,9 @@ impl Session {
     /// aperçus et SVG en cache, faits avec les anciennes, sont oubliés.
     pub(crate) fn install_fonts(&mut self, built: FontsRenderer) {
         self.render_fonts = built.fonts;
-        self.renderer = Some(built.renderer);
+        let mut renderer = built.renderer;
+        renderer.lint_renders();
+        self.renderer = Some(renderer);
         self.render_deck_fonts = built.deck_fonts;
         self.pack_renderer = None;
         self.reset_preview_slot();

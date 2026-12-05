@@ -146,3 +146,14 @@ import-warning-nesting-too-deep = Nesting too deep, cut off: { $detail }
 import-warning-font-embedded-unreadable = Embedded font unreadable: { $detail }
 import-warning-truncated = Too many warnings: the rest are omitted
 render-chart-too-many-values = too many values to draw ({ $count }, at most { $max })
+
+lint-at-slide = slide { $number } ({ $slide })
+lint-at-element = slide { $number } ({ $slide }), element { $element }
+lint-underfilled = { $at }: its content fills only { $fill }% of the body area; add content, enlarge it or use a sparser layout
+lint-overflow = { $at }: { $side ->
+    [page] spills onto another page; shorten the text or split the slide
+    [right] passes the right edge by { $pt } pt; shorten or narrow it
+   *[bottom] passes the bottom edge by { $pt } pt; shorten the text or split the slide
+}
+lint-overlap = { $at }: its text is drawn over { $with } ({ $pct }% of the smaller one); move or resize one of them
+lint-placeholder = { $at }: { $field } still holds the placeholder “{ $text }”; write the real text

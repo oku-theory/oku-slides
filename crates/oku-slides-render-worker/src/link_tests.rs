@@ -81,8 +81,9 @@ fn link_replays_open_slots_after_restart() {
     // Marge : seul le rejeu est testé ici, pas la durée du rendu.
     link.settings.timeout_ms = 30_000;
     let deck = Box::new(tiny_deck());
-    let (resp, _) =
-        link.call(&Request::Render { slot: 7, deck, assets: vec![], data: vec![], results: vec![] }, &[]).unwrap();
+    let (resp, _) = link
+        .call(&Request::Render { slot: 7, deck, assets: vec![], data: vec![], results: vec![], lint: false }, &[])
+        .unwrap();
     assert_that!(matches!(resp, Response::Compiled(_))).is_true();
     assert_that!(link.restarts).is_equal_to(1);
 }
@@ -192,8 +193,9 @@ fn link_replay_refused_by_worker_drops_the_half_replayed_worker() {
     link.state.slots.get_mut(&5).unwrap().packs.clear();
     // Un travailleur neuf : l'emplacement 5 y est rejoué, donc rendable.
     let deck = Box::new(tiny_deck());
-    let (resp, _) =
-        link.call(&Request::Render { slot: 5, deck, assets: vec![], data: vec![], results: vec![] }, &[]).unwrap();
+    let (resp, _) = link
+        .call(&Request::Render { slot: 5, deck, assets: vec![], data: vec![], results: vec![], lint: false }, &[])
+        .unwrap();
     assert_that!(matches!(resp, Response::Compiled(_))).is_true();
     assert_that!(link.restarts).is_equal_to(1);
 }

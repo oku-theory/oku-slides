@@ -203,6 +203,11 @@ replay-report-col-steps-mean = ステップ平均
 replay-report-col-cost = コスト (USD)
 replay-report-col-duration = 所要時間
 replay-report-col-flagged = 表示付きの回答
+replay-report-col-lint = スライド検査
+replay-report-lint = { $total ->
+    [0] スライド検査：指摘なし
+   *[other] スライド検査：{ $counts }
+}
 replay-report-step-missing = この実行にないステップ
 replay-report-final-decks = 最終デッキ
 replay-report-cost-unknown = { $cost } (+コスト不明の回 { $unknown })

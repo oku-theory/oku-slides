@@ -147,3 +147,14 @@ import-warning-nesting-too-deep = Aninhamento profundo demais, cortado: { $detai
 import-warning-font-embedded-unreadable = Fonte incorporada ilegível: { $detail }
 import-warning-truncated = Avisos demais: os seguintes foram omitidos
 render-chart-too-many-values = valores demais para desenhar ({ $count }, no máximo { $max })
+
+lint-at-slide = slide { $number } ({ $slide })
+lint-at-element = slide { $number } ({ $slide }), elemento { $element }
+lint-underfilled = { $at }: o conteúdo preenche só { $fill }% da área do corpo; acrescente conteúdo, amplie-o ou use um layout mais leve
+lint-overflow = { $at }: { $side ->
+    [page] transborda para outra página; encurte o texto ou divida o slide
+    [right] passa da borda direita em { $pt } pt; encurte-o ou estreite-o
+   *[bottom] passa da borda inferior em { $pt } pt; encurte o texto ou divida o slide
+}
+lint-overlap = { $at }: o texto é desenhado sobre { $with } ({ $pct }% do menor); mova ou redimensione um dos dois
+lint-placeholder = { $at }: { $field } ainda contém o texto provisório “{ $text }”; escreva o texto real

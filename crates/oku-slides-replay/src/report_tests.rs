@@ -63,6 +63,7 @@ fn step(id: u32) -> StepRecord {
         judged: None,
         error: None,
         checkpoint: None,
+        lint: None,
     }
 }
 
@@ -265,4 +266,22 @@ fn report_labels_exist_in_every_locale() {
         let missing: Vec<&String> = keys.iter().filter(|k| !l.has(k)).collect();
         assert_that!(missing).named(locale).is_empty();
     }
+}
+
+#[test]
+fn report_lint_counts_in_french_name_the_rules_found() {
+    let mut s = step(1);
+    s.lint = Some([("overflow".to_owned(), 2), ("overlap".to_owned(), 0)].into());
+    let fr = oku_slides_i18n::Localizer::new(Some("fr"));
+    let html = render_report(&run(vec![s]), &scenario("p", "n"), &References::default(), &fr);
+    assert_that!(html.as_str()).contains("lint des diapositives : overflow 2");
+    assert_that!(html.as_str()).does_not_contain("overlap 0");
+}
+
+#[test]
+fn report_lint_rule_keys_are_escaped() {
+    let mut s = step(1);
+    s.lint = Some([(EVIL.to_owned(), 1)].into());
+    let html = render_report(&run(vec![s]), &scenario("p", "n"), &References::default(), english());
+    assert_that!(html.as_str()).does_not_contain("<script>alert");
 }

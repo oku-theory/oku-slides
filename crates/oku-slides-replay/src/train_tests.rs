@@ -70,6 +70,7 @@ fn record(final_judged: Option<Judged>) -> RunRecord {
             judged: Some(step_verdict),
             error: None,
             checkpoint: None,
+            lint: None,
         }],
         final_judged,
     }

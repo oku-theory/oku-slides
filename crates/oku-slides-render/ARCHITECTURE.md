@@ -8,9 +8,8 @@ library (no deck text is Typst code); one compiled document gives SVG, PNG and P
 - `Renderer` (`lib.rs`): keeps a live Typst world between renders (incremental compilation).
   `render`/`set_deck` compile; `set_widgets` loads a `PackSet` (an assembly per pack, `ns/name`;
   the core has none: `new` draws "unknown slide"); `with_builtins`: `base` + `essentiel`.
-  `set_language`: fallback frames' language. `set_theme`: the caller's layer (`/theme.json`:
-  packs' `component.<ns>` defaults, then the theme chain), never `deck.theme`; packs fail
-  without it. Charts are redrawn when the compiled palette changes.
+  `set_language`: fallback frames' language. `set_theme`: the caller's layer (`/theme.json`: packs' `component.<ns>` defaults,
+  then the theme chain), never `deck.theme`; packs fail without it. Charts are redrawn when the compiled palette changes.
 - `Compiled` (`lib.rs`): `svg`/`png`/`pdf`, `page_hash` (cache key), `layout()` (read once).
 - `Layout` (`lib.rs`): by page, `SlidePage`, `ElementBox` (real box), `FieldBox` (editable
   field), `ItemBox` (`list-item`), `ZoneBox`/`GridBox` (free zone, grid), `TextStyle` (measured).
@@ -37,14 +36,15 @@ library (no deck text is Typst code); one compiled document gives SVG, PNG and P
   `read_lists`, `BaseCells` read, kept by `set_deck`; a base read failing is pending; refused cells: one `issue-list-cell-invalid` per column in schema order, listed per resolved view in `ReadLists.refused`); a query data reads its ready result
   (`Results`, `set_results`; `with_results`), else draws a failure frame. `charts` (private): a `host("chart")`
   becomes an SVG drawn by `oku-slides-chart`, `/charts/<fingerprint>.svg` (option, resolved dataset, size, font, palette, labels), at its box size (measured at compilation), never scaled, numbers grouped with a separator its font draws; `undrawn_charts` lists those that fail, with a localized reason.
+- `lint` (`lint/`): `lint(deck, layout, thresholds)`, deck-ordered `Finding`s (`underfilled`, `overflow`, `overlap`, `placeholder`;
+  key-figure values are not linted), a box read as its page's slide's; every threshold in `LintThresholds::DEFAULT` (`thresholds.rs`).
 - `tables` (private): guard pass before Typst (canonical form, or `null` if invalid); Typst draws the table, no Rust pass. `diagnostic`: localized Typst messages; `palette`: colors.
 
 ## Extension points
 
-- A new page output format: a method on `Compiled`. New document metadata: a Typst label
-  (`oku-slides-*`), a `Layout` field and an entry in `Layout::layout()`.
+- A new page output format: a method on `Compiled`. New document metadata: a Typst label (`oku-slides-*`), a `Layout` field and an entry in `Layout::layout()`.
+- A new lint rule: a `FindingKind` variant and its key in `KEYS`, a module under `lint/`, its threshold in `LintThresholds`.
 
 ## Dependencies
 
-`oku-slides-core`, `oku-slides-i18n`, `oku-slides-chart`, `typst` and its family (`typst-pdf`,
-`typst-svg`, `typst-render`, `typst-layout`, `typst-assets`); dev: `oku-slides-data`, `oku-slides-pdf`, `speculoos`, `insta`.
+`oku-slides-core`, `oku-slides-i18n`, `oku-slides-chart`, `typst` and its family (`typst-pdf`, `typst-svg`, `typst-render`, `typst-layout`, `typst-assets`); dev: `oku-slides-data`, `oku-slides-pdf`, `speculoos`, `insta`.

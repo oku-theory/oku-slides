@@ -152,3 +152,14 @@ import-warning-nesting-too-deep = تداخل عميق جدًا، تم قطعه: 
 import-warning-font-embedded-unreadable = خط مضمَّن غير مقروء: { $detail }
 import-warning-truncated = تحذيرات كثيرة جدًا: تم حذف التحذيرات التالية
 render-chart-too-many-values = قيم كثيرة جدًا للرسم ({ $count }، الحد الأقصى { $max })
+
+lint-at-slide = الشريحة { $number } ({ $slide })
+lint-at-element = الشريحة { $number } ({ $slide })، العنصر { $element }
+lint-underfilled = { $at }: لا يملأ المحتوى سوى { $fill }% من منطقة المتن؛ أضف محتوى أو كبّره أو اختر تخطيطًا أخف
+lint-overflow = { $at }: { $side ->
+    [page] يفيض إلى صفحة أخرى؛ اختصر النص أو قسّم الشريحة
+    [right] يتجاوز الحافة اليمنى بمقدار { $pt } pt؛ اختصره أو ضيّقه
+   *[bottom] يتجاوز الحافة السفلى بمقدار { $pt } pt؛ اختصر النص أو قسّم الشريحة
+}
+lint-overlap = { $at }: يُرسم نصه فوق { $with } ({ $pct }% من الأصغر)؛ انقل أحدهما أو غيّر حجمه
+lint-placeholder = { $at }: لا يزال { $field } يحتوي على النص المؤقت «{ $text }»؛ اكتب النص الحقيقي

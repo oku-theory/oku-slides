@@ -11,8 +11,8 @@ too much memory is killed without taking the app down.
   (empty probe for `base`), no blame (a timeout is a diagnostic), keyed by `probe_key`, budget per call.
 - `RenderSlot` (`slot.rs`): a slot (`set_widgets`, `set_language`, `render`: resends once the assets a worker answers `MissingAssets` for, t-1295;
   its map's keys are the declared assets, the only ones a list asset cell may name, never the cache); its `Drop` queues `CloseSlot`.
-- `RemoteCompiled` (`compiled.rs`): a generation; `svg`/`png`/`pdf` by request; its `Drop` queues
-  `Release`, sent before the next request: a `Drop` never takes the link lock.
+- `RemoteCompiled` (`compiled.rs`): a generation; `svg`/`png`/`pdf` by request; `lint()`: the slide lint, computed by the worker for a slot
+  `lint_renders` set (the deck's only); its `Drop` queues `Release`, sent before the next request: a `Drop` never takes the link lock.
 - `RemoteReference` (`reference.rs`): `RenderWorker::reference(witness, pptx, fonts, slides)` has the
   `ReferenceWitness` (`Office2Pdf`, or `Soffice` under its own timeout) render a span; `png(page,
   width)` by request; `Drop` queues `ReleaseReference`. No pack blamed; another epoch: `Stale`.
@@ -29,7 +29,7 @@ too much memory is killed without taking the app down.
 - `serve` (`serve.rs`): the worker loop, run by `exit_if_worker` on `--render-worker`, under the
   watchdog (`watchdog.rs`): request > 2 × timeout, memory over the limit for 1 s, parent gone (Windows:
   pid free or reused, by start time) → exit 3. Frames go to a copy of stdout; stdout points to stderr.
-- `Hello` starts each connection: another `PROTOCOL_VERSION` (11) is refused (`Protocol`). Before each
+- `Hello` starts each connection: another `PROTOCOL_VERSION` (12) is refused (`Protocol`). Before each
   request, unused fonts are dropped (`DropFonts`); `registry_of`: a set's registry; `trial_slot` blames none.
 - `Request`/`Response` (`protocol.rs`), frames (`frame.rs`): JSON header and raw payload, bounded by `FrameLimits`
   (`max_frame_mib`): header an eighth, SVG a quarter, extraction its text plus image bounds, others the whole.

@@ -216,6 +216,11 @@ replay-report-col-steps-mean = adımların ortalaması
 replay-report-col-cost = maliyet (USD)
 replay-report-col-duration = süre
 replay-report-col-flagged = işaretlenen yanıtlar
+replay-report-col-lint = slayt denetimi
+replay-report-lint = { $total ->
+    [0] slayt denetimi: bulgu yok
+   *[other] slayt denetimi: { $counts }
+}
 replay-report-step-missing = adım bu çalıştırmada yok
 replay-report-final-decks = Son sunumlar
 replay-report-cost-unknown = { $cost } (+maliyeti bilinmeyen { $unknown } geçiş)

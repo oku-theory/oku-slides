@@ -138,3 +138,14 @@ import-warning-nesting-too-deep = การซ้อนลึกเกินไ�
 import-warning-font-embedded-unreadable = อ่านฟอนต์ที่ฝังไว้ไม่ได้: { $detail }
 import-warning-truncated = คำเตือนมากเกินไป: ละคำเตือนที่เหลือ
 render-chart-too-many-values = มีค่าที่จะวาดมากเกินไป ({ $count } สูงสุด { $max })
+
+lint-at-slide = สไลด์ { $number } ({ $slide })
+lint-at-element = สไลด์ { $number } ({ $slide }) องค์ประกอบ { $element }
+lint-underfilled = { $at }: เนื้อหาเต็มเพียง { $fill }% ของพื้นที่เนื้อหา เพิ่มเนื้อหา ขยาย หรือใช้เลย์เอาต์ที่โปร่งกว่า
+lint-overflow = { $at }: { $side ->
+    [page] ล้นไปอีกหน้า ย่อข้อความหรือแบ่งสไลด์
+    [right] เกินขอบขวา { $pt } pt ย่อหรือทำให้แคบลง
+   *[bottom] เกินขอบล่าง { $pt } pt ย่อข้อความหรือแบ่งสไลด์
+}
+lint-overlap = { $at }: ข้อความทับ { $with } ({ $pct }% ของอันที่เล็กกว่า) ย้ายหรือปรับขนาดอันใดอันหนึ่ง
+lint-placeholder = { $at }: { $field } ยังมีข้อความตัวยึด “{ $text }” เขียนข้อความจริง

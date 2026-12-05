@@ -226,6 +226,11 @@ replay-report-col-steps-mean = среднее по шагам
 replay-report-col-cost = стоимость (USD)
 replay-report-col-duration = длительность
 replay-report-col-flagged = отмеченные ответы
+replay-report-col-lint = проверка слайдов
+replay-report-lint = { $total ->
+    [0] проверка слайдов: замечаний нет
+   *[other] проверка слайдов: { $counts }
+}
 replay-report-step-missing = шага нет в этом прогоне
 replay-report-final-decks = Итоговые колоды
 replay-report-cost-unknown = { $cost } (+{ $unknown } проходов с неизвестной стоимостью)

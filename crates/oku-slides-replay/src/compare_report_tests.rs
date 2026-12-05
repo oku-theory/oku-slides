@@ -66,6 +66,7 @@ fn run(agent: &str, headline: f32, answer: bool) -> RunRecord {
             judged: Some(verdict(headline, EVIL)),
             error: None,
             checkpoint: None,
+            lint: None,
         }],
         final_judged: Some(verdict(headline, EVIL)),
     }

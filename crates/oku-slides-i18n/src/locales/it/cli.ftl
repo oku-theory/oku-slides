@@ -217,6 +217,11 @@ replay-report-col-steps-mean = media dei passi
 replay-report-col-cost = costo (USD)
 replay-report-col-duration = durata
 replay-report-col-flagged = risposte segnalate
+replay-report-col-lint = lint delle diapositive
+replay-report-lint = { $total ->
+    [0] lint delle diapositive: nessun problema
+   *[other] lint delle diapositive: { $counts }
+}
 replay-report-step-missing = passo assente da questa esecuzione
 replay-report-final-decks = Deck finali
 replay-report-cost-unknown = { $cost } (+{ $unknown } passate di costo ignoto)

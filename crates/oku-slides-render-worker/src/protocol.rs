@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 /// Version du protocole : à changer à toute modification de [`Request`], de
 /// [`Response`] ou des trames. L'hôte refuse un travailleur d'une autre version.
-pub(crate) const PROTOCOL_VERSION: u32 = 11;
+pub(crate) const PROTOCOL_VERSION: u32 = 12;
 
 /// Identifiant d'un emplacement (un rendu du travailleur).
 pub(crate) type SlotId = u32;
@@ -120,6 +120,8 @@ pub(crate) enum Request {
         data: Vec<String>,
         #[serde(default)]
         results: Vec<String>,
+        /// Lint the rendered deck ([`oku_slides_render::lint`]): the deck slot only.
+        lint: bool,
     },
     /// Payload: a data's JSON. Reads `columns` (all if `None`) and `rows` over its base `base`.
     ReadData {
@@ -221,6 +223,8 @@ pub(crate) struct CompiledHeader {
     pub(crate) base_cells: Vec<oku_slides_render::BaseCells>,
     /// The deck's charts that could not be drawn.
     pub(crate) undrawn_charts: Vec<oku_slides_render::UndrawnChart>,
+    /// The slide lint of this generation; empty unless the render asked for it.
+    pub(crate) lint: Vec<oku_slides_render::Finding>,
 }
 
 /// Ce qu'a vu le travailleur en créant le canari de `Hello`.

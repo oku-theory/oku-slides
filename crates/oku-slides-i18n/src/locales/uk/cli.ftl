@@ -226,6 +226,11 @@ replay-report-col-steps-mean = середнє за кроками
 replay-report-col-cost = вартість (USD)
 replay-report-col-duration = тривалість
 replay-report-col-flagged = позначені відповіді
+replay-report-col-lint = перевірка слайдів
+replay-report-lint = { $total ->
+    [0] перевірка слайдів: зауважень немає
+   *[other] перевірка слайдів: { $counts }
+}
 replay-report-step-missing = кроку немає в цьому прогоні
 replay-report-final-decks = Підсумкові колоди
 replay-report-cost-unknown = { $cost } (+{ $unknown } проходів з невідомою вартістю)

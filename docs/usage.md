@@ -233,6 +233,9 @@ use goes through a permission request you answer. Its instructions are in Englis
 deck languages are passed in its context, and it answers in yours.
 
 - **Everything undoes**: one agent turn is a single ⌘Z entry.
+- **Slide lint**: after each edit the agent is told what the render shows wrong on the slides it
+  touched (text spilling out of its box or the page, elements overlapping, a slide left mostly
+  empty, a placeholder like “[Name]” left in), so it fixes them before answering.
 - **What cannot be undone** (saving, opening, deleting a pack, changing an app setting
   other than the plain dictation ones) waits for your confirmation, like the permissions the
   agent requests: a click or, hands-free, a spoken answer (“yes” plus the action's verb for a
@@ -417,6 +420,11 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
       deck.oku-slides.pdf         # checkpoint used by --from
       transcript.jsonl answers.json usage.json judge.json step.json
 ```
+
+Each step of `run.json` also counts the slide lint after it (`lint`: underfilled, overflow,
+overlap and placeholder findings, the deterministic checks the agent sees in its write replies);
+the reports print them, and `compare` puts the last step's total beside each agent, its
+difference with the first run in red when it grows.
 
 `train` writes into `<out>` (default `train/` beside the scenario): `train.json`,
 `report.html` (score curve, iterations, best variant's diff), `variant-NN/`,

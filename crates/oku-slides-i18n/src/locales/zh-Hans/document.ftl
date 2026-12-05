@@ -138,3 +138,14 @@ import-warning-nesting-too-deep = 嵌套过深，已截断：{ $detail }
 import-warning-font-embedded-unreadable = 无法读取嵌入的字体：{ $detail }
 import-warning-truncated = 警告过多：其余警告已省略
 render-chart-too-many-values = 要绘制的值过多（{ $count }，最多{ $max }）
+
+lint-at-slide = 幻灯片 { $number }（{ $slide }）
+lint-at-element = 幻灯片 { $number }（{ $slide }）的元素 { $element }
+lint-underfilled = { $at }：内容只填满正文区域的 { $fill }%；请添加内容、放大内容或改用更疏朗的版式
+lint-overflow = { $at }：{ $side ->
+    [page] 溢出到另一页；请缩短文字或拆分幻灯片
+    [right] 超出右边缘 { $pt } pt；请缩短或收窄
+   *[bottom] 超出下边缘 { $pt } pt；请缩短文字或拆分幻灯片
+}
+lint-overlap = { $at }：其文字压在 { $with } 上（占较小者的 { $pct }%）；请移动其中之一或调整大小
+lint-placeholder = { $at }：{ $field } 仍是占位文字“{ $text }”；请写入实际文字

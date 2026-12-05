@@ -224,7 +224,9 @@ impl Worker {
                 }
                 Ok(ok_reply())
             }
-            Request::Render { slot, deck, assets, data, results } => self.render(slot, *deck, assets, &data, &results),
+            Request::Render { slot, deck, assets, data, results, lint } => {
+                self.render(slot, RenderInput { deck: *deck, assets, data, results, lint })
+            }
             Request::ReadData { base, columns, rows, max_cell_chars } => {
                 self.read_data(&payload, &base, columns, rows, max_cell_chars)
             }
@@ -406,14 +408,8 @@ impl Worker {
         Ok(ok_reply())
     }
 
-    fn render(
-        &mut self,
-        slot: SlotId,
-        mut deck: oku_slides_core::Deck,
-        assets: Vec<String>,
-        data: &[String],
-        results: &[String],
-    ) -> Result<Reply, WireError> {
+    fn render(&mut self, slot: SlotId, input: RenderInput) -> Result<Reply, WireError> {
+        let RenderInput { mut deck, assets, data, results, lint } = input;
         let s = self.slots.get_mut(&slot).ok_or_else(|| setup(format!("unknown slot {slot}")))?;
         // Rendering without them would draw missing-image frames: the host sends them again.
         let missing: Vec<String> = assets.iter().filter(|id| !self.assets.contains_key(*id)).cloned().collect();
@@ -430,12 +426,12 @@ impl Worker {
             return Ok((Response::MissingData { ids: missing }, Vec::new()));
         }
         deck.data.clear();
-        for id in data {
+        for id in &data {
             let key = DataId::try_from(id.clone()).map_err(|e| setup(format!("data id: {e}")))?;
             deck.data.insert(key, s.data[id].clone());
         }
         let mut ready = Results::new();
-        for id in results {
+        for id in &results {
             let key = DataId::try_from(id.clone()).map_err(|e| setup(format!("data id: {e}")))?;
             ready.insert(key, Some(s.results[id].clone()));
         }
@@ -457,6 +453,11 @@ impl Worker {
             chart_palette: s.renderer.chart_palette().to_vec(),
             base_cells: s.renderer.base_cells().to_vec(),
             undrawn_charts: s.renderer.undrawn_charts().to_vec(),
+            lint: if lint {
+                oku_slides_render::lint(&deck, compiled.layout(), &oku_slides_render::LintThresholds::DEFAULT)
+            } else {
+                Vec::new()
+            },
         };
         s.generations.insert(generation, compiled);
         s.last_assets = assets;
@@ -644,6 +645,14 @@ fn protocol_output() -> std::io::Result<Box<dyn Write>> {
 #[path = "serve_query.rs"]
 mod serve_query;
 
+/// What a `Render` request asks of a slot: the deck, the ids it needs loaded, and whether to lint it.
+struct RenderInput {
+    deck: oku_slides_core::Deck,
+    assets: Vec<String>,
+    data: Vec<String>,
+    results: Vec<String>,
+    lint: bool,
+}
 #[cfg(test)]
 #[path = "serve_tests.rs"]
 mod serve_tests;

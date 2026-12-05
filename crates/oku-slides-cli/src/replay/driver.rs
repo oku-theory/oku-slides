@@ -396,5 +396,6 @@ fn one_step(
         judged: None,
         error: outcome.error,
         checkpoint: Some(checkpoint_relative(step.id)),
+        lint: deck.lint,
     })
 }

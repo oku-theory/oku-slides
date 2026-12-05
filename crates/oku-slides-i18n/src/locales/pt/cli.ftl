@@ -217,6 +217,11 @@ replay-report-col-steps-mean = média das etapas
 replay-report-col-cost = custo (USD)
 replay-report-col-duration = duração
 replay-report-col-flagged = respostas sinalizadas
+replay-report-col-lint = lint dos slides
+replay-report-lint = { $total ->
+    [0] lint dos slides: nenhum problema
+   *[other] lint dos slides: { $counts }
+}
 replay-report-step-missing = etapa ausente desta execução
 replay-report-final-decks = Decks finais
 replay-report-cost-unknown = { $cost } (+{ $unknown } passadas de custo desconhecido)

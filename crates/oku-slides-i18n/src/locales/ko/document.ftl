@@ -138,3 +138,14 @@ import-warning-nesting-too-deep = 중첩이 너무 깊어 잘렸습니다: { $de
 import-warning-font-embedded-unreadable = 포함된 글꼴을 읽을 수 없습니다: { $detail }
 import-warning-truncated = 경고가 너무 많습니다. 이후 경고는 생략됩니다
 render-chart-too-many-values = 그릴 값이 너무 많습니다 ({ $count }개, 최대 { $max }개)
+
+lint-at-slide = 슬라이드 { $number }({ $slide })
+lint-at-element = 슬라이드 { $number }({ $slide })의 요소 { $element }
+lint-underfilled = { $at }: 내용이 본문 영역의 { $fill }%만 채웁니다. 내용을 추가하거나 키우거나 더 여유 있는 레이아웃을 쓰세요
+lint-overflow = { $at }: { $side ->
+    [page] 다른 페이지로 넘칩니다. 텍스트를 줄이거나 슬라이드를 나누세요
+    [right] 오른쪽 가장자리를 { $pt } pt 넘습니다. 줄이거나 폭을 좁히세요
+   *[bottom] 아래쪽 가장자리를 { $pt } pt 넘습니다. 텍스트를 줄이거나 슬라이드를 나누세요
+}
+lint-overlap = { $at }: 텍스트가 { $with } 위에 겹쳐 그려집니다(작은 쪽의 { $pct }%). 둘 중 하나를 옮기거나 크기를 바꾸세요
+lint-placeholder = { $at }: { $field }에 아직 자리 표시 텍스트 “{ $text }”가 있습니다. 실제 텍스트를 쓰세요

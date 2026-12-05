@@ -32,6 +32,10 @@ pub struct RunSummary {
     pub duration_ms: u64,
     /// Answers given by a default rather than a rule.
     pub flagged: usize,
+    /// Slide lint findings of the last step's deck; `None` when not recorded.
+    pub lint: Option<u32>,
+    /// `lint` minus the first run's; `None` when either side is.
+    pub lint_delta: Option<i64>,
 }
 
 /// Runs of one scenario, from one start, with one judge, side by side.
@@ -77,11 +81,13 @@ pub fn compare(runs: &[(PathBuf, RunRecord)]) -> Result<Comparison, ReplayError>
     }
     let reference = final_scores(first);
     let reference_headline = final_headline(first);
+    let reference_lint = final_lint(first);
     let summaries = runs
         .iter()
         .map(|(dir, run)| {
             let scores = final_scores(run);
             let headline = final_headline(run);
+            let lint = final_lint(run);
             RunSummary {
                 dir: dir.clone(),
                 agent: run.meta.agent.clone(),
@@ -93,6 +99,8 @@ pub fn compare(runs: &[(PathBuf, RunRecord)]) -> Result<Comparison, ReplayError>
                 cost: run.cost(),
                 duration_ms: run.steps.iter().fold(0, |sum, s| sum.saturating_add(s.duration_ms)),
                 flagged: run.flagged(),
+                lint,
+                lint_delta: lint.zip(reference_lint).map(|(n, r)| i64::from(n) - i64::from(r)),
             }
         })
         .collect();
@@ -166,6 +174,10 @@ fn final_scores(run: &RunRecord) -> Option<Scores> {
 
 fn final_headline(run: &RunRecord) -> Option<f32> {
     verdict(run.final_judged.as_ref()).map(|(_, h)| h)
+}
+
+fn final_lint(run: &RunRecord) -> Option<u32> {
+    run.steps.last()?.lint_total()
 }
 
 fn step_headline(run: &RunRecord, id: u32) -> Option<f32> {

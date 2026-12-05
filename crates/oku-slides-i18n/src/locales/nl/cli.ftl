@@ -217,6 +217,11 @@ replay-report-col-steps-mean = gemiddelde van de stappen
 replay-report-col-cost = kosten (USD)
 replay-report-col-duration = duur
 replay-report-col-flagged = gemarkeerde antwoorden
+replay-report-col-lint = dia-lint
+replay-report-lint = { $total ->
+    [0] dia-lint: geen bevindingen
+   *[other] dia-lint: { $counts }
+}
 replay-report-step-missing = stap niet in deze uitvoering
 replay-report-final-decks = Eindecks
 replay-report-cost-unknown = { $cost } (+{ $unknown } rondes met onbekende kosten)

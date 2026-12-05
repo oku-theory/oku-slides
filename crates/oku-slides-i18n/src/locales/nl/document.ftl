@@ -147,3 +147,14 @@ import-warning-nesting-too-deep = Nesting te diep, afgekapt: { $detail }
 import-warning-font-embedded-unreadable = Ingesloten lettertype onleesbaar: { $detail }
 import-warning-truncated = Te veel waarschuwingen: de rest wordt weggelaten
 render-chart-too-many-values = te veel waarden om te tekenen ({ $count }, hoogstens { $max })
+
+lint-at-slide = dia { $number } ({ $slide })
+lint-at-element = dia { $number } ({ $slide }), element { $element }
+lint-underfilled = { $at }: de inhoud vult maar { $fill }% van het inhoudsvlak; voeg inhoud toe, vergroot hem of kies een ruimere opmaak
+lint-overflow = { $at }: { $side ->
+    [page] loopt over op een andere pagina; kort de tekst in of splits de dia
+    [right] steekt { $pt } pt over de rechterrand; kort hem in of maak hem smaller
+   *[bottom] steekt { $pt } pt over de onderrand; kort de tekst in of splits de dia
+}
+lint-overlap = { $at }: de tekst staat over { $with } ({ $pct }% van de kleinste); verplaats een van beide of pas de grootte aan
+lint-placeholder = { $at }: { $field } bevat nog de plaatshouder ‘{ $text }’; schrijf de echte tekst

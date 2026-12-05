@@ -47,6 +47,7 @@ impl Harness {
                     assets: vec![],
                     data: vec![],
                     results: vec![],
+                    lint: false,
                 },
                 &[],
             )
@@ -61,6 +62,33 @@ impl Harness {
 fn fixture_deck() -> oku_slides_core::Deck {
     let json = include_str!("../../../fixtures/roadmap.json");
     oku_slides_core::Deck::from_json(json).unwrap()
+}
+
+/// The roadmap with a placeholder in its chapter slide's title, rendered with `lint`.
+fn lint_findings(lint: bool) -> Vec<oku_slides_render::Finding> {
+    let mut h = Harness::new();
+    assert!(matches!(h.call(&Request::OpenSlot { slot: 1, fonts: vec![] }, &[]).0, Response::Ok));
+    let mut deck = fixture_deck();
+    let chapter = deck.slides.iter_mut().find(|s| s.id == "s-ch1").unwrap();
+    chapter.params.set("title", oku_slides_core::ParamValue::Text("[Chapter name]".into()));
+    let req = Request::Render { slot: 1, deck: Box::new(deck), assets: vec![], data: vec![], results: vec![], lint };
+    match h.call(&req, &[]).0 {
+        Response::Compiled(header) => header.lint,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn serve_render_with_lint_returns_the_deck_findings() {
+    let placeholder =
+        oku_slides_render::FindingKind::Placeholder { field: "title".into(), text: "[Chapter name]".into() };
+    let findings = lint_findings(true);
+    assert_that!(findings.iter().any(|f| f.slide == "s-ch1" && f.kind == placeholder)).is_true();
+}
+
+#[test]
+fn serve_render_without_lint_returns_no_findings() {
+    assert_that!(lint_findings(false)).is_empty();
 }
 
 #[test]
@@ -86,7 +114,14 @@ fn serve_keeps_an_older_generation_until_released() {
     let mut h = Harness::new();
     let first = h.roadmap();
     h.call(
-        &Request::Render { slot: 1, deck: Box::new(fixture_deck()), assets: vec![], data: vec![], results: vec![] },
+        &Request::Render {
+            slot: 1,
+            deck: Box::new(fixture_deck()),
+            assets: vec![],
+            data: vec![],
+            results: vec![],
+            lint: false,
+        },
         &[],
     );
     let (resp, _) = h.call(&Request::Svg { slot: 1, generation: first, page: 0 }, &[]);
@@ -100,7 +135,14 @@ fn serve_generations_grow_across_slots() {
     h.call(&Request::OpenSlot { slot: 2, fonts: vec![] }, &[]);
     let second = match h
         .call(
-            &Request::Render { slot: 2, deck: Box::new(fixture_deck()), assets: vec![], data: vec![], results: vec![] },
+            &Request::Render {
+                slot: 2,
+                deck: Box::new(fixture_deck()),
+                assets: vec![],
+                data: vec![],
+                results: vec![],
+                lint: false,
+            },
             &[],
         )
         .0
@@ -143,7 +185,14 @@ fn serve_open_slot_with_unknown_font_returns_setup_error() {
 fn serve_render_on_unknown_slot_returns_error_and_keeps_serving() {
     let mut h = Harness::new();
     let (resp, _) = h.call(
-        &Request::Render { slot: 9, deck: Box::new(fixture_deck()), assets: vec![], data: vec![], results: vec![] },
+        &Request::Render {
+            slot: 9,
+            deck: Box::new(fixture_deck()),
+            assets: vec![],
+            data: vec![],
+            results: vec![],
+            lint: false,
+        },
         &[],
     );
     assert_that!(matches!(resp, Response::Error { .. })).is_true();
@@ -176,7 +225,7 @@ fn worker_render_without_a_listed_asset_answers_missing_assets() {
     w.handle(Request::OpenSlot { slot: 1, fonts: vec![] }, Vec::new());
     let assets = vec!["a".into(), "b".into()];
     let (resp, _) = w.handle(
-        Request::Render { slot: 1, deck: Box::new(fixture_deck()), assets, data: vec![], results: vec![] },
+        Request::Render { slot: 1, deck: Box::new(fixture_deck()), assets, data: vec![], results: vec![], lint: false },
         Vec::new(),
     );
     let Response::MissingAssets { ids } = resp else { panic!("{resp:?}") };
@@ -200,6 +249,7 @@ fn worker_render_evicts_assets_outside_the_union_of_last_assets() {
             assets: vec!["a".into()],
             data: vec![],
             results: vec![],
+            lint: false,
         },
         Vec::new(),
     );
@@ -213,6 +263,7 @@ fn worker_render_evicts_assets_outside_the_union_of_last_assets() {
             assets: vec!["b".into()],
             data: vec![],
             results: vec![],
+            lint: false,
         },
         Vec::new(),
     );
@@ -279,7 +330,14 @@ fn serve_set_theme_tokens_reach_the_render() {
     let (resp, _) = h.call(&Request::SetTheme { slot: 1, tokens }, &[]);
     assert_that!(matches!(resp, Response::Ok)).is_true();
     let (resp, _) = h.call(
-        &Request::Render { slot: 1, deck: Box::new(fixture_deck()), assets: vec![], data: vec![], results: vec![] },
+        &Request::Render {
+            slot: 1,
+            deck: Box::new(fixture_deck()),
+            assets: vec![],
+            data: vec![],
+            results: vec![],
+            lint: false,
+        },
         &[],
     );
     let Response::Compiled(header) = resp else { panic!("{resp:?}") };
@@ -374,7 +432,7 @@ fn serve_hello_answers_the_worker_protocol_version() {
 fn protocol_version_matches_constant() {
     let mut h = Harness::new();
     let (resp, _) = h.call(&Request::Hello { version: PROTOCOL_VERSION, canary: None, bases: None }, &[]);
-    assert_that!(PROTOCOL_VERSION).is_equal_to(11);
+    assert_that!(PROTOCOL_VERSION).is_equal_to(12);
     assert_that!(matches!(resp, Response::Hello { version, .. } if version == PROTOCOL_VERSION)).is_true();
 }
 
@@ -405,7 +463,14 @@ fn serve_drop_fonts_forgets_them_for_the_next_slots() {
     assert_that!(matches!(resp, Response::Error { error: oku_slides_render::WireError::Setup { .. } })).is_true();
     // L'emplacement déjà ouvert garde sa copie : il rend encore.
     let (resp, _) = h.call(
-        &Request::Render { slot: 1, deck: Box::new(fixture_deck()), assets: vec![], data: vec![], results: vec![] },
+        &Request::Render {
+            slot: 1,
+            deck: Box::new(fixture_deck()),
+            assets: vec![],
+            data: vec![],
+            results: vec![],
+            lint: false,
+        },
         &[],
     );
     assert_that!(matches!(resp, Response::Compiled(_))).is_true();
@@ -471,8 +536,10 @@ fn page_svg(h: &mut Harness, mut deck: oku_slides_core::Deck) -> String {
         assert_that!(matches!(h.call(&put, &serde_json::to_vec(&*d).unwrap()).0, Response::Ok)).is_true();
         data.push(id.as_str().to_owned());
     }
-    let (resp, _) =
-        h.call(&Request::Render { slot: 1, deck: Box::new(deck), assets: vec![], data, results: vec![] }, &[]);
+    let (resp, _) = h.call(
+        &Request::Render { slot: 1, deck: Box::new(deck), assets: vec![], data, results: vec![], lint: false },
+        &[],
+    );
     let Response::Compiled(header) = resp else { panic!("{resp:?}") };
     let (_, svg) = h.call(&Request::Svg { slot: 1, generation: header.generation, page: 0 }, &[]);
     String::from_utf8(svg).unwrap()
@@ -503,6 +570,7 @@ fn serve_render_with_unsent_data_answers_missing_data() {
         assets: vec![],
         data: vec!["sales".into()],
         results: vec![],
+        lint: false,
     };
     let (resp, _) = h.call(&req, &[]);
     assert_that!(matches!(resp, Response::MissingData { ref ids } if ids == &["sales".to_owned()])).is_true();
@@ -547,6 +615,7 @@ fn serve_patch_data_of_unknown_id_leaves_it_missing() {
         assets: vec![],
         data: vec!["sales".into()],
         results: vec![],
+        lint: false,
     };
     let (resp, _) = h.call(&req, &[]);
     assert_that!(matches!(resp, Response::MissingData { ref ids } if ids == &["sales".to_owned()])).is_true();
@@ -580,7 +649,14 @@ fn serve_patch_data_edits_the_cached_data() {
     let mut deck = newer;
     deck.data.clear();
     let (resp, _) = h.call(
-        &Request::Render { slot: 1, deck: Box::new(deck), assets: vec![], data: vec!["d".into()], results: vec![] },
+        &Request::Render {
+            slot: 1,
+            deck: Box::new(deck),
+            assets: vec![],
+            data: vec!["d".into()],
+            results: vec![],
+            lint: false,
+        },
         &[],
     );
     let Response::Compiled(header) = resp else { panic!("{resp:?}") };
@@ -661,7 +737,8 @@ fn query_page_svg(h: &mut Harness, mut deck: oku_slides_core::Deck, result: Opti
         assert_that!(matches!(h.call(&put, &serde_json::to_vec(table).unwrap()).0, Response::Ok)).is_true();
         results.push("q".to_owned());
     }
-    let (resp, _) = h.call(&Request::Render { slot: 1, deck: Box::new(deck), assets: vec![], data, results }, &[]);
+    let (resp, _) =
+        h.call(&Request::Render { slot: 1, deck: Box::new(deck), assets: vec![], data, results, lint: false }, &[]);
     let Response::Compiled(header) = resp else { panic!("{resp:?}") };
     let (_, svg) = h.call(&Request::Svg { slot: 1, generation: header.generation, page: 0 }, &[]);
     String::from_utf8(svg).unwrap()
@@ -697,6 +774,7 @@ fn serve_render_after_drop_data_answers_missing_result() {
         assets: vec![],
         data: vec![],
         results: vec!["q".into()],
+        lint: false,
     };
     let (resp, _) = h.call(&req, &[]);
     assert_that!(matches!(resp, Response::MissingData { ref ids } if ids == &["q".to_owned()])).is_true();
@@ -783,8 +861,14 @@ fn worker_returns_base_cells_of_list_views() {
         ] } }]
     });
     let deck = oku_slides_core::Deck::from_json(&deck.to_string()).unwrap();
-    let render =
-        Request::Render { slot: 1, deck: Box::new(deck), assets: vec![], data: vec!["d".into()], results: vec![] };
+    let render = Request::Render {
+        slot: 1,
+        deck: Box::new(deck),
+        assets: vec![],
+        data: vec!["d".into()],
+        results: vec![],
+        lint: false,
+    };
     let (resp, _) = h.call(&render, &[]);
     let Response::Compiled(header) = resp else { panic!("{resp:?}") };
     let [cells] = header.base_cells.as_slice() else { panic!("{:?}", header.base_cells) };
@@ -851,7 +935,8 @@ fn render_vignettes(h: &mut Harness, assets: &[&str]) -> Response {
     });
     let deck = oku_slides_core::Deck::from_json(&deck.to_string()).unwrap();
     let assets = assets.iter().map(|a| (*a).to_owned()).collect();
-    let render = Request::Render { slot: 1, deck: Box::new(deck), assets, data: vec!["d".into()], results: vec![] };
+    let render =
+        Request::Render { slot: 1, deck: Box::new(deck), assets, data: vec!["d".into()], results: vec![], lint: false };
     h.call(&render, &[]).0
 }
 

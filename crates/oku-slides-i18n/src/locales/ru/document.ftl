@@ -148,3 +148,14 @@ import-warning-nesting-too-deep = Слишком глубокая вложенн
 import-warning-font-embedded-unreadable = Нечитаемый внедрённый шрифт: { $detail }
 import-warning-truncated = Слишком много предупреждений: остальные пропущены
 render-chart-too-many-values = слишком много значений для отрисовки ({ $count }, не более { $max })
+
+lint-at-slide = слайд { $number } ({ $slide })
+lint-at-element = слайд { $number } ({ $slide }), элемент { $element }
+lint-underfilled = { $at }: содержимое заполняет лишь { $fill }% области контента; добавьте содержимое, увеличьте его или выберите более просторный макет
+lint-overflow = { $at }: { $side ->
+    [page] переходит на другую страницу; сократите текст или разделите слайд
+    [right] выходит за правый край на { $pt } pt; сократите или сузьте его
+   *[bottom] выходит за нижний край на { $pt } pt; сократите текст или разделите слайд
+}
+lint-overlap = { $at }: его текст наложен на { $with } ({ $pct }% меньшего); переместите или измените размер одного из них
+lint-placeholder = { $at }: в { $field } всё ещё заглушка «{ $text }»; напишите настоящий текст

@@ -203,6 +203,11 @@ replay-report-col-steps-mean = 步驟平均
 replay-report-col-cost = 費用 (USD)
 replay-report-col-duration = 時長
 replay-report-col-flagged = 被標記的回答
+replay-report-col-lint = 投影片檢查
+replay-report-lint = { $total ->
+    [0] 投影片檢查：無問題
+   *[other] 投影片檢查：{ $counts }
+}
 replay-report-step-missing = 此次執行中沒有該步驟
 replay-report-final-decks = 最終簡報
 replay-report-cost-unknown = { $cost }（另有費用未知的 { $unknown }輪）

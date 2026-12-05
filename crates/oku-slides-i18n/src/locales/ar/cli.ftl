@@ -233,6 +233,11 @@ replay-report-col-steps-mean = متوسط الخطوات
 replay-report-col-cost = التكلفة (USD)
 replay-report-col-duration = المدة
 replay-report-col-flagged = إجابات معلَّمة
+replay-report-col-lint = فحص الشرائح
+replay-report-lint = { $total ->
+    [0] فحص الشرائح: لا ملاحظات
+   *[other] فحص الشرائح: { $counts }
+}
 replay-report-step-missing = الخطوة غير موجودة في هذا التشغيل
 replay-report-final-decks = العروض النهائية
 replay-report-cost-unknown = { $cost } (+{ $unknown } جولات بتكلفة غير معروفة)

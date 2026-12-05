@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use snafu::{IntoError, ResultExt};
 
 use crate::McpEvent;
+use crate::lint_reply::with_warnings;
 use crate::tool_error::{PackChangeSnafu, PackIdSnafu, ToolError};
 use crate::tools::Tools;
 
@@ -97,23 +98,33 @@ impl Tools {
     }
 
     /// [`Tools::change`]; an error goes in the untrusted wrapper when `untrusted_error`.
+    ///
+    /// The slide lint's findings the change brought join the reply as `warnings` ([`with_warnings`]).
     async fn change_told(&self, req: Request, untrusted_error: bool) -> CallToolResult {
-        let done = self.with_folding(move |s| s.handle_by_agent(req.clone())).await;
+        let l = self.localizer.current();
+        let done = self
+            .with_folding(move |s| {
+                let mark = s.lint_mark();
+                let snapshot = s.handle_by_agent(req.clone())?;
+                Ok((snapshot, s.lint_lines_since(&mark, &l)))
+            })
+            .await;
         let ok = done.is_ok();
         let result = match done {
-            Ok(snapshot) => {
+            Ok((snapshot, warnings)) => {
                 self.hub.emit(McpEvent::Changed);
-                match serde_json::from_str::<SnapshotNotice>(&snapshot) {
+                let reply = match serde_json::from_str::<SnapshotNotice>(&snapshot) {
                     Ok(SnapshotNotice { notice: Some(notice) }) => {
-                        self.json_result(&json!({ "ok": true, "untrusted": true, "notice": notice }))
+                        json!({ "ok": true, "untrusted": true, "notice": notice })
                     }
-                    Ok(SnapshotNotice { notice: None }) => self.json_result(&json!({ "ok": true })),
+                    Ok(SnapshotNotice { notice: None }) => json!({ "ok": true }),
                     // The change is done; only its notice is lost, and the log says so.
                     Err(error) => {
                         tracing::error!(%error, "snapshot unreadable: notice not sent to the agent");
-                        self.json_result(&json!({ "ok": true }))
+                        json!({ "ok": true })
                     }
-                }
+                };
+                self.json_result(&with_warnings(reply, warnings))
             }
             Err(e) if untrusted_error => self.fail_untrusted(&e),
             Err(e) => self.fail_with(&e),
@@ -193,8 +204,16 @@ impl Tools {
         &self,
         f: impl FnOnce(&mut oku_slides_session::Session) -> oku_slides_session::Result<()> + Send + 'static,
     ) -> CallToolResult {
-        match self.on_packs(f).await {
-            Ok(()) => self.packs_changed().await,
+        let l = self.localizer.current();
+        let done = self
+            .on_packs(move |s| {
+                let mark = s.lint_mark();
+                f(s)?;
+                Ok(s.lint_lines_since(&mark, &l))
+            })
+            .await;
+        match done {
+            Ok(warnings) => self.packs_changed(warnings).await,
             Err(e) => self.fail_with(&e),
         }
     }
@@ -211,10 +230,11 @@ impl Tools {
         }
     }
 
-    /// After a change of the deck's packs: `Changed`, then a prune (t-1133); answers `{ok: true}`.
-    pub(crate) async fn packs_changed(&self) -> CallToolResult {
+    /// After a change of the deck's packs: `Changed`, then a prune (t-1133); answers `{ok: true}`
+    /// with the change's lint `warnings` ([`with_warnings`]).
+    pub(crate) async fn packs_changed(&self, warnings: Vec<String>) -> CallToolResult {
         self.hub.emit(McpEvent::Changed);
-        let result = self.json_result(&json!({ "ok": true }));
+        let result = self.json_result(&with_warnings(json!({ "ok": true }), warnings));
         self.prune_surfaces().await;
         result
     }

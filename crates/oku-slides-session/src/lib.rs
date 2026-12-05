@@ -114,6 +114,7 @@ mod library_kind;
 mod library_lookup;
 mod library_orphans;
 mod library_packs;
+pub mod lint;
 mod list_cache;
 mod list_read;
 mod merge;
