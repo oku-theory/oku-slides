@@ -86,6 +86,31 @@ fn serve_render_with_lint_returns_the_deck_findings() {
     assert_that!(findings.iter().any(|f| f.slide == "s-ch1" && f.kind == placeholder)).is_true();
 }
 
+/// A title count finding in the language `SetLanguage` gave, when the deck sets none.
+#[test]
+fn serve_render_lint_reads_title_counts_in_the_worker_language() {
+    let mut h = Harness::new();
+    assert!(matches!(h.call(&Request::SetLanguage { locale: "fr".into() }, &[]).0, Response::Ok));
+    assert!(matches!(h.call(&Request::OpenSlot { slot: 1, fonts: vec![] }, &[]).0, Response::Ok));
+    let mut deck = fixture_deck();
+    deck.params.lang = None;
+    let cards: Vec<serde_json::Value> = (1..=3)
+        .map(|i| serde_json::json!({ "id": format!("tc{i}"), "kind": "base/card", "params": { "title": "x" } }))
+        .collect();
+    let slide = serde_json::json!({
+        "id": "s-count", "kind": "essentiel/content", "params": { "title": "Cinq problèmes", "blocks": cards }
+    });
+    deck.slides.push(serde_json::from_value(slide).unwrap());
+    let req =
+        Request::Render { slot: 1, deck: Box::new(deck), assets: vec![], data: vec![], results: vec![], lint: true };
+    let findings = match h.call(&req, &[]).0 {
+        Response::Compiled(header) => header.lint,
+        other => panic!("{other:?}"),
+    };
+    let count = oku_slides_render::FindingKind::TitleCount { said: 5, shown: 3 };
+    assert_that!(findings.iter().any(|f| f.slide == "s-count" && f.kind == count)).is_true();
+}
+
 #[test]
 fn serve_render_without_lint_returns_no_findings() {
     assert_that!(lint_findings(false)).is_empty();
@@ -432,7 +457,7 @@ fn serve_hello_answers_the_worker_protocol_version() {
 fn protocol_version_matches_constant() {
     let mut h = Harness::new();
     let (resp, _) = h.call(&Request::Hello { version: PROTOCOL_VERSION, canary: None, bases: None }, &[]);
-    assert_that!(PROTOCOL_VERSION).is_equal_to(12);
+    assert_that!(PROTOCOL_VERSION).is_equal_to(13);
     assert_that!(matches!(resp, Response::Hello { version, .. } if version == PROTOCOL_VERSION)).is_true();
 }
 

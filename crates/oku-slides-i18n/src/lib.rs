@@ -11,6 +11,7 @@
 //! - [`platform_keys`], [`pc_keys`] : les raccourcis dans la notation de la plateforme.
 //! - [`fold`]: case and accent folding, to compare spoken or typed text.
 //! - [`theme_shortcuts`]: the theme shortcut's words in every shipped language.
+//! - [`own_forms`]: a locale's own forms of a word list message (number words…).
 //! - [`voice_forms`]: the folded spoken forms of a command word in one locale.
 //! - [`is_hidden_control`], [`is_line_control`], [`clean_arg`]: bidi controls and invisible
 //!   characters removed, line controls turned into spaces, in every interpolated string
@@ -20,6 +21,7 @@
 //! `en` est la référence, chaque autre langue en reprend toutes les clés.
 
 mod fold;
+mod forms;
 mod hidden;
 mod keys;
 mod live;
@@ -30,6 +32,7 @@ mod voice;
 use std::sync::LazyLock;
 
 pub use fold::fold;
+pub use forms::own_forms;
 pub use hidden::{clean_arg, is_hidden_control, is_line_control};
 pub use keys::{pc_keys, platform_keys};
 pub use live::LiveLocalizer;

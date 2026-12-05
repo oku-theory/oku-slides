@@ -1,7 +1,8 @@
 //! Deterministic slide lint, read from the compiled [`Layout`] and the deck: body zones
 //! filled only at the top, boxes past their limit, texts over each other, bracketed
-//! placeholders left in. Findings are data; the host words them through Fluent
-//! (`lint-<key>`). The render worker runs it after each deck render (t-327).
+//! placeholders left in, titles announcing a count the body does not show. Findings are data;
+//! the host words them through Fluent (`lint-<key>`). The render worker runs it after each deck
+//! render (t-327).
 
 #[cfg(test)]
 mod fixture;
@@ -10,6 +11,7 @@ mod overlap;
 mod placeholder;
 mod scope;
 mod thresholds;
+mod title_count;
 mod underfilled;
 
 use oku_slides_core::Deck;
@@ -60,11 +62,18 @@ pub enum FindingKind {
         /// The bracketed text, cut to [`LintThresholds::max_quote_chars`].
         text: String,
     },
+    /// The title announces `said` things, but no group of the body has that many.
+    TitleCount {
+        /// The count the title announces.
+        said: u32,
+        /// The size of the body's largest group (cards, list items, columns).
+        shown: u32,
+    },
 }
 
 impl FindingKind {
     /// Keys of all kinds, as [`FindingKind::key`] gives them.
-    pub const KEYS: [&'static str; 4] = ["underfilled", "overflow", "overlap", "placeholder"];
+    pub const KEYS: [&'static str; 5] = ["underfilled", "overflow", "overlap", "placeholder", "title_count"];
 
     /// Stable key of the kind: counts, Fluent message `lint-<key>`.
     #[must_use]
@@ -74,6 +83,7 @@ impl FindingKind {
             Self::Overflow { .. } => "overflow",
             Self::Overlap { .. } => "overlap",
             Self::Placeholder { .. } => "placeholder",
+            Self::TitleCount { .. } => "title_count",
         }
     }
 }
@@ -103,15 +113,17 @@ impl OverflowSide {
 }
 
 /// The findings of `deck` as rendered into `layout`, in deck order, at most
-/// [`LintThresholds::max_findings`].
+/// [`LintThresholds::max_findings`]. `lang`, the interface language, reads title counts when
+/// the deck sets no language of its own.
 #[must_use]
-pub fn lint(deck: &Deck, layout: &Layout, thresholds: &LintThresholds) -> Vec<Finding> {
+pub fn lint(deck: &Deck, layout: &Layout, thresholds: &LintThresholds, lang: Option<&str>) -> Vec<Finding> {
     let scope = Scope::new(deck, layout);
     let mut out = Vec::new();
     underfilled::check(&scope, thresholds, &mut out);
     overflow::check(&scope, thresholds, &mut out);
     overlap::check(&scope, thresholds, &mut out);
     placeholder::check(deck, thresholds, &mut out);
+    title_count::check(deck, lang, thresholds, &mut out);
     out.sort_by(|a, b| scope.order(&a.slide).cmp(&scope.order(&b.slide)).then_with(|| a.cmp(b)));
     out.dedup();
     if out.len() > thresholds.max_findings {

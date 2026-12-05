@@ -70,6 +70,18 @@ fn lines_french_names_slide_element_and_side() {
 }
 
 #[test]
+fn lines_title_count_names_both_counts_in_french() {
+    let finding = Finding { slide: "a".into(), element: None, kind: FindingKind::TitleCount { said: 5, shown: 3 } };
+    let fr = Localizer::new(Some("fr"));
+    let out = lines(std::slice::from_ref(&finding), &deck(&["a"]), &fr);
+    assert_that!(out).has_length(1);
+    assert_that!(out[0]).starts_with("diapositive 1 (a)");
+    assert_that!(out[0]).contains("titre annonce 5");
+    assert_that!(out[0]).contains("en a 3");
+    assert_that!(counts(&[finding]).get("title_count")).is_equal_to(Some(&1));
+}
+
+#[test]
 fn lines_every_rule_resolves_its_message() {
     let kinds = [
         FindingKind::Underfilled { fill_pct: 40 },
@@ -77,6 +89,7 @@ fn lines_every_rule_resolves_its_message() {
         FindingKind::Overflow { side: OverflowSide::Right, pt: 5 },
         FindingKind::Overlap { with: "e2".into(), pct: 30 },
         FindingKind::Placeholder { field: "title".into(), text: "[x]".into() },
+        FindingKind::TitleCount { said: 5, shown: 3 },
     ];
     let findings: Vec<Finding> =
         kinds.into_iter().map(|kind| Finding { slide: "a".into(), element: None, kind }).collect();

@@ -90,6 +90,9 @@ struct Worker {
     slots: BTreeMap<SlotId, Slot>,
     registries: Option<Registries>,
     localizer: Option<Localizer>,
+    /// The language tag `SetLanguage` gave, as sent: the slide lint reads title counts in it
+    /// when a deck sets none.
+    lang: Option<String>,
     next_generation: u64,
     references: BTreeMap<u64, ReferencePdf>,
     /// Les fichiers du témoin LibreOffice, ouverts à son premier rendu.
@@ -373,6 +376,7 @@ impl Worker {
             slot.renderer.set_language(&localizer).map_err(|e| render_error(&e))?;
         }
         self.localizer = Some(localizer);
+        self.lang = Some(locale.to_owned());
         Ok(ok_reply())
     }
 
@@ -454,7 +458,8 @@ impl Worker {
             base_cells: s.renderer.base_cells().to_vec(),
             undrawn_charts: s.renderer.undrawn_charts().to_vec(),
             lint: if lint {
-                oku_slides_render::lint(&deck, compiled.layout(), &oku_slides_render::LintThresholds::DEFAULT)
+                let thresholds = &oku_slides_render::LintThresholds::DEFAULT;
+                oku_slides_render::lint(&deck, compiled.layout(), thresholds, self.lang.as_deref())
             } else {
                 Vec::new()
             },

@@ -149,3 +149,15 @@ lint-overflow = { $at }：{ $side ->
 }
 lint-overlap = { $at }：其文字压在 { $with } 上（占较小者的 { $pct }%）；请移动其中之一或调整大小
 lint-placeholder = { $at }：{ $field } 仍是占位文字“{ $text }”；请写入实际文字
+lint-title-count = { $at }：标题宣称 { $said }，但内容中没有任何一组达到这个数目（最大的一组为 { $shown }）；请让标题与幻灯片保持一致
+lint-count-2 = 两个, 两大, 两项, 两种, 两步, 二大
+lint-count-3 = 三个, 三大, 三项, 三种, 三步
+lint-count-4 = 四个, 四大, 四项, 四种, 四步
+lint-count-5 = 五个, 五大, 五项, 五种, 五步
+lint-count-6 = 六个, 六大, 六项, 六种, 六步
+lint-count-7 = 七个, 七大, 七项, 七种, 七步
+lint-count-8 = 八个, 八大, 八项, 八种, 八步
+lint-count-9 = 九个, 九大, 九项, 九种, 九步
+lint-count-10 = 十个, 十大, 十项, 十种, 十步
+lint-count-measures = 个月, 月, 年, 天, 日, 周, 星期, 小时, 时, 分钟, 分, 秒, 万, 亿, 千, 百, 倍, %, 元, 美元, 欧元, 人, 号
+lint-count-labels = 第, 步骤, 阶段, 之

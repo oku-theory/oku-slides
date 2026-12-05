@@ -6670,6 +6670,7 @@ dependencies = [
  "typst-pdf",
  "typst-render",
  "typst-svg",
+ "unicode-normalization",
  "zip",
 ]
 

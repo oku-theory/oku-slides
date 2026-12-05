@@ -13,6 +13,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Exempt packs from blame for bounded failures only with is_never_blamed: trusted packs and any widgets pack under the base namespace. (t-1053)
 - Keep the Typst world closed: serve only in-memory files, never a package or a path on disk. (t-1414)
 - Keep every slide lint threshold in LintThresholds, never a literal in a rule module, and lint no key-figure value. (plan:2026-12-05-slide-lint, t-1971)
+- Read title count words only from Fluent through own_forms, per deck language; never hard-code number words. (plan:2026-12-05-title-count-lint, t-1977)
 
 ## Pitfalls
 

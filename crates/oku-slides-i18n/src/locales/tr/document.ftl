@@ -149,3 +149,16 @@ lint-overflow = { $at }: { $side ->
 }
 lint-overlap = { $at }: metni { $with } üzerine çiziliyor (küçüğün %{ $pct } kadarı); birini taşıyın ya da boyutunu değiştirin
 lint-placeholder = { $at }: { $field } hâlâ “{ $text }” yer tutucusunu içeriyor; gerçek metni yazın
+lint-title-count = { $at }: başlığı { $said } diyor, ama içeriğindeki hiçbir grupta o kadar öğe yok (en büyüğünde { $shown } var); başlığı ve slaytı uyumlu hâle getirin
+lint-count-2 = iki
+lint-count-3 = üç
+lint-count-4 = dört
+lint-count-5 = beş
+lint-count-6 = altı, alti
+lint-count-7 = yedi
+lint-count-8 = sekiz
+lint-count-9 = dokuz
+# Left empty on purpose: "on" also means "front" and "pre-", so it would raise false counts.
+lint-count-10 = { "" }
+lint-count-measures = yıl, yil, ay, hafta, gün, gun, saat, dakika, saniye, milyon, milyar, bin, kez, kat, defa, kg, km, gb, tb, mb, usd, eur, tl, try, dolar, euro, ocak, şubat, mart, nisan, mayıs, haziran, temmuz, ağustos, eylül, ekim, kasım, aralık
+lint-count-labels = adım, aşama, faz, bölüm, kısım, sayfa, slayt, seviye, tur, sürüm, versiyon, gün, hafta, yıl, çeyrek, no, modül, ders, ek, şekil, tablo, madde, yüzde

@@ -99,6 +99,9 @@ fn line(f: &Finding, number: usize, l: &Localizer) -> String {
         FindingKind::Placeholder { field, text } => {
             l.tr_with("lint-placeholder", &[at, ("field", label(field).into()), ("text", label(text).into())])
         }
+        FindingKind::TitleCount { said, shown } => {
+            l.tr_with("lint-title-count", &[at, ("said", (*said).into()), ("shown", (*shown).into())])
+        }
     }
 }
 

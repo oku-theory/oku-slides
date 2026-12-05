@@ -14,7 +14,7 @@ fn run(rect: (f64, f64, f64, f64)) -> Vec<Finding> {
     let mut l = layout(&[("s1", 1)]);
     l.zones = vec![zone(1)];
     l.boxes = vec![elem("a", 1, rect)];
-    lint(&d, &l, &LintThresholds::DEFAULT)
+    lint(&d, &l, &LintThresholds::DEFAULT, None)
 }
 
 #[test]
@@ -40,7 +40,11 @@ fn overflow_box_on_a_spill_page_reports_page() {
     let mut l = layout(&[("s1", 1), ("s2", 3)]);
     l.zones = vec![zone(1)];
     l.boxes = vec![elem("a", 2, (40.0, 100.0, 400.0, 300.0))];
-    assert_that!(lint(&d, &l, &LintThresholds::DEFAULT)).is_equal_to(vec![overflow(Some("a"), OverflowSide::Page, 0)]);
+    assert_that!(lint(&d, &l, &LintThresholds::DEFAULT, None)).is_equal_to(vec![overflow(
+        Some("a"),
+        OverflowSide::Page,
+        0,
+    )]);
 }
 
 #[test]
@@ -49,7 +53,11 @@ fn overflow_slide_spilling_several_boxes_reports_one_page_finding() {
     let mut l = layout(&[("s1", 1), ("s2", 3)]);
     l.zones = vec![zone(1)];
     l.boxes = vec![elem("a", 2, (40.0, 100.0, 400.0, 100.0)), elem("b", 2, (40.0, 250.0, 400.0, 100.0))];
-    assert_that!(lint(&d, &l, &LintThresholds::DEFAULT)).is_equal_to(vec![overflow(Some("a"), OverflowSide::Page, 0)]);
+    assert_that!(lint(&d, &l, &LintThresholds::DEFAULT, None)).is_equal_to(vec![overflow(
+        Some("a"),
+        OverflowSide::Page,
+        0,
+    )]);
 }
 
 #[test]
@@ -59,7 +67,7 @@ fn overflow_field_below_its_frame_reports_bottom() {
     l.zones = vec![zone(1)];
     l.boxes = vec![elem("a", 1, (40.0, 100.0, 400.0, 300.0))];
     l.fields = vec![field("a", "text", 1, (40.0, 100.0, 400.0, 320.0))];
-    assert_that!(lint(&d, &l, &LintThresholds::DEFAULT)).is_equal_to(vec![overflow(
+    assert_that!(lint(&d, &l, &LintThresholds::DEFAULT, None)).is_equal_to(vec![overflow(
         Some("a"),
         OverflowSide::Bottom,
         20,
@@ -72,7 +80,11 @@ fn overflow_slide_field_past_page_margin_reports_the_slide() {
     let d = deck(json!([slide("s1", &[], json!({}))]));
     let mut l = layout(&[("s1", 1)]);
     l.fields = vec![field("s1", "title", 1, (40.0, 40.0, 400.0, 480.0))];
-    assert_that!(lint(&d, &l, &LintThresholds::DEFAULT)).is_equal_to(vec![overflow(None, OverflowSide::Bottom, 20)]);
+    assert_that!(lint(&d, &l, &LintThresholds::DEFAULT, None)).is_equal_to(vec![overflow(
+        None,
+        OverflowSide::Bottom,
+        20,
+    )]);
 }
 
 #[test]
@@ -82,7 +94,7 @@ fn overflow_same_element_id_on_two_slides_is_read_per_slide() {
     let mut l = layout(&[("s1", 1), ("s2", 2)]);
     l.zones = vec![zone(1), zone(2)];
     l.boxes = vec![elem("a", 1, (40.0, 100.0, 400.0, 300.0)), elem("a", 2, (40.0, 100.0, 400.0, 430.0))];
-    let found = lint(&d, &l, &LintThresholds::DEFAULT);
+    let found = lint(&d, &l, &LintThresholds::DEFAULT, None);
     assert_that!(found).has_length(1);
     assert_that!(found[0].slide.as_str()).is_equal_to("s2");
 }
@@ -96,5 +108,5 @@ fn overflow_unknown_or_non_finite_boxes_are_ignored() {
     infinite.x = f64::INFINITY;
     l.boxes = vec![infinite, elem("ghost", 1, (40.0, 100.0, 400.0, 900.0))];
     l.fields = vec![field("a", "text", 1, (40.0, 100.0, -5.0, 900.0))];
-    assert_that!(lint(&d, &l, &LintThresholds::DEFAULT)).is_empty();
+    assert_that!(lint(&d, &l, &LintThresholds::DEFAULT, None)).is_empty();
 }

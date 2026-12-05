@@ -62,7 +62,7 @@ fn placeholder_in_slide_rich_and_list_params_is_reported_once_per_param() {
             { "id": "l", "kind": "base/steps", "params": { "items": items } },
         ]
     }}]));
-    let found = lint(&d, &layout(&[("s1", 1)]), &LintThresholds::DEFAULT);
+    let found = lint(&d, &layout(&[("s1", 1)]), &LintThresholds::DEFAULT, None);
     assert_that!(found).contains_all_of(&[
         &placeholder(None, "title", "[Title]"),
         &placeholder(Some("a"), "text", "[TBD]"),
@@ -75,7 +75,7 @@ fn placeholder_in_slide_rich_and_list_params_is_reported_once_per_param() {
 fn placeholder_long_text_is_cut_to_the_quote_limit() {
     let long = format!("[{}]", "w".repeat(100));
     let d = deck(json!([{ "id": "s1", "kind": "essentiel/content", "params": { "title": long } }]));
-    let found = lint(&d, &layout(&[("s1", 1)]), &LintThresholds::DEFAULT);
+    let found = lint(&d, &layout(&[("s1", 1)]), &LintThresholds::DEFAULT, None);
     let FindingKind::Placeholder { text, .. } = &found[0].kind else { panic!("{found:?}") };
     assert_that!(text.chars().count()).is_equal_to(40);
     assert_that!(text.ends_with('…')).is_true();

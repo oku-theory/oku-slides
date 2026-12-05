@@ -158,3 +158,15 @@ lint-overflow = { $at }: { $side ->
 }
 lint-overlap = { $at }: de tekst staat over { $with } ({ $pct }% van de kleinste); verplaats een van beide of pas de grootte aan
 lint-placeholder = { $at }: { $field } bevat nog de plaatshouder ‘{ $text }’; schrijf de echte tekst
+lint-title-count = { $at }: de titel kondigt { $said } aan, maar geen groep in de inhoud heeft er zoveel (de grootste heeft { $shown }); laat titel en dia overeenkomen
+lint-count-2 = twee
+lint-count-3 = drie
+lint-count-4 = vier
+lint-count-5 = vijf
+lint-count-6 = zes
+lint-count-7 = zeven
+lint-count-8 = acht
+lint-count-9 = negen
+lint-count-10 = tien
+lint-count-measures = jaar, jaren, maanden, maand, weken, week, dagen, dag, uur, uren, minuten, minuut, seconden, miljoen, miljard, duizend, keer, maal, procent, kg, km, gb, tb, mb, usd, eur, euro, dollar, januari, februari, maart, april, mei, juni, juli, augustus, september, oktober, november, december
+lint-count-labels = stap, fase, deel, hoofdstuk, pagina, dia, sectie, niveau, ronde, versie, dag, week, jaar, kwartaal, nr, van, module, les, bijlage, figuur, tabel, punt, nummer

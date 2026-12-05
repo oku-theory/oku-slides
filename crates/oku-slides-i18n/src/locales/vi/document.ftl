@@ -149,3 +149,16 @@ lint-overflow = { $at }: { $side ->
 }
 lint-overlap = { $at }: văn bản bị vẽ chồng lên { $with } ({ $pct }% của phần nhỏ hơn); di chuyển hoặc đổi kích thước một trong hai
 lint-placeholder = { $at }: { $field } vẫn chứa văn bản giữ chỗ “{ $text }”; hãy viết văn bản thật
+lint-title-count = { $at }: tiêu đề nêu { $said }, nhưng không nhóm nào trong nội dung có số lượng đó (nhóm lớn nhất có { $shown }); hãy làm cho tiêu đề và slide khớp nhau
+lint-count-2 = hai
+lint-count-3 = ba
+lint-count-4 = bốn
+# Left empty on purpose: "năm" also means "year", so it would raise false counts.
+lint-count-5 = { "" }
+lint-count-6 = sáu
+lint-count-7 = bảy
+lint-count-8 = tám
+lint-count-9 = chín
+lint-count-10 = mười
+lint-count-measures = năm, tháng, tuần, ngày, giờ, phút, giây, triệu, tỷ, nghìn, ngàn, lần, phần trăm, kg, km, gb, tb, mb, usd, eur, đồng, vnd, đô
+lint-count-labels = bước, giai đoạn, phần, chương, trang, slide, mục, cấp, vòng, phiên bản, ngày, tuần, năm, quý, số, trên, mô-đun, bài, phụ lục, hình, bảng, điểm

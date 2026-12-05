@@ -19,8 +19,8 @@ English is the reference; 20 locales ship. No oku-slides dependency: every crate
   without a locale inside an error and spoken later in the user's language or in English.
 - `keys.rs`: `platform_keys` and `pc_keys` rewrite macOS shortcuts (`⌘⇧S`) as `Ctrl+Shift+S` off macOS.
 - `fold.rs`: `fold`, the one case and accent fold (shortcuts, help search, namespaces); `shortcut.rs`:
-  `THEME_SHORTCUT`, `theme_shortcuts` (its words in every locale, for the UI); `voice.rs`: `voice_forms`
-  (a locale's own spoken command forms from `voice.ftl`, folded, never borrowed from English).
+  `THEME_SHORTCUT`, `theme_shortcuts` (its words in every locale, for the UI); `forms.rs`: `own_forms` (a locale's
+  own comma-separated forms, never borrowed from English: lint number words); `voice.rs`: `voice_forms` (them, folded).
 - `hidden.rs`: `is_hidden_control`, `is_line_control`, `clean_arg`; `tr_with` cleans string arguments, as UI `t()` does; only `t()` also isolates them (t-1380).
 
 ## Locale choice

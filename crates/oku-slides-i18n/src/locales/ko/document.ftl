@@ -149,3 +149,15 @@ lint-overflow = { $at }: { $side ->
 }
 lint-overlap = { $at }: 텍스트가 { $with } 위에 겹쳐 그려집니다(작은 쪽의 { $pct }%). 둘 중 하나를 옮기거나 크기를 바꾸세요
 lint-placeholder = { $at }: { $field }에 아직 자리 표시 텍스트 “{ $text }”가 있습니다. 실제 텍스트를 쓰세요
+lint-title-count = { $at }: 제목은 { $said }을(를) 내세우지만 내용의 어떤 그룹도 그만큼 없습니다(가장 큰 그룹은 { $shown }). 제목과 슬라이드를 일치시키세요
+lint-count-2 = 두 가지, 2가지, 두 개, 2개
+lint-count-3 = 세 가지, 3가지, 세 개, 3개
+lint-count-4 = 네 가지, 4가지, 네 개, 4개
+lint-count-5 = 다섯 가지, 5가지, 다섯 개, 5개
+lint-count-6 = 여섯 가지, 6가지, 여섯 개, 6개
+lint-count-7 = 일곱 가지, 7가지, 일곱 개, 7개
+lint-count-8 = 여덟 가지, 8가지, 여덟 개, 8개
+lint-count-9 = 아홉 가지, 9가지, 아홉 개, 9개
+lint-count-10 = 열 가지, 10가지, 열 개, 10개
+lint-count-measures = 년, 개월, 달, 주, 일, 시간, 분, 초, 만, 억, 천, 백, 배, 퍼센트, 원, 달러, 유로, kg, km, gb, usd, krw, 월
+lint-count-labels = 단계, 제, 파트, 장, 페이지, 슬라이드, 섹션, 레벨, 라운드, 버전, 분기, 번, 중

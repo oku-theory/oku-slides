@@ -12,7 +12,7 @@ fn run(bottom: f64, layout_param: Option<&str>) -> Vec<Finding> {
     let mut a = elem("a", 1, (40.0, 100.0, 400.0, 0.0));
     a.h = bottom - 100.0;
     l.boxes = vec![a];
-    lint(&d, &l, &LintThresholds::DEFAULT)
+    lint(&d, &l, &LintThresholds::DEFAULT, None)
 }
 
 #[test]
@@ -43,7 +43,7 @@ fn underfilled_slide_without_zone_or_elements_reports_nothing() {
     let mut l = layout(&[("s1", 1), ("s2", 2)]);
     l.boxes = vec![elem("a", 1, (40.0, 100.0, 100.0, 20.0))];
     l.zones = vec![zone(2)];
-    assert_that!(lint(&d, &l, &LintThresholds::DEFAULT)).is_empty();
+    assert_that!(lint(&d, &l, &LintThresholds::DEFAULT, None)).is_empty();
 }
 
 #[test]

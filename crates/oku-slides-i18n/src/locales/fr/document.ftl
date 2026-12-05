@@ -157,3 +157,16 @@ lint-overflow = { $at } : { $side ->
 }
 lint-overlap = { $at } : son texte est dessiné sur { $with } ({ $pct } % du plus petit) ; déplacez ou redimensionnez l’un des deux
 lint-placeholder = { $at } : { $field } contient encore le texte provisoire « { $text } » ; écrivez le vrai texte
+lint-title-count = { $at } : son titre annonce { $said }, mais aucun groupe de son contenu n’en compte autant (le plus grand en a { $shown }) ; accordez le titre et la slide
+lint-count-2 = deux
+lint-count-3 = trois
+lint-count-4 = quatre
+lint-count-5 = cinq
+lint-count-6 = six
+lint-count-7 = sept
+lint-count-8 = huit
+# Left empty on purpose: "neuf" also means "new", so it would raise false counts.
+lint-count-9 = { "" }
+lint-count-10 = dix
+lint-count-measures = ans, an, années, année, mois, semaines, semaine, jours, jour, heures, heure, h, minutes, minute, min, secondes, millions, million, milliards, milliard, mille, k, m, md, fois, kg, km, go, to, mo, eur, euros, euro, usd, dollars, janvier, février, mars, avril, mai, juin, juillet, août, septembre, octobre, novembre, décembre
+lint-count-labels = étape, phase, partie, chapitre, page, slide, diapositive, section, niveau, tour, version, jour, semaine, année, trimestre, n°, no, sur, module, leçon, annexe, figure, tableau, point, numéro, acte, saison, épisode

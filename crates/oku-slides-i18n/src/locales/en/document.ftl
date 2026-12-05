@@ -157,3 +157,15 @@ lint-overflow = { $at }: { $side ->
 }
 lint-overlap = { $at }: its text is drawn over { $with } ({ $pct }% of the smaller one); move or resize one of them
 lint-placeholder = { $at }: { $field } still holds the placeholder “{ $text }”; write the real text
+lint-title-count = { $at }: its title announces { $said }, but no group in its content has that many (the largest has { $shown }); make the title and the slide agree
+lint-count-2 = two
+lint-count-3 = three
+lint-count-4 = four
+lint-count-5 = five
+lint-count-6 = six
+lint-count-7 = seven
+lint-count-8 = eight
+lint-count-9 = nine
+lint-count-10 = ten
+lint-count-measures = years, year, months, month, weeks, week, days, day, hours, hour, minutes, minute, seconds, million, millions, billion, billions, thousand, thousands, hundred, percent, times, k, m, bn, kg, km, gb, tb, mb, usd, eur, gbp, dollars, euros, pounds, january, february, march, april, may, june, july, august, september, october, november, december, jan, feb, mar, apr, jun, jul, aug, sep, sept, oct, nov, dec, am, pm
+lint-count-labels = step, phase, part, chapter, page, slide, section, stage, level, round, version, day, week, year, quarter, q, no, nr, of, module, lesson, unit, appendix, figure, table, item, number

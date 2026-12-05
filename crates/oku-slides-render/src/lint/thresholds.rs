@@ -22,6 +22,12 @@ pub struct LintThresholds {
     pub max_texts_per_page: usize,
     /// `placeholder`: characters of the bracketed text quoted in a finding at most.
     pub max_quote_chars: usize,
+    /// `title_count`: the smallest count a title can announce (1 is "a", "one" or "the").
+    pub min_title_count: u32,
+    /// `title_count`: the largest count a title can announce; more is a statistic.
+    pub max_title_count: u32,
+    /// `title_count`: characters of a title read at most.
+    pub max_title_chars: usize,
     /// Findings of a deck at most, in deck order; the rest is logged and dropped.
     pub max_findings: usize,
 }
@@ -35,6 +41,9 @@ impl LintThresholds {
         max_overlap: 0.1,
         max_texts_per_page: 64,
         max_quote_chars: 40,
+        min_title_count: 2,
+        max_title_count: 10,
+        max_title_chars: 200,
         max_findings: 200,
     };
 }
