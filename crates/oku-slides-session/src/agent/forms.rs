@@ -236,7 +236,10 @@ pub struct ShowParams {
 pub struct Variant {
     /// Short label of the variant, in the user's language.
     pub label: String,
-    /// Deck ops applied to the slide to produce the variant.
+    /// Deck ops applied to the slide to produce the variant: the same ops as `apply`'s `ops`.
+    // Parsed as `Op`s, but the schema only names them: repeating `apply`'s op schema here
+    // cost about 9k tokens on every model call (t-1976).
+    #[schemars(with = "Vec<serde_json::Map<String, serde_json::Value>>")]
     pub ops: Vec<Op>,
 }
 

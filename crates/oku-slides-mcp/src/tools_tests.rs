@@ -558,3 +558,38 @@ fn tool_descriptions_for_a_deck_fill_the_search_hit_cap() {
         assert_that!(description.contains("{search_hits}")).named(name).is_false();
     }
 }
+
+/// The names of a tool's schema definitions, at any depth (they sit under its first property).
+fn def_names(node: &Value, out: &mut Vec<String>) {
+    match node {
+        Value::Object(map) => {
+            if let Some(Value::Object(defs)) = map.get("$defs") {
+                out.extend(defs.keys().cloned());
+            }
+            map.values().for_each(|v| def_names(v, out));
+        }
+        Value::Array(items) => items.iter().for_each(|v| def_names(v, out)),
+        _ => {}
+    }
+}
+
+/// Only `apply` carries the op schema: it goes with every model call, so no other tool repeats it (t-1976).
+#[test]
+fn only_apply_schema_defines_the_ops() {
+    for tool in list() {
+        let mut defs = Vec::new();
+        def_names(&serde_json::to_value(&tool.input_schema).unwrap(), &mut defs);
+        let expected = tool.name == "apply";
+        assert_that!(defs.iter().any(|d| d == "Op")).named(&tool.name).is_equal_to(expected);
+    }
+}
+
+/// `show_variants` names `apply`'s ops instead of repeating their schema (t-1976).
+#[test]
+fn show_variants_schema_and_description_point_to_apply_ops() {
+    let tool = list().into_iter().find(|t| t.name == "show_variants").unwrap();
+    let ops = serde_json::to_value(&tool.input_schema).unwrap()["properties"]["slide"]["$defs"]["Variant"]["properties"]["ops"].clone();
+    assert_that!(ops["items"]["type"].as_str()).is_equal_to(Some("object"));
+    assert_that!(ops["description"].as_str().unwrap_or_default()).contains("`apply`");
+    assert_that!(tool.description.unwrap_or_default()).contains("`apply`");
+}

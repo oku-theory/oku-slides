@@ -38,7 +38,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 
 ## Pitfalls
 
-- Nest a tool schema's $defs under its property; rust-mcp-sdk 1.x keeps only properties and required at the root. (plan:2026-09-26-agent-vocal)
+- Nest a tool schema's $defs under its property; rust-mcp-sdk 1.x keeps only properties and required at the root. Only apply defines the Op schema; another tool names apply's ops, since every tool schema goes with each model call. (plan:2026-09-26-agent-vocal, t-1976)
 
 ## Testing
 

@@ -922,3 +922,18 @@ fn permission_without_note_has_no_note_component() {
     let components = json["messages"][1]["updateComponents"]["components"].as_array().expect("components").clone();
     assert_that!(components.iter().any(|c| c["id"] == "note")).is_false();
 }
+
+/// A variant's ops still parse as `apply`'s ops, its schema only naming them (t-1976).
+#[test]
+fn show_variants_with_an_unknown_op_is_refused() {
+    let spec = json!({ "slide": "s", "variants": [{ "label": "A", "ops": [{ "op": "no_such_op" }] }] });
+    assert_that!(serde_json::from_value::<ShowVariants>(spec)).is_err();
+}
+
+/// A variant's op in `apply`'s shape parses into that op.
+#[test]
+fn show_variants_with_an_apply_op_parses_it() {
+    let spec = json!({ "slide": "s", "variants": [{ "label": "A", "ops": [{ "op": "set_theme", "theme": "pro" }] }] });
+    let parsed: ShowVariants = serde_json::from_value(spec).unwrap();
+    assert_that!(parsed.variants[0].ops.len()).is_equal_to(1);
+}
