@@ -418,6 +418,7 @@ issue-render-budget = { $element } nie jest rysowany: widoki prezentacji czytaj�
 issue-data-missing = { $element } wskazuje dane „{ $data }”, których nie ma w prezentacji
 issue-view-column-missing = { $element } czyta kolumnę „{ $column }”, której nie ma w jego danych
 issue-view-unreadable = { $element } nie jest rysowany: nie można odczytać jego opcji
+issue-chart-row-color-stale = { $element } nie może zostać narysowany: rowColors jego serii wskazuje wiersz „{ $id }”, którego nie ma już w jego danych (nieaktualne klucze: { $count }); usuń je z rowColors lub odczytaj identyfikatory wierszy przez data_read
 issue-list-cut = { $element } wyświetla na liście tylko część swoich danych (wiersze: { $shown } z { $rows })
 issue-list-cell-invalid = { $element } pomija pole „{ $column }” w { $count ->
     [one] { $count } wierszu

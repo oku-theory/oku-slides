@@ -499,3 +499,59 @@ fn issue_list_cut_formats_in_all_locales() {
     let (en, fr) = (Localizer::new(Some("en")), Localizer::new(Some("fr")));
     assert_that!(fr.tr_with("issue-list-cut", &args)).is_not_equal_to(en.tr_with("issue-list-cut", &args));
 }
+
+/// A bar chart on `d` stressing `rows` in two series, as a merge could leave it.
+fn stressed(rows: &Value) -> Value {
+    json!({ "data": "d", "xAxis": { "type": "category" }, "series": [
+        { "type": "bar", "rowColors": rows }, { "type": "bar", "rowColors": rows }
+    ] })
+}
+
+fn stressed_deck(rows: &Value) -> Deck {
+    with_stored_option(deck(table(2, 2, None), vec![view("g", "base/chart", chart("d"))]), stressed(rows))
+}
+
+#[test]
+fn plan_chart_row_colors_of_present_rows_report_nothing() {
+    let (_, issues) = plan_views(&stressed_deck(&json!({ "r1": "#abc" })), &registry());
+    assert_that!(issues).is_empty();
+}
+
+#[test]
+fn plan_chart_stale_row_colors_name_the_first_and_count_each_key_once() {
+    let deck = stressed_deck(&json!({ "r1": "#abc", "x2": "#abc", "x1": "#abc" }));
+    let (_, issues) = plan_views(&deck, &registry());
+    let expected =
+        Message::new("issue-chart-row-color-stale").arg("element", "g").arg("id", "x1").arg("count", 2_usize);
+    assert_that!(issues.iter().map(|i| i.message.clone()).collect::<Vec<_>>()).is_equal_to(vec![expected]);
+    assert_that!(issues[0].element.as_deref()).is_equal_to(Some("g"));
+}
+
+#[test]
+fn plan_projected_chart_option_unreadable_reports_it_once() {
+    let option = json!({ "data": "d", "columns": ["c0", "c1"], "series": "bar" });
+    let deck = with_stored_option(deck(table(1, 2, None), vec![view("g", "base/chart", chart("d"))]), option);
+    let (plans, issues) = plan_views(&deck, &registry());
+    assert_that!(plans[0].outcome).is_equal_to(PlanOutcome::Resolve { cut: false });
+    assert_that!(keys(&issues)).is_equal_to(vec!["issue-view-unreadable"]);
+}
+
+#[test]
+fn issue_chart_row_color_stale_formats_in_all_locales() {
+    use oku_slides_i18n::Localizer;
+    let args = vec![("element", "chart-g".into()), ("id", "row-r2".into()), ("count", 37.into())];
+    let en = Localizer::new(Some("en")).tr_with("issue-chart-row-color-stale", &args);
+    for locale in oku_slides_i18n::available() {
+        let l = Localizer::new(Some(locale));
+        assert_that!(l.has("issue-chart-row-color-stale")).named(locale).is_true();
+        let text = l.tr_with("issue-chart-row-color-stale", &args);
+        let named = format!("{locale}: {text}");
+        assert_that!(text.contains('{')).named(&named).is_false();
+        for arg in ["chart-g", "row-r2", "37"] {
+            assert_that!(text.contains(arg)).named(&named).is_true();
+        }
+        if locale != "en" {
+            assert_that!(text).named(&named).is_not_equal_to(en.clone());
+        }
+    }
+}

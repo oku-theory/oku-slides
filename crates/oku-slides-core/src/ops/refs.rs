@@ -188,7 +188,8 @@ fn check_ref(deck: &Deck, subject: &str, data: &str, view: &View, prev: Option<&
 ///
 /// The chart's own check cannot: a stored view has no `dataset`, only the ref. A query data's
 /// rows are a result, minted anew at each run: no row of it can be named. A key `prev` already
-/// had is not checked again: a row removed since leaves it stale, which the render refuses
+/// had is not checked again: a row removed since leaves it stale, which validate reports
+/// (`issue-chart-row-color-stale`, `views.rs`) and the render refuses
 /// (listing the row ids), and an unrelated edit of the chart must not fail on it.
 fn check_row_colors(
     table: Option<&Table>,

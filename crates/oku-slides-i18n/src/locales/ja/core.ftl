@@ -389,6 +389,7 @@ issue-render-budget = { $element }は描画されません：デッキのビュ�
 issue-data-missing = { $element }はデータ「{ $data }」を指定していますが、デッキにありません
 issue-view-column-missing = { $element }は列「{ $column }」を読み込みますが、そのデータにはありません
 issue-view-unreadable = { $element }は描画されません：オプションを読み取れません
+issue-chart-row-color-stale = { $element }を描画できません：系列の rowColors が、データにもうない行「{ $id }」を指しています（古いキー：{ $count }件）。rowColors から削除するか、data_read で行 ID を読んでください
 issue-list-cut = { $element }はデータの一部のみを一覧表示します（行：{ $rows }件中{ $shown }件）
 issue-list-cell-invalid = { $element }は{ $count }行でフィールド「{ $column }」を省きます（最初の行：{ $row }）：セルがこのフィールドに合いません
 issue-list-pending = { $element }はデータの読み込みを待っています：項目は次の描画後に表示されます

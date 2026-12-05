@@ -389,6 +389,7 @@ issue-render-budget = 未绘制{ $element }：演示文稿的视图读取的数�
 issue-data-missing = { $element }引用的数据“{ $data }”不在演示文稿中
 issue-view-column-missing = { $element }读取的列“{ $column }”不在其数据中
 issue-view-unreadable = 未绘制{ $element }：无法读取其选项
+issue-chart-row-color-stale = 无法绘制{ $element }：其系列的 rowColors 指向数据中已不存在的行“{ $id }”（过期键：{ $count }个）；请从 rowColors 中删除，或用 data_read 读取行 ID
 issue-list-cut = { $element }仅列出其部分数据（行：{ $shown }/{ $rows }）
 issue-list-cell-invalid = { $element }在{ $count }行中略去字段“{ $column }”（第一行：{ $row }）：其单元格不适合该字段
 issue-list-pending = { $element }正在等待读取其数据：其条目将在下次渲染后显示

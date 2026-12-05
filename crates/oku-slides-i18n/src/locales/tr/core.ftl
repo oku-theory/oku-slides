@@ -390,6 +390,7 @@ issue-render-budget = { $element } çizilmedi: sunumun görünümleri bir işlem
 issue-data-missing = { $element } sunumda olmayan “{ $data }” verisini adlandırıyor
 issue-view-column-missing = { $element }, verisinde olmayan “{ $column }” sütununu okuyor
 issue-view-unreadable = { $element } çizilmedi: seçenekleri okunamıyor
+issue-chart-row-color-stale = { $element } çizilemiyor: serisinin rowColors alanı, verisinde artık olmayan “{ $id }” satırını adlandırıyor (eskimiş anahtarlar: { $count }); bunları rowColors alanından kaldırın veya satır kimliklerini data_read ile okuyun
 issue-list-cut = { $element } verilerinin yalnızca bir kısmını listeliyor (satırlar: { $rows } satırdan { $shown })
 issue-list-cell-invalid = { $element }, { $count } satırda “{ $column }” alanını atlıyor (ilki: { $row }): hücreleri bu alana uymuyor
 issue-list-pending = { $element } verilerinin okunmasını bekliyor: öğeleri bir sonraki çizimden sonra görünecek

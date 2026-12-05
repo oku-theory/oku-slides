@@ -389,6 +389,7 @@ issue-render-budget = 未繪製{ $element }：簡報的檢視讀取的資料超�
 issue-data-missing = { $element }引用的資料「{ $data }」不在簡報中
 issue-view-column-missing = { $element }讀取的欄「{ $column }」不在其資料中
 issue-view-unreadable = 未繪製{ $element }：無法讀取其選項
+issue-chart-row-color-stale = 無法繪製{ $element }：其系列的 rowColors 指向資料中已不存在的列「{ $id }」（過期鍵：{ $count }個）；請從 rowColors 中刪除，或用 data_read 讀取列 ID
 issue-list-cut = { $element }僅列出其部分資料（列：{ $shown }/{ $rows }）
 issue-list-cell-invalid = { $element }在{ $count }列中略去欄位「{ $column }」（第一列：{ $row }）：其儲存格不適合該欄位
 issue-list-pending = { $element }正在等待讀取其資料：其項目將在下次算繪後顯示

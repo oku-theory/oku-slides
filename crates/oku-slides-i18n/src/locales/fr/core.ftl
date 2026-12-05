@@ -406,6 +406,7 @@ issue-render-budget = { $element } n’est pas dessiné : les vues du deck lisen
 issue-data-missing = { $element } nomme les données « { $data } », absentes du deck
 issue-view-column-missing = { $element } lit la colonne « { $column } », absente de ses données
 issue-view-unreadable = { $element } n’est pas dessiné : ses options sont illisibles
+issue-chart-row-color-stale = { $element } ne peut pas être dessiné : le rowColors de sa série nomme la ligne « { $id } », que ses données n’ont plus (clés périmées : { $count }) ; retirez-les de rowColors, ou lisez les ids de ligne avec data_read
 issue-list-cut = { $element } ne liste qu’une partie de ses données (lignes : { $shown } sur { $rows })
 issue-list-cell-invalid = { $element } omet le champ « { $column } » dans { $count ->
     [one] { $count } ligne

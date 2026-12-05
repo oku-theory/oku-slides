@@ -389,6 +389,7 @@ issue-render-budget = { $element }을(를) 그리지 않음: 덱의 보기가 �
 issue-data-missing = { $element }이(가) 덱에 없는 데이터 “{ $data }”를 지정합니다
 issue-view-column-missing = { $element }이(가) 데이터에 없는 열 “{ $column }”을(를) 읽습니다
 issue-view-unreadable = { $element }을(를) 그리지 않음: 옵션을 읽을 수 없습니다
+issue-chart-row-color-stale = { $element }을(를) 그릴 수 없습니다: 계열의 rowColors가 데이터에 더 이상 없는 행 “{ $id }”을(를) 가리킵니다(오래된 키: { $count }개). rowColors에서 제거하거나 data_read로 행 ID를 읽으세요
 issue-list-cut = { $element }은(는) 데이터의 일부만 목록으로 표시합니다(행: { $rows }개 중 { $shown }개)
 issue-list-cell-invalid = { $element }은(는) 행 { $count }개에서 필드 “{ $column }”을(를) 생략합니다(첫 행: { $row }): 셀이 이 필드에 맞지 않습니다
 issue-list-pending = { $element }은(는) 데이터를 읽기를 기다리고 있습니다: 항목은 다음 렌더링 후에 나타납니다

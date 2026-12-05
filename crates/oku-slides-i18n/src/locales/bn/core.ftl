@@ -390,6 +390,7 @@ issue-render-budget = { $element } আঁকা হয়নি: ডেকের
 issue-data-missing = { $element } “{ $data }” ডেটার নাম দেয়, যা ডেকে নেই
 issue-view-column-missing = { $element } “{ $column }” কলাম পড়ে, যা এর ডেটায় নেই
 issue-view-unreadable = { $element } আঁকা হয়নি: এর অপশনগুলো পড়া যায় না
+issue-chart-row-color-stale = { $element } আঁকা যাচ্ছে না: এর সিরিজের rowColors “{ $id }” সারির নাম দেয়, যা এর ডেটায় আর নেই (পুরোনো কী: { $count }); সেগুলো rowColors থেকে সরান, অথবা data_read দিয়ে সারির id পড়ুন
 issue-list-cut = { $element } তালিকায় তার ডেটার কেবল একটি অংশ দেখায় (সারি: { $rows }-এর মধ্যে { $shown })
 issue-list-cell-invalid = { $element } { $count }টি সারিতে “{ $column }” ফিল্ড বাদ দেয় (প্রথমটি: { $row }): এর সেলগুলি এই ফিল্ডের সাথে মেলে না
 issue-list-pending = { $element } তার ডেটা পড়ার অপেক্ষায় আছে: পরবর্তী রেন্ডারের পরে এর আইটেমগুলি দেখা যাবে

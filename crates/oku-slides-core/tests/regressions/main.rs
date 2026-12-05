@@ -42,3 +42,4 @@ mod issue_1856_rich_cell_links;
 mod issue_1875_v12_deck_opens;
 mod issue_1895_data_lost_second_merge;
 mod issue_1954_row_colors_on_bound_chart;
+mod issue_1959_stale_row_colors;

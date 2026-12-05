@@ -7,13 +7,13 @@
 //! deck's render budget: one that would pass it gets no data. The render resolves the views
 //! from these plans.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::ops::Range;
 
 use oku_slides_chart::{ChartOption, MAX_TABLE_CELL_CHARS, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS};
 use oku_slides_data::{DataCell, Table};
 use oku_slides_i18n::Message;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::data_users::ViewRef;
@@ -179,6 +179,9 @@ impl Planner<'_> {
                 }
             };
             self.issue(&plan);
+            if kind == ViewKind::Chart {
+                self.stale_row_colors(&plan, value);
+            }
             self.plans.push(plan);
         }
     }
@@ -311,11 +314,48 @@ impl Planner<'_> {
             PlanOutcome::Unreadable => vec![Message::new("issue-view-unreadable").arg("element", element)],
             PlanOutcome::OverBudget => vec![Message::new("issue-render-budget").arg("element", element)],
         });
+        for message in messages {
+            self.push(plan, message);
+        }
+    }
+
+    /// `issue-chart-row-color-stale`: series `rowColors` keys of chart `value` its data's rows lack.
+    ///
+    /// An op checks only the keys it adds (`ops/refs.rs`); a row removed or replaced since, or a
+    /// merge, leaves keys the render refuses (`check_row_ids`, on every series, like here). The
+    /// smallest is named, each distinct key counted. Only a resolved plan is checked: the others
+    /// already report their own issue, and a query data (`Derived`) has no row ids to name.
+    fn stale_row_colors(&mut self, plan: &ViewPlan, value: &Value) {
+        if !matches!(plan.outcome, PlanOutcome::Resolve { .. }) {
+            return;
+        }
+        // `Resolve` is planned only from a table data of this deck, so this always finds it.
+        let Some(table) = self.deck.data.get(plan.data.as_str()).and_then(|d| d.table()) else { return };
+        let element = plan.view.element.as_str();
+        // A projected chart (`columns`) was not parsed by `plan`: a bad option is reported here.
+        let Ok(option) = ChartOption::deserialize(value) else {
+            self.push(plan, Message::new("issue-view-unreadable").arg("element", element));
+            return;
+        };
+        let stale: BTreeSet<&String> = option
+            .series
+            .iter()
+            .flat_map(|s| s.row_colors.keys())
+            .filter(|id| !table.rows.contains(id.as_str()))
+            .collect();
+        let Some(first) = stale.first() else { return };
+        let message = Message::new("issue-chart-row-color-stale")
+            .arg("element", element)
+            .arg("id", first.as_str())
+            .arg("count", stale.len());
+        self.push(plan, message);
+    }
+
+    /// Records `message` on the slide and element of `plan`'s view.
+    fn push(&mut self, plan: &ViewPlan, message: Message) {
         let slide = plan.view.slide.clone();
         let element = (plan.view.element != slide).then(|| plan.view.element.clone());
-        for message in messages {
-            self.issues.push(Issue { slide: Some(slide.clone()), element: element.clone(), message });
-        }
+        self.issues.push(Issue { slide: Some(slide), element, message });
     }
 }
 

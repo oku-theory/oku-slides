@@ -389,6 +389,7 @@ issue-render-budget = ไม่ได้วาด { $element }: มุมมอ�
 issue-data-missing = { $element } อ้างถึงข้อมูล “{ $data }” ซึ่งไม่มีในงานนำเสนอ
 issue-view-column-missing = { $element } อ่านคอลัมน์ “{ $column }” ซึ่งไม่มีในข้อมูลของมัน
 issue-view-unreadable = ไม่ได้วาด { $element }: อ่านตัวเลือกของมันไม่ได้
+issue-chart-row-color-stale = วาด { $element } ไม่ได้: rowColors ของซีรีส์ระบุแถว “{ $id }” ซึ่งไม่มีในข้อมูลของมันแล้ว (คีย์ที่ล้าสมัย: { $count }) ลบออกจาก rowColors หรืออ่าน id ของแถวด้วย data_read
 issue-list-cut = { $element } แสดงรายการข้อมูลเพียงบางส่วน (แถว: { $shown } จาก { $rows })
 issue-list-cell-invalid = { $element } ละเว้นฟิลด์ “{ $column }” ในแถว { $count } รายการ (แถวแรก: { $row }): เซลล์ไม่ตรงกับฟิลด์นี้
 issue-list-pending = { $element } กำลังรออ่านข้อมูล: รายการจะปรากฏหลังการแสดงผลครั้งถัดไป

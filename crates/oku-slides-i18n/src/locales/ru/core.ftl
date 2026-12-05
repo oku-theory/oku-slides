@@ -418,6 +418,7 @@ issue-render-budget = { $element } не отрисован: представле
 issue-data-missing = { $element } ссылается на данные «{ $data }», которых нет в презентации
 issue-view-column-missing = { $element } читает столбец «{ $column }», которого нет в его данных
 issue-view-unreadable = { $element } не отрисован: его параметры не читаются
+issue-chart-row-color-stale = { $element } не может быть нарисован: rowColors его серии называет строку «{ $id }», которой больше нет в его данных (устаревшие ключи: { $count }); удалите их из rowColors или прочитайте id строк через data_read
 issue-list-cut = { $element } показывает в списке только часть своих данных (строки: { $shown } из { $rows })
 issue-list-cell-invalid = { $element } пропускает поле «{ $column }» в { $count ->
     [one] { $count } строке

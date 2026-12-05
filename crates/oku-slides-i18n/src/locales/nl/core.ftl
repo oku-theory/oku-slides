@@ -403,6 +403,7 @@ issue-render-budget = { $element } wordt niet getekend: de weergaven van het dec
 issue-data-missing = { $element } noemt de gegevens ‘{ $data }’, die niet in het deck staan
 issue-view-column-missing = { $element } leest de kolom ‘{ $column }’, die niet in zijn gegevens staat
 issue-view-unreadable = { $element } wordt niet getekend: de opties zijn niet leesbaar
+issue-chart-row-color-stale = { $element } kan niet worden getekend: rowColors van zijn reeks noemt de rij ‘{ $id }’, die niet meer in zijn gegevens staat (verouderde sleutels: { $count }); haal ze uit rowColors of lees de rij-ids met data_read
 issue-list-cut = { $element } toont slechts een deel van zijn gegevens als lijst (rijen: { $shown } van { $rows })
 issue-list-cell-invalid = { $element } laat het veld ‘{ $column }’ weg in { $count ->
     [one] { $count } rij

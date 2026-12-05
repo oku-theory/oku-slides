@@ -406,6 +406,7 @@ issue-render-budget = { $element } is not drawn: the deck's views read more data
 issue-data-missing = { $element } names the data “{ $data }”, which is not in the deck
 issue-view-column-missing = { $element } reads the column “{ $column }”, which its data does not have
 issue-view-unreadable = { $element } is not drawn: its options cannot be read
+issue-chart-row-color-stale = { $element } cannot be drawn: its series rowColors names the row “{ $id }”, which its data no longer has (stale keys: { $count }); remove them from rowColors, or read the row ids with data_read
 issue-list-cut = { $element } lists only part of its data (rows: { $shown } of { $rows })
 issue-list-cell-invalid = { $element } leaves out the field “{ $column }” in { $count ->
     [one] { $count } row

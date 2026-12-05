@@ -389,6 +389,7 @@ issue-render-budget = { $element } không được vẽ: các chế độ xem c�
 issue-data-missing = { $element } nêu dữ liệu “{ $data }”, không có trong bản trình bày
 issue-view-column-missing = { $element } đọc cột “{ $column }”, không có trong dữ liệu của nó
 issue-view-unreadable = { $element } không được vẽ: không đọc được các tùy chọn của nó
+issue-chart-row-color-stale = Không thể vẽ { $element }: rowColors của chuỗi nêu hàng “{ $id }”, mà dữ liệu của nó không còn (khóa lỗi thời: { $count }); hãy xóa chúng khỏi rowColors, hoặc đọc id hàng bằng data_read
 issue-list-cut = { $element } chỉ liệt kê một phần dữ liệu của nó (hàng: { $shown } trên { $rows })
 issue-list-cell-invalid = { $element } bỏ qua trường “{ $column }” ở { $count } hàng (hàng đầu tiên: { $row }): các ô của nó không hợp với trường này
 issue-list-pending = { $element } đang chờ đọc dữ liệu: các mục sẽ xuất hiện sau lần hiển thị tiếp theo

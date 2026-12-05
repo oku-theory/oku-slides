@@ -416,6 +416,7 @@ issue-render-budget = لم يُرسم { $element }: طرق عرض العرض ا�
 issue-data-missing = يشير { $element } إلى البيانات «{ $data }» غير الموجودة في العرض التقديمي
 issue-view-column-missing = يقرأ { $element } العمود «{ $column }» غير الموجود في بياناته
 issue-view-unreadable = لم يُرسم { $element }: لا يمكن قراءة خياراته
+issue-chart-row-color-stale = تعذّر رسم { $element }: يسمّي rowColors في سلسلته الصف «{ $id }» الذي لم يعد في بياناته (المفاتيح القديمة: { $count })؛ احذفها من rowColors، أو اقرأ معرّفات الصفوف بـ data_read
 issue-list-cut = يعرض { $element } جزءًا فقط من بياناته في القائمة (الصفوف: { $shown } من { $rows })
 issue-list-cell-invalid = يُسقط { $element } الحقل «{ $column }» في { $count ->
     [zero] { $count } صف

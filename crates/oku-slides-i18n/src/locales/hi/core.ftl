@@ -391,6 +391,7 @@ issue-render-budget = { $element } नहीं बनाया गया: ड�
 issue-data-missing = { $element } डेटा “{ $data }” का नाम लेता है, जो डेक में नहीं है
 issue-view-column-missing = { $element } कॉलम “{ $column }” पढ़ता है, जो उसके डेटा में नहीं है
 issue-view-unreadable = { $element } नहीं बनाया गया: उसके विकल्प पढ़े नहीं जा सकते
+issue-chart-row-color-stale = { $element } बनाया नहीं जा सकता: उसकी सीरीज़ का rowColors पंक्ति “{ $id }” का नाम लेता है, जो अब उसके डेटा में नहीं है (पुरानी कुंजियाँ: { $count }); उन्हें rowColors से हटाएँ, या data_read से पंक्ति ids पढ़ें
 issue-list-cut = { $element } अपने डेटा का केवल एक हिस्सा सूची में दिखाता है (पंक्तियाँ: { $rows } में से { $shown })
 issue-list-cell-invalid = { $element } { $count ->
     [one] { $count } पंक्ति

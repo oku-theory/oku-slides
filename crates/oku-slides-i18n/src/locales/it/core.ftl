@@ -406,6 +406,7 @@ issue-render-budget = { $element } non viene disegnato: le viste della presentaz
 issue-data-missing = { $element } indica i dati «{ $data }», che non sono nella presentazione
 issue-view-column-missing = { $element } legge la colonna «{ $column }», che i suoi dati non hanno
 issue-view-unreadable = { $element } non viene disegnato: le sue opzioni non sono leggibili
+issue-chart-row-color-stale = { $element } non può essere disegnato: il rowColors della sua serie nomina la riga «{ $id }», che i suoi dati non hanno più (chiavi obsolete: { $count }); rimuovetele da rowColors o leggete gli id di riga con data_read
 issue-list-cut = { $element } elenca solo una parte dei suoi dati (righe: { $shown } su { $rows })
 issue-list-cell-invalid = { $element } omette il campo «{ $column }» in { $count ->
     [one] { $count } riga
