@@ -211,6 +211,44 @@
   if s != none and s.page == here().page() { s.fill }
 }
 
+// Region whose height a layout fixed for the content in it (a stretched column,
+// a growing block's share): none, or how to align content shorter than it (`top`,
+// `horizon`). A widget reads it with `body-fill` to fill that height (a card) or
+// stretch its own rows (a stack); outside such a region it keeps its own height.
+#let _body-fill = state("oku-slides-body-fill", none)
+// `body` in a region of fixed height, its short content aligned by `al`.
+#let filled(al, body) = { _body-fill.update(al); body; _body-fill.update(none) }
+// Alignment of the fixed-height region the widget sits in, else none. Call in a
+// context; a widget that lays out children clears it first (`clear-body-fill`),
+// so they keep their own height and `measure` sees them at it.
+#let body-fill() = _body-fill.get()
+#let clear-body-fill() = _body-fill.update(none)
+
+// `body` placed in a region of fixed height by `al`: `horizon` centers it with
+// fractional space around it, which, unlike `align`, leaves its content's own
+// alignment alone (a text in a frame stays at the frame's top).
+#let sit(al, body) = if al == horizon { stack(1fr, body, 1fr) } else { body }
+
+// Blocks in a grid of `cols` columns, in a region of fixed height. When each row
+// fits an equal share of that height, the rows take those shares and each cell is
+// a stretched region (`filled`, its content aligned by `al`); otherwise the
+// blocks keep their height and the grid sits in the region by `al` (so does a region
+// of no definite height). Measure
+// sees the blocks at their own height: call it where `body-fill` is none.
+#let stretched-grid(cols, gap, al, bodies) = layout(size => {
+  let n = cols.len()
+  let rows = range(0, bodies.len(), step: n).map(i => bodies.slice(i, calc.min(i + n, bodies.len())))
+  let share = (size.height - gap * (rows.len() - 1)) / calc.max(rows.len(), 1)
+  // A region without a definite height (a measure without one) has nothing to stretch to.
+  let fits = size.height < float.inf * 1pt and rows.all(r =>measure(grid(columns: cols, column-gutter: gap, ..r), width: size.width).height <= share)
+  if fits {
+    grid(columns: cols, rows: (1fr,) * rows.len(), column-gutter: gap, row-gutter: gap,
+      ..bodies.map(b => filled(al, block(width: 100%, height: 100%, sit(al, b)))))
+  } else {
+    sit(al, grid(columns: cols, column-gutter: gap, row-gutter: gap, ..bodies))
+  }
+})
+
 // Premier plan de chaque slide à chrome : en-tête et pied positionnés par jetons.
 // `muted` : couleur du texte et du filet quand la page est peinte (slide sombre ou sur l'accent).
 #let chrome-with(muted: none) = context {

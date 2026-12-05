@@ -22,7 +22,7 @@
 // Chaque élément porte un "id" ; il est étiqueté <e-ID> pour l'introspection.
 
 #import "tokens.typ": *
-#import "core.typ": config, interp, text-probe
+#import "core.typ": config, interp, text-probe, body-fill
 #import "slides.typ": deck, blank-slide
 #import "content.typ": _text-over, _paragraphs
 #import "zone.typ": default-grid
@@ -177,7 +177,8 @@
   // Boîte de l'élément pour l'app : page, position et taille réelles.
   let sized = block(width: w, height: h, layout(sz => {
     // Un widget qui prend sa part de hauteur (`grow`) s'y adapte : il se mesure dans celle-ci.
-    let real-h = if fixed { sz.height } else if grows and sz.height < float.inf * 1pt {
+    // So does one in a region of fixed height (`body-fill`), which a card fills.
+    let real-h = if fixed { sz.height } else if (grows or body-fill() != none) and sz.height < float.inf * 1pt {
       measure(block(width: sz.width, el), height: sz.height).height
     } else { measure(block(width: sz.width, el)).height }
     context {

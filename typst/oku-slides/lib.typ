@@ -6,6 +6,7 @@
 #import "src/numbers.typ": format-number, deck-lang
 #import "src/core.typ": var, interp, config, current-chapter, page-context, format-date, fill-template, template-fields
 #import "src/core.typ": chapter-number, chapter-counter, chrome-with, set-page-tone, page-tone
+#import "src/core.typ": filled, body-fill, clear-body-fill, stretched-grid, sit
 #import "src/slides.typ": deck, blank-slide, kicker, _heading, _mark
 #import "src/data.typ": render-deck, render-slide, body-size
 #import "src/effects.typ": soft-shadow

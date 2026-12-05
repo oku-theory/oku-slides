@@ -7,7 +7,7 @@
 #import "/oku-slides/lib.typ": field, config, interp, format-date, fill-template, template-fields
 #import "/oku-slides/lib.typ": chapter-number, chapter-counter, fields-stack, _is-empty, _heading, _mark
 #import "/oku-slides/lib.typ": styled, text-style, color-of, size-of, space-of, font-of, weight-of
-#import "/oku-slides/lib.typ": leading-of, radius-of, stroke-of, case-of, list-marker, chrome-with, set-page-tone
+#import "/oku-slides/lib.typ": leading-of, radius-of, stroke-of, case-of, list-marker, chrome-with, set-page-tone, filled, stretched-grid, sit
 
 // Colors of a painted page: `tone` "dark" (the pack's `tone.dark` tokens, which
 // name the theme's dark colors) or "accent" (accent, text on-accent). none for
@@ -48,18 +48,22 @@
   fields-stack(spacing: space-of(t, "sm"), ..items)
 }
 
+// Alignment of a body shorter than its zone, from the `body.align` token.
+#let _body-align(ctx) = if ctx.component.body.align == "top" { top } else { horizon }
+
 // Mise en page du corps : "default", "columns", "split", "center", "quote".
 // grow : une valeur par corps, dans la mise en page par défaut. `true`
-// (graphiques) : le corps prend une part de la hauteur qui reste. `"fit"`
-// (tableaux) : il garde sa hauteur s'il tient dans une part, sinon il en
-// prend une (et s'y réduit). `false` : sa hauteur.
+// (graphiques, piles) : le corps prend une part de la hauteur qui reste, une
+// région de hauteur fixe (`filled`). `"fit"` (tableaux) : il garde sa hauteur
+// s'il tient dans une part, sinon il en prend une (et s'y réduit). `false` : sa
+// hauteur. Un corps plus court que la zone s'y place selon le jeton `body.align`.
 #let _layout(ctx, t, layout, bodies, ratio: none, grow: ()) = {
   let gap = space-of(t, ctx.component.columns.gap)
+  let al = _body-align(ctx)
   if layout == "columns" {
-    grid(columns: (1fr,) * calc.max(bodies.len(), 1), column-gutter: gap, ..bodies)
+    stretched-grid((1fr,) * calc.max(bodies.len(), 1), gap, al, bodies)
   } else if layout == "split" {
-    let cols = if ratio != none { ratio } else { (1fr, 1fr) }
-    grid(columns: cols, column-gutter: gap, ..bodies)
+    stretched-grid(if ratio != none { ratio } else { (1fr, 1fr) }, gap, al, bodies)
   } else if layout == "center" {
     align(center + horizon, stack(spacing: space-of(t, "md"), ..bodies))
   } else if layout == "quote" {
@@ -82,13 +86,14 @@
       let share = (size.height - fixed.sum(default: 0pt) - gap * (bodies.len() - 1)) / growing
       let rows = bodies.zip(grow).map(((b, g)) => if g == true { 1fr }
         else if g == "fit" and natural(b) > share { 1fr } else { auto })
-      grid(columns: (1fr,), rows: rows, row-gutter: gap, ..bodies)
+      sit(al, grid(columns: (1fr,), rows: rows, row-gutter: gap,
+        ..bodies.zip(grow).map(((b, g)) => if g == true { filled(al, b) } else { b })))
     })
   } else if grow.any(g => g == true) {
     grid(columns: (1fr,), rows: grow.map(g => if g == true { 1fr } else { auto }),
-      row-gutter: space-of(t, "md"), ..bodies)
+      row-gutter: space-of(t, "md"), ..bodies.zip(grow).map(((b, g)) => if g == true { filled(al, b) } else { b }))
   } else {
-    stack(spacing: space-of(t, "md"), ..bodies)
+    sit(al, stack(spacing: space-of(t, "md"), ..bodies))
   }
 }
 

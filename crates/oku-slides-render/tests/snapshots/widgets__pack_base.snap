@@ -246,6 +246,7 @@ expression: registry
       "name": "base/stack",
       "label": null,
       "category": "element",
+      "grow": true,
       "params": [
         {
           "name": "layout",

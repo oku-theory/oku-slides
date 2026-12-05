@@ -1,11 +1,12 @@
 // Carte : surtitre, titre, corps, mise en avant ; lit les jetons `card` du pack.
 
 #import "/oku-slides/lib.typ": widget, field, config, fields-stack, _is-empty, styled, text-style, params as p
-#import "/oku-slides/lib.typ": color-of, size-of, space-of, weight-of, radius-of, stroke-of, list-marker, page-tone
+#import "/oku-slides/lib.typ": color-of, size-of, space-of, weight-of, radius-of, stroke-of, list-marker, page-tone, body-fill, sit
 
 /// Carte : surtitre, titre et corps, avec filet d'accent en haut.
 /// highlight: true passe la carte sur le fond sombre du thème.
-/// fill : `auto` suit le jeton card.height ; `true` remplit la hauteur (case de grille, cadre).
+/// fill : `auto` suit le jeton card.height, and fills a stretched cell (`body-fill`),
+/// its content aligned as the cell says; `true` remplit la hauteur (case de grille, cadre).
 /// wrap : (nom, contenu, style) => contenu ; le widget y pose ses champs.
 #let card(ctx, title: none, kicker: none, highlight: false, fill: auto, wrap: (name, body, style) => body, body) = context {
   let t = config().tokens
@@ -16,14 +17,17 @@
   let painted = page-tone() != none
   let ink = if highlight { color-of(t, k.highlight-ink) } else if painted { color-of(t, k.ink) }
   let styled-ink = if ink != none { (fill: ink) } else { (:) }
+  // A stretched cell (columns, a card grid) gives the card its height: it fills it, its
+  // content aligned as the cell's short content is, so no empty band sits under it.
+  let cell = if fill == auto { body-fill() }
   let border = if highlight { none } else { stroke-of(t, k.border-width) + color-of(t, k.border-color) }
   block(
-    width: 100%, height: if fill == true or (fill == auto and k.height == "fill") { 100% } else { auto },
+    width: 100%, height: if fill == true or cell != none or (fill == auto and k.height == "fill") { 100% } else { auto },
     fill: bg, radius: radius-of(t, k.radius), clip: true,
     stroke: border,
     {
       place(top + left, rect(width: 100%, height: k.top-rule-width * 1pt, fill: color-of(t, k.top-rule-color)))
-      block(inset: (x: space-of(t, k.padding-x), y: space-of(t, k.padding-y)), {
+      sit(cell, block(inset: (x: space-of(t, k.padding-x), y: space-of(t, k.padding-y)), {
         set text(..styled-ink)
         let lst = t.list
         set list(marker: list-marker(t, lst.marker, if highlight { k.highlight-kicker } else { lst.at("marker-color", default: none) }))
@@ -36,7 +40,7 @@
           wrap("title", if not _is-empty(title) { text(..title-style, title) }, title-style),
           wrap("body", body, styled-ink),
         )
-      })
+      }))
     },
   )
 }

@@ -395,6 +395,13 @@ Every descriptor takes `label:` and `help:` (one line under the field), each a t
 a content slide: `false` (the default) its own height; `true` a share of the
 height left by the others; `"fit"` its own height if it fits a share, else a
 share. A widget that grows is measured in that height for its box.
+A layout tells a widget it sits in a region of fixed height (a stretched
+column, a growing block's share) through `body-fill()` (in a context): `none`
+outside one, else the alignment (`top`, `horizon`) for content shorter than it.
+A card then fills that height; a widget that lays out children clears it
+(`clear-body-fill()`) and can stretch a grid of them with
+`stretched-grid(columns, gap, align, bodies)`, as `base/stack` does; `sit(align, body)`
+places content in such a region without changing its own alignment.
 `typography: true` (element only) makes the element's box report the
 typography of its `style`, for the app's in-place editor. A slide widget
 declares neither: the probe refuses it.
