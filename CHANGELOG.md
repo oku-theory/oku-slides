@@ -5,6 +5,31 @@ All notable changes to Oku Slides are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [13.5.0] - 2026-12-05
+
+### Added
+
+- *(agent)* list the agent's models when the box opens, before any message (t-1957)
+- *(agent)* tune the design rules on a client-deck backtest with Sonnet (t-1956)
+- *(typst)* soft-shadow helper for smooth shadows and glows (t-1962)
+- *(core)* refuse a key figure whose value is not a number (t-1972)
+- *(replay)* show the judge contents and chapter slides as context (t-1991)
+- *(typst)* themes fill the slide by default (t-1970)
+- *(render)* deterministic slide lint in write replies and replay (t-1971)
+
+### Fixed
+
+- *(chart)* say the row-id list separator and truncation in Fluent (t-1958)
+- *(core)* report rowColors keys a chart's data rows no longer have (t-1959)
+
+### Performance
+
+- *(mcp)* show_variants names apply's ops instead of repeating their schema (t-1976)
+
+### Documentation
+
+- *(agent)* a computed table of contents needs no upkeep (t-1973)
+
 ## [13.4.0] - 2026-12-04
 
 ### Added
