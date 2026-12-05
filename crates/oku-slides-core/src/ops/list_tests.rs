@@ -4,7 +4,7 @@ use serde_json::{Map, json};
 use speculoos::prelude::*;
 
 fn column(name: &str, ty: ParamType, default: Option<serde_json::Value>) -> ParamSchema {
-    ParamSchema { name: name.into(), label: None, help: None, ty, default, bind: None }
+    ParamSchema { name: name.into(), label: None, help: None, ty, default, bind: None, figure: false }
 }
 fn schema(min: usize, max: Option<usize>) -> ParamType {
     ParamType::List {
@@ -111,6 +111,7 @@ fn default_items_gives_deterministic_ids() {
         ty: schema(0, None),
         default: Some(json!([{ "date": "2019" }, { "date": "2021" }])),
         bind: None,
+        figure: false,
     };
     let l = default_items(&p).unwrap();
     assert_that!(ids(&l)).is_equal_to(vec!["d0", "d1"]);
@@ -232,6 +233,7 @@ fn default_items_with_a_cell_over_limit_fails() {
         ty: texts(None),
         default: Some(json!([{ "t": "x".repeat(PLAIN_MAX + 1) }])),
         bind: None,
+        figure: false,
     };
     assert_that!(default_items(&p)).is_err();
 }

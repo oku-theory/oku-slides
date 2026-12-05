@@ -7,7 +7,7 @@ One message per slide. Its title is that message as a short sentence or claim ("
 Choose the form from the content, not by habit. First name what orders the content (time, steps, size, part of a whole, two criteria, containment, or nothing), then pick the form that shows it:
 - dates or phases in order: a timeline, not identical cards;
 - steps that lead into each other: a process with arrows or connectors, so it reads as a flow; a numbered list only for short steps on a text slide;
-- one to three key numbers: each number at display size with its label underneath (a big-number widget), never a table, never a number inside a card's body;
+- one to three key numbers: each number at display size with its label underneath (a big-number widget, whose number is declared p.plain(figure: true)), never a table, never a number inside a card's body; a big number is always a number: a word, a rank or an acronym is not a key figure;
 - a comparison: two columns, or a table when there are several criteria;
 - options placed on two criteria: a two-by-two matrix;
 - a trend, a share or a ranking: a chart, with the one series that carries the message emphasized and its takeaway in the title;

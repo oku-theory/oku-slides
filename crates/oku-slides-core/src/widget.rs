@@ -12,6 +12,7 @@ use serde_json::Value;
 use snafu::ResultExt;
 
 use crate::error::{BadSchemaSnafu, SchemaFault, UnreadableSnafu, WidgetError};
+use crate::figure::is_figure;
 use crate::localized_text::LocalizedText;
 use crate::namespace::{Namespace, qualify};
 use crate::ops::{DefaultFault, PLAIN_MAX, default_fault};
@@ -226,6 +227,10 @@ pub struct ParamSchema {
     /// Key of `deck.params` where the value is read and written.
     #[serde(default)]
     pub bind: Option<String>,
+    /// A key figure: its value must carry a number (`is_figure`). Only on a top-level,
+    /// unbound `plain` parameter; serialized only when set.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub figure: bool,
 }
 
 /// A widget: its name, label, description, category and declared parameters.
@@ -462,6 +467,9 @@ fn check_param(w: &WidgetSchema, p: &ParamSchema) -> Result<(), WidgetError> {
     if p.bind.is_some() && p.ty != ParamType::Plain {
         return Err(fault(w, SchemaFault::BindNotPlain));
     }
+    if p.figure {
+        check_figure(w, p)?;
+    }
     match &p.ty {
         ParamType::Choice { values } => {
             if values.is_empty() {
@@ -494,8 +502,19 @@ fn check_param(w: &WidgetSchema, p: &ParamSchema) -> Result<(), WidgetError> {
     Ok(())
 }
 
-/// Contrôle la liste `p` ; `nested` : `p` est une colonne d'une liste, qui ne peut porter
-/// elle-même de colonne `list` (un seul niveau d'imbrication, t-495).
+/// A figure is a top-level, unbound `plain` parameter whose default, if any, is a figure.
+fn check_figure(w: &WidgetSchema, p: &ParamSchema) -> Result<(), WidgetError> {
+    if p.ty != ParamType::Plain || p.bind.is_some() {
+        return Err(fault(w, SchemaFault::FigureNotPlain));
+    }
+    if p.default.as_ref().and_then(Value::as_str).is_some_and(|d| !is_figure(d)) {
+        return Err(fault(w, SchemaFault::FigureDefault));
+    }
+    Ok(())
+}
+
+/// Checks the list `p`; `nested`: `p` is a list column, which cannot hold a `list` column
+/// itself (one nesting level only, t-495).
 fn check_list(w: &WidgetSchema, p: &ParamSchema, nested: bool) -> Result<(), WidgetError> {
     let ParamType::List { item, min, max, .. } = &p.ty else { return Ok(()) };
     if item.is_empty() {
@@ -518,6 +537,9 @@ fn check_list(w: &WidgetSchema, p: &ParamSchema, nested: bool) -> Result<(), Wid
         }
         if c.bind.is_some() {
             return Err(fault(w, SchemaFault::BindNotPlain));
+        }
+        if c.figure {
+            return Err(fault(w, SchemaFault::FigureNotPlain));
         }
         if is_list {
             if texts_too_long(c) {

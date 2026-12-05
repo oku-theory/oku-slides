@@ -9,6 +9,7 @@
 mod check;
 mod data;
 mod edit;
+mod figure_check;
 mod grid;
 mod host;
 mod knowledge;
@@ -760,7 +761,7 @@ impl Op {
         }
     }
 
-    /// `apply` without the data ref check of the views the op changed.
+    /// `apply` without the data ref and key figure checks of the slide the op changed.
     fn apply_unchecked(self, deck: &mut Deck, registry: &WidgetRegistry) -> Result<(), OpError> {
         match self {
             Op::SetParam { target, param, value } => set_param(deck, registry, &target, &param, value),

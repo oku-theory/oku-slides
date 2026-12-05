@@ -42,6 +42,7 @@ mod data_bounds;
 mod data_users;
 pub mod error;
 mod fields;
+mod figure;
 mod heading_level;
 pub mod kinds;
 pub mod knowledge;

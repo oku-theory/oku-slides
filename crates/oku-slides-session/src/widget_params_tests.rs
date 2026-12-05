@@ -276,6 +276,7 @@ fn bounded(min: f64, max: f64) -> crate::agent::ParamField {
         ty: oku_slides_core::ParamType::Number { min: Some(min), max: Some(max) },
         default: None,
         bind: None,
+        figure: false,
     };
     let shown = oku_slides_core::ParamValue::Value(json!(min));
     crate::param_fields::field("acme/card", &p, Some(&shown), &oku_slides_i18n::Localizer::new(Some("fr"))).unwrap()

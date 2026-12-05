@@ -10,6 +10,7 @@ use snafu::{Backtrace, IntoError, Snafu};
 mod data;
 mod deck_json;
 mod reason;
+mod schema;
 mod tag;
 mod token;
 
@@ -21,6 +22,7 @@ pub(crate) use deck_json::{
 };
 pub(crate) use reason::{ExpectedType, Shape};
 pub use reason::{FrontmatterReason, KnowledgeLimit, KnowledgeReason, PathReason, ValueReason};
+pub use schema::SchemaFault;
 pub(crate) use tag::TagFault;
 pub use tag::TagFaultKind;
 pub(crate) use token::{
@@ -97,6 +99,8 @@ pub enum OpErrorKind {
     TagName,
     /// A tag op refused by the deck: name taken, tag read by queries… (see [`TagFaultKind`]).
     TagRefused(TagFaultKind),
+    /// A key figure (`plain(figure: true)`) set to a value that is not a number.
+    NotAFigure,
 }
 
 /// La borne d'une liste qu'une opération dépasserait.
@@ -206,6 +210,9 @@ pub(crate) enum OpInner {
     TagName { name: String, backtrace: Backtrace },
     #[snafu(display("{fault}"))]
     TagRefused { fault: TagFault, backtrace: Backtrace },
+    /// `value`: made safe to show (`peer_text`).
+    #[snafu(display("key figure {subject} is not a number: {value}"))]
+    NotAFigure { subject: String, value: String, backtrace: Backtrace },
 }
 
 impl From<oku_slides_data::DataError> for OpError {
@@ -297,6 +304,11 @@ impl OpError {
         DataFault::NameAmbiguous { name: name.to_owned() }.into()
     }
 
+    /// The refusal of `value` as the key figure of `subject`, which must carry a number.
+    pub(crate) fn not_a_figure(subject: &str, value: &str) -> Self {
+        NotAFigureSnafu { subject, value: crate::validate::peer_text(value) }.build().into()
+    }
+
     /// The data fault refusing the op, for tests asserting on its fields.
     #[cfg(test)]
     pub(crate) fn data_fault(&self) -> Option<&DataFault> {
@@ -340,6 +352,7 @@ impl OpError {
             OpInner::RichMarkdown { fault, .. } => OpErrorKind::RichMarkdown(fault),
             OpInner::TagName { .. } => OpErrorKind::TagName,
             OpInner::TagRefused { ref fault, .. } => OpErrorKind::TagRefused(fault.kind()),
+            OpInner::NotAFigure { .. } => OpErrorKind::NotAFigure,
         }
     }
 
@@ -360,7 +373,9 @@ impl OpError {
         match &*self.0 {
             OpInner::SlideNotFound { slide, .. } => Some(slide),
             OpInner::ElementNotFound { element, .. } => Some(element),
-            OpInner::Chart { subject, .. } | OpInner::Table { subject, .. } => Some(subject),
+            OpInner::Chart { subject, .. } | OpInner::Table { subject, .. } | OpInner::NotAFigure { subject, .. } => {
+                Some(subject)
+            }
             OpInner::DuplicateId { id, .. } => Some(id),
             OpInner::InvalidValue { field, .. } | OpInner::ParseValue { field, .. } => Some(field),
             OpInner::UnknownWidget { kind, .. }
@@ -596,6 +611,12 @@ impl Localize for OpError {
                 return l.tr_with("rich-markdown-invalid", &[("reason", fault.reason().into())]);
             }
             OpInner::TagRefused { fault, .. } => return fault.localize(l),
+            OpInner::NotAFigure { subject, value, .. } => {
+                return l.tr_with(
+                    "op-not-a-figure",
+                    &[("subject", subject.as_str().into()), ("value", value.as_str().into())],
+                );
+            }
             _ => {}
         }
         let id = match self.kind() {
@@ -618,6 +639,7 @@ impl Localize for OpError {
             | OpErrorKind::Data(_)
             | OpErrorKind::DataRefused(_)
             | OpErrorKind::TagRefused(_)
+            | OpErrorKind::NotAFigure
             | OpErrorKind::Knowledge
             | OpErrorKind::RichMarkdown(_) => "op-invalid-value",
             OpErrorKind::InvalidChart => "op-invalid-chart",
@@ -807,107 +829,6 @@ impl Localize for ReplicaError {
 /// Le registre des widgets est mal déclaré.
 #[derive(Debug, Snafu)]
 pub struct WidgetError(WidgetInner);
-
-/// Défaut d'une déclaration de widget.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum SchemaFault {
-    /// A widget or parameter without a name.
-    EmptyName,
-    /// Two widgets with the same name in a pack.
-    DuplicateWidget,
-    /// Two parameters with the same name in a widget.
-    DuplicateParam,
-    /// A `choice` parameter without values.
-    EmptyChoice,
-    /// The default of a `choice` is not among its values.
-    DefaultNotInChoice,
-    /// La valeur par défaut d'un paramètre ne correspond pas à son type
-    /// (ou, pour un nombre, sort de `min`/`max`).
-    DefaultWrongType,
-    /// Seul un paramètre `plain` se lie à `deck.params`.
-    BindNotPlain,
-    /// Un slot accepte un widget absent, ou qui n'est pas un élément.
-    UnknownSlotKind,
-    /// Une liste sans colonne.
-    EmptyList,
-    /// Type de colonne de liste non admis.
-    ColumnType,
-    /// Nom de paramètre ou de colonne réservé (`id`, `kind`) ou contenant `/`.
-    ReservedName,
-    /// Le `max` d'une liste est sous son `min`.
-    ListBounds,
-    /// Le défaut d'une liste dépasse ses bornes de taille (items, cellules).
-    ListDefaultTooLarge,
-    /// Une liste imbriquée (colonne `list`) porte elle-même une colonne `list` : un seul niveau.
-    ListDepth,
-    /// Le défaut d'une liste imbriquée (le sien, ou celui d'une ligne parente) a moins
-    /// d'items que son `min`.
-    ListDefaultBelowMin,
-    /// Une slide déclare `grow` ou `typography`, réservés aux éléments.
-    SlideSizing,
-    /// La catégorie d'un widget ne correspond pas à la sorte de son pack.
-    PackCategory,
-    /// Un widget de registre sans espace de noms (un registre se lit toujours qualifié).
-    Unqualified,
-    /// A schema text or list over its cap.
-    ///
-    /// A name, label, value, default or description too long, or too many choice values or
-    /// accepted widgets (see `check_widget`).
-    TooLong,
-}
-
-impl std::fmt::Display for SchemaFault {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            SchemaFault::EmptyName => "empty name",
-            SchemaFault::DuplicateWidget => "duplicate widget",
-            SchemaFault::DuplicateParam => "duplicate parameter",
-            SchemaFault::EmptyChoice => "empty choice",
-            SchemaFault::DefaultNotInChoice => "default not in choice",
-            SchemaFault::DefaultWrongType => "default wrong type",
-            SchemaFault::BindNotPlain => "bind not plain",
-            SchemaFault::UnknownSlotKind => "unknown slot kind",
-            SchemaFault::EmptyList => "list without columns",
-            SchemaFault::ColumnType => "column type not allowed in a list",
-            SchemaFault::ReservedName => "reserved parameter name",
-            SchemaFault::ListBounds => "list max below min",
-            SchemaFault::ListDefaultTooLarge => "list default exceeds the list size limits",
-            SchemaFault::ListDepth => "list nested more than one level",
-            SchemaFault::ListDefaultBelowMin => "nested list default below its min",
-            SchemaFault::SlideSizing => "slide declares grow or typography",
-            SchemaFault::PackCategory => "widget category differs from its pack kind",
-            SchemaFault::Unqualified => "registry widget without a namespace",
-            SchemaFault::TooLong => "a name, label, value, description or list over its cap",
-        })
-    }
-}
-
-impl SchemaFault {
-    fn message_id(self) -> &'static str {
-        match self {
-            SchemaFault::EmptyName => "widget-fault-empty-name",
-            SchemaFault::DuplicateWidget => "widget-fault-duplicate-widget",
-            SchemaFault::DuplicateParam => "widget-fault-duplicate-param",
-            SchemaFault::EmptyChoice => "widget-fault-empty-choice",
-            SchemaFault::DefaultNotInChoice => "widget-fault-default-not-in-choice",
-            SchemaFault::DefaultWrongType => "widget-fault-default-wrong-type",
-            SchemaFault::BindNotPlain => "widget-fault-bind-not-plain",
-            SchemaFault::UnknownSlotKind => "widget-fault-unknown-slot-kind",
-            SchemaFault::EmptyList => "widget-fault-empty-list",
-            SchemaFault::ColumnType => "widget-fault-column-type",
-            SchemaFault::ReservedName => "widget-fault-reserved-name",
-            SchemaFault::ListBounds => "widget-fault-list-bounds",
-            SchemaFault::ListDefaultTooLarge => "widget-fault-list-default-too-large",
-            SchemaFault::ListDepth => "widget-fault-list-depth",
-            SchemaFault::ListDefaultBelowMin => "widget-fault-list-default-below-min",
-            SchemaFault::SlideSizing => "widget-fault-slide-sizing",
-            SchemaFault::PackCategory => "widget-fault-pack-category",
-            SchemaFault::Unqualified => "widget-fault-unqualified",
-            SchemaFault::TooLong => "widget-fault-too-long",
-        }
-    }
-}
 
 /// Nature d'une [`WidgetError`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

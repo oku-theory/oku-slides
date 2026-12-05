@@ -8,7 +8,10 @@
 #let _base(type, label, help, default) = (type: type, label: label, default: default) + if help == none { (:) } else { (help: help) }
 
 /// Texte sur une ligne. bind : clé de `deck.params` où lire et écrire la valeur.
-#let plain(label: none, help: none, default: none, bind: none) = _base("plain", label, help, default) + (bind: bind)
+// `figure: true` marks a key figure: its value must carry a number (the core refuses words).
+#let plain(label: none, help: none, default: none, bind: none, figure: false) = (
+  _base("plain", label, help, default) + (bind: bind) + if figure { (figure: true) } else { (:) }
+)
 /// Paragraphes à runs.
 #let rich(label: none, help: none) = _base("rich", label, help, none)
 #let flag(label: none, help: none, default: false) = _base("flag", label, help, default)

@@ -41,6 +41,30 @@ pub(crate) fn set_theme(deck: &mut crate::Deck, c: &str) {
     deck.themes = theme_pins(c);
 }
 
+/// Element widgets of the `test-fig` pack: `kpi`, whose `value` is a key figure, and `stat`, the
+/// same params with no figure flag.
+pub(crate) const KPI_PACK: &str = r#"[{
+    "name": "kpi",
+    "category": "element",
+    "params": [
+        { "name": "value", "type": "plain", "figure": true, "default": "42 %" },
+        { "name": "label", "type": "plain" }
+    ]
+}, {
+    "name": "stat",
+    "category": "element",
+    "params": [{ "name": "value", "type": "plain" }, { "name": "label", "type": "plain" }]
+}]"#;
+
+/// The built-in registry plus the [`KPI_PACK`] widgets (`test-fig/kpi`, `test-fig/stat`).
+pub(crate) fn with_kpi() -> WidgetRegistry {
+    let widgets: serde_json::Value = serde_json::from_str(KPI_PACK).unwrap_or_else(|e| panic!("{KPI_PACK} : {e}"));
+    let mut probe = probe();
+    let packs = probe["packs"].as_array_mut().unwrap_or_else(|| panic!("sonde : packs attendu"));
+    packs.push(serde_json::json!({ "namespace": "test-fig", "kind": "widgets", "widgets": widgets }));
+    WidgetRegistry::from_probe(probe).unwrap_or_else(|e| panic!("sonde : {e}"))
+}
+
 /// Le registre intégré, partagé comme le prennent le replica et les sources.
 pub(crate) fn shared() -> std::sync::Arc<WidgetRegistry> {
     std::sync::Arc::new(registry())

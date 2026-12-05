@@ -13,7 +13,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Name widget files [a-z][a-z0-9-]* up to 64 chars or _commun (else, like non-hex64 pack dirs, BadName); an empty one, widgets.typ included, is absent from the hash. (plan:2026-10-02-creation-widgets)
 - Keep unknown widget kinds and params verbatim as Value, never erroring on read; let validate report them. (spec:2026-09-27-widgets-typst-design)
 - Refuse ops that would nest elements deeper than MAX_SLOT_DEPTH, since recursive walkers rely on that bound. (plan:2026-09-28-widgets-typst-2)
-- Allow a bind only on a plain parameter. (plan:2026-09-28-widgets-typst-2)
+- Allow a bind or figure: true only on a plain parameter, a figure only top-level and unbound; check a key figure's new or changed value on every op through figure::is_figure in the refs guard, never guessing a figure from a name. (plan:2026-09-28-widgets-typst-2, t-1972, plan:2026-12-05-key-figure-number)
 - Refuse set_grid and set_cell while a non-empty flow slot holds the content; a grid places only free elements. (plan:2026-09-28-widgets-typst-2, t-292)
 - Take grid track bounds (1 to 24) only from core GRID_TRACKS; never redefine them elsewhere. (plan:2026-10-03-widgets-agent-a2ui)
 - Discard only a pack version whose content does not hash to its folder name, report it, and open the rest. (spec:2026-10-01-packs-portables-design)

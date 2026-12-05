@@ -6,7 +6,8 @@
 //! view of the slide it changed must name an existing, whole data and columns
 //! it has (of the types a list column reads); a view that lost its ref gets it back (no
 //! unbinding); a view moved to another data is refused (use `bind_data`). Inline data never
-//! get here: the op's value check refuses them (`host.rs`). On refusal the slide is restored.
+//! get here: the op's value check refuses them (`host.rs`). The same guard then checks the
+//! slide's key figures (`figure_check.rs`). On either refusal the slide is restored.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,6 +17,7 @@ use serde_json::Value;
 use snafu::ResultExt;
 
 use super::Op;
+use super::figure_check::Figures;
 use crate::error::{ChartSnafu, DataFault, OpError, TableSnafu};
 use crate::list_binding::{ListBinding, check_fields};
 use crate::model::{Deck, Slide};
@@ -89,24 +91,27 @@ pub(super) fn scope(op: &Op) -> Option<&str> {
     }
 }
 
-/// The views of slide `id` before an op, and the slide to restore on refusal.
+/// The views and figures of slide `id` before an op, and the slide to restore on refusal.
 pub(super) struct Guard {
     slide: String,
     saved: Option<(usize, Slide)>,
     before: Views,
+    figures: Figures,
 }
 
 impl Guard {
     pub(super) fn take(deck: &Deck, registry: &WidgetRegistry, slide: &str) -> Guard {
         let saved = deck.slide_index(slide).map(|i| (i, deck.slides[i].clone()));
         let before = saved.as_ref().map(|(_, s)| views(registry, s)).unwrap_or_default();
-        Guard { slide: slide.to_owned(), saved, before }
+        let figures = saved.as_ref().map(|(_, s)| Figures::take(registry, s)).unwrap_or_default();
+        Guard { slide: slide.to_owned(), saved, before, figures }
     }
 
-    /// Checks the views the op changed; on refusal, puts the slide back.
+    /// Checks the views and figures the op changed; on refusal, puts the slide back.
     pub(super) fn check(self, deck: &mut Deck, registry: &WidgetRegistry) -> Result<(), OpError> {
         let Some(i) = deck.slide_index(&self.slide) else { return Ok(()) };
-        let result = check_slide(deck, registry, i, &self.before);
+        let result =
+            check_slide(deck, registry, i, &self.before).and_then(|()| self.figures.check(registry, &deck.slides[i]));
         if result.is_err() {
             match self.saved {
                 Some((at, slide)) => deck.slides[at] = slide,

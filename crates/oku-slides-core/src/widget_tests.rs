@@ -188,6 +188,23 @@ fn widget_error_unreadable_builds_from_a_json_error() {
         "default": [{ "t": "x".repeat(crate::PLAIN_MAX + 1) }] }])),
     SchemaFault::ListDefaultTooLarge
 )]
+#[case::figure_not_plain(
+    widget("w", "element", &json!([{ "name": "a", "type": "rich", "figure": true }])),
+    SchemaFault::FigureNotPlain
+)]
+#[case::figure_bound(
+    widget("w", "element", &json!([{ "name": "a", "type": "plain", "bind": "title", "figure": true }])),
+    SchemaFault::FigureNotPlain
+)]
+#[case::figure_list_column(
+    widget("w", "element", &json!([{ "name": "l", "type": "list",
+        "item": [{ "name": "v", "type": "plain", "figure": true }] }])),
+    SchemaFault::FigureNotPlain
+)]
+#[case::figure_default_not_a_number(
+    widget("w", "element", &json!([{ "name": "a", "type": "plain", "figure": true, "default": "Domain" }])),
+    SchemaFault::FigureDefault
+)]
 fn from_probe_bad_widget_returns_its_fault(#[case] bad: Value, #[case] fault: SchemaFault) {
     let err = WidgetRegistry::from_probe(probe(&[card(), bad], None)).unwrap_err();
     assert_that!(err.kind()).is_equal_to(WidgetErrorKind::BadSchema(fault));
@@ -650,4 +667,23 @@ fn localize_pack_category_fault_in_french_names_the_widget() {
     let err = WidgetRegistry::from_probe(probe).unwrap_err();
     let text = err.localize(&oku_slides_i18n::Localizer::new(Some("fr")));
     assert_that!(text).contains("acme/w");
+}
+
+#[test]
+fn from_probe_figure_param_is_read_and_serialized_only_when_set() {
+    let kpi = widget(
+        "kpi",
+        "element",
+        &json!([
+            { "name": "value", "type": "plain", "figure": true, "default": "42 %" },
+            { "name": "label", "type": "plain" },
+        ]),
+    );
+    let r = WidgetRegistry::from_probe(probe(&[card(), kpi], None)).unwrap();
+    let w = r.get("u/kpi").unwrap();
+    assert_that!(w.param("value").unwrap().figure).is_true();
+    assert_that!(w.param("label").unwrap().figure).is_false();
+    let json = serde_json::to_value(w).unwrap();
+    assert_that!(json["params"][0]["figure"]).is_equal_to(json!(true));
+    assert_that!(json["params"][1].get("figure")).is_none();
 }

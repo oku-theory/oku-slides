@@ -93,6 +93,20 @@ pub fn list_registry() -> WidgetRegistry {
     WidgetRegistry::from_probe(probe).unwrap_or_else(|e| panic!("sonde : {e}"))
 }
 
+/// The built-in registry plus `test-fig/kpi`: an element whose `value` is a key figure
+/// (`plain(figure: true)`), with a plain `label`.
+pub fn kpi_registry() -> WidgetRegistry {
+    let mut probe = probe();
+    let widget = serde_json::json!({
+        "name": "kpi",
+        "category": "element",
+        "params": [{ "name": "value", "type": "plain", "figure": true }, { "name": "label", "type": "plain" }]
+    });
+    let Some(packs) = probe["packs"].as_array_mut() else { panic!("sonde : packs attendu") };
+    packs.push(serde_json::json!({ "namespace": "test-fig", "kind": "widgets", "widgets": [widget] }));
+    WidgetRegistry::from_probe(probe).unwrap_or_else(|e| panic!("sonde : {e}"))
+}
+
 /// One slide `s` and the deck data `d`: columns `c1` Month, `c2` Sales, `c3` Goal; two rows.
 pub fn data_deck() -> oku_slides_core::Deck {
     let mut deck = oku_slides_core::Deck::from_json(r#"{"slides":[{"id":"s","kind":"essentiel/content"}]}"#)

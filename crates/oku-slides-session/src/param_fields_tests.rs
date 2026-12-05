@@ -8,7 +8,7 @@ use oku_slides_i18n::Localizer;
 use super::{coerce, field, kind_key, kind_name, param_help, param_label, schema_default};
 
 fn schema(ty: ParamType, default: Option<Value>) -> ParamSchema {
-    ParamSchema { name: "p".into(), label: None, help: None, ty, default, bind: None }
+    ParamSchema { name: "p".into(), label: None, help: None, ty, default, bind: None, figure: false }
 }
 
 #[rstest]
@@ -65,7 +65,7 @@ fn kind_name_of_essentiel_title_is_localized_in_french() {
 }
 
 fn plain_with(label: Option<LocalizedText>, help: Option<LocalizedText>) -> ParamSchema {
-    ParamSchema { name: "title".into(), label, help, ty: ParamType::Plain, default: None, bind: None }
+    ParamSchema { name: "title".into(), label, help, ty: ParamType::Plain, default: None, bind: None, figure: false }
 }
 
 #[test]
@@ -88,7 +88,15 @@ fn field_with_help_carries_it_in_the_ui_language() {
 }
 
 fn flag_named(name: &str) -> ParamSchema {
-    ParamSchema { name: name.into(), label: None, help: None, ty: ParamType::Flag, default: None, bind: None }
+    ParamSchema {
+        name: name.into(),
+        label: None,
+        help: None,
+        ty: ParamType::Flag,
+        default: None,
+        bind: None,
+        figure: false,
+    }
 }
 
 #[rstest]
@@ -114,7 +122,15 @@ fn param_label_of_a_pack_widget_without_label_is_the_name() {
 
 #[test]
 fn field_of_a_flag_is_a_switch_with_a_bool_value() {
-    let p = ParamSchema { name: "on".into(), label: None, help: None, ty: ParamType::Flag, default: None, bind: None };
+    let p = ParamSchema {
+        name: "on".into(),
+        label: None,
+        help: None,
+        ty: ParamType::Flag,
+        default: None,
+        bind: None,
+        figure: false,
+    };
     let f = field("acme/w", &p, Some(&ParamValue::Value(json!(true))), &Localizer::new(None)).unwrap();
     assert_that!((f.kind, f.value)).is_equal_to((crate::agent::FieldKind::Switch, json!(true)));
 }

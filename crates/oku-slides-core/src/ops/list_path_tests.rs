@@ -183,6 +183,7 @@ fn max_items_is_capped_at_the_core_bound() {
             ty: ParamType::Plain,
             default: None,
             bind: None,
+            figure: false,
         }],
         item_label: None,
         min: 0,
