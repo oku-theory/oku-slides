@@ -449,3 +449,39 @@ fn quoted_keeps_one_line_and_no_tag_opener() {
 fn quoted_clips_to_max() {
     assert_that!(crate::agent::bounds::quoted(&"é".repeat(70), 64)).is_equal_to(format!("\"{}…\"", "é".repeat(63)));
 }
+
+#[test]
+fn agent_context_in_deck_mode_lists_the_slide_numbers() {
+    let mut s = crate::lib_tests_support::session_with_fixture();
+    let ids: Vec<String> = s.deck().slides.iter().map(|sl| sl.id.clone()).collect();
+    let context = s.agent_context(&AgentUi::default());
+    let expected: Vec<String> = ids.iter().enumerate().map(|(i, id)| format!("{} \"{id}\"", i + 1)).collect();
+    assert_that!(context.lines().any(|l| l == format!("slides: {}", expected.join(" · ")))).is_true();
+}
+
+#[test]
+fn agent_context_after_a_move_lists_the_new_numbers() {
+    let mut s = crate::lib_tests_support::session_with_fixture();
+    let first = s.deck().slides[0].id.clone();
+    let last = s.deck().slides.len() - 1;
+    s.apply("move", vec![oku_slides_core::Op::MoveSlide { slide: first.clone(), index: last }], None).unwrap();
+    let context = s.agent_context(&AgentUi::default());
+    let line = context.lines().find(|l| l.starts_with("slides: ")).unwrap_or_default().to_owned();
+    assert_that!(line.ends_with(format!("{} \"{first}\"", last + 1).as_str())).is_true();
+}
+
+#[test]
+fn agent_context_in_pack_mode_has_no_slides_line() {
+    let (_d, mut s) = pack_with_quote();
+    let context = s.agent_context(&AgentUi::default());
+    assert_that!(context.lines().any(|l| l.starts_with("slides: "))).is_false();
+}
+
+#[test]
+fn agent_context_in_history_mode_lists_the_slide_numbers() {
+    let mut s = crate::lib_tests_support::session_with_fixture();
+    s.history_open().unwrap();
+    let context = s.agent_context(&AgentUi::default());
+    let first = s.deck().slides[0].id.clone();
+    assert_that!(context.lines().any(|l| l.starts_with(format!("slides: 1 \"{first}\"").as_str()))).is_true();
+}

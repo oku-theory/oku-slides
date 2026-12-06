@@ -71,8 +71,8 @@ pub(crate) fn installable(state: UpdateState) -> Result<String, AppRefusal> {
 
 /// What `pack_update` found in the session.
 enum PackUpdated {
-    /// The update was applied; the slide lint's warnings it brought.
-    Done(Vec<String>),
+    /// The update was applied; what it left unchanged, warned of or moved.
+    Done(oku_slides_session::lint::WriteCheck),
     /// The tab is not in deck mode.
     NotDeck,
     /// The panel offers no such update on that pack.
@@ -153,11 +153,11 @@ impl Tools {
                 };
                 let mark = s.lint_mark();
                 s.packs_action(event)?;
-                Ok(PackUpdated::Done(s.lint_lines_since(&mark, &l)))
+                Ok(PackUpdated::Done(s.write_check(&mark, &l)))
             })
             .await;
         match done {
-            Ok(PackUpdated::Done(warnings)) => self.packs_changed(warnings).await,
+            Ok(PackUpdated::Done(check)) => self.packs_changed(check).await,
             Ok(PackUpdated::NotDeck) => self.fail_with(&PacksDeckModeSnafu.build()),
             Ok(PackUpdated::NotOffered) => self.fail_with(&NoPackUpdateSnafu.build()),
             Err(e) => self.fail_with(&e),

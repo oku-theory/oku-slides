@@ -552,13 +552,13 @@ fn sent_assets_are_emptied_on_reconnection_then_sent_again() {
     assert_that!(w.link().sent_assets.contains(&asset)).is_true();
 }
 
-#[test]
-fn compiled_header_with_a_malformed_page_hash_is_a_frame_error_and_releases_its_generation() {
-    let w = worker(10_000);
-    let header = crate::protocol::CompiledHeader {
+/// A one-page header with these page hashes and looks.
+fn header(page_hashes: &[&str], page_looks: &[&str]) -> crate::protocol::CompiledHeader {
+    crate::protocol::CompiledHeader {
         generation: 7,
         page_count: 1,
-        page_hashes: vec!["pas-un-hash".into()],
+        page_hashes: page_hashes.iter().map(|h| (*h).to_owned()).collect(),
+        page_looks: page_looks.iter().map(|h| (*h).to_owned()).collect(),
         layout: oku_slides_render::Layout::default(),
         tokens: None,
         warnings: Vec::new(),
@@ -566,8 +566,31 @@ fn compiled_header_with_a_malformed_page_hash_is_a_frame_error_and_releases_its_
         base_cells: Vec::new(),
         undrawn_charts: Vec::new(),
         lint: Vec::new(),
-    };
-    let err = RemoteCompiled::from_header(w.clone(), 1, 0, true, header).unwrap_err();
+    }
+}
+
+const ONE: &str = "00000000000000000000000000000001";
+
+#[test]
+fn compiled_header_with_valid_hashes_reads_them() {
+    let c = RemoteCompiled::from_header(worker(10_000), 1, 0, true, header(&[ONE], &[ONE])).unwrap();
+    assert_that!(c.page_look(0)).is_equal_to(Some(1));
+    assert_that!(c.page_hash(0)).is_equal_to(Some(1));
+}
+
+#[rstest::rstest]
+#[case::hash_not_hex(&["pas-un-hash"], &[ONE])]
+#[case::look_not_hex(&[ONE], &["pas-un-hash"])]
+#[case::look_short(&[ONE], &["1"])]
+#[case::look_signed(&[ONE], &["+0000000000000000000000000000001"])]
+#[case::look_missing(&[ONE], &[])]
+#[case::look_extra(&[ONE], &[ONE, ONE])]
+fn compiled_header_with_malformed_hashes_is_a_frame_error_and_releases_its_generation(
+    #[case] hashes: &[&str],
+    #[case] looks: &[&str],
+) {
+    let w = worker(10_000);
+    let err = RemoteCompiled::from_header(w.clone(), 1, 0, true, header(hashes, looks)).unwrap_err();
     assert_that!(err.kind()).is_equal_to(RenderErrorKind::Frame);
     let deferred = w.1.deferred.lock().unwrap();
     assert_that!(matches!(deferred.as_slice(), [Deferred::Release { slot: 1, generation: 7, epoch: 0 }])).is_true();

@@ -1,18 +1,29 @@
 //! The slide lint of the installed deck render ([`oku_slides_render::lint`], run by the render
 //! worker): what a change brought ([`Session::lint_since`]), worded for the agent ([`lines`]),
-//! counted per rule for replay ([`counts`]).
+//! counted per rule for replay ([`counts`]); with a write's render left identical and the slide
+//! numbers it moved, what a write tool replies ([`Session::write_check`]).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::hash::BuildHasher;
 
-use oku_slides_core::{Deck, Slide};
+use oku_slides_core::{Deck, Namespace, PackPin, Slide, ThemePin};
 use oku_slides_i18n::Localizer;
 use oku_slides_render_worker::RemoteCompiled;
 
 pub use oku_slides_render::{Finding, FindingKind, LintThresholds, OverflowSide};
 
 use crate::Session;
-use crate::agent::bounds::label;
+use crate::agent::bounds::{label, quoted};
+use crate::derived::QueryStatus;
+
+/// Slides [`numbering`] lists; the others are counted.
+pub(crate) const MAX_NUMBERED: usize = 60;
+/// Bytes [`numbering`] writes at most: hostile ids escape long, on every turn.
+pub(crate) const MAX_NUMBERING_BYTES: usize = 4096;
+/// Slides an unchanged line names; the others are counted.
+const MAX_UNCHANGED_NAMED: usize = 8;
+/// An id is quoted whole up to this length: clipped shorter, it would no longer resolve.
+const ID_QUOTE_MAX: usize = 200;
 
 /// The state a change is compared with ([`Session::lint_mark`]): findings and slides before it.
 #[derive(Debug, Clone, Default)]
@@ -20,6 +31,64 @@ pub struct LintMark {
     /// `None` when the deck was not rendered yet: nothing is known to be old.
     findings: Option<Vec<Finding>>,
     slides: HashMap<String, Slide>,
+    /// Slide ids in deck order.
+    order: Vec<String>,
+    /// What each slide's pages draw (`RemoteCompiled::page_look`); `None` when unknown.
+    looks: HashMap<String, Option<Vec<u128>>>,
+    look: Look,
+    /// The session's render count; `None` when the deck was not rendered yet.
+    render: Option<u64>,
+}
+
+/// The deck-wide settings that change how slides look: theme, tokens, packs. A new deck-wide
+/// render input belongs here, or a write changing only it is not reported unchanged.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Look {
+    theme: Option<Namespace>,
+    themes: BTreeMap<Namespace, ThemePin>,
+    tokens: serde_json::Value,
+    widgets: BTreeMap<Namespace, PackPin>,
+    layouts: BTreeMap<Namespace, PackPin>,
+}
+
+impl Look {
+    fn of(deck: &Deck) -> Self {
+        Self {
+            theme: deck.theme.clone(),
+            themes: deck.themes.clone(),
+            tokens: deck.tokens.clone(),
+            widgets: deck.widgets.clone(),
+            layouts: deck.layouts.clone(),
+        }
+    }
+}
+
+/// What a write tool tells the agent after a write ([`Session::write_check`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct WriteCheck {
+    /// The write left the render identical: which slides, or the deck, and what to check.
+    pub unchanged: Option<String>,
+    /// The lint findings the write is answerable for ([`lines`]).
+    pub warnings: Vec<String>,
+    /// The slide numbers ([`numbering`]) when the write added, removed or moved slides.
+    pub slides: Option<Vec<String>>,
+}
+
+impl WriteCheck {
+    /// Whether there is nothing to tell.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.unchanged.is_none() && self.warnings.is_empty() && self.slides.is_none()
+    }
+}
+
+/// A write whose render is identical to the mark's ([`Session::unchanged_since`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Unchanged {
+    /// Slides whose model changed (notes aside), in deck order.
+    Slides(Vec<String>),
+    /// No slide changed; the deck's theme, tokens or packs did.
+    Deck,
 }
 
 impl Session {
@@ -32,9 +101,66 @@ impl Session {
     /// The findings and slides now, for [`Session::lint_since`] after a change.
     #[must_use]
     pub fn lint_mark(&self) -> LintMark {
+        let deck = self.deck();
         LintMark {
             findings: self.lint().map(<[Finding]>::to_vec),
-            slides: self.deck().slides.iter().map(|s| (s.id.clone(), s.clone())).collect(),
+            slides: deck.slides.iter().map(|s| (s.id.clone(), s.clone())).collect(),
+            order: deck.slides.iter().map(|s| s.id.clone()).collect(),
+            looks: self.page_looks(),
+            look: Look::of(deck),
+            render: self.compiled.is_some().then_some(self.renders),
+        }
+    }
+
+    /// What each slide's pages draw in the installed render, by slide id: from its page to the
+    /// next slide's, so content run onto another page counts.
+    fn page_looks(&self) -> HashMap<String, Option<Vec<u128>>> {
+        let Some(compiled) = &self.compiled else { return HashMap::new() };
+        let mut slides: Vec<_> = compiled.layout().slides.iter().collect();
+        slides.sort_by_key(|p| p.page);
+        let ends = slides.iter().skip(1).map(|p| p.page.saturating_sub(1)).chain([compiled.page_count()]);
+        slides
+            .iter()
+            .zip(ends)
+            .map(|(p, end)| {
+                let pages = p.page.checked_sub(1).map(|start| (start..end.max(p.page)).map(|i| compiled.page_look(i)));
+                (p.slide.clone(), pages.and_then(Iterator::collect))
+            })
+            .collect()
+    }
+
+    /// The write since `mark` left the whole render identical: the slides it changed, or the
+    /// deck when it changed only the look. Unknown is not unchanged: nothing when no render
+    /// landed since the mark, a query is pending, the slides differ in ids or order, or a
+    /// slide's page is unknown or differs.
+    pub(crate) fn unchanged_since(&self, mark: &LintMark) -> Option<Unchanged> {
+        let rendered = mark.render.is_some_and(|before| self.compiled.is_some() && self.renders != before);
+        let pending = || self.query_statuses().values().any(|s| matches!(s, QueryStatus::Pending));
+        let deck = self.deck();
+        let same_order = || deck.slides.iter().map(|s| &s.id).eq(mark.order.iter());
+        let looks = self.page_looks();
+        let identical = || {
+            deck.slides.iter().all(|s| {
+                let now = looks.get(&s.id).and_then(Option::as_ref);
+                now.is_some() && mark.looks.get(&s.id).and_then(Option::as_ref) == now
+            })
+        };
+        if !rendered || pending() || !same_order() || !identical() {
+            return None;
+        }
+        let changed: Vec<String> = deck
+            .slides
+            .iter()
+            // Every slide field but notes, which the render does not draw.
+            .filter(|s| mark.slides.get(&s.id).is_none_or(|old| old.kind != s.kind || old.params != s.params))
+            .map(|s| s.id.clone())
+            .collect();
+        if !changed.is_empty() {
+            Some(Unchanged::Slides(changed))
+        } else if mark.look != Look::of(deck) {
+            Some(Unchanged::Deck)
+        } else {
+            None
         }
     }
 
@@ -48,10 +174,22 @@ impl Session {
         fresh(mark.findings.as_deref().unwrap_or(after), after, &touched)
     }
 
-    /// [`Session::lint_since`] worded in `l` ([`lines`]): the warnings a write tool replies.
+    /// What a write tool replies after a write since `mark`, worded in `l`: the render left
+    /// identical ([`Session::unchanged_since`]), the lint warnings ([`Session::lint_since`]) and
+    /// the slide numbers when the slide ids or their order changed.
     #[must_use]
-    pub fn lint_lines_since(&self, mark: &LintMark, l: &Localizer) -> Vec<String> {
-        lines(&self.lint_since(mark), self.deck(), l)
+    pub fn write_check(&self, mark: &LintMark, l: &Localizer) -> WriteCheck {
+        let deck = self.deck();
+        let unchanged = self.unchanged_since(mark).map(|u| match u {
+            Unchanged::Slides(ids) => unchanged_slides_line(&ids, deck, l),
+            Unchanged::Deck => l.tr("lint-unchanged-deck"),
+        });
+        let moved = !deck.slides.iter().map(|s| &s.id).eq(mark.order.iter());
+        WriteCheck {
+            unchanged,
+            warnings: lines(&self.lint_since(mark), deck, l),
+            slides: moved.then(|| numbering(deck)),
+        }
     }
 }
 
@@ -103,6 +241,49 @@ fn line(f: &Finding, number: usize, l: &Localizer) -> String {
             l.tr_with("lint-title-count", &[at, ("said", (*said).into()), ("shown", (*shown).into())])
         }
     }
+}
+
+/// The unchanged line naming the slides of `deck` among `ids`, in deck order (number and id, at
+/// most [`MAX_UNCHANGED_NAMED`], the rest counted).
+fn unchanged_slides_line(ids: &[String], deck: &Deck, l: &Localizer) -> String {
+    let wanted: HashSet<&str> = ids.iter().map(String::as_str).collect();
+    let found: Vec<(usize, &str)> = deck
+        .slides
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| wanted.contains(s.id.as_str()))
+        .map(|(i, s)| (i + 1, s.id.as_str()))
+        .collect();
+    let mut named: Vec<String> = found
+        .iter()
+        .take(MAX_UNCHANGED_NAMED)
+        .map(|&(number, id)| l.tr_with("lint-at-slide", &[("number", number.into()), ("slide", label(id).into())]))
+        .collect();
+    let more = found.len().saturating_sub(MAX_UNCHANGED_NAMED);
+    if more > 0 {
+        named.push(format!("+{more}"));
+    }
+    l.tr_with("lint-unchanged-slides", &[("slides", named.join(", ").into())])
+}
+
+/// The deck's slide numbers, `1 "id"` in deck order, ids quoted like the agent context's other
+/// deck strings; at most [`MAX_NUMBERED`] within [`MAX_NUMBERING_BYTES`], then `… +N`.
+pub(crate) fn numbering(deck: &Deck) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut bytes = 0;
+    for (i, s) in deck.slides.iter().take(MAX_NUMBERED).enumerate() {
+        let item = format!("{} {}", i + 1, quoted(&s.id, ID_QUOTE_MAX));
+        bytes += item.len();
+        if bytes > MAX_NUMBERING_BYTES {
+            break;
+        }
+        out.push(item);
+    }
+    let more = deck.slides.len().saturating_sub(out.len());
+    if more > 0 {
+        out.push(format!("… +{more}"));
+    }
+    out
 }
 
 /// The number of findings per rule key ([`FindingKind::KEYS`]), every key present.

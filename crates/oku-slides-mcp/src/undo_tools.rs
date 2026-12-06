@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use snafu::IntoError;
 
 use crate::McpEvent;
-use crate::lint_reply::with_warnings;
+use crate::lint_reply::with_checks;
 use crate::tool_error::{SessionSnafu, UndoOpenTurnSnafu};
 use crate::tools::Tools;
 
@@ -142,13 +142,11 @@ impl Tools {
             .with_session(move |s| {
                 let mark = s.lint_mark();
                 let played = play(s, way, steps);
-                Ok((played, s.lint_lines_since(&mark, &l)))
+                Ok((played, s.write_check(&mark, &l)))
             })
             .await;
-        let (played, warnings) = match ran {
-            Ok((p, warnings)) => {
-                (Played { done: p.done, refused: p.refused.map(|e| SessionSnafu.into_error(e)) }, warnings)
-            }
+        let (played, check) = match ran {
+            Ok((p, check)) => (Played { done: p.done, refused: p.refused.map(|e| SessionSnafu.into_error(e)) }, check),
             Err(e) => return self.fail_with(&e),
         };
         if played.done > 0 {
@@ -159,7 +157,7 @@ impl Tools {
             }
         }
         match outcome(played, &self.localizer.current()) {
-            Ok(v) => self.json_result(&with_warnings(v, warnings)),
+            Ok(v) => self.json_result(&with_checks(v, check)),
             Err(e) => self.fail_with(&e),
         }
     }

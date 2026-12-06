@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 /// Version du protocole : à changer à toute modification de [`Request`], de
 /// [`Response`] ou des trames. L'hôte refuse un travailleur d'une autre version.
-pub(crate) const PROTOCOL_VERSION: u32 = 13;
+pub(crate) const PROTOCOL_VERSION: u32 = 14;
 
 /// Identifiant d'un emplacement (un rendu du travailleur).
 pub(crate) type SlotId = u32;
@@ -215,6 +215,8 @@ pub(crate) struct CompiledHeader {
     pub(crate) page_count: usize,
     /// `u128` en hexadécimal (32 chiffres) : JSON ne porte pas d'entier de 128 bits.
     pub(crate) page_hashes: Vec<String>,
+    /// What each page draws (`Compiled::page_look`), in the same form.
+    pub(crate) page_looks: Vec<String>,
     pub(crate) layout: oku_slides_render::Layout,
     pub(crate) tokens: Option<serde_json::Value>,
     pub(crate) warnings: Vec<oku_slides_render::Diagnostic>,

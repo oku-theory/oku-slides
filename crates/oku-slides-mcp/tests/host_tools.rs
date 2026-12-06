@@ -114,7 +114,10 @@ async fn pack_update_use_mine_applies_and_prunes() {
     assert_that!(packs_panel(&h).contains(&button)).is_true();
     let c = server(&h).await;
     let r = call(&c, "pack_update", json!({ "pack": namespace.as_str(), "action": "use_mine" })).await;
-    assert_that!(json_of(&r)).is_equal_to(json!({ "ok": true }));
+    let reply = json_of(&r);
+    assert_that!(reply["ok"]).is_equal_to(json!(true));
+    // The fixture's two versions draw alike: the reply says nothing the user sees changed.
+    assert_that!(reply["unchanged"].is_string()).is_true();
     let drift = on_session(&h, |s| {
         let view = s.deck_packs().unwrap_or_else(|e| panic!("deck packs: {}", e.one_line()));
         view.widgets.iter().find(|p| p.namespace == namespace).map(|p| p.drift)

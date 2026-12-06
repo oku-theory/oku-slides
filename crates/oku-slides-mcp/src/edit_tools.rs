@@ -3,6 +3,7 @@
 use oku_slides_chart::SeriesType;
 use oku_slides_core::{Namespace, Op, PackKind};
 use oku_slides_session::Request;
+use oku_slides_session::lint::WriteCheck;
 use rust_mcp_sdk::schema::CallToolResult;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -10,7 +11,7 @@ use serde_json::{Value, json};
 use snafu::{IntoError, ResultExt};
 
 use crate::McpEvent;
-use crate::lint_reply::with_warnings;
+use crate::lint_reply::with_checks;
 use crate::tool_error::{PackChangeSnafu, PackIdSnafu, ToolError};
 use crate::tools::Tools;
 
@@ -99,19 +100,20 @@ impl Tools {
 
     /// [`Tools::change`]; an error goes in the untrusted wrapper when `untrusted_error`.
     ///
-    /// The slide lint's findings the change brought join the reply as `warnings` ([`with_warnings`]).
+    /// What the change left unchanged, the lint findings it brought and the slide numbers it
+    /// moved join the reply ([`with_checks`]).
     async fn change_told(&self, req: Request, untrusted_error: bool) -> CallToolResult {
         let l = self.localizer.current();
         let done = self
             .with_folding(move |s| {
                 let mark = s.lint_mark();
                 let snapshot = s.handle_by_agent(req.clone())?;
-                Ok((snapshot, s.lint_lines_since(&mark, &l)))
+                Ok((snapshot, s.write_check(&mark, &l)))
             })
             .await;
         let ok = done.is_ok();
         let result = match done {
-            Ok((snapshot, warnings)) => {
+            Ok((snapshot, check)) => {
                 self.hub.emit(McpEvent::Changed);
                 let reply = match serde_json::from_str::<SnapshotNotice>(&snapshot) {
                     Ok(SnapshotNotice { notice: Some(notice) }) => {
@@ -124,7 +126,7 @@ impl Tools {
                         json!({ "ok": true })
                     }
                 };
-                self.json_result(&with_warnings(reply, warnings))
+                self.json_result(&with_checks(reply, check))
             }
             Err(e) if untrusted_error => self.fail_untrusted(&e),
             Err(e) => self.fail_with(&e),
@@ -209,11 +211,11 @@ impl Tools {
             .on_packs(move |s| {
                 let mark = s.lint_mark();
                 f(s)?;
-                Ok(s.lint_lines_since(&mark, &l))
+                Ok(s.write_check(&mark, &l))
             })
             .await;
         match done {
-            Ok(warnings) => self.packs_changed(warnings).await,
+            Ok(check) => self.packs_changed(check).await,
             Err(e) => self.fail_with(&e),
         }
     }
@@ -231,10 +233,10 @@ impl Tools {
     }
 
     /// After a change of the deck's packs: `Changed`, then a prune (t-1133); answers `{ok: true}`
-    /// with the change's lint `warnings` ([`with_warnings`]).
-    pub(crate) async fn packs_changed(&self, warnings: Vec<String>) -> CallToolResult {
+    /// with the change's checks ([`with_checks`]).
+    pub(crate) async fn packs_changed(&self, check: WriteCheck) -> CallToolResult {
         self.hub.emit(McpEvent::Changed);
-        let result = self.json_result(&with_warnings(json!({ "ok": true }), warnings));
+        let result = self.json_result(&with_checks(json!({ "ok": true }), check));
         self.prune_surfaces().await;
         result
     }

@@ -41,6 +41,8 @@ pub struct RemoteCompiled {
     /// Époque du travailleur qui a rendu cette génération.
     epoch: u64,
     hashes: Vec<u128>,
+    /// What each page draws ([`RemoteCompiled::page_look`]).
+    looks: Vec<u128>,
     layout: Layout,
     /// The base cells the list views of this generation read.
     base_cells: Vec<BaseCells>,
@@ -63,6 +65,22 @@ impl std::fmt::Debug for RemoteCompiled {
     }
 }
 
+/// `pages` `u128` hashes read from their 32-digit hexadecimal form; `what` names them in the
+/// error, which leaves out the worker's text.
+fn hex_hashes(hex: &[String], pages: usize, what: &str) -> Result<Vec<u128>, RenderError> {
+    if hex.len() != pages {
+        return Err(RenderError::frame(format!("{what}: {} for {pages} pages", hex.len())));
+    }
+    hex.iter()
+        .enumerate()
+        .map(|(i, h)| {
+            let digits = h.len() == 32 && h.bytes().all(|b| b.is_ascii_hexdigit());
+            let parsed = if digits { u128::from_str_radix(h, 16).ok() } else { None };
+            parsed.ok_or_else(|| RenderError::frame(format!("{what} {i}: not 32 hexadecimal digits")))
+        })
+        .collect()
+}
+
 impl RemoteCompiled {
     /// La génération que décrit `header`, rendue dans l'emplacement `slot` à l'époque `epoch`.
     ///
@@ -76,7 +94,9 @@ impl RemoteCompiled {
     ) -> Result<Self, RenderError> {
         let CompiledHeader {
             generation,
+            page_count,
             page_hashes,
+            page_looks,
             mut layout,
             tokens,
             warnings,
@@ -87,10 +107,8 @@ impl RemoteCompiled {
         } = header;
         // Créée d'abord : si l'en-tête est invalide, son `Drop` libère la génération.
         let release = Release { shared: worker.1.clone(), slot, generation, epoch };
-        let hashes = page_hashes
-            .iter()
-            .map(|h| u128::from_str_radix(h, 16).map_err(|e| RenderError::frame(format!("page hash {h}: {e}"))))
-            .collect::<Result<Vec<_>, _>>()?;
+        let hashes = hex_hashes(&page_hashes, page_count, "page hash")?;
+        let looks = hex_hashes(&page_looks, page_count, "page look")?;
         layout.tokens = tokens;
         Ok(Self {
             warnings,
@@ -100,6 +118,7 @@ impl RemoteCompiled {
             generation,
             epoch,
             hashes,
+            looks,
             layout,
             base_cells,
             undrawn_charts,
@@ -118,6 +137,12 @@ impl RemoteCompiled {
     #[must_use]
     pub fn page_hash(&self, index: usize) -> Option<u128> {
         self.hashes.get(index).copied()
+    }
+
+    /// Hash of what a page draws: equal for pages that look the same (`Compiled::page_look`).
+    #[must_use]
+    pub fn page_look(&self, index: usize) -> Option<u128> {
+        self.looks.get(index).copied()
     }
 
     /// Pages, boîtes, zones et jetons du document.
@@ -217,6 +242,7 @@ impl RemoteCompiled {
             generation: self.generation,
             epoch: self.epoch,
             hashes: self.hashes.clone(),
+            looks: self.looks.clone(),
             layout: self.layout.clone(),
             base_cells: self.base_cells.clone(),
             undrawn_charts: self.undrawn_charts.clone(),

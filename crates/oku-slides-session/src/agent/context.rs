@@ -289,6 +289,10 @@ impl Session {
             declared_language(deck.params.lang.as_deref()),
             widget_packs(self.deck_pins())
         );
+        // The current slide numbers, so "slide N" resolves against the deck as it is now.
+        if matches!(self.mode, Mode::Deck | Mode::Help { .. } | Mode::History { .. }) {
+            let _ = writeln!(out, "slides: {}", crate::lint::numbering(deck).join(" · "));
+        }
         if let Some((i, slide)) =
             ui.slide.as_deref().and_then(|id| deck.slides.iter().enumerate().find(|(_, s)| s.id == id))
         {

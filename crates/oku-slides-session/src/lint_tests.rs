@@ -1,11 +1,14 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use oku_slides_core::{Deck, Op, Target as OpTarget};
 use oku_slides_i18n::Localizer;
 use serde_json::json;
 use speculoos::prelude::*;
 
-use super::{Finding, FindingKind, OverflowSide, counts, fresh, lines};
+use super::{
+    Finding, FindingKind, MAX_NUMBERED, MAX_NUMBERING_BYTES, OverflowSide, Unchanged, counts, fresh, lines, numbering,
+    unchanged_slides_line,
+};
 use crate::lib_tests_support::session_with_fixture;
 
 fn placeholder(slide: &str) -> Finding {
@@ -135,4 +138,193 @@ fn lint_since_unrendered_mark_reports_only_touched_slides() {
     let found = s.lint_since(&mark);
     assert_that!(found.is_empty()).is_false();
     assert_that!(found.iter().all(|f| f.slide == "s-ch1")).is_true();
+}
+
+fn target(slide: &str) -> OpTarget {
+    OpTarget { slide: slide.into(), element: None }
+}
+
+/// The slide [`invisible`] edits.
+const INVISIBLE_SLIDE: &str = "s-ch2";
+
+/// A write the render does not show: the chapter's default tone, set explicitly.
+fn invisible() -> Op {
+    Op::SetParam { target: target(INVISIBLE_SLIDE), param: "tone".into(), value: json!("default") }
+}
+
+fn visible() -> Op {
+    Op::SetParam { target: target("s-ch1"), param: "title".into(), value: json!("Other") }
+}
+
+fn unused_token() -> Op {
+    Op::SetToken { path: vec!["unused_key".into()], value: json!(1) }
+}
+
+fn move_toc_last() -> Op {
+    Op::MoveSlide { slide: "s-toc".into(), index: 7 }
+}
+
+/// The session after `ops`, rendered, and the mark taken before them (rendered first unless
+/// `unrendered`).
+fn written(ops: Vec<Op>, unrendered: bool) -> (crate::Session, super::LintMark) {
+    let mut s = session_with_fixture();
+    s.ensure_rendered().unwrap();
+    let mut mark = s.lint_mark();
+    // A mark taken before the tab's first render (the fixture opens already rendered).
+    if unrendered {
+        mark = super::LintMark { render: None, looks: HashMap::new(), ..mark };
+    }
+    s.apply("w", ops, None).unwrap();
+    s.ensure_rendered().unwrap();
+    (s, mark)
+}
+
+#[test]
+fn unchanged_since_invisible_edit_names_the_slide() {
+    let (s, mark) = written(vec![invisible()], false);
+    assert_that!(s.unchanged_since(&mark)).is_equal_to(Some(Unchanged::Slides(vec![INVISIBLE_SLIDE.into()])));
+}
+
+#[test]
+fn unchanged_since_visible_edit_reports_nothing() {
+    let (s, mark) = written(vec![visible()], false);
+    assert_that!(s.unchanged_since(&mark)).is_none();
+}
+
+#[test]
+fn unchanged_since_invisible_and_visible_reports_nothing() {
+    let (s, mark) = written(vec![invisible(), visible()], false);
+    assert_that!(s.unchanged_since(&mark)).is_none();
+}
+
+#[test]
+fn unchanged_since_notes_only_reports_nothing() {
+    let (s, mark) = written(vec![Op::SetNotes { slide: "s-ch1".into(), notes: "n".into() }], false);
+    assert_that!(s.unchanged_since(&mark)).is_none();
+}
+
+#[test]
+fn unchanged_since_unrendered_mark_reports_nothing() {
+    let (s, mark) = written(vec![invisible()], true);
+    assert_that!(s.unchanged_since(&mark)).is_none();
+}
+
+#[test]
+fn unchanged_since_without_new_render_reports_nothing() {
+    let (s, _) = written(vec![invisible()], false);
+    let after = s.lint_mark();
+    assert_that!(s.unchanged_since(&after)).is_none();
+}
+
+#[test]
+fn unchanged_since_unused_token_is_deck() {
+    let (s, mark) = written(vec![unused_token()], false);
+    assert_that!(s.unchanged_since(&mark)).is_equal_to(Some(Unchanged::Deck));
+}
+
+#[test]
+fn unchanged_since_token_with_added_slide_reports_nothing() {
+    let add: Op = serde_json::from_value(json!({
+        "op": "add_slide", "slide": { "id": "s-new", "kind": "essentiel/blank" }
+    }))
+    .unwrap();
+    let (s, mark) = written(vec![unused_token(), add], false);
+    assert_that!(s.unchanged_since(&mark)).is_none();
+}
+
+#[test]
+fn unchanged_since_moved_slide_reports_nothing() {
+    let (s, mark) = written(vec![move_toc_last()], false);
+    assert_that!(s.unchanged_since(&mark)).is_none();
+}
+
+#[test]
+fn write_check_moved_slide_lists_numbering() {
+    let (mut s, mark) = written(vec![move_toc_last()], false);
+    let l = oku_slides_i18n::english();
+    let expected: Vec<String> = ["s-title", "s-ch1", "s-constat", "s-priorites", "s-ch2", "s-libre", "s-fin", "s-toc"]
+        .iter()
+        .enumerate()
+        .map(|(i, id)| format!("{} \"{id}\"", i + 1))
+        .collect();
+    assert_that!(s.write_check(&mark, l).slides).is_equal_to(Some(expected));
+    let mark = s.lint_mark();
+    s.apply("w", vec![visible()], None).unwrap();
+    s.ensure_rendered().unwrap();
+    assert_that!(s.write_check(&mark, l).slides).is_none();
+}
+
+#[test]
+fn write_check_unrendered_move_lists_numbering() {
+    let mut s = session_with_fixture();
+    let mark = s.lint_mark();
+    s.apply("w", vec![move_toc_last()], None).unwrap();
+    let check = s.write_check(&mark, oku_slides_i18n::english());
+    assert_that!(check.slides.is_some()).is_true();
+    assert_that!(check.unchanged).is_none();
+}
+
+#[test]
+fn numbering_sixty_slides_are_all_listed() {
+    let ids: Vec<String> = (0..MAX_NUMBERED).map(|i| format!("s{i}")).collect();
+    let n = numbering(&deck(&ids.iter().map(String::as_str).collect::<Vec<_>>()));
+    assert_that!(n.len()).is_equal_to(MAX_NUMBERED);
+    assert_that!(n.last().map(String::as_str)).is_equal_to(Some("60 \"s59\""));
+}
+
+#[test]
+fn numbering_past_the_cap_counts_the_rest() {
+    let ids: Vec<String> = (0..=MAX_NUMBERED).map(|i| format!("s{i}")).collect();
+    let n = numbering(&deck(&ids.iter().map(String::as_str).collect::<Vec<_>>()));
+    assert_that!(n.len()).is_equal_to(MAX_NUMBERED + 1);
+    assert_that!(n.last().map(String::as_str)).is_equal_to(Some("… +1"));
+}
+
+#[test]
+fn numbering_hostile_id_is_escaped() {
+    let n = numbering(&deck(&["a<b\nc"]));
+    assert_that!(n[0].as_str()).contains("\\u003c");
+    assert_that!(n[0].contains('\n') || n[0].contains('<')).is_false();
+}
+
+#[test]
+fn write_check_unchanged_line_is_localized_in_french() {
+    let fr = Localizer::new(Some("fr"));
+    let (s, mark) = written(vec![invisible()], false);
+    let number = s.deck().slides.iter().position(|x| x.id == INVISIBLE_SLIDE).unwrap() + 1;
+    let at = fr.tr_with("lint-at-slide", &[("number", number.into()), ("slide", INVISIBLE_SLIDE.into())]);
+    let expected = fr.tr_with("lint-unchanged-slides", &[("slides", at.into())]);
+    assert_that!(s.write_check(&mark, &fr).unchanged).is_equal_to(Some(expected));
+    let (s, mark) = written(vec![unused_token()], false);
+    let deck_line = fr.tr("lint-unchanged-deck");
+    assert_that!(deck_line).is_not_equal_to(oku_slides_i18n::english().tr("lint-unchanged-deck"));
+    assert_that!(s.write_check(&mark, &fr).unchanged).is_equal_to(Some(deck_line));
+}
+
+#[test]
+fn numbering_long_hostile_ids_stay_within_the_byte_cap() {
+    let ids: Vec<String> = (0..MAX_NUMBERED).map(|i| format!("{i}{}", "<".repeat(199))).collect();
+    let n = numbering(&deck(&ids.iter().map(String::as_str).collect::<Vec<_>>()));
+    let (listed, more) = n.split_at(n.len() - 1);
+    assert_that!(listed.iter().map(String::len).sum::<usize>()).is_less_than_or_equal_to(MAX_NUMBERING_BYTES);
+    assert_that!(more[0].clone()).is_equal_to(format!("… +{}", MAX_NUMBERED - listed.len()));
+}
+
+#[test]
+fn unchanged_line_skips_an_id_the_deck_lacks() {
+    let d = deck(&["a", "b"]);
+    let line = unchanged_slides_line(&["gone".into(), "b".into()], &d, oku_slides_i18n::english());
+    assert_that!(line.as_str()).contains("slide 2 (");
+    assert_that!(line.as_str()).does_not_contain("gone");
+    assert_that!(line.as_str()).does_not_contain("slide 0");
+}
+
+#[test]
+fn unchanged_line_names_at_most_eight() {
+    let ids: Vec<String> = (0..10).map(|i| format!("s{i}")).collect();
+    let d = deck(&ids.iter().map(String::as_str).collect::<Vec<_>>());
+    let line = unchanged_slides_line(&ids, &d, oku_slides_i18n::english());
+    assert_that!(line.as_str()).contains("slide 8 (");
+    assert_that!(line.as_str()).does_not_contain("slide 9 (");
+    assert_that!(line.as_str()).contains("+2");
 }

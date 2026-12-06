@@ -30,6 +30,7 @@ mod error;
 mod fonts;
 mod lint;
 mod list_views;
+mod look;
 mod palette;
 mod probe_cache;
 mod registry;
@@ -559,6 +560,19 @@ impl Compiled {
     /// Empreinte d'une page : sert de clé de cache pour son SVG.
     pub fn page_hash(&self, index: usize) -> Option<u128> {
         self.doc.pages().get(index).map(typst::utils::hash128)
+    }
+
+    /// [`Compiled::page_hash`] of every page, in order.
+    #[must_use]
+    pub fn page_hashes(&self) -> Vec<u128> {
+        self.doc.pages().iter().map(typst::utils::hash128).collect()
+    }
+
+    /// Hash of what each page draws (`look`), in order: equal for pages that look the same,
+    /// unlike [`Compiled::page_hash`], which source positions also change.
+    #[must_use]
+    pub fn page_looks(&self) -> Vec<u128> {
+        self.doc.pages().iter().map(look::page_look).collect()
     }
 
     /// PDF of the whole document.

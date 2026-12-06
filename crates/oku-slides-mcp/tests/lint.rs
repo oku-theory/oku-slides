@@ -45,3 +45,29 @@ async fn deck_outline_lists_a_slides_warnings() {
     let ch1 = slides.iter().find(|s| s["id"] == "s-ch1").unwrap_or_else(|| panic!("no s-ch1"));
     assert_that!(ch1["warnings"].to_string()).contains("[Chapter name]");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn apply_invisible_param_reply_says_unchanged() {
+    let h = start().await;
+    let c = server(&h).await;
+    let ops =
+        json!({ "ops": [{ "op": "set_param", "target": { "slide": "s-ch2" }, "param": "tone", "value": "default" }] });
+    let reply = json_of(&call(&c, "apply", ops).await);
+    assert_that!(reply["untrusted"]).is_equal_to(json!(true));
+    let unchanged = reply["unchanged"].as_str().unwrap_or_else(|| panic!("no unchanged: {reply}"));
+    assert_that!(unchanged).contains("s-ch2");
+    assert_that!(reply.get("slides").is_none()).is_true();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn undo_of_a_slide_move_reply_lists_the_numbers() {
+    let h = start().await;
+    let c = server(&h).await;
+    let moved = json!({ "ops": [{ "op": "move_slide", "slide": "s-ch2", "index": 0 }] });
+    let reply = json_of(&call(&c, "apply", moved).await);
+    assert_that!(reply["slides"][0]).is_equal_to(json!("1 \"s-ch2\""));
+    let reply = json_of(&call(&c, "undo", json!({ "steps": 1 })).await);
+    let slides = reply["slides"].as_array().unwrap_or_else(|| panic!("no slides: {reply}"));
+    assert_that!(slides[0]).is_equal_to(json!("1 \"s-title\""));
+    assert_that!(reply.get("unchanged").is_none()).is_true();
+}

@@ -448,9 +448,8 @@ impl Worker {
         let header = CompiledHeader {
             generation,
             page_count,
-            page_hashes: (0..page_count)
-                .map(|i| format!("{:032x}", compiled.page_hash(i).unwrap_or_default()))
-                .collect(),
+            page_hashes: compiled.page_hashes().iter().map(|h| format!("{h:032x}")).collect(),
+            page_looks: compiled.page_looks().iter().map(|h| format!("{h:032x}")).collect(),
             layout: compiled.layout().clone(),
             tokens: compiled.layout().tokens.clone(),
             warnings: compiled.warnings.clone(),

@@ -1,12 +1,13 @@
 ---
 source: crates/oku-slides-session/tests/agent.rs
-assertion_line: 455
+assertion_line: 852
 expression: ctx
 ---
 <oku-slides-context>
 mode: deck
 kind: deck
 interface language: French (fr) · deck language: unset · theme: Papier · widget_packs: base=3b1f6c2e-5a4d-4e8b-9c71-0d2e4f6a8b13
+slides: 1 "s-title" · 2 "s-toc" · 3 "s-ch1" · 4 "s-constat" · 5 "s-priorites" · 6 "s-ch2" · 7 "s-libre" · 8 "s-fin"
 slide: s-libre (7/8) kind=essentiel/content title="Placement libre"
 selection: element=e-texte field=- editing=false
 since_last_turn:
