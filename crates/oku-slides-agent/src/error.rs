@@ -97,33 +97,6 @@ impl Localize for Unusable {
     }
 }
 
-/// Why the selected agent cannot serve, localized at each use.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Reason {
-    /// One of the reasons an agent is unusable.
-    Unusable(Unusable),
-    /// Its preset is missing from the settings (checked at load: logged as a bug).
-    UnknownAgent { id: String },
-}
-
-impl From<Unusable> for Reason {
-    fn from(unusable: Unusable) -> Self {
-        Self::Unusable(unusable)
-    }
-}
-
-impl Localize for Reason {
-    fn localize(&self, l: &Localizer) -> String {
-        match self {
-            Self::Unusable(u) => u.localize(l),
-            Self::UnknownAgent { id } => {
-                let e = crate::command_error::UnknownAgentSnafu { id: id.clone() }.build();
-                crate::command_error::CommandError::from(e).localize(l)
-            }
-        }
-    }
-}
-
 impl Localize for AgentError {
     fn localize(&self, l: &Localizer) -> String {
         match &self.0 {

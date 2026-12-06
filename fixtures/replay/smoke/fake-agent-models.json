@@ -1,5 +1,6 @@
 {
   "models": [{ "id": "m1", "name": "Model one" }, { "id": "m2", "name": "Model two" }],
+  "by_prefix": { "<oku-slides-deck-review>": { "chunks": ["Reviewed."] } },
   "turns": [
     {
       "mcp": [

@@ -52,7 +52,6 @@ agent-confirm-merge = { $path } をこのプレゼンテーションに統合し
 agent-confirm-save-copy = プレゼンテーションのコピーを { $path } として保存しますか？
 agent-confirm-dictation-api = 音声入力の内容を { $host }（{ $url }）、モデル { $model }、{ $var } のシークレットで送信しますか？
 agent-confirm-dictation-download = { $name } を使い、今すぐダウンロードしますか（{ $size }）？
-agent-confirm-agent = 返信が実行されていない時点で、アプリのエージェントを { $name }（{ $command }）に切り替えますか？
 
 agent-not-found = エージェントが見つかりません：{ $command } はそのパスにもアプリの PATH にもありません。[agent.presets] にフルパスを指定してください。
 agent-spawn-failed = エージェントを起動できません：{ $command }。設定 [agent.presets]。
@@ -207,11 +206,6 @@ agent-error-attachment-not-base64 = 添付ファイルが最後まで届きま�
 agent-error-attachment-too-large = このファイルは重すぎて添付できません。
 agent-error-attachment-gone = 添付ファイルが使えなくなりました。もう一度添付してください。
 agent-error-too-many-attachments = 1つのメッセージに添付できるのは最大{ $max }件です。
-agent-error-unknown-agent = このエージェントは設定にもうありません。
-agent-error-agent-locked = エージェントの選択は環境によって固定されています。
-agent-error-agent-not-saved = エージェントの選択を保存できませんでした。
-agent-error-unknown-model = このエージェントはそのモデルを提供していません。
-agent-error-model-not-saved = モデルの選択を保存できませんでした。
 voice-error-no-dictation = ここでは音声入力を使えません
 voice-error-busy = 音声入力の実行中です。停止してからもう一度お試しください
 voice-error-unknown-model = 不明な音声入力モデルです
@@ -233,5 +227,7 @@ voice-error-bad-rate = 話す速さは 0.5 から 2 の間にしてください
 voice-error-unknown-voice = インターフェースの言語では不明な声です
 voice-error-speech-unavailable = このコンピュータでは読み上げを利用できません
 agent-tune-prompt = インポートしたプレゼンテーションを微調整する
-agent-settings-unknown-selected = 設定 agent.selected = { $selected } は [agent.presets] のどのエージェントも指していません（既知: { $known }）
+agent-settings-target-unknown-preset = 設定 agent.{ $side } = { $target } は [agent.presets] のどのエージェントも指していません（既知: { $known }）
+agent-settings-target-malformed = 設定 agent.{ $side } = { $target } はエージェント、または エージェント:モデル の形で、空の部分があってはなりません
+agent-settings-router-threshold-out-of-range = 設定 agent.router_threshold = { $value } は 0 より大きく 1 より小さい値にしてください
 agent-settings-preset-launch = エージェント [agent.presets.{ $id }] には command が必要です

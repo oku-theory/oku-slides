@@ -44,7 +44,7 @@ export const HOST_THEME_PICKER = "host-theme-picker";
 export const chipAnchor = (id: string) => `${id}@chip`;
 /** The deck's packs panel, in the deck side panel's Packs tab. */
 export const HOST_PACKS = "host-packs";
-/** The dictation and agent settings box, a popover next to the dictation gear. */
+/** The dictation settings box, a popover next to the dictation gear. */
 export const HOST_VOICE = "host-voice";
 /** Le reçu d'un tour (outil `report`, ou reçu de repli) : identifiant `report-N` du hub. */
 export const isReceipt = (s: Surface) => s.id.startsWith("report-");

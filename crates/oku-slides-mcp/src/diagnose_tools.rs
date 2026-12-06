@@ -26,7 +26,7 @@ const KEPT_LEVELS: [&str; 2] = ["WARN", "ERROR"];
 /// The `diagnose` reply; its field names are fixed (plan: lot 2).
 #[derive(Debug, Serialize)]
 pub(crate) struct DiagnoseReply {
-    /// The selected app agent.
+    /// The app agent: the complex target.
     agent: AgentDiagnosis,
     /// The dictation, or `null` without one.
     dictation: Option<DictationDiagnosis>,

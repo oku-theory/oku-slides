@@ -51,7 +51,6 @@ voice-action-edit-theme = थीम बदलने
 voice-action-change-setting = सेटिंग बदलने
 voice-action-change-dictation = डिक्टेशन बदलने
 voice-action-download = मॉडल डाउनलोड करने
-voice-action-select-agent = एजेंट बदलने
 voice-say-permission = एजेंट एक अनुमति माँग रहा है: एक बार अनुमति देने के लिए हाँ कहें, या नहीं।
 voice-say-agent-refused = एजेंट ने अनुरोध अस्वीकार कर दिया।
 voice-say-agent-stopped = एजेंट रुक गया।

@@ -1,6 +1,5 @@
-//! La connexion ACP partagée par tous les onglets : un seul sous-processus,
-//! lancé à la première demande et relancé après un arrêt ou un changement
-//! d'agent ([`Link::switch`]) ; notifications et
+//! La connexion ACP d'un agent, partagée par tous les onglets : un seul sous-processus,
+//! lancé à la première demande et relancé après un arrêt ; notifications et
 //! demandes de permission routées vers l'onglet de leur `SessionId`.
 
 use std::collections::HashMap;
@@ -12,9 +11,8 @@ use std::time::{Duration, Instant};
 
 use agent_client_protocol::schema::ProtocolVersion;
 use agent_client_protocol::schema::v1::{
-    ClientCapabilities, CloseSessionRequest, FileSystemCapabilities, InitializeRequest, NewSessionRequest,
-    RequestPermissionOutcome, RequestPermissionRequest, RequestPermissionResponse, SelectedPermissionOutcome,
-    SessionId, SessionNotification, SessionUpdate,
+    ClientCapabilities, FileSystemCapabilities, InitializeRequest, RequestPermissionOutcome, RequestPermissionRequest,
+    RequestPermissionResponse, SelectedPermissionOutcome, SessionId, SessionNotification, SessionUpdate,
 };
 use agent_client_protocol::{Agent, Client, ConnectionTo};
 use oku_slides_mcp::SurfaceHub;
@@ -22,7 +20,7 @@ use oku_slides_platform::storage::Storage;
 use sha2::{Digest, Sha256};
 use snafu::IntoError;
 use tokio::process::Child;
-use tokio::sync::{Mutex, broadcast, oneshot, watch};
+use tokio::sync::{Mutex, broadcast, oneshot};
 use tokio_util::compat::{TokioAsyncReadCompatExt, TokioAsyncWriteCompatExt};
 use tokio_util::sync::CancellationToken;
 
@@ -31,13 +29,10 @@ use crate::error::{
 };
 use crate::events::from_update;
 use crate::permission::choice;
-use crate::session_model::{ModelBoard, Offered, model_options};
+use crate::session_model::{ModelBoard, model_options};
 use crate::stderr_tail::{StderrTail, forward};
 use crate::usage_board::{UsageBoard, tells};
 use crate::{AgentEvent, Launch};
-
-/// Beyond this, the session opened only to list models goes unanswered: the box waits for a prompt.
-const LISTING_WITHIN: Duration = Duration::from_secs(30);
 
 /// Nom du client annoncé à l'agent.
 const CLIENT_NAME: &str = "oku-slides";
@@ -52,15 +47,10 @@ pub(crate) struct Live {
     pub closed: CancellationToken,
     /// Ce que l'agent sait faire d'une session existante.
     pub caps: SessionCaps,
-    /// Époque du lancement (voir [`Link::switch`]) : d'une autre, la connexion est périmée.
-    pub epoch: u64,
-    /// Arrête cette connexion (agent changé) ; enfant de l'arrêt de l'app.
-    pub stop: CancellationToken,
 }
 
 /// Ce que l'agent sait faire d'une session existante.
 #[derive(Debug, Clone, Copy, Default)]
-#[expect(clippy::struct_excessive_bools, reason = "independent ACP capability flags, not a state machine")]
 pub(crate) struct SessionCaps {
     /// `session/load` (rejoue l'historique).
     pub load: bool,
@@ -68,14 +58,16 @@ pub(crate) struct SessionCaps {
     pub resume: bool,
     /// `ContentBlock::Image` dans un prompt.
     pub image: bool,
-    /// `session/close` (frees a session the host no longer uses).
-    pub close: bool,
 }
 
-/// Empreinte d'un lancement d'agent : ses arguments ne sont jamais écrits en clair.
+/// The fingerprint of an agent: its preset id and its launch; the arguments never show in it.
+///
+/// Two presets with the same launch are two agents: each keeps its own session.
 #[must_use]
-pub fn agent_fingerprint(command: &str, args: &[String]) -> String {
+pub fn agent_fingerprint(preset: &str, command: &str, args: &[String]) -> String {
     let mut h = Sha256::new();
+    h.update(preset.as_bytes());
+    h.update([0u8]);
     h.update(command.as_bytes());
     for a in args {
         h.update([0u8]);
@@ -116,10 +108,9 @@ fn is_replay(update: &SessionUpdate) -> bool {
 /// Durée pendant laquelle un échec de lancement retenu rend l'agent inutilisable.
 pub(crate) const FAILURE_TTL: Duration = Duration::from_secs(30);
 
-/// Un échec de lancement retenu : son époque, sa date, sa raison.
+/// Un échec de lancement retenu : sa date, sa raison.
 #[derive(Debug)]
 struct Failure {
-    epoch: u64,
     at: Instant,
     unusable: Unusable,
 }
@@ -133,11 +124,10 @@ pub struct Link {
     inner: Arc<Inner>,
 }
 
-/// The current launch, its epoch and the model asked of its sessions.
+/// The launch, its preset and the model asked of its sessions.
 #[derive(Debug, Clone)]
 struct Current {
     launch: Launch,
-    epoch: u64,
     /// The agent preset id (an `[agent.presets]` key); `None`: a link built for tests.
     preset: Option<String>,
     /// The model value asked of each session (`session/set_config_option`); `None`: the agent's.
@@ -146,13 +136,11 @@ struct Current {
 
 #[derive(Debug)]
 struct Inner {
-    /// Le lancement courant, son époque et son modèle ; `switch` change les trois ensemble.
-    launch: StdMutex<Current>,
-    /// Le jeton `stop` de la connexion vivante ou en cours de lancement : `switch` l'annule.
-    current_stop: StdMutex<Option<CancellationToken>>,
+    /// Le lancement, son préréglage et son modèle : fixés à la création du lien.
+    launch: Current,
     /// Le dernier échec de lancement qui rend l'agent inutilisable.
     ///
-    /// Effacé par un lancement réussi et par `switch`, périmé après [`FAILURE_TTL`].
+    /// Effacé par un lancement réussi, périmé après [`FAILURE_TTL`].
     failure: StdMutex<Option<Failure>>,
     state: Mutex<State>,
     routes: Routes,
@@ -199,11 +187,9 @@ impl Link {
 
     fn build(preset: Option<String>, launch: Launch, model: Option<String>, storage: Storage) -> Self {
         let models = Arc::new(ModelBoard::default());
-        models.launched(0, preset.as_deref(), &agent_fingerprint(&launch.command, &launch.args));
         Self {
             inner: Arc::new(Inner {
-                launch: StdMutex::new(Current { launch, epoch: 0, preset, model }),
-                current_stop: StdMutex::default(),
+                launch: Current { launch, preset, model },
                 failure: StdMutex::default(),
                 state: Mutex::new(State::default()),
                 routes: Routes::default(),
@@ -216,79 +202,27 @@ impl Link {
         }
     }
 
+    /// Whether `other` is this link or one of its clones.
+    #[must_use]
+    pub(crate) fn shares(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.inner, &other.inner)
+    }
+
+    /// This link's identity, shared by its clones: each link counts its own launches.
+    pub(crate) fn key(&self) -> usize {
+        Arc::as_ptr(&self.inner) as usize
+    }
+
     /// L'empreinte de l'agent lancé : une session ne se reprend qu'avec le même.
     #[must_use]
     pub fn agent_id(&self) -> String {
-        let (launch, _) = self.launch_now();
-        agent_fingerprint(&launch.command, &launch.args)
+        let launch = &self.inner.launch.launch;
+        agent_fingerprint(self.inner.launch.preset.as_deref().unwrap_or_default(), &launch.command, &launch.args)
     }
 
-    /// Le lancement courant et son époque, copiés sous le verrou.
-    fn launch_now(&self) -> (Launch, u64) {
-        let current = self.inner.launch.lock().unwrap_or_else(PoisonError::into_inner);
-        (current.launch.clone(), current.epoch)
-    }
-
-    /// The model asked of each session of the current agent; `None`: the agent's own.
+    /// The model asked of each session of the agent; `None`: the agent's own.
     pub(crate) fn wanted_model(&self) -> Option<String> {
-        self.inner.launch.lock().unwrap_or_else(PoisonError::into_inner).model.clone()
-    }
-
-    /// Asks `model` of the current agent's sessions, from their next prompt; `None`: the agent's.
-    pub(crate) fn set_wanted_model(&self, model: Option<String>) {
-        self.inner.launch.lock().unwrap_or_else(PoisonError::into_inner).model = model;
-    }
-
-    /// What the current agent's sessions told about models.
-    pub(crate) fn offered_models(&self) -> Offered {
-        self.inner.models.offered(self.launch_now().1)
-    }
-
-    /// Launches the current agent if needed and opens a session only to read its models.
-    ///
-    /// Once per launch epoch, and only while that epoch told none: the box lists them before any
-    /// prompt. The session runs in the process folder, without tools, and is never prompted.
-    pub(crate) async fn list_models(&self) {
-        let (launch, epoch) = self.launch_now();
-        if !self.inner.models.claim_listing(epoch) {
-            return;
-        }
-        let models = &self.inner.models;
-        let live = match self.connect().await {
-            Ok(live) if live.epoch == epoch => live,
-            // Switched meanwhile: this launch's folder is not the new agent's; it lists on its own.
-            Ok(_) => return models.release_listing(epoch),
-            Err(e) => {
-                // The box shows the failure as for a prompt (`failure`); reopening it retries.
-                models.release_listing(epoch);
-                return tracing::info!(error = %snafu::Report::from_error(&e), "modèles : agent non lancé");
-            }
-        };
-        let request = NewSessionRequest::new(launch.process_dir);
-        let r = match tokio::time::timeout(LISTING_WITHIN, live.cx.send_request(request).block_task()).await {
-            Ok(Ok(r)) => r,
-            Ok(Err(e)) => {
-                models.release_listing(epoch);
-                return tracing::info!(error = %e, "modèles : session refusée");
-            }
-            Err(_) => {
-                models.release_listing(epoch);
-                return tracing::info!("modèles : session sans réponse");
-            }
-        };
-        // A reply without options tells nothing: optional in ACP, it does not mean no choice.
-        if let Some(options) = r.config_options {
-            models.told(live.generation, live.epoch, &r.session_id, model_options(&options));
-        }
-        models.forget(live.generation, &r.session_id);
-        if live.caps.close {
-            let close = live.cx.send_request(CloseSessionRequest::new(r.session_id)).block_task();
-            match tokio::time::timeout(LISTING_WITHIN, close).await {
-                Ok(Ok(_)) => {}
-                Ok(Err(e)) => tracing::info!(error = %e, "modèles : session non fermée"),
-                Err(_) => tracing::info!("modèles : fermeture sans réponse"),
-            }
-        }
+        self.inner.launch.model.clone()
     }
 
     /// The models told by the sessions, shared with the tab actors.
@@ -296,9 +230,9 @@ impl Link {
         &self.inner.models
     }
 
-    /// The preset id of the current agent; `None`: a link built for tests.
+    /// The preset id of the agent; `None`: a link built for tests.
     pub(crate) fn preset(&self) -> Option<String> {
-        self.inner.launch.lock().unwrap_or_else(PoisonError::into_inner).preset.clone()
+        self.inner.launch.preset.clone()
     }
 
     /// The cost told by the sessions, shared with the tab actors.
@@ -312,115 +246,59 @@ impl Link {
         self.inner.stderr.lines()
     }
 
-    /// Advances each time [`Link::offered_models`] may show something else.
-    pub(crate) fn models_revision(&self) -> watch::Receiver<u64> {
-        self.inner.models.subscribe()
-    }
-
-    /// L'époque du lancement : elle avance à chaque [`Link::switch`].
-    #[cfg(test)]
-    pub(crate) fn launch_epoch(&self) -> u64 {
-        self.launch_now().1
-    }
-
-    /// Switches agent: the next [`Link::connect`] launches `launch` of preset `preset`, using `model`.
-    ///
-    /// The live connection stops at once (its turns fail as on any stop); a launch in progress is
-    /// interrupted, and `connect` relaunches right away with `launch`. Nothing launches after
-    /// `shutdown`.
-    pub fn switch(&self, preset: &str, launch: Launch, model: Option<String>) {
-        {
-            let mut current = self.inner.launch.lock().unwrap_or_else(PoisonError::into_inner);
-            let agent = agent_fingerprint(&launch.command, &launch.args);
-            current.launch = launch;
-            current.epoch += 1;
-            current.preset = Some(preset.to_owned());
-            current.model = model;
-            // Under the launch lock: the board never sees an epoch without its agent.
-            self.inner.models.launched(current.epoch, Some(preset), &agent);
-        }
-        // L'échec de l'agent précédent ne dit rien du nouveau.
-        *self.inner.failure.lock().unwrap_or_else(PoisonError::into_inner) = None;
-        if let Some(stop) = self.inner.current_stop.lock().unwrap_or_else(PoisonError::into_inner).take() {
-            stop.cancel();
-        }
-        tracing::info!("agent changé");
-    }
-
     /// Pourquoi le dernier lancement de l'agent courant a échoué, s'il le rend inutilisable.
     ///
     /// Programme non lançable ou agent sans MCP en HTTP, depuis moins de [`FAILURE_TTL`] ;
     /// jamais un arrêt, ni un programme introuvable (revérifié en direct par la pile).
     pub(crate) fn failure(&self) -> Option<Unusable> {
-        let epoch = self.launch_now().1;
         let failure = self.inner.failure.lock().unwrap_or_else(PoisonError::into_inner);
-        failure.as_ref().filter(|f| f.epoch == epoch && f.at.elapsed() < FAILURE_TTL).map(|f| f.unusable.clone())
+        failure.as_ref().filter(|f| f.at.elapsed() < FAILURE_TTL).map(|f| f.unusable.clone())
     }
 
-    /// Retient l'issue d'un lancement de l'époque `epoch` : son échec, ou rien après un succès.
-    fn remember(&self, epoch: u64, failure: Option<Unusable>) {
-        self.remember_at(epoch, failure, Instant::now());
+    /// Retient l'issue d'un lancement : son échec, ou rien après un succès.
+    fn remember(&self, failure: Option<Unusable>) {
+        self.remember_at(failure, Instant::now());
     }
 
     /// Comme `remember`, l'échec daté de `at` ; un programme introuvable n'est pas retenu.
-    pub(crate) fn remember_at(&self, epoch: u64, failure: Option<Unusable>, at: Instant) {
+    pub(crate) fn remember_at(&self, failure: Option<Unusable>, at: Instant) {
         let failure =
-            failure.filter(|u| !matches!(u, Unusable::NotFound { .. })).map(|unusable| Failure { epoch, at, unusable });
+            failure.filter(|u| !matches!(u, Unusable::NotFound { .. })).map(|unusable| Failure { at, unusable });
         *self.inner.failure.lock().unwrap_or_else(PoisonError::into_inner) = failure;
     }
 
-    /// The live launch of the current agent, if any; `None` also during a launch (lock taken)
-    /// and right after a switch, before the old connection ends.
+    /// The live launch, if any; `None` also during a launch (lock taken).
     pub(crate) fn current_generation(&self) -> Option<u64> {
-        let epoch = self.launch_now().1;
         let state = self.inner.state.try_lock().ok()?;
-        state.live.as_ref().filter(|l| !l.closed.is_cancelled() && l.epoch == epoch).map(|l| l.generation)
+        state.live.as_ref().filter(|l| !l.closed.is_cancelled()).map(|l| l.generation)
     }
 
     /// La connexion courante, ou une nouvelle (sous-processus lancé et
-    /// poignée de main faite) si la précédente est finie ou d'un autre agent.
+    /// poignée de main faite) si la précédente est finie.
     pub(crate) async fn connect(&self) -> Result<Live, AgentError> {
         let mut state = self.inner.state.lock().await;
-        loop {
-            // Arrêtée pour de bon (`shutdown`) : plus aucun lancement.
-            if self.inner.shutdown.is_cancelled() {
-                return Err(StoppedSnafu { message: "shut down".to_owned() }.build().into());
+        // Arrêtée pour de bon (`shutdown`) : plus aucun lancement.
+        if self.inner.shutdown.is_cancelled() {
+            return Err(StoppedSnafu { message: "shut down".to_owned() }.build().into());
+        }
+        if let Some(live) = &state.live
+            && !live.closed.is_cancelled()
+        {
+            return Ok(live.clone());
+        }
+        state.live = None;
+        state.generation += 1;
+        match self.launch(state.generation, self.inner.launch.launch.clone()).await {
+            Ok(live) => {
+                self.remember(None);
+                state.live = Some(live.clone());
+                Ok(live)
             }
-            let (launch, epoch) = self.launch_now();
-            if let Some(live) = &state.live {
-                if !live.closed.is_cancelled() && live.epoch == epoch {
-                    return Ok(live.clone());
+            Err(e) => {
+                if let Some(unusable) = e.unusable() {
+                    self.remember(Some(unusable));
                 }
-                // D'une autre époque : l'agent a été changé, celui-ci s'arrête.
-                live.stop.cancel();
-            }
-            state.live = None;
-            state.generation += 1;
-            // Posé avant la poignée de main : `switch` interrompt aussi un lancement en cours.
-            let stop = self.inner.shutdown.child_token();
-            *self.inner.current_stop.lock().unwrap_or_else(PoisonError::into_inner) = Some(stop.clone());
-            // Un `switch` entre `launch_now` et la ligne ci-dessus a arrêté le jeton précédent, pas
-            // celui-ci : l'époque relue le voit (`switch` la change avant de prendre le jeton).
-            if self.launch_now().1 != epoch {
-                stop.cancel();
-                continue;
-            }
-            match self.launch(state.generation, launch, epoch, stop).await {
-                // Changé pendant la poignée de main : on repasse par le haut de la boucle.
-                Ok(live) => {
-                    self.remember(epoch, None);
-                    state.live = Some(live);
-                }
-                // Lancement interrompu ou raté après une bascule : on tente le nouvel agent.
-                Err(e) if self.launch_now().1 != epoch => {
-                    tracing::debug!(error = %e, "lancement abandonné : agent changé");
-                }
-                Err(e) => {
-                    if let Some(unusable) = e.unusable() {
-                        self.remember(epoch, Some(unusable));
-                    }
-                    return Err(e);
-                }
+                Err(e)
             }
         }
     }
@@ -461,15 +339,9 @@ impl Link {
         self.inner.routes.lock().unwrap_or_else(PoisonError::into_inner).remove(&(generation, id));
     }
 
-    /// Lance l'agent `launch` (de l'époque `epoch`) et attend sa poignée de main, au plus
-    /// `ready_within` ; `stop` l'interrompt et arrêtera la connexion.
-    async fn launch(
-        &self,
-        generation: u64,
-        launch: Launch,
-        epoch: u64,
-        stop: CancellationToken,
-    ) -> Result<Live, AgentError> {
+    /// Lance l'agent `launch` et attend sa poignée de main, au plus `ready_within` ;
+    /// `shutdown` l'interrompt et arrêtera la connexion.
+    async fn launch(&self, generation: u64, launch: Launch) -> Result<Live, AgentError> {
         let Launch { command, args, ready_within, path, process_dir } = launch;
         // Never the app's own folder (the repository in `just dev`): some agents read config there.
         // Emptied at each launch: what an earlier agent wrote there never configures this one.
@@ -526,10 +398,9 @@ impl Link {
             routes: self.inner.routes.clone(),
             models: self.inner.models.clone(),
             usage: self.inner.usage.clone(),
-            stop,
+            stop: self.inner.shutdown.clone(),
             closed: CancellationToken::new(),
             generation,
-            epoch,
         };
         let serving = tokio::spawn(serving.run(transport, child, ready_tx));
         match tokio::time::timeout(ready_within, ready_rx).await {
@@ -547,18 +418,11 @@ impl Link {
 
 /// Files a notification in the open turn of its session.
 ///
-/// `n` comes from connection `generation` of launch epoch `epoch`. The agent sends a turn's
+/// `n` comes from connection `generation`. The agent sends a turn's
 /// updates before returning its response, on the same connection; outside a turn, or replayed
 /// after `session/load`, it is ignored. A routed session's new config options are told to
 /// `models`, and its cost to `usage`, in or out of a turn, unless replayed.
-fn on_notification(
-    routes: &Routes,
-    models: &ModelBoard,
-    usage: &UsageBoard,
-    generation: u64,
-    epoch: u64,
-    n: SessionNotification,
-) {
+fn on_notification(routes: &Routes, models: &ModelBoard, usage: &UsageBoard, generation: u64, n: SessionNotification) {
     tracing::trace!(?n, "acp");
     let route = routes
         .lock()
@@ -569,7 +433,7 @@ fn on_notification(
     match &n.update {
         SessionUpdate::ConfigOptionUpdate(update) => {
             if tells(replaying, &n.session_id, "options") {
-                models.told(generation, epoch, &n.session_id, model_options(&update.config_options));
+                models.told(generation, &n.session_id, model_options(&update.config_options));
             }
             return;
         }
@@ -603,11 +467,10 @@ struct Serving {
     routes: Routes,
     models: Arc<ModelBoard>,
     usage: Arc<UsageBoard>,
-    /// Arrête la connexion : fin de l'app ou agent changé.
+    /// Arrête la connexion : fin de l'app.
     stop: CancellationToken,
     closed: CancellationToken,
     generation: u64,
-    epoch: u64,
 }
 
 impl Serving {
@@ -619,7 +482,7 @@ impl Serving {
         mut child: Child,
         ready: oneshot::Sender<Result<Live, AgentError>>,
     ) {
-        let Self { routes, models, usage, stop, closed, generation, epoch } = self;
+        let Self { routes, models, usage, stop, closed, generation } = self;
         let result = Client
             .builder()
             .name(CLIENT_NAME)
@@ -627,7 +490,7 @@ impl Serving {
                 {
                     let (routes, models, usage) = (routes.clone(), models.clone(), usage.clone());
                     async move |n: SessionNotification, _cx: ConnectionTo<Agent>| {
-                        on_notification(&routes, &models, &usage, generation, epoch, n);
+                        on_notification(&routes, &models, &usage, generation, n);
                         Ok(())
                     }
                 },
@@ -661,7 +524,7 @@ impl Serving {
                 async move |cx: ConnectionTo<Agent>| {
                     let shaken = tokio::select! {
                         r = handshake(&cx) => r,
-                        // Fin de l'app ou agent changé pendant la poignée de main :
+                        // Fin de l'app pendant la poignée de main :
                         // le sous-processus part avec la tâche.
                         () = stop.cancelled() => {
                             let _ = ready.send(Err(StoppedSnafu { message: "stopped".to_owned() }.build().into()));
@@ -679,18 +542,11 @@ impl Serving {
                             return Ok(());
                         }
                     };
-                    let _ = ready.send(Ok(Live {
-                        cx: cx.clone(),
-                        generation,
-                        closed: closed.clone(),
-                        caps,
-                        epoch,
-                        stop: stop.clone(),
-                    }));
+                    let _ = ready.send(Ok(Live { cx: cx.clone(), generation, closed: closed.clone(), caps }));
                     tokio::select! {
                         () = cx.incoming_closed() => {}
                         _ = child.wait() => {}
-                        // Fin de l'app ou agent changé. Tué tout de suite, avant `closed` :
+                        // Fin de l'app. Tué tout de suite, avant `closed` :
                         // `Link::shutdown` n'attend que lui.
                         () = stop.cancelled() => {
                             if let Err(e) = child.start_kill() {
@@ -728,7 +584,6 @@ async fn handshake(cx: &ConnectionTo<Agent>) -> agent_client_protocol::Result<Op
         load: caps.load_session,
         resume: caps.session_capabilities.resume.is_some(),
         image: caps.prompt_capabilities.image,
-        close: caps.session_capabilities.close.is_some(),
     }))
 }
 

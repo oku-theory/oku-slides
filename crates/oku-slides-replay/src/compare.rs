@@ -32,6 +32,12 @@ pub struct RunSummary {
     pub duration_ms: u64,
     /// Answers given by a default rather than a rule.
     pub flagged: usize,
+    /// Steps the router sent to the simple agent.
+    pub simple: usize,
+    /// Steps the router routed; 0 for a run with one target.
+    pub routed: usize,
+    /// Steps the router could not decide and sent to the complex agent.
+    pub fallbacks: usize,
     /// Slide lint findings of the last step's deck; `None` when not recorded.
     pub lint: Option<u32>,
     /// `lint` minus the first run's; `None` when either side is.
@@ -87,6 +93,7 @@ pub fn compare(runs: &[(PathBuf, RunRecord)]) -> Result<Comparison, ReplayError>
         .map(|(dir, run)| {
             let scores = final_scores(run);
             let headline = final_headline(run);
+            let (simple, routed) = run.routed_simple();
             let lint = final_lint(run);
             RunSummary {
                 dir: dir.clone(),
@@ -99,6 +106,9 @@ pub fn compare(runs: &[(PathBuf, RunRecord)]) -> Result<Comparison, ReplayError>
                 cost: run.cost(),
                 duration_ms: run.steps.iter().fold(0, |sum, s| sum.saturating_add(s.duration_ms)),
                 flagged: run.flagged(),
+                simple,
+                routed,
+                fallbacks: run.fallbacks(),
                 lint,
                 lint_delta: lint.zip(reference_lint).map(|(n, r)| i64::from(n) - i64::from(r)),
             }
@@ -136,6 +146,9 @@ impl Comparison {
                 cost: format!("{:.4}", r.cost.known_usd),
                 unknown_turns: r.cost.unknown_turns,
                 flagged: r.flagged,
+                simple: r.simple,
+                routed: r.routed,
+                fallbacks: r.fallbacks,
             })
             .collect()
     }
@@ -158,6 +171,12 @@ pub struct CompareRow {
     pub unknown_turns: usize,
     /// Answers given by a default.
     pub flagged: usize,
+    /// Steps the router sent to the simple agent.
+    pub simple: usize,
+    /// Steps the router routed; 0 for a run with one target.
+    pub routed: usize,
+    /// Steps the router could not decide.
+    pub fallbacks: usize,
 }
 
 /// The judged outcome's mean scores and headline, when it has a verdict.

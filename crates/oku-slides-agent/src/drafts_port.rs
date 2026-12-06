@@ -15,6 +15,7 @@ use tokio::sync::mpsc;
 
 use crate::Link;
 use crate::after_turn::AfterTx;
+use crate::routing::Routing;
 use crate::settings_port::AppSettings;
 use crate::tab_entry::{Out, TabEntry, TabLink, TabPorts};
 use crate::table::Table;
@@ -41,7 +42,7 @@ pub(crate) struct StarterParts {
     pub platform: Platform,
     /// The settings port given to each tab.
     pub settings: Arc<AppSettings>,
-    /// The voice and agent port given to each tab.
+    /// The dictation port given to each tab.
     pub voice: Arc<AppVoice>,
     /// The host's workspace port given to each tab.
     pub workspace: Arc<dyn AgentWorkspace>,
@@ -61,6 +62,8 @@ pub(crate) struct StarterParts {
     pub table: Arc<Mutex<Table>>,
     /// The read-aloud, handed each tab's surfaces; `None` without a voice.
     pub reader: Option<crate::reader::ReaderTx>,
+    /// What routes each tab's turns; `None` when both targets are the same.
+    pub routing: Option<Routing>,
 }
 
 impl Starter {
@@ -80,8 +83,9 @@ impl Starter {
             out_tx,
             table,
             reader,
+            routing,
         } = parts;
-        let tab_ports = TabPorts { settings, voice, tabs, workspace, app, after, reader };
+        let tab_ports = TabPorts { settings, voice, tabs, workspace, app, after, reader, routing };
         Arc::new(Self { sessions, platform, ports: tab_ports, link, rt, out_tx, table })
     }
 

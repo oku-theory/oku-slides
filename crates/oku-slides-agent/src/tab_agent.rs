@@ -3,7 +3,7 @@
 //! It opens or resumes the tab's ACP session on the shared connection and plays
 //! its turns.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -22,13 +22,13 @@ use snafu::IntoError;
 use tokio::sync::{broadcast, mpsc};
 
 use crate::after_turn::AfterTx;
-use crate::agent_switch::PromptGuard;
 use crate::error::{AgentError, RequestSnafu, StoppedSnafu, WorkDirSnafu, WorkDirTaskSnafu};
 use crate::instructions::InstructionSource;
 use crate::keeper::{Keep, Keeper};
 use crate::link::{Link, Live, Route};
+use crate::recap::{TurnLog, reply_of};
+use crate::routing::{Lane, Routed, Routing};
 use crate::session_model::{Offered, model_options};
-use crate::voice_port::AppVoice;
 use crate::{AgentEvent, AgentState};
 
 /// Wait for the connection's end after a failed request: ACP fails pending requests before
@@ -83,8 +83,6 @@ pub(crate) struct Ctx {
     pub localizer: LiveLocalizer,
     pub events: broadcast::Sender<AgentEvent>,
     pub keeper: Keeper,
-    /// Counts the requests in progress for the settings box; `None` outside the stack.
-    pub voice: Option<Arc<AppVoice>>,
     /// Bounds of the images sent as image blocks (`[paste] prompt_*`).
     pub prompt_limits: PromptImageLimits,
     /// The tab's document kind, read once when its agent started (its tools are that kind's).
@@ -117,6 +115,8 @@ pub(crate) struct ActorParts {
     pub after: Option<AfterTx>,
     /// Where the instruction texts are read.
     pub instructions: InstructionSource,
+    /// What routes its turns; `None` when both targets are the same.
+    pub routing: Option<Routing>,
 }
 
 impl Ctx {
@@ -153,8 +153,9 @@ impl AgentHandle {
     /// embedded instructions (the stack's agents read the override folder too).
     ///
     /// The shared agent (`link`) is started on the first prompt. Its conversation
-    /// goes through `keeper`. Dropping every clone stops the actor (current turn
-    /// cancelled, routes of its sessions forgotten).
+    /// goes through `keeper`. With `routing`, each turn runs on the target its router picks.
+    /// Dropping every clone stops the actor (current turn cancelled, routes of its sessions
+    /// forgotten).
     #[expect(
         clippy::too_many_arguments,
         reason = "each parameter is a distinct dependency of the actor; grouping them would add a type with no other use"
@@ -168,36 +169,34 @@ impl AgentHandle {
         keeper: Keeper,
         prompt_limits: PromptImageLimits,
         kind: DocumentKind,
+        routing: Option<Routing>,
     ) -> Self {
         let instructions = InstructionSource::Embedded;
-        Self::start(
-            ActorParts { tab, hub, tools, link, localizer, keeper, prompt_limits, kind, after: None, instructions },
-            None,
-        )
-    }
-
-    /// As [`AgentHandle::spawn`]; each request to the agent holds a guard of `voice`.
-    pub(crate) fn spawn_counted(parts: ActorParts, voice: Arc<AppVoice>) -> Self {
-        Self::start(parts, Some(voice))
-    }
-
-    fn start(parts: ActorParts, voice: Option<Arc<AppVoice>>) -> Self {
-        let ActorParts { tab, hub, tools, link, localizer, keeper, prompt_limits, kind, after, instructions } = parts;
-        let (tx, rx) = mpsc::unbounded_channel();
-        let (events, _) = broadcast::channel(256);
-        let ctx = Ctx {
+        let after = None;
+        Self::from_parts(ActorParts {
             tab,
             hub,
+            tools,
+            link,
             localizer,
-            events: events.clone(),
             keeper,
-            voice,
             prompt_limits,
             kind,
             after,
             instructions,
-        };
-        tokio::spawn(TabAgent { ctx, tools, link, live: HashSet::new() }.run(rx));
+            routing,
+        })
+    }
+
+    /// The agent of a tab, from the parts its tools left ready.
+    pub(crate) fn from_parts(parts: ActorParts) -> Self {
+        let ActorParts { tab, hub, tools, link, localizer, keeper, prompt_limits, kind, after, instructions, routing } =
+            parts;
+        let (tx, rx) = mpsc::unbounded_channel();
+        let (events, _) = broadcast::channel(256);
+        let ctx = Ctx { tab, hub, localizer, events: events.clone(), keeper, prompt_limits, kind, after, instructions };
+        let log = TurnLog::default();
+        tokio::spawn(TabAgent { ctx, tools, link, routing, log, live: HashMap::new() }.run(rx));
         Self { tx, events }
     }
 
@@ -255,9 +254,15 @@ struct Setup {
 struct TabAgent {
     ctx: Ctx,
     tools: ToolsAccess,
+    /// The complex target's link, the stack's.
     link: Link,
-    /// Sessions ACP vivantes : (lancement de l'agent, id) ; un agent relancé peut réutiliser un id.
-    live: HashSet<(u64, String)>,
+    /// What routes the turns; `None`: every turn runs on `link`.
+    routing: Option<Routing>,
+    /// The turns since the agent started or the conversation was renewed; kept only when routed.
+    log: TurnLog,
+    /// Live ACP sessions: (link, agent launch, id), with the model the session told when it
+    /// opened; a relaunched agent may reuse an id, and each link counts its launches.
+    live: HashMap<(usize, u64, String), Option<String>>,
 }
 
 impl TabAgent {
@@ -265,8 +270,6 @@ impl TabAgent {
         // Le fil relu est au hub avant le premier tour (numéros de tour après les leurs).
         self.ctx.keeper.restored().await;
         let mut next = None;
-        // La garde d'une requête suivie d'une consigne en file : gardée jusqu'à la fin de celle-ci.
-        let mut busy: Option<PromptGuard> = None;
         loop {
             let cmd = match next.take() {
                 Some(c) => c,
@@ -278,34 +281,30 @@ impl TabAgent {
             match cmd {
                 Command::Cancel => self.ctx.hub.cancel_asks(),
                 Command::NewConversation => self.new_conversation().await,
-                Command::Prompt(instruction) => {
-                    // Une requête ACP tourne : un changement d'agent attend. Gardé pour une consigne en file.
-                    let guard =
-                        busy.take().or_else(|| self.ctx.voice.as_ref().map(|v| v.prompt_started(self.ctx.tab.tab())));
-                    next = self.prompt(&mut rx, instruction).await;
-                    if matches!(next, Some(Command::Prompt(_))) {
-                        busy = guard;
-                    }
-                }
+                Command::Prompt(instruction) => next = self.prompt(&mut rx, instruction).await,
             }
         }
         // `AgentHandle` lâché : un tour en cours a déjà reçu `session/cancel` (voir `turn`).
-        for (generation, id) in self.live.drain() {
-            self.link.forget(generation, SessionId::new(id));
-        }
+        self.forget_live();
         self.ctx.hub.cancel_asks();
     }
 
-    /// Nouvelle conversation : oubliée par le gardien (son fil aussi), sa route aussi.
+    /// New conversation: forgotten by the keeper (its thread too), with the routes of every
+    /// session the tab opened and its turn log.
     async fn new_conversation(&mut self) {
-        if let Some(id) = self.ctx.keeper.forget().await {
-            let gone: Vec<(u64, String)> = self.live.iter().filter(|(_, i)| *i == id).cloned().collect();
-            for key in gone {
-                self.live.remove(&key);
-                self.link.forget(key.0, SessionId::new(key.1));
-            }
-        }
+        let _forgotten = self.ctx.keeper.forget().await;
+        self.forget_live();
+        self.log.clear();
         self.ctx.emit(AgentEvent::Conversation);
+    }
+
+    /// Forgets the route of every live session, on the link that opened it.
+    fn forget_live(&mut self) {
+        let simple = self.routing.as_ref().map(|r| &r.simple);
+        for ((key, generation, id), _) in self.live.drain() {
+            let link = simple.filter(|l| l.key() == key).unwrap_or(&self.link);
+            link.forget(generation, SessionId::new(id));
+        }
     }
 
     /// Joue un tour ; rend la consigne arrivée pendant le tour, à jouer ensuite.
@@ -318,16 +317,19 @@ impl TabAgent {
             images: instruction.attachments.iter().filter_map(AttachmentRef::shown).collect(),
             documents: instruction.attachments.iter().filter_map(AttachmentRef::shown_document).collect(),
         });
-        let known = self.known_session().await;
-        let live = match self.link.connect().await {
-            Ok(live) => live,
-            Err(e) => {
-                self.connect_failed(n, &e);
-                return None;
-            }
-        };
+        let lane =
+            match crate::routing::route(&self.ctx, &self.link, self.routing.as_ref(), &self.log, (n, &instruction), rx)
+                .await
+            {
+                Routed::Run(lane) => lane,
+                Routed::Dropped(next) => return next,
+            };
+        let (lane, known, live) = self.connect(lane, n).await?;
+        let link = lane.link.clone();
         let opened = match known {
-            Some((id, _)) if self.live.contains(&(live.generation, id.clone())) => Ok((SessionId::new(id), false)),
+            Some((id, _)) if self.live.contains_key(&(link.key(), live.generation, id.clone())) => {
+                Ok((SessionId::new(id), false))
+            }
             known => {
                 // No working folder: the turn fails, never another folder in its place.
                 let setup = match self.setup().await {
@@ -337,7 +339,7 @@ impl TabAgent {
                         return None;
                     }
                 };
-                self.open_or_reopen(&live, n, known, &setup).await
+                self.open_or_reopen(&link, &live, n, known, &setup).await
             }
         };
         let (id, fresh) = match opened {
@@ -347,16 +349,37 @@ impl TabAgent {
                 return None;
             }
         };
-        self.ensure_model(&live, &id).await;
-        let agent = self.agent_label(&live, &id);
-        let prompting = || self.link.prompting(live.generation, &id);
+        // A routed lane without a model of its own asks the session's back: on a shared session
+        // the other lane may have switched it.
+        let own = || self.live.get(&(link.key(), live.generation, id.0.to_string())).cloned().flatten();
+        let wanted = if self.routing.is_some() { lane.model.or_else(own) } else { lane.model };
+        self.ensure_model(&link, &live, &id, wanted).await;
+        let agent = agent_label(&link, &live, &id);
+        let prompting = || link.prompting(live.generation, &id);
         let images = live.caps.image;
-        let (mut pending, outcome) =
-            crate::turn::run(&self.ctx, &live.cx, rx, n, id.clone(), instruction, fresh, images, agent, prompting)
-                .await;
+        // The reply goes to the turn log: read from the tab's events, only when routed.
+        let mut replies = self.routing.is_some().then(|| self.ctx.events.subscribe());
+        let user = self.routing.is_some().then(|| instruction.text.clone());
+        let (mut pending, outcome) = crate::turn::run(
+            &self.ctx,
+            &live.cx,
+            rx,
+            (n, id.clone()),
+            instruction,
+            lane.recap,
+            fresh,
+            images,
+            agent,
+            prompting,
+        )
+        .await;
         match outcome {
             Ok(usage) => {
-                crate::usage_board::record_turn(&self.ctx, &self.link, live.generation, &id, usage.as_ref()).await;
+                let usage = usage.as_ref();
+                crate::usage_board::record_turn(&self.ctx, &link, (live.generation, &id), usage, lane.route).await;
+                if let (Some(user), Some(replies)) = (user, replies.as_mut()) {
+                    self.log.push(&lane.target, &user, &reply_of(replies, n));
+                }
                 // The one drain point of the turn's after-turn list: its reply is out. A tool's new
                 // conversation joins the turn's own `Pending`, as the user's does.
                 let (hub, after, tab) = (&self.ctx.hub, self.ctx.after.as_ref(), self.ctx.tab.tab());
@@ -372,12 +395,35 @@ impl TabAgent {
         pending.prompt.map(Command::Prompt)
     }
 
-    /// The session known for the agent the link runs now; `Starting` shows unless it is live.
-    async fn known_session(&self) -> Option<(String, Option<String>)> {
-        let agent = self.link.agent_id();
+    /// Connects the agent of `lane` for turn `n`, with the session it knows.
+    ///
+    /// A simple target that cannot start hands the turn to its complex lane, recorded as a
+    /// fallback; `None` when no agent could start (the error shows in the turn).
+    async fn connect(&self, mut lane: Lane, n: u32) -> Option<(Lane, Option<(String, Option<String>)>, Live)> {
+        loop {
+            let known = self.known_session(&lane.link).await;
+            let e = match lane.link.connect().await {
+                Ok(live) => return Some((lane, known, live)),
+                Err(e) => e,
+            };
+            let Some(complex) = lane.instead.take() else {
+                self.connect_failed(n, &e);
+                return None;
+            };
+            tracing::warn!(tab = %self.ctx.tab.tab(), turn = n, error = %e.one_line(), "router: simple target unusable, turn goes complex");
+            lane = *complex;
+        }
+    }
+
+    /// The session known for the agent `link` runs now; `Starting` shows unless it is live.
+    async fn known_session(&self, link: &Link) -> Option<(String, Option<String>)> {
+        let agent = link.agent_id();
         let session = self.ctx.keeper.lookup(&agent).await;
-        let current = self.link.current_generation();
-        let alive = session.as_ref().zip(current).is_some_and(|((id, _), g)| self.live.contains(&(g, id.clone())));
+        let current = link.current_generation();
+        let alive = session
+            .as_ref()
+            .zip(current)
+            .is_some_and(|((id, _), g)| self.live.contains_key(&(link.key(), g, id.clone())));
         if !alive {
             self.ctx.emit(AgentEvent::Status { state: AgentState::Starting });
         }
@@ -389,18 +435,19 @@ impl TabAgent {
     /// Returns it and whether it is new.
     async fn open_or_reopen(
         &mut self,
+        link: &Link,
         live: &Live,
         turn: u32,
         known: Option<(String, Option<String>)>,
         setup: &Setup,
     ) -> agent_client_protocol::Result<(SessionId, bool)> {
-        let Some((id, agent)) = known else { return self.open(live, turn, setup).await.map(|id| (id, true)) };
-        match self.reopen(live, turn, &id, agent.as_deref(), setup).await? {
+        let Some((id, agent)) = known else { return self.open(link, live, turn, setup).await.map(|id| (id, true)) };
+        match self.reopen(link, live, (turn, &id), agent.as_deref(), setup).await? {
             Reopened::Resumed(id) => Ok((id, false)),
-            Reopened::NotTried => self.open(live, turn, setup).await.map(|id| (id, true)),
+            Reopened::NotTried => self.open(link, live, turn, setup).await.map(|id| (id, true)),
             Reopened::Refused => {
                 self.memory_lost(turn);
-                self.open(live, turn, setup).await.map(|id| (id, true))
+                self.open(link, live, turn, setup).await.map(|id| (id, true))
             }
         }
     }
@@ -429,46 +476,49 @@ impl TabAgent {
     }
 
     /// Nouvelle session ACP de l'onglet, ouverte pour le tour `turn`.
-    async fn open(&mut self, live: &Live, turn: u32, setup: &Setup) -> agent_client_protocol::Result<SessionId> {
+    async fn open(
+        &mut self,
+        link: &Link,
+        live: &Live,
+        turn: u32,
+        setup: &Setup,
+    ) -> agent_client_protocol::Result<SessionId> {
         let request = NewSessionRequest::new(setup.cwd.clone()).mcp_servers(vec![setup.tools.clone()]);
         let r = live.cx.send_request(request).block_task().await?;
-        self.adopt(live, turn, &r.session_id, false, r.config_options.as_deref());
+        self.adopt(link, live, (turn, &r.session_id), false, r.config_options.as_deref());
         Ok(r.session_id)
     }
 
-    /// The agent the turn's knowledge stamps name: the preset, then ` / <model>` when session
-    /// `id` told its model; `None` for a link built without a preset.
-    fn agent_label(&self, live: &Live, id: &SessionId) -> Option<String> {
-        let preset = self.link.preset()?;
-        Some(match self.link.models().session(live.generation, id) {
-            Some(options) => format!("{preset} / {}", options.current),
-            None => preset,
-        })
-    }
-
-    /// Asks session `id` for the chosen model, if the agent offers it and the session uses another.
+    /// Asks session `id` of `link` for model `wanted`, if the agent offers it and the session
+    /// uses another; `None` keeps the session's.
     ///
     /// A refusal is logged and the turn goes on with the session's model; the box shows it.
-    async fn ensure_model(&self, live: &Live, id: &SessionId) {
-        let Some(wanted) = self.link.wanted_model() else { return };
-        let board = self.link.models();
+    async fn ensure_model(&mut self, link: &Link, live: &Live, id: &SessionId, wanted: Option<String>) {
+        let Some(wanted) = wanted else { return };
+        let board = link.models();
         let not_offered =
             || tracing::warn!(tab = %self.ctx.tab.tab(), model = %wanted, "modèle de l'agent non proposé");
-        let config_id = match board.session(live.generation, id) {
+        let (config_id, before) = match board.session(live.generation, id) {
             Some(o) if o.current == wanted => return,
-            Some(o) if o.offers(&wanted) => o.config_id,
+            Some(o) if o.offers(&wanted) => (o.config_id, o.current),
             Some(_) => return not_offered(),
             // Its reply told no options: the offer of the agent's other sessions stands in.
-            None => match board.offered(live.epoch) {
-                Offered::Models(o) if o.offers(&wanted) => o.config_id,
+            None => match board.offered() {
+                Offered::Models(o) if o.offers(&wanted) => (o.config_id, o.current),
                 Offered::Models(_) => return not_offered(),
-                // A remembered list has no option id to send back: only a session's reply gives one.
-                Offered::Remembered(_) | Offered::NoChoice | Offered::Unknown => return,
+                Offered::NoChoice | Offered::Unknown => return,
             },
         };
         let asked = SetSessionConfigOptionRequest::new(id.clone(), config_id, wanted.as_str());
         match tokio::time::timeout(MODEL_WITHIN, live.cx.send_request(asked).block_task()).await {
-            Ok(Ok(r)) => board.told(live.generation, live.epoch, id, model_options(&r.config_options)),
+            Ok(Ok(r)) => {
+                board.told(live.generation, id, model_options(&r.config_options));
+                // A session whose own model was never told keeps the one it ran before the
+                // switch: a lane without a model of its own asks it back.
+                if let Some(own @ None) = self.live.get_mut(&(link.key(), live.generation, id.0.to_string())) {
+                    *own = Some(before);
+                }
+            }
             Ok(Err(e)) => {
                 tracing::warn!(tab = %self.ctx.tab.tab(), model = %wanted, error = %e, "modèle de l'agent refusé");
             }
@@ -482,13 +532,13 @@ impl TabAgent {
     /// reprise refusée. Dans les deux cas, le tour en ouvre une autre.
     async fn reopen(
         &mut self,
+        link: &Link,
         live: &Live,
-        turn: u32,
-        id: &str,
+        (turn, id): (u32, &str),
         agent: Option<&str>,
         setup: &Setup,
     ) -> agent_client_protocol::Result<Reopened> {
-        if agent != Some(self.link.agent_id().as_str()) || !(live.caps.resume || live.caps.load) {
+        if agent != Some(link.agent_id().as_str()) || !(live.caps.resume || live.caps.load) {
             return Ok(Reopened::NotTried);
         }
         let id = SessionId::new(id.to_owned());
@@ -511,8 +561,8 @@ impl TabAgent {
         match asked {
             Ok(options) => {
                 // Un rejeu tardif (agent non conforme) reste hors du tour jusqu'au premier prompt (t-612).
-                self.adopt(live, turn, &id, !live.caps.resume, options.as_deref());
-                self.link.usage().resumed(live.generation, &id);
+                self.adopt(link, live, (turn, &id), !live.caps.resume, options.as_deref());
+                link.usage().resumed(live.generation, &id);
                 Ok(Reopened::Resumed(id))
             }
             Err(e) if agent_client_protocol::is_incoming_transport_closed(&e) || live.closed.is_cancelled() => Err(e),
@@ -529,17 +579,17 @@ impl TabAgent {
     /// still in the thread (no new conversation meanwhile).
     fn adopt(
         &mut self,
+        link: &Link,
         live: &Live,
-        turn: u32,
-        id: &SessionId,
+        (turn, id): (u32, &SessionId),
         replaying: bool,
         options: Option<&[SessionConfigOption]>,
     ) {
         // A reply without options tells nothing: optional in ACP, it does not mean no choice.
         if let Some(options) = options {
-            self.link.models().told(live.generation, live.epoch, id, model_options(options));
+            link.models().told(live.generation, id, model_options(options));
         }
-        self.link.route(
+        link.route(
             live.generation,
             id.clone(),
             Route {
@@ -549,8 +599,9 @@ impl TabAgent {
             },
         );
         let key = id.0.to_string();
-        self.live.insert((live.generation, key.clone()));
-        self.ctx.keeper.send(Keep::Session { turn, id: key, agent: self.link.agent_id() });
+        let own = link.models().session(live.generation, id).map(|o| o.current);
+        self.live.insert((link.key(), live.generation, key.clone()), own);
+        self.ctx.keeper.send(Keep::Session { turn, id: key, agent: link.agent_id() });
     }
 
     /// L'agent a refusé de reprendre la conversation : une carte le dit dans le tour.
@@ -582,11 +633,12 @@ impl TabAgent {
         }
     }
 
-    /// The connection failed: the error shows in turn `n`, an unusable agent says so to the tab.
+    /// The complex agent could not start: the error shows in turn `n`, and an unusable agent
+    /// says so to the tab (a simple target of its own falls back to it instead).
     fn connect_failed(&self, n: u32, e: &AgentError) {
         self.failed(n, e);
-        // The agent is unusable: an open import dialog says so without asking again, in the
-        // same text as `Stack::availability`.
+        // An open import dialog, which only the complex agent serves, says so without asking
+        // again, in the same text as `Stack::availability`.
         if let Some(u) = e.unusable() {
             let unusable = Some(u.localize(&self.ctx.localizer.current()));
             self.ctx.emit(AgentEvent::Availability { unusable });
@@ -603,4 +655,14 @@ impl TabAgent {
         self.ctx.emit(AgentEvent::Error { turn, message, spoken: e.spoken() });
         self.ctx.emit(AgentEvent::idle());
     }
+}
+
+/// The agent the turn's knowledge stamps name: the preset, then ` / <model>` when session `id`
+/// told its model; `None` for a link built without a preset.
+fn agent_label(link: &Link, live: &Live, id: &SessionId) -> Option<String> {
+    let preset = link.preset()?;
+    Some(match link.models().session(live.generation, id) {
+        Some(options) => format!("{preset} / {}", options.current),
+        None => preset,
+    })
 }

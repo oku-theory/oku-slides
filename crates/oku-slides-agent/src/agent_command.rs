@@ -120,7 +120,7 @@ pub enum AgentCommand {
         /// The slide each theme shows; `None`: the first one.
         slide: Option<String>,
     },
-    /// The interface opens the dictation and agent settings box.
+    /// The interface opens the dictation settings box.
     ShowSettings {
         /// The target tab.
         tab: String,

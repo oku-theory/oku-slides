@@ -540,7 +540,7 @@ fn serve_imports_a_pptx_into_a_new_tab_and_starts_its_fine_tuning() {
     // Jamais un vrai agent : une sonde qui laisse une trace et s'arrête (le tour échoue, sans effet ici).
     let started = dir.join("agent-started");
     let config = format!(
-        "[agent]\nselected = \"sonde\"\n\n[agent.presets.sonde]\nname = \"Sonde\"\ncommand = \"/bin/sh\"\nargs = [\"-c\", \"touch '{}'\"]\n",
+        "[agent]\nsimple = \"sonde\"\ncomplex = \"sonde\"\n\n[agent.presets.sonde]\nname = \"Sonde\"\ncommand = \"/bin/sh\"\nargs = [\"-c\", \"touch '{}'\"]\n",
         started.display()
     );
     std::fs::create_dir_all(dir.join("data")).unwrap_or_else(|e| panic!("{e}"));

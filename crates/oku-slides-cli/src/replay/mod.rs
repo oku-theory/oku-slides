@@ -66,7 +66,8 @@ fn judge_command(args: &JudgeArgs, platform: &Platform, out: &Out<'_>) -> Result
     JudgeCommand::resolve(platform, &opts).map_err(|e| cli(e, out.localizer()))
 }
 
-/// The `--agent` values as agents: the selected one when none is given; two with one run folder are refused.
+/// The `--agent` values as agents: the settings' own pair of targets when none is given; two with one
+/// run folder are refused.
 fn agents_of(texts: &[String], platform: &Platform, out: &Out<'_>) -> Result<Vec<AgentSpec>> {
     let l = out.localizer();
     let mut agents = Vec::new();
@@ -74,7 +75,8 @@ fn agents_of(texts: &[String], platform: &Platform, out: &Out<'_>) -> Result<Vec
         agents.push(AgentSpec::parse(text).map_err(|e| eyre!(localize_replay(&e, l)))?);
     }
     if agents.is_empty() {
-        agents.push(AgentSpec { preset: platform.settings.agent.selected().to_owned(), model: None });
+        let settings = &platform.settings.agent;
+        agents.push(AgentSpec { simple: settings.simple().clone(), complex: settings.complex().clone() });
     }
     let mut seen = BTreeSet::new();
     for agent in &agents {

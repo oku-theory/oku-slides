@@ -52,7 +52,6 @@ agent-confirm-merge = Объединить { $path } с этой презент�
 agent-confirm-save-copy = Сохранить копию презентации как { $path }?
 agent-confirm-dictation-api = Отправлять надиктованное на { $host } ({ $url }), модель { $model }, с секретом из { $var }?
 agent-confirm-dictation-download = Использовать { $name } и скачать сейчас ({ $size })?
-agent-confirm-agent = Переключить агента приложения на { $name } ({ $command }), когда не будет идти ни один ответ?
 
 agent-not-found = Агент не найден: { $command } нет ни по этому пути, ни в PATH приложения. Укажите полный путь в [agent.presets].
 agent-spawn-failed = Не удалось запустить агента: { $command }. Настройка [agent.presets].
@@ -223,11 +222,6 @@ agent-error-attachment-not-base64 = Вложение пришло не цели�
 agent-error-attachment-too-large = Этот файл слишком тяжёлый для вложения.
 agent-error-attachment-gone = Вложение больше недоступно: прикрепите его снова.
 agent-error-too-many-attachments = Максимум вложений в одном сообщении: { $max }.
-agent-error-unknown-agent = Этого агента больше нет в конфигурации.
-agent-error-agent-locked = Выбор агента задан окружением.
-agent-error-agent-not-saved = Не удалось сохранить выбор агента.
-agent-error-unknown-model = Этот агент не предлагает эту модель.
-agent-error-model-not-saved = Не удалось сохранить выбор модели.
 voice-error-no-dictation = Диктовка здесь недоступна
 voice-error-busy = Идёт диктовка: повторите, когда она завершится
 voice-error-unknown-model = Неизвестная модель диктовки
@@ -249,5 +243,7 @@ voice-error-bad-rate = Скорость речи должна быть от 0,5 
 voice-error-unknown-voice = Неизвестный голос для языка интерфейса
 voice-error-speech-unavailable = Чтение вслух недоступно на этом компьютере
 agent-tune-prompt = Доработать импортированную презентацию
-agent-settings-unknown-selected = Параметр agent.selected = { $selected } не указывает ни на одного агента из [agent.presets] (известные: { $known })
+agent-settings-target-unknown-preset = Параметр agent.{ $side } = { $target } не указывает ни на одного агента из [agent.presets] (известные: { $known })
+agent-settings-target-malformed = Параметр agent.{ $side } = { $target } должен быть агентом или агент:модель, без пустых частей
+agent-settings-router-threshold-out-of-range = Параметр agent.router_threshold = { $value } должен быть строго между 0 и 1
 agent-settings-preset-launch = Агенту [agent.presets.{ $id }] нужен command

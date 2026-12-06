@@ -1,4 +1,4 @@
-//! The settings of one run: its own folders, the agent asked for, the scenario's language.
+//! The settings of one run: its own folders, the agents asked for, the scenario's language.
 
 use std::path::Path;
 
@@ -12,13 +12,13 @@ use oku_slides_session::{PackLibrary, read_pack_dir};
 
 use crate::replay::errors::{PackRefusedSnafu, ReplayCliError, UnknownPresetSnafu, localize_replay};
 
-/// `base` with the run's folders under `root`, the agent `agent` and the scenario's language.
+/// `base` with the run's folders under `root`, the targets of `agent` and the scenario's language.
 ///
 /// Data, decks and instruction overrides live under `root`; the packs and themes derive from
 /// its data folder. Usage is always recorded: the run reads each turn's cost from it.
 ///
 /// # Errors
-/// `UnknownPreset` when `agent` names no preset of `base`.
+/// `UnknownPreset` when a side of `agent` names no preset of `base`.
 pub(crate) fn run_settings(
     base: &Settings,
     root: &Path,
@@ -26,17 +26,16 @@ pub(crate) fn run_settings(
     scenario: &Scenario,
 ) -> Result<Settings, ReplayCliError> {
     let mut settings = base.clone();
-    let Some(preset) = settings.agent.preset(&agent.preset).cloned() else {
-        let known: Vec<&str> = settings.agent.presets().map(|(id, _)| id).collect();
-        return Err(UnknownPresetSnafu { preset: agent.preset.clone(), known: known.join(", ") }.build().into());
-    };
-    settings.agent.select(&agent.preset)?;
-    if let Some(model) = &agent.model {
-        let mut preset = preset;
-        preset.model = Some(model.clone());
-        settings.agent.insert_preset(agent.preset.clone(), preset)?;
+    for target in [&agent.simple, &agent.complex] {
+        if settings.agent.preset(&target.preset).is_none() {
+            let known: Vec<&str> = settings.agent.presets().map(|(id, _)| id).collect();
+            return Err(UnknownPresetSnafu { preset: target.preset.clone(), known: known.join(", ") }.build().into());
+        }
     }
+    settings.agent.set_targets(agent.simple.clone(), agent.complex.clone())?;
     let paths = &mut settings.paths;
+    // Downloaded models (the router's) stay the base's: a run must not fetch them again.
+    paths.models = Some(base.paths.models());
     paths.data = Some(root.join("data"));
     paths.decks = Some(root.join("decks"));
     paths.instructions = Some(root.join("instructions"));

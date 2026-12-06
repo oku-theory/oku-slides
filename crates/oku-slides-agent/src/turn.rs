@@ -71,8 +71,8 @@ fn first_turn_blocks(texts: &Instructions, kind: DocumentKind) -> agent_client_p
 ///
 /// The prompt: the instructions (the session's first turn: the core, the tab kind's
 /// paragraph, then the widget text outside a theme tab), the import's (a fine-tuning
-/// turn), the context, the attached images, the attached documents' block, then the
-/// instruction's text, always last.
+/// turn), the `recap` of the turns another target ran, the context, the attached images,
+/// the attached documents' block, then the instruction's text, always last.
 /// `see_images`: the agent gets image blocks. `agent` names the agent in the knowledge stamps.
 /// `prompting` is called just before `session/prompt` is sent.
 #[expect(
@@ -83,9 +83,9 @@ pub(crate) async fn run(
     ctx: &Ctx,
     cx: &ConnectionTo<Agent>,
     rx: &mut mpsc::UnboundedReceiver<Command>,
-    turn: u32,
-    session: SessionId,
+    (turn, session): (u32, SessionId),
     instruction: Instruction,
+    recap: Option<String>,
     first: bool,
     see_images: bool,
     agent: Option<String>,
@@ -144,6 +144,10 @@ pub(crate) async fn run(
         Ok(blocks) => blocks,
         Err(e) => return (Pending::default(), Err(e)),
     };
+    // What the session missed while another target ran: before the turn's own blocks.
+    if let Some(recap) = recap {
+        blocks.push(ContentBlock::Text(TextContent::new(recap)));
+    }
     // Guides are untrusted advice, framed by the session; they come before the context on every turn they are sent.
     if let Some(guides) = guides {
         blocks.push(ContentBlock::Text(TextContent::new(guides.block)));

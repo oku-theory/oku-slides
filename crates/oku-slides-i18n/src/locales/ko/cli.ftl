@@ -85,7 +85,7 @@ cli-arg-reference = hifi 모드에서 각 슬라이드를 프레젠테이션의 
 cli-cmd-replay = 시나리오의 프롬프트를 에이전트로 단계별로 재생합니다
 cli-cmd-replay-run = 시나리오의 단계를 하나의 에이전트로 재생합니다: 각 단계의 슬라이드 이미지, 체크포인트, 답변, 비용
 cli-arg-replay-scenario = 시나리오 파일 (scenario.toml)
-cli-arg-replay-agent = 설정의 에이전트 프리셋, 모델은 선택 사항 (프리셋:모델); 기본값: 선택된 에이전트
+cli-arg-replay-agent = 설정의 에이전트 프리셋, 모델은 선택 사항 (프리셋:모델); +로 이은 둘 (단순+복잡)은 턴 라우터가 둘 중에서 고릅니다; 기본값: 설정의 대상
 cli-arg-replay-steps = 재생할 단계: 23..60, 23 또는 23..
 cli-arg-replay-from = 이 단계부터 끝까지 재생하며 --base의 체크포인트에서 재개합니다
 cli-arg-replay-base = 재개할 체크포인트가 있는 이전 실행의 에이전트 폴더
@@ -125,7 +125,7 @@ cli-replay-error-bad-weights = 잘못된 점수 가중치: { $reason }
 cli-replay-error-unanswered-ask = 에이전트의 질문 '{ $question }'에 답하는 규칙이나 기본값이 없습니다
 cli-replay-error-choice-not-offered = '{ $question }'에 대한 답이 선택지에 없습니다: { $labels }
 cli-replay-error-rule-kind-mismatch = '{ $question }'에 대한 규칙 { $rule }이(가) { $field }을(를) 설정하지만 { $ask } 유형 질문은 이를 받지 않습니다
-cli-replay-error-bad-agent = 잘못된 에이전트 '{ $text }': 프리셋 또는 프리셋:모델이어야 합니다
+cli-replay-error-bad-agent = 잘못된 에이전트 '{ $text }': 프리셋, 프리셋:모델 또는 +로 이은 둘이어야 합니다
 cli-replay-error-run-record-invalid = 잘못된 실행 기록 { $path }: { $message }
 cli-replay-error-write = { $path }에 쓸 수 없습니다: { $message }
 cli-replay-error-unknown-preset = 에이전트 프리셋 '{ $preset }'이(가) 없습니다; 알려진 프리셋: { $known }
@@ -149,10 +149,15 @@ cli-replay-error-judge-not-found = 평가자 프로그램 { $program }을(를) �
 cli-replay-error-scenario-mismatch = 실행 { $run }은(는) 시나리오 { $scenario }의 실행이 아닙니다: { $reason }
 cli-replay-error-duplicate-agent = 에이전트 { $agent }이(가) 두 번 지정되었습니다. 에이전트마다 별도의 실행 폴더가 필요합니다
 cli-replay-error-agents-failed = 실패한 에이전트: { $agents }
+cli-replay-error-router-unavailable = 턴 라우터를 실행할 수 없습니다: { $message }
 cli-cmd-replay-compare = 실행 결과를 HTML 페이지에 나란히 비교합니다: 점수, 첫 실행과의 차이, 비용, 슬라이드 이미지
 cli-arg-replay-compare-runs = 비교할 실행의 에이전트 폴더 (두 개 이상); 첫 번째가 차이의 기준입니다
 cli-arg-replay-compare-out = 기록할 HTML 파일; 기본값: 첫 실행 폴더 옆의 compare.html
 cli-replay-compare-row = { $agent }: 종합 점수 { $headline } (첫 실행 대비 { $delta }), 단계 평균 { $steps }, 비용 { $cost } USD, 비용 미확인 회차: { $unknown }, 표시된 답변: { $flagged }
+cli-replay-compare-routes = { $agent }: 단순 { $simple }/{ $routed }, { $fallbacks ->
+    [one] 대체 { $fallbacks }건
+   *[other] 대체 { $fallbacks }건
+}
 cli-replay-compared = 비교 결과를 { $path }에 기록했습니다
 cli-replay-agent-failed = { $agent } 실패: { $error }
 cli-replay-error-compare-too-few = 비교하려면 실행이 두 개 이상 필요합니다
@@ -203,6 +208,11 @@ replay-report-col-steps-mean = 단계 평균
 replay-report-col-cost = 비용 (USD)
 replay-report-col-duration = 소요 시간
 replay-report-col-flagged = 표시된 답변
+replay-report-col-routes = 라우팅
+replay-report-routes = 단순 { $simple }/{ $routed }, { $fallbacks ->
+    [one] 대체 { $fallbacks }건
+   *[other] 대체 { $fallbacks }건
+}
 replay-report-col-lint = 슬라이드 검사
 replay-report-lint = { $total ->
     [0] 슬라이드 검사: 문제 없음

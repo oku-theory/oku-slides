@@ -52,7 +52,6 @@ agent-confirm-merge = { $path } samenvoegen met deze presentatie? Dit kan niet o
 agent-confirm-save-copy = Een kopie van de presentatie opslaan als { $path }?
 agent-confirm-dictation-api = Wat je dicteert naar { $host } ({ $url }) sturen, model { $model }, met het geheim van { $var }?
 agent-confirm-dictation-download = { $name } gebruiken en nu downloaden ({ $size })?
-agent-confirm-agent = De app-agent wijzigen naar { $name } ({ $command }) zodra er geen antwoord loopt?
 
 agent-not-found = Agent niet gevonden: { $command } bestaat niet op dat pad en staat niet in het PATH van de app. Geef het volledige pad op in [agent.presets].
 agent-spawn-failed = Agent kon niet starten: { $command }. Instelling [agent.presets].
@@ -215,11 +214,6 @@ agent-error-attachment-not-base64 = Een bijlage is niet compleet aangekomen.
 agent-error-attachment-too-large = Dit bestand is te zwaar om bij te voegen.
 agent-error-attachment-gone = Een bijlage is niet meer beschikbaar: voeg hem opnieuw toe.
 agent-error-too-many-attachments = Een bericht kan hoogstens { $max } bijlagen bevatten.
-agent-error-unknown-agent = Deze agent staat niet meer in de configuratie.
-agent-error-agent-locked = De keuze van de agent wordt door de omgeving opgelegd.
-agent-error-agent-not-saved = De keuze van de agent kon niet worden opgeslagen.
-agent-error-unknown-model = Deze agent biedt dat model niet aan.
-agent-error-model-not-saved = De keuze van het model kon niet worden opgeslagen.
 voice-error-no-dictation = Dicteren is hier niet beschikbaar
 voice-error-busy = Het dicteren loopt: probeer opnieuw zodra het rust
 voice-error-unknown-model = Onbekend dicteermodel
@@ -241,5 +235,7 @@ voice-error-bad-rate = De spreeksnelheid moet tussen 0,5 en 2 liggen
 voice-error-unknown-voice = Onbekende stem voor de taal van de interface
 voice-error-speech-unavailable = Voorlezen is niet beschikbaar op deze computer
 agent-tune-prompt = De geïmporteerde presentatie verfijnen
-agent-settings-unknown-selected = Instelling agent.selected = { $selected } noemt geen agent uit [agent.presets] (bekend: { $known })
+agent-settings-target-unknown-preset = Instelling agent.{ $side } = { $target } noemt geen agent uit [agent.presets] (bekend: { $known })
+agent-settings-target-malformed = Instelling agent.{ $side } = { $target } moet een agent of agent:model zijn, zonder lege delen
+agent-settings-router-threshold-out-of-range = Instelling agent.router_threshold = { $value } moet strikt tussen 0 en 1 liggen
 agent-settings-preset-launch = Agent [agent.presets.{ $id }] heeft een command nodig

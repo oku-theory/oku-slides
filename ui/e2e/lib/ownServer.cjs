@@ -31,7 +31,8 @@ async function startServer(p, port, prepare = () => {}) {
   mkdirSync(path.join(dir, 'data'));
   prepare(dir);
   const env = { ...process.env, OKU_SLIDES_PATHS__DATA: path.join(dir, 'data'), OKU_SLIDES_PATHS__DECKS: path.join(dir, 'decks') };
-  delete env.OKU_SLIDES_AGENT__SELECTED;
+  delete env.OKU_SLIDES_AGENT__SIMPLE;
+  delete env.OKU_SLIDES_AGENT__COMPLEX;
   const server = spawn(BIN, ['--fonts', path.join(ROOT, 'assets/fonts'), 'serve', path.join(ROOT, 'fixtures/roadmap.json'), '--ui', path.join(ROOT, 'ui/dist'), '--port', String(port)], { env, stdio: 'ignore' });
   const url = `http://127.0.0.1:${port}/`;
   const stop = () => {

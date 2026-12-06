@@ -99,7 +99,7 @@ cli-arg-reference = hifi মোডে, প্রতিটি স্লাইড�
 cli-cmd-replay = একটি দৃশ্যপটের প্রম্পট একজন এজেন্টের সাথে ধাপে ধাপে আবার চালায়
 cli-cmd-replay-run = দৃশ্যপটের ধাপগুলো একজন এজেন্টের সাথে আবার চালায়: প্রতিটি ধাপের স্লাইডের ছবি, চেকপয়েন্ট, উত্তর ও খরচ
 cli-arg-replay-scenario = দৃশ্যপট ফাইল (scenario.toml)
-cli-arg-replay-agent = সেটিংসের এজেন্ট প্রিসেট, ঐচ্ছিক মডেলসহ (প্রিসেট:মডেল); ডিফল্ট: নির্বাচিত এজেন্ট
+cli-arg-replay-agent = সেটিংসের এজেন্ট প্রিসেট, ঐচ্ছিক মডেলসহ (প্রিসেট:মডেল); + দিয়ে যুক্ত দুটি (সরল+জটিল) হলে টার্ন রাউটার তাদের মধ্যে বেছে নেয়; ডিফল্ট: সেটিংসের লক্ষ্য
 cli-arg-replay-steps = আবার চালানোর ধাপ: 23..60, 23 বা 23..
 cli-arg-replay-from = এই ধাপ থেকে শেষ পর্যন্ত চালায়, --base-এর চেকপয়েন্ট থেকে আবার শুরু করে
 cli-arg-replay-base = আগের একটি রানের এজেন্ট ফোল্ডার, যার চেকপয়েন্ট থেকে আবার শুরু হয়
@@ -139,7 +139,7 @@ cli-replay-error-bad-weights = অবৈধ স্কোর ওজন: { $reason
 cli-replay-error-unanswered-ask = কোনো নিয়ম বা ডিফল্ট এজেন্টের প্রশ্ন “{ $question }”-এর উত্তর দেয় না
 cli-replay-error-choice-not-offered = “{ $question }”-এর উত্তর তার বিকল্পগুলোর মধ্যে নেই: { $labels }
 cli-replay-error-rule-kind-mismatch = “{ $question }”-এর জন্য নিয়ম { $rule } { $field } নির্ধারণ করে, যা { $ask } ধরনের প্রশ্ন গ্রহণ করে না
-cli-replay-error-bad-agent = অবৈধ এজেন্ট “{ $text }”: প্রত্যাশিত প্রিসেট বা প্রিসেট:মডেল
+cli-replay-error-bad-agent = অবৈধ এজেন্ট “{ $text }”: প্রত্যাশিত প্রিসেট, প্রিসেট:মডেল, বা + দিয়ে যুক্ত দুটি
 cli-replay-error-run-record-invalid = অবৈধ রান রেকর্ড { $path }: { $message }
 cli-replay-error-write = { $path }-এ লেখা যাচ্ছে না: { $message }
 cli-replay-error-unknown-preset = কোনো এজেন্ট প্রিসেট “{ $preset }” নেই; পরিচিত প্রিসেট: { $known }
@@ -163,10 +163,15 @@ cli-replay-error-judge-not-found = বিচারক প্রোগ্রা�
 cli-replay-error-scenario-mismatch = রান { $run } দৃশ্যপট { $scenario } এর রান নয়: { $reason }
 cli-replay-error-duplicate-agent = এজেন্ট { $agent } দুইবার দেওয়া হয়েছে: প্রতিটি এজেন্টের নিজস্ব রান ফোল্ডার দরকার
 cli-replay-error-agents-failed = ব্যর্থ এজেন্ট: { $agents }
+cli-replay-error-router-unavailable = টার্ন রাউটার চালানো যাচ্ছে না: { $message }
 cli-cmd-replay-compare = রানগুলো একটি HTML পৃষ্ঠায় পাশাপাশি তুলনা করুন: স্কোর, প্রথম রানের সঙ্গে পার্থক্য, খরচ ও স্লাইডের ছবি
 cli-arg-replay-compare-runs = তুলনার রানগুলোর এজেন্ট ফোল্ডার (অন্তত দুটি); প্রথমটি পার্থক্যের মানদণ্ড
 cli-arg-replay-compare-out = যে HTML ফাইল লেখা হবে; ডিফল্ট: প্রথম রানের ফোল্ডারের পাশে compare.html
 cli-replay-compare-row = { $agent }: সামগ্রিক স্কোর { $headline } (প্রথমটির তুলনায় { $delta }), ধাপের গড় { $steps }, খরচ { $cost } USD, অজানা খরচের পাস: { $unknown }, চিহ্নিত উত্তর: { $flagged }
+cli-replay-compare-routes = { $agent }: সরল { $simple }/{ $routed }, { $fallbacks ->
+    [one] ফলব্যাক { $fallbacks }টি
+   *[other] ফলব্যাক { $fallbacks }টি
+}
 cli-replay-compared = তুলনা { $path }-এ লেখা হয়েছে
 cli-replay-agent-failed = { $agent } ব্যর্থ হয়েছে: { $error }
 cli-replay-error-compare-too-few = তুলনা করতে অন্তত দুটি রান দরকার
@@ -217,6 +222,11 @@ replay-report-col-steps-mean = ধাপের গড়
 replay-report-col-cost = খরচ (USD)
 replay-report-col-duration = সময়
 replay-report-col-flagged = চিহ্নিত উত্তর
+replay-report-col-routes = রুট
+replay-report-routes = সরল { $simple }/{ $routed }, { $fallbacks ->
+    [one] ফলব্যাক { $fallbacks }টি
+   *[other] ফলব্যাক { $fallbacks }টি
+}
 replay-report-col-lint = স্লাইড যাচাই
 replay-report-lint = { $total ->
     [0] স্লাইড যাচাই: কোনো সমস্যা নেই

@@ -32,8 +32,8 @@ pub enum Keep {
     Forget(oneshot::Sender<Option<String>>),
     /// The session known for agent fingerprint `agent`, else the current one, with its agent's.
     ///
-    /// In queue order. The session another agent took over is kept aside (in memory) for its
-    /// agent: back on it, the turn resumes it.
+    /// In queue order. The session another agent took over is kept aside in the conversation for
+    /// its agent: back on it, the turn resumes it, even after a restart.
     Lookup {
         /// The fingerprint of the agent the turn runs on.
         agent: String,
@@ -126,28 +126,16 @@ async fn run(tab: TabSession, hub: Arc<SurfaceHub>, mut rx: mpsc::UnboundedRecei
         Err(e) => tracing::warn!(error = %e, "relecture de la conversation perdue"),
     }
     done.send_replace(true);
-    let mut aside = Aside::default();
     while let Some(k) = rx.recv().await {
-        let (t, h, mut kept) = (tab.clone(), hub.clone(), aside.clone());
-        match tokio::task::spawn_blocking(move || {
-            apply(&t, &h, &mut kept, k);
-            kept
-        })
-        .await
-        {
-            Ok(kept) => aside = kept,
-            Err(e) => tracing::warn!(error = %e, "ordre du gardien perdu"),
+        let (t, h) = (tab.clone(), hub.clone());
+        if let Err(e) = tokio::task::spawn_blocking(move || apply(&t, &h, k)).await {
+            tracing::warn!(error = %e, "ordre du gardien perdu");
         }
     }
 }
 
-/// The session another agent took over: (agent fingerprint, session id); memory only.
-///
-/// While another agent runs, the previous agent's session waits here.
-type Aside = Option<(String, String)>;
-
 /// Applique un ordre à la session et au hub de l'onglet.
-fn apply(tab: &TabSession, hub: &SurfaceHub, aside: &mut Aside, k: Keep) {
+fn apply(tab: &TabSession, hub: &SurfaceHub, k: Keep) {
     let failure = k.failure();
     let written = match k {
         // Tour effacé entre-temps (nouvelle conversation) : rien à écrire.
@@ -162,18 +150,8 @@ fn apply(tab: &TabSession, hub: &SurfaceHub, aside: &mut Aside, k: Keep) {
         }
         Keep::Session { turn, id, agent } => {
             if hub.in_thread(turn) {
-                tab.with(|s| {
-                    let before = s.conversation().and_then(|c| Some((c.agent.clone()?, c.session.clone()?)));
-                    match before {
-                        // Another agent takes over: its session waits for it.
-                        Some((was, session)) if was != agent => *aside = Some((was, session)),
-                        _ => {}
-                    }
-                    if aside.as_ref().is_some_and(|(was, _)| *was == agent) {
-                        *aside = None;
-                    }
-                    s.keep_agent_session(id, agent);
-                })
+                // Another agent taking over: the session keeps the previous one aside for it.
+                tab.with(|s| s.keep_agent_session(id, agent))
             } else {
                 // Tour effacé entre-temps (nouvelle conversation) : sa session n'est plus à garder.
                 tracing::debug!(turn, "session d'un tour effacé : non enregistrée");
@@ -181,7 +159,6 @@ fn apply(tab: &TabSession, hub: &SurfaceHub, aside: &mut Aside, k: Keep) {
             }
         }
         Keep::Forget(reply) => {
-            *aside = None;
             let gone = tab.with(|s| {
                 let work = s.conversation_work_dir();
                 (s.forget_conversation(), work)
@@ -202,16 +179,7 @@ fn apply(tab: &TabSession, hub: &SurfaceHub, aside: &mut Aside, k: Keep) {
             gone.map(drop)
         }
         Keep::Lookup { agent, reply } => tab.with(|s| {
-            let current = s.conversation().and_then(|c| Some((c.session.clone()?, c.agent.clone())));
-            let found = match aside.as_ref() {
-                Some((was, session))
-                    if *was == agent && current.as_ref().is_none_or(|(_, a)| a.as_deref() != Some(agent.as_str())) =>
-                {
-                    Some((session.clone(), Some(was.clone())))
-                }
-                _ => current,
-            };
-            if reply.send(found).is_err() {
+            if reply.send(s.agent_session_for(&agent)).is_err() {
                 tracing::debug!("lecture : l'acteur est parti (onglet fermé)");
             }
         }),

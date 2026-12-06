@@ -19,7 +19,7 @@ pub const APP_ID: &str = "me.dartiguenave.oku-slides";
 #[path = "config_agent.rs"]
 mod agent;
 
-pub use agent::{AgentPreset, AgentSettings, AgentSettingsError};
+pub use agent::{AgentPreset, AgentSettings, AgentSettingsError, Target};
 
 const DEFAULTS: &str = include_str!("config.default.toml");
 
@@ -668,9 +668,7 @@ impl Settings {
     pub fn load() -> Result<Self, ConfigError> {
         let env = Self::environment();
         let data = std::env::var_os("OKU_SLIDES_PATHS__DATA").map_or_else(default_data_dir, PathBuf::from);
-        let mut settings = Self::from_sources(Some(&data.join("config.toml")), env)?;
-        settings.agent.locked = std::env::var_os("OKU_SLIDES_AGENT__SELECTED").is_some();
-        Ok(settings)
+        Self::from_sources(Some(&data.join("config.toml")), env)
     }
 
     /// Variables `OKU_SLIDES_<SECTION>__<CLÉ>`.
@@ -704,49 +702,16 @@ impl Settings {
         if let Some(path) = file {
             builder = builder.add_source(config::File::from(path).format(config::FileFormat::Toml).required(false));
         }
-        let config = builder.clone().add_source(env.clone()).build().context(ConfigSnafu)?;
-        let config = match retired_selection(&config) {
-            Some(retired) => {
-                let default = default_selected()?;
-                tracing::warn!(retired, default, "agent.selected names a retired agent: the default agent runs");
-                builder
-                    .add_source(env)
-                    .set_override("agent.selected", default)
-                    .context(ConfigSnafu)?
-                    .build()
-                    .context(ConfigSnafu)?
-            }
-            None => config,
-        };
+        let config = builder.add_source(env).build().context(ConfigSnafu)?;
         // `[agent]` is checked here first: inside `try_deserialize`, config-rs would append
         // " for key `agent`" to the message. A raw shape error is left to `try_deserialize`.
         if let Ok(raw) = config.get::<agent::RawAgentSettings>("agent") {
+            raw.warn_removed_keys();
             raw.check().map_err(|e| config::ConfigError::Message(e.to_string())).context(ConfigSnafu)?;
         }
         refuse_fakes(&config)?;
         config.try_deserialize().context(ConfigSnafu)
     }
-}
-
-/// Agent presets Oku Slides no longer ships: `local`, the built-in fallback agent (t-1791).
-///
-/// Kept while configs from 2026 may still select it; delete with [`retired_selection`] after.
-const RETIRED_PRESETS: [&str; 1] = ["local"];
-
-/// The retired preset that `agent.selected` still names, when no preset of that id is declared.
-fn retired_selection(config: &config::Config) -> Option<String> {
-    let selected = config.get_string("agent.selected").ok()?;
-    let declared = config.get_table("agent.presets").is_ok_and(|presets| presets.contains_key(&selected));
-    (RETIRED_PRESETS.contains(&selected.as_str()) && !declared).then_some(selected)
-}
-
-/// The embedded default `agent.selected`.
-fn default_selected() -> Result<String, ConfigError> {
-    let defaults = config::Config::builder()
-        .add_source(config::File::from_str(DEFAULTS, config::FileFormat::Toml))
-        .build()
-        .context(ConfigSnafu)?;
-    defaults.get_string("agent.selected").context(ConfigSnafu)
 }
 
 /// The fake utterance source setting, honoured only by builds with the `e2e-fakes` feature.

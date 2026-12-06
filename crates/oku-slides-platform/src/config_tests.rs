@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use rstest::rstest;
@@ -145,12 +145,13 @@ fn app_id_names_oku_slides() {
 }
 
 #[test]
-fn defaults_agent_presets_are_claude_codex_gemini_omp_with_claude_selected() {
+fn defaults_agent_presets_are_claude_codex_gemini_omp_with_claude_as_both_targets() {
     let s = Settings::defaults().unwrap();
     assert_that!(s.agent.presets().map(|(id, _)| id).collect::<Vec<_>>())
         .is_equal_to(vec!["claude", "codex", "gemini", "omp"]);
-    assert_that!(s.agent.selected()).is_equal_to("claude");
-    let claude = s.agent.active();
+    assert_that!((s.agent.simple().preset.as_str(), s.agent.complex().preset.as_str()))
+        .is_equal_to(("claude", "claude"));
+    let claude = s.agent.complex_preset();
     assert_that!(claude.command.as_str()).is_equal_to("npx");
     assert_that!(claude.args.clone())
         .is_equal_to(vec!["-y".to_owned(), "@agentclientprotocol/claude-agent-acp@0.81.2".to_owned()]);
@@ -168,7 +169,6 @@ fn defaults_agent_presets_are_claude_codex_gemini_omp_with_claude_selected() {
     assert_that!(omp.args.clone()).contains("--tools=".to_owned());
     assert_that!(omp.args.clone()).contains("--no-context-files".to_owned());
     assert_that!(omp.args.iter().any(|a| a.starts_with("--system-prompt="))).is_true();
-    assert_that!(s.agent.locked).is_false();
 }
 
 /// A preset edit must never slip in a flag that skips the agent's permission requests (t-1413).
@@ -197,35 +197,18 @@ fn config_file_preset_is_added_without_dropping_the_defaults() {
     let file = dir.path().join("config.toml");
     std::fs::write(
         &file,
-        "[agent]\nselected = \"faux\"\n[agent.presets.faux]\nname = \"Faux\"\ncommand = \"/bin/faux\"\nargs = [\"--x\"]\n",
+        "[agent]\nsimple = \"faux\"\ncomplex = \"faux\"\n[agent.presets.faux]\nname = \"Faux\"\ncommand = \"/bin/faux\"\nargs = [\"--x\"]\n",
     )
     .unwrap();
     let s = Settings::from_sources(Some(&file), Settings::environment().source(Some(HashMap::new()))).unwrap();
     assert_that!(s.agent.presets().count()).is_equal_to(5);
-    assert_that!(s.agent.active().command.as_str()).is_equal_to("/bin/faux");
+    assert_that!(s.agent.complex_preset().command.as_str()).is_equal_to("/bin/faux");
 }
 
 #[test]
-fn config_file_model_alone_keeps_the_default_preset_launch() {
-    let dir = tempfile::tempdir().unwrap();
-    let file = dir.path().join("config.toml");
-    std::fs::write(&file, "[agent.presets.codex]\nmodel = \"gpt-5-codex\"\n").unwrap();
-    let s = Settings::from_sources(Some(&file), Settings::environment().source(Some(HashMap::new()))).unwrap();
-    let codex = s.agent.preset("codex").unwrap();
-    assert_that!(codex.model.as_deref()).is_equal_to(Some("gpt-5-codex"));
-    assert_that!(codex.command.as_str()).is_equal_to("npx");
-}
-
-#[test]
-fn defaults_agent_presets_ask_no_model() {
-    let s = Settings::defaults().unwrap();
-    assert_that!(s.agent.presets().filter(|(_, p)| p.model.is_some()).count()).is_equal_to(0);
-}
-
-#[test]
-fn unknown_selected_agent_fails_to_load_and_names_the_known_ones() {
+fn unknown_complex_agent_fails_to_load_and_names_the_known_ones() {
     let env = Settings::environment()
-        .source(Some(HashMap::from([("OKU_SLIDES_AGENT__SELECTED".to_owned(), "mistral".to_owned())])));
+        .source(Some(HashMap::from([("OKU_SLIDES_AGENT__COMPLEX".to_owned(), "mistral".to_owned())])));
     let e = Settings::from_sources(None, env).unwrap_err();
     let chain = snafu::Report::from_error(&e).to_string();
     assert_that!(chain.contains("mistral")).is_true();
@@ -233,32 +216,33 @@ fn unknown_selected_agent_fails_to_load_and_names_the_known_ones() {
 }
 
 #[test]
-fn unknown_selected_agent_load_error_keeps_the_text_of_before_t1202() {
+fn unknown_complex_agent_load_error_names_the_side_and_the_known_agents() {
     let env = Settings::environment()
-        .source(Some(HashMap::from([("OKU_SLIDES_AGENT__SELECTED".to_owned(), "mistral".to_owned())])));
+        .source(Some(HashMap::from([("OKU_SLIDES_AGENT__COMPLEX".to_owned(), "mistral".to_owned())])));
     let e = Settings::from_sources(None, env).unwrap_err();
     assert_that!(crate::errors::one_line(&e)).is_equal_to(
-        "invalid settings: agent.selected = \"mistral\" names no [agent.presets] entry (known: claude, codex, gemini, omp)"
+        "invalid settings: agent.complex = \"mistral\" names no [agent.presets] entry (known: claude, codex, gemini, omp)"
             .to_owned(),
     );
 }
 
 #[test]
 fn preset_without_launch_load_error_keeps_the_text_of_before_t1202() {
-    let e = settings_from_toml("[agent]\nselected = \"x\"\n[agent.presets.x]\nname = \"X\"\n").unwrap_err();
+    let e =
+        settings_from_toml("[agent]\nsimple = \"x\"\ncomplex = \"x\"\n[agent.presets.x]\nname = \"X\"\n").unwrap_err();
     assert_that!(crate::errors::one_line(&e))
         .is_equal_to("invalid settings: [agent.presets.x] needs a command".to_owned());
 }
 
 #[test]
-fn env_selected_agent_wins_over_config_file() {
+fn env_complex_agent_wins_over_config_file() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("config.toml");
-    std::fs::write(&file, "[agent]\nselected = \"claude\"\n").unwrap();
+    std::fs::write(&file, "[agent]\ncomplex = \"claude\"\n").unwrap();
     let env = Settings::environment()
-        .source(Some(HashMap::from([("OKU_SLIDES_AGENT__SELECTED".to_owned(), "codex".to_owned())])));
+        .source(Some(HashMap::from([("OKU_SLIDES_AGENT__COMPLEX".to_owned(), "codex".to_owned())])));
     let s = Settings::from_sources(Some(&file), env).unwrap();
-    assert_that!(s.agent.selected()).is_equal_to("codex");
+    assert_that!(s.agent.complex().preset.as_str()).is_equal_to("codex");
 }
 
 #[test]
@@ -686,7 +670,7 @@ fn settings_from_toml(toml: &str) -> Result<Settings, ConfigError> {
 
 #[test]
 fn agent_settings_preset_without_command_is_refused() {
-    let toml = "[agent]\nselected = \"x\"\n[agent.presets.x]\nname = \"X\"\n";
+    let toml = "[agent]\nsimple = \"x\"\ncomplex = \"x\"\n[agent.presets.x]\nname = \"X\"\n";
     let err = settings_from_toml(toml).unwrap_err();
     assert_that!(snafu::Report::from_error(&err).to_string()).contains("[agent.presets.x] needs a command");
 }
@@ -695,20 +679,6 @@ fn agent_settings_preset_without_command_is_refused() {
 fn settings_defaults_offer_no_local_preset() {
     let settings = settings_from_toml("").unwrap();
     assert_that!(settings.agent.preset("local")).is_none();
-}
-
-#[test]
-fn retired_local_selection_loads_the_default_agent() {
-    let settings = settings_from_toml("[agent]\nselected = \"local\"\n").unwrap();
-    assert_that!(settings.agent.selected()).is_equal_to("claude");
-}
-
-#[test]
-fn retired_local_selection_with_a_declared_local_preset_keeps_it() {
-    let toml = "[agent]\nselected = \"local\"\n[agent.presets.local]\nname = \"Mine\"\ncommand = \"mine\"\n";
-    let settings = settings_from_toml(toml).unwrap();
-    assert_that!(settings.agent.selected()).is_equal_to("local");
-    assert_that!(settings.agent.active().command.as_str()).is_equal_to("mine");
 }
 
 #[test]
@@ -756,18 +726,6 @@ fn paste_max_document_mib_past_ceiling_counts_as_ceiling() {
 #[case("OKU_SLIDES_PASTE__MAX_DRAFT_DOCUMENTS")]
 fn paste_document_limit_of_zero_is_refused(#[case] key: &str) {
     assert_that!(Settings::from_sources(None, env(&[(key, "0")]))).named(key).is_err();
-}
-
-#[test]
-fn agent_settings_unknown_selected_error_speaks_the_fluent_message_in_french() {
-    use oku_slides_i18n::{Localize, Localizer};
-    let presets = BTreeMap::from([("faux".to_owned(), AgentPreset::new("Faux", "/bin/faux", Vec::new()))]);
-    let err = AgentSettings::new("mistral", presets).unwrap_err();
-    let fr = Localizer::new(Some("fr"));
-    let expected =
-        fr.tr_with("agent-settings-unknown-selected", &[("selected", "mistral".into()), ("known", "faux".into())]);
-    assert_that!(err.localize(&fr)).is_equal_to(expected);
-    assert_that!(err.localize(&fr)).contains("connus");
 }
 
 #[test]

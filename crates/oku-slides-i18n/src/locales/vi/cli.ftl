@@ -86,7 +86,7 @@ cli-arg-reference = Ở chế độ hifi, so sánh từng trang chiếu với b�
 cli-cmd-replay = Phát lại các lời nhắc của một kịch bản với một tác nhân, từng bước một
 cli-cmd-replay-run = Phát lại các bước của kịch bản với một tác nhân: hình trang chiếu, điểm khôi phục, câu trả lời và chi phí của mỗi bước
 cli-arg-replay-scenario = Tệp kịch bản (scenario.toml)
-cli-arg-replay-agent = Cấu hình sẵn tác nhân trong phần cài đặt, kèm mô hình tùy chọn (cấu-hình:mô-hình); mặc định: tác nhân đang chọn
+cli-arg-replay-agent = Cấu hình sẵn tác nhân trong phần cài đặt, kèm mô hình tùy chọn (cấu-hình:mô-hình); hai mục nối bằng + (đơn-giản+phức-tạp) để bộ định tuyến lượt chọn giữa chúng; mặc định: các đích trong cài đặt
 cli-arg-replay-steps = Các bước cần phát lại: 23..60, 23 hoặc 23..
 cli-arg-replay-from = Phát lại từ bước này đến hết, tiếp tục từ điểm khôi phục của --base
 cli-arg-replay-base = Thư mục tác nhân của một lần chạy trước, nơi lấy điểm khôi phục để tiếp tục
@@ -126,7 +126,7 @@ cli-replay-error-bad-weights = Trọng số điểm không hợp lệ: { $reason
 cli-replay-error-unanswered-ask = Không có quy tắc hay giá trị mặc định nào trả lời câu hỏi “{ $question }” của tác nhân
 cli-replay-error-choice-not-offered = Câu trả lời cho “{ $question }” không nằm trong các lựa chọn: { $labels }
 cli-replay-error-rule-kind-mismatch = Quy tắc { $rule } cho “{ $question }” đặt { $field }, điều mà câu hỏi loại { $ask } không nhận
-cli-replay-error-bad-agent = Tác nhân không hợp lệ “{ $text }”: cần cấu-hình hoặc cấu-hình:mô-hình
+cli-replay-error-bad-agent = Tác nhân không hợp lệ “{ $text }”: cần cấu-hình, cấu-hình:mô-hình hoặc hai mục nối bằng +
 cli-replay-error-run-record-invalid = Bản ghi lần chạy không hợp lệ { $path }: { $message }
 cli-replay-error-write = Không thể ghi { $path }: { $message }
 cli-replay-error-unknown-preset = Không có cấu hình sẵn tác nhân “{ $preset }”; các cấu hình đã biết: { $known }
@@ -150,10 +150,15 @@ cli-replay-error-judge-not-found = Không tìm thấy chương trình giám kh�
 cli-replay-error-scenario-mismatch = Lượt chạy { $run } không phải lượt chạy của kịch bản { $scenario }: { $reason }
 cli-replay-error-duplicate-agent = Tác nhân { $agent } được nêu hai lần: mỗi tác nhân cần thư mục chạy riêng
 cli-replay-error-agents-failed = Các tác nhân thất bại: { $agents }
+cli-replay-error-router-unavailable = Bộ định tuyến lượt không chạy được: { $message }
 cli-cmd-replay-compare = So sánh các lần chạy cạnh nhau trong một trang HTML: điểm, chênh lệch so với lần chạy đầu, chi phí và hình ảnh trang chiếu
 cli-arg-replay-compare-runs = Thư mục tác nhân của các lần chạy cần so sánh (ít nhất hai); lần đầu là mốc để tính chênh lệch
 cli-arg-replay-compare-out = Tệp HTML cần ghi; mặc định: compare.html cạnh thư mục của lần chạy đầu
 cli-replay-compare-row = { $agent }: điểm chung { $headline } ({ $delta } so với lần đầu), trung bình các bước { $steps }, chi phí { $cost } USD, lượt chấm chưa rõ chi phí: { $unknown }, câu trả lời bị đánh dấu: { $flagged }
+cli-replay-compare-routes = { $agent }: đơn giản { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } lần dự phòng
+   *[other] { $fallbacks } lần dự phòng
+}
 cli-replay-compared = Đã ghi bản so sánh vào { $path }
 cli-replay-agent-failed = { $agent } đã thất bại: { $error }
 cli-replay-error-compare-too-few = Cần ít nhất hai lần chạy để so sánh
@@ -204,6 +209,11 @@ replay-report-col-steps-mean = trung bình các bước
 replay-report-col-cost = chi phí (USD)
 replay-report-col-duration = thời lượng
 replay-report-col-flagged = câu trả lời bị đánh dấu
+replay-report-col-routes = định tuyến
+replay-report-routes = đơn giản { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } lần dự phòng
+   *[other] { $fallbacks } lần dự phòng
+}
 replay-report-col-lint = kiểm tra trang chiếu
 replay-report-lint = { $total ->
     [0] kiểm tra trang chiếu: không có vấn đề

@@ -51,7 +51,6 @@ voice-action-edit-theme = modificare il tema
 voice-action-change-setting = cambiare l'impostazione
 voice-action-change-dictation = cambiare la dettatura
 voice-action-download = scaricare il modello
-voice-action-select-agent = cambiare agente
 voice-say-permission = L'agente chiede un'autorizzazione: di' sì per consentire una volta, o no.
 voice-say-agent-refused = L'agente ha rifiutato la richiesta.
 voice-say-agent-stopped = L'agente si è fermato.

@@ -10,6 +10,7 @@ use super::*;
 use crate::run::{AgentSpec, RunMeta, StepRecord, StopReason};
 use crate::scores::{Judged, Scores, Verdict};
 use crate::{ReplayError, ReplayErrorKind, StepRange};
+use oku_slides_platform::config::Target;
 
 const TRAIN: StepRange = StepRange { first: 2, last: 2 };
 const HOLDOUT: StepRange = StepRange { first: 3, last: 3 };
@@ -23,7 +24,7 @@ fn storage() -> Storage {
 }
 
 fn agent(name: &str) -> AgentSpec {
-    AgentSpec { preset: name.into(), model: None }
+    AgentSpec::single(Target::new(name, None))
 }
 
 fn config(agents: &[&str], iterations: u32) -> TrainConfig {
@@ -70,6 +71,9 @@ fn record(final_judged: Option<Judged>) -> RunRecord {
             judged: Some(step_verdict),
             error: None,
             checkpoint: None,
+            route: None,
+            agent: None,
+            model: None,
             lint: None,
         }],
         final_judged,
@@ -135,7 +139,7 @@ impl Script {
 impl Bench for Script {
     fn replay(&mut self, variant: &Path, agent: &AgentSpec, range: &StepRange) -> RangeRun {
         self.calls.push((variant.to_path_buf(), agent.clone(), *range));
-        self.replays.pop_front().unwrap_or_else(|| panic!("unscripted replay {} {range:?}", agent.preset))
+        self.replays.pop_front().unwrap_or_else(|| panic!("unscripted replay {} {range:?}", agent.dir_name()))
     }
 
     fn propose(&mut self, _best: &Path, evidence: &[PathBuf], out: &Path) -> Result<Proposal, ReplayError> {

@@ -8,7 +8,6 @@ use oku_slides_session::agent::{AgentUi, AttachmentRef, Sessions, TabSession};
 use oku_slides_session::{Fonts, Platform, Session, Settings, Workspace};
 use serde::ser::{Error as _, Serialize, Serializer};
 use speculoos::prelude::*;
-use tokio::runtime::Handle;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
@@ -102,8 +101,8 @@ async fn agent_run_with_tab_already_closed_sends_no_queued_prompt() {
         },
         STORAGE.clone(),
     );
-    let voice = AppVoice::new(None, None, Arc::new(AgentChoice::new(&platform, link.clone())), Handle::current());
-    let hub = oku_slides_mcp::SurfaceHub::new(tab.clone(), platform.live_localizer.clone(), voice.clone());
+    let voice = AppVoice::new(None, None, Arc::new(AgentChoice::new(&platform, link.clone())));
+    let hub = oku_slides_mcp::SurfaceHub::new(tab.clone(), platform.live_localizer.clone(), voice);
     let settings = Arc::new(AppSettings::new(&platform, None));
     let mut mcp = hub.subscribe();
     let keeper = Keeper::spawn(tab.clone(), hub.clone());
@@ -114,13 +113,13 @@ async fn agent_run_with_tab_already_closed_sends_no_queued_prompt() {
         link,
         localizer: localizer.clone(),
         keeper: keeper.clone(),
-        voice,
         tabs: Arc::new(oku_slides_mcp::NoTabs),
         workspace: Arc::new(oku_slides_session::agent::NoWorkspace),
         app: Arc::new(oku_slides_session::agent::UnavailableApp),
         after: std::sync::mpsc::channel().0,
         prompt_limits: PromptImageLimits { max_bytes: 0, max_side: 0, total_bytes: 0 },
         instructions: crate::instructions::InstructionSource::Embedded,
+        routing: None,
     };
     let (out, mut sent) = mpsc::unbounded_channel();
     // Le relais reste ouvert : un tour ouvert par la consigne se verrait sur le hub.
@@ -185,8 +184,8 @@ async fn agent_run_on_a_closed_tab_answers_unknown_tab() {
         },
         STORAGE.clone(),
     );
-    let voice = AppVoice::new(None, None, Arc::new(AgentChoice::new(&platform, link.clone())), Handle::current());
-    let hub = oku_slides_mcp::SurfaceHub::new(tab.clone(), platform.live_localizer.clone(), voice.clone());
+    let voice = AppVoice::new(None, None, Arc::new(AgentChoice::new(&platform, link.clone())));
+    let hub = oku_slides_mcp::SurfaceHub::new(tab.clone(), platform.live_localizer.clone(), voice);
     let mut mcp = hub.subscribe();
     let keeper = Keeper::spawn(tab.clone(), hub.clone());
     let localizer = platform.live_localizer.clone();
@@ -196,13 +195,13 @@ async fn agent_run_on_a_closed_tab_answers_unknown_tab() {
         link,
         localizer: localizer.clone(),
         keeper: keeper.clone(),
-        voice,
         tabs: Arc::new(oku_slides_mcp::NoTabs),
         workspace: Arc::new(oku_slides_session::agent::NoWorkspace),
         app: Arc::new(oku_slides_session::agent::UnavailableApp),
         after: std::sync::mpsc::channel().0,
         prompt_limits: PromptImageLimits { max_bytes: 0, max_side: 0, total_bytes: 0 },
         instructions: crate::instructions::InstructionSource::Embedded,
+        routing: None,
     };
     let (out, _sent) = mpsc::unbounded_channel();
     let relay = Relay {
@@ -259,7 +258,7 @@ async fn link_with(draft: super::Draft) -> (super::TabLink, Platform, tempfile::
         },
         STORAGE.clone(),
     );
-    let voice = AppVoice::new(None, None, Arc::new(AgentChoice::new(&platform, link)), Handle::current());
+    let voice = AppVoice::new(None, None, Arc::new(AgentChoice::new(&platform, link)));
     let hub = oku_slides_mcp::SurfaceHub::new(tab.clone(), platform.live_localizer.clone(), voice);
     let keeper = Keeper::spawn(tab.clone(), hub.clone());
     let (cmds, _rx) = mpsc::unbounded_channel();

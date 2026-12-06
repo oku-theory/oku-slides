@@ -52,7 +52,6 @@ agent-confirm-merge = { $path } bu sunumla birleştirilsin mi? Bu işlem geri al
 agent-confirm-save-copy = Sunumun bir kopyası { $path } olarak kaydedilsin mi?
 agent-confirm-dictation-api = Dikte ettiğiniz metin { $host } ({ $url }) adresine, { $model } modeliyle ve { $var } içindeki sırla gönderilsin mi?
 agent-confirm-dictation-download = { $name } kullanılsın ve şimdi indirilsin mi ({ $size })?
-agent-confirm-agent = Hiçbir yanıt çalışmadığında uygulama ajanı { $name } ({ $command }) olarak değiştirilsin mi?
 
 agent-not-found = Ajan bulunamadı: { $command } ne o yolda ne de uygulamanın PATH'inde var. Tam yolunu [agent.presets] içinde belirtin.
 agent-spawn-failed = Ajan başlatılamadı: { $command }. Ayar [agent.presets].
@@ -209,11 +208,6 @@ agent-error-attachment-not-base64 = Bir ek eksiksiz ulaşmadı.
 agent-error-attachment-too-large = Bu dosya eklenemeyecek kadar büyük.
 agent-error-attachment-gone = Bir ek artık kullanılamıyor: yeniden ekleyin.
 agent-error-too-many-attachments = Bir mesaj en fazla { $max } ek taşıyabilir.
-agent-error-unknown-agent = Bu ajan artık yapılandırmada değil.
-agent-error-agent-locked = Ajan seçimi ortam tarafından belirleniyor.
-agent-error-agent-not-saved = Ajan seçimi kaydedilemedi.
-agent-error-unknown-model = Bu ajan o modeli sunmuyor.
-agent-error-model-not-saved = Model seçimi kaydedilemedi.
 voice-error-no-dictation = Dikte burada kullanılamıyor
 voice-error-busy = Dikte sürüyor: boşta olduğunda yeniden deneyin
 voice-error-unknown-model = Bilinmeyen dikte modeli
@@ -235,5 +229,7 @@ voice-error-bad-rate = Konuşma hızı 0,5 ile 2 arasında olmalıdır
 voice-error-unknown-voice = Arayüz dili için bilinmeyen ses
 voice-error-speech-unavailable = Sesli okuma bu bilgisayarda kullanılamıyor
 agent-tune-prompt = İçe aktarılan sunumu ince ayarla
-agent-settings-unknown-selected = agent.selected = { $selected } ayarı [agent.presets] içindeki hiçbir ajanı göstermiyor (bilinenler: { $known })
+agent-settings-target-unknown-preset = agent.{ $side } = { $target } ayarı [agent.presets] içindeki hiçbir ajanı göstermiyor (bilinenler: { $known })
+agent-settings-target-malformed = agent.{ $side } = { $target } ayarı bir ajan ya da ajan:model olmalı, hiçbir bölümü boş olmamalı
+agent-settings-router-threshold-out-of-range = agent.router_threshold = { $value } ayarı 0 ile 1 arasında olmalıdır, uçlar hariç
 agent-settings-preset-launch = [agent.presets.{ $id }] ajanının bir command değerine ihtiyacı var

@@ -52,7 +52,6 @@ agent-confirm-merge = Fusionner { $path } dans cette présentation ? C'est irré
 agent-confirm-save-copy = Enregistrer une copie de la présentation sous { $path } ?
 agent-confirm-dictation-api = Envoyer ce que vous dictez à { $host } ({ $url }), modèle { $model }, avec le secret de { $var } ?
 agent-confirm-dictation-download = Utiliser { $name } et le télécharger maintenant ({ $size }) ?
-agent-confirm-agent = Passer l'agent de l'app à { $name } ({ $command }) dès qu'aucune réponse ne tourne ?
 
 agent-not-found = Agent introuvable : { $command } n'existe ni à ce chemin ni dans le PATH de l'app. Donnez son chemin complet dans [agent.presets].
 agent-spawn-failed = L'agent n'a pas pu démarrer : { $command }. Réglage [agent.presets].
@@ -215,11 +214,6 @@ agent-error-attachment-not-base64 = Une pièce jointe n'est pas arrivée entièr
 agent-error-attachment-too-large = Ce fichier est trop lourd pour être joint.
 agent-error-attachment-gone = Une pièce jointe n'est plus disponible : joignez-la de nouveau.
 agent-error-too-many-attachments = Un message peut porter au plus { $max } pièces jointes.
-agent-error-unknown-agent = Cet agent n'est plus dans la configuration.
-agent-error-agent-locked = Le choix de l'agent est imposé par l'environnement.
-agent-error-agent-not-saved = Le choix de l'agent n'a pas pu être enregistré.
-agent-error-unknown-model = Cet agent ne propose pas ce modèle.
-agent-error-model-not-saved = Le choix du modèle n'a pas pu être enregistré.
 voice-error-no-dictation = La dictée n'est pas disponible ici
 voice-error-busy = La dictée est en cours : réessayez une fois au repos
 voice-error-unknown-model = Modèle de dictée inconnu
@@ -241,5 +235,7 @@ voice-error-bad-rate = Le débit doit être compris entre 0,5 et 2
 voice-error-unknown-voice = Voix inconnue pour la langue de l'interface
 voice-error-speech-unavailable = La lecture à voix haute n'est pas disponible sur cet ordinateur
 agent-tune-prompt = Peaufiner la présentation importée
-agent-settings-unknown-selected = Réglage agent.selected = { $selected } : aucun agent de [agent.presets] ne porte ce nom (connus : { $known })
+agent-settings-target-unknown-preset = Réglage agent.{ $side } = { $target } : aucun agent de [agent.presets] ne porte ce nom (connus : { $known })
+agent-settings-target-malformed = Réglage agent.{ $side } = { $target } : attendu un agent, ou agent:modèle, sans partie vide
+agent-settings-router-threshold-out-of-range = Réglage agent.router_threshold = { $value } : attendu une valeur strictement entre 0 et 1
 agent-settings-preset-launch = L'agent [agent.presets.{ $id }] doit avoir un command

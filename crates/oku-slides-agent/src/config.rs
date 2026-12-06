@@ -9,6 +9,9 @@ use oku_slides_platform::config::AgentPreset;
 /// The agent process's working folder, under the data folder.
 pub(crate) const AGENT_PROCESS_DIR: &str = "agent-process";
 
+/// The simple target's process folder, when it runs another preset than the complex one.
+pub(crate) const SIMPLE_PROCESS_DIR: &str = "agent-process-simple";
+
 /// Délai pour qu'un agent lancé soit prêt : large, `npx` peut d'abord le télécharger.
 pub const READY_WITHIN: Duration = Duration::from_secs(120);
 

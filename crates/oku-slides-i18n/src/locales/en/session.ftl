@@ -796,9 +796,6 @@ voice-api-version = Azure API version
 voice-api-headers = Extra headers
 voice-api-azure-note = Azure OpenAI: the resource address (https://….openai.azure.com) as the address, the deployment as the model, the key variable (sent as api-key) and the API version, such as 2025-03-01-preview. Leave the version empty for OpenAI. In headers, $NAME reads a variable.
 voice-cancel = Cancel
-voice-agent-title = Agent
-voice-agent-busy = Switching agents will stop the current turn.
-voice-agent-locked = Set by the environment (OKU_SLIDES_AGENT__SELECTED).
 voice-model-parakeet = Parakeet v3
 voice-model-api = API ({ $model })
 voice-silence-off = Never
@@ -807,14 +804,6 @@ voice-size-mb = { $value } MB
 voice-size-gb = { $value } GB
 voice-unavailable = Not available for this language: { $models }
 voice-downloading = Downloading { $name } · { $percent }%
-voice-agent-pending = Switching to { $name } as soon as no reply is running.
-voice-agent-model = Model
-voice-agent-model-later = The agent's models are listed once it has started.
-voice-agent-model-asked = Model asked: { $model }. The agent's models are listed once it has started.
-voice-agent-model-missing = This agent does not offer { $model }: it uses the model shown.
-voice-agent-model-next = A new model applies from the next message in each tab.
-voice-agent-model-remembered = Models from this agent's last launch. A new model applies from the next message in each tab.
-voice-agent-model-not-remembered = { $model } was not in this agent's last list: it is asked only if the agent offers it.
 
 deck-packs-guide = { $origin ->
     [builtin] Guide for agents (built in)

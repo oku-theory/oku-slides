@@ -108,13 +108,11 @@ pub enum ConfirmAction {
     ChangeDictation,
     /// Download a model.
     Download,
-    /// Switch the app's agent.
-    SelectAgent,
 }
 
 impl ConfirmAction {
     /// Every action, in declaration order.
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 11] = [
         Self::Open,
         Self::Save,
         Self::SaveCopy,
@@ -126,7 +124,6 @@ impl ConfirmAction {
         Self::ChangeSetting,
         Self::ChangeDictation,
         Self::Download,
-        Self::SelectAgent,
     ];
 
     /// The Fluent key of this action's spoken infinitive phrase.
@@ -144,7 +141,6 @@ impl ConfirmAction {
             Self::ChangeSetting => "voice-action-change-setting",
             Self::ChangeDictation => "voice-action-change-dictation",
             Self::Download => "voice-action-download",
-            Self::SelectAgent => "voice-action-select-agent",
         }
     }
 }

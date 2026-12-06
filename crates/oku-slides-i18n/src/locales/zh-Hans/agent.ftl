@@ -52,7 +52,6 @@ agent-confirm-merge = 将 { $path } 合并到此演示文稿？此操作无法�
 agent-confirm-save-copy = 将演示文稿的副本另存为 { $path }？
 agent-confirm-dictation-api = 要将您的听写内容发送到 { $host }（{ $url }），模型 { $model }，并使用 { $var } 中的密钥吗？
 agent-confirm-dictation-download = 要使用 { $name } 并立即下载吗（{ $size }）？
-agent-confirm-agent = 要在没有回复运行时将应用智能体切换为 { $name }（{ $command }）吗？
 
 agent-not-found = 未找到智能体：{ $command } 不在该路径，也不在应用的 PATH 中。请在 [agent.presets] 中填写完整路径。
 agent-spawn-failed = 无法启动智能体：{ $command }。设置 [agent.presets]。
@@ -207,11 +206,6 @@ agent-error-attachment-not-base64 = 附件没有完整送达。
 agent-error-attachment-too-large = 此文件太大，无法附加。
 agent-error-attachment-gone = 附件已不可用：请重新附加。
 agent-error-too-many-attachments = 一条消息最多可带{ $max }个附件。
-agent-error-unknown-agent = 此智能体已不在配置中。
-agent-error-agent-locked = 智能体的选择由环境指定。
-agent-error-agent-not-saved = 无法保存智能体的选择。
-agent-error-unknown-model = 此智能体不提供该模型。
-agent-error-model-not-saved = 无法保存模型的选择。
 voice-error-no-dictation = 此处无法使用听写
 voice-error-busy = 听写正在进行：请在空闲后重试
 voice-error-unknown-model = 未知的听写模型
@@ -233,5 +227,7 @@ voice-error-bad-rate = 语速必须在 0.5 到 2 之间
 voice-error-unknown-voice = 界面语言的未知语音
 voice-error-speech-unavailable = 此电脑上无法使用朗读
 agent-tune-prompt = 微调导入的演示文稿
-agent-settings-unknown-selected = 设置 agent.selected = { $selected } 未指向 [agent.presets] 中的任何智能体（已知：{ $known }）
+agent-settings-target-unknown-preset = 设置 agent.{ $side } = { $target } 未指向 [agent.presets] 中的任何智能体（已知：{ $known }）
+agent-settings-target-malformed = 设置 agent.{ $side } = { $target } 必须是智能体，或 智能体:模型，且任何部分都不能为空
+agent-settings-router-threshold-out-of-range = 设置 agent.router_threshold = { $value } 必须严格介于 0 和 1 之间
 agent-settings-preset-launch = 智能体 [agent.presets.{ $id }] 需要 command

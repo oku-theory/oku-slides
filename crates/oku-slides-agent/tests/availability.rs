@@ -74,8 +74,8 @@ async fn tune_with_an_unusable_agent_starts_no_session() {
     // Un agent sans MCP en HTTP : son lancement raté est retenu, il est donc inutilisable.
     let (stack, rx, log) = stack_with_sink_and_log(json!({ "http": false, "turns": [{}] }), &["t-1"]).await;
     stack.handle(cmd(json!({ "cmd": "prompt", "tab": "t-1", "text": "un" }))).unwrap();
-    // Le lancement raté le dit, puis la boîte des réglages, rafraîchie à la fin de la requête.
-    wait_n_after(&rx, 0, 2, is_availability).await;
+    // Le lancement raté le dit.
+    wait_n_after(&rx, 0, 1, is_availability).await;
     let from = relayed_len(&rx);
     tokio::task::block_in_place(|| stack.tune("t-1"));
     // Witness: the answer to a request made after `tune` comes after all `tune` relayed. Both are

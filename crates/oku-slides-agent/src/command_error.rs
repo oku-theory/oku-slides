@@ -19,8 +19,6 @@ pub(crate) enum CommandInner {
     OriginTooLong { bytes: usize, max: usize, backtrace: Backtrace },
     #[snafu(display("draft for a tab whose agent has not started"))]
     NoAgent { backtrace: Backtrace },
-    #[snafu(display("agent {id:?} is not in the configuration"))]
-    UnknownAgent { id: String, backtrace: Backtrace },
     #[snafu(display("draft already holds {max} images"))]
     TooManyImages { max: usize, backtrace: Backtrace },
     #[snafu(display("draft already holds {max} documents"))]
@@ -54,7 +52,6 @@ impl Localize for CommandError {
             CommandInner::DraftTooLong { .. } => l.tr("agent-error-draft-too-long"),
             CommandInner::OriginTooLong { .. } => l.tr("agent-error-draft-origin"),
             CommandInner::NoAgent { .. } => l.tr("agent-error-draft-no-agent"),
-            CommandInner::UnknownAgent { .. } => l.tr("agent-error-unknown-agent"),
             CommandInner::TooManyImages { .. } => l.tr("agent-error-too-many-images"),
             CommandInner::TooManyDocuments { max, .. } => {
                 l.tr_with("agent-error-too-many-documents", &[("max", oku_slides_core::num::count_u64(*max).into())])

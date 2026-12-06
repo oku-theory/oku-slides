@@ -1,0 +1,35 @@
+[package]
+name = "oku-slides-router"
+description = "Oku Slides turn router: a small local LLM, run with candle, tells simple turns from complex ones."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+candle-core.workspace = true
+candle-transformers.workspace = true
+tokenizers.workspace = true
+snafu.workspace = true
+serde.workspace = true
+oku-slides-platform = { workspace = true, features = ["download"] }
+tracing.workspace = true
+tokio = { workspace = true, features = ["rt", "time", "sync"] }
+
+# macOS runs the model on the GPU through Metal; other platforms on the CPU.
+[target.'cfg(target_os = "macos")'.dependencies]
+candle-core = { workspace = true, features = ["metal"] }
+candle-transformers = { workspace = true, features = ["metal"] }
+
+[dev-dependencies]
+speculoos.workspace = true
+tokio = { workspace = true, features = ["rt", "time", "sync", "macros"] }
+insta.workspace = true
+serde_json.workspace = true
+color-eyre.workspace = true
+sysinfo.workspace = true
+
+[lints]
+workspace = true

@@ -1,7 +1,7 @@
-//! La boîte « Dictée et agent » de l'hôte, traduite à chaque construction.
+//! La boîte « Dictée » de l'hôte, traduite à chaque construction.
 //!
-//! Ses ids sont fixes. L'avancement et les avis (occupé, en attente) sont des textes
-//! toujours présents, liés au modèle de données : leur changement ne touche que les données.
+//! Ses ids sont fixes. L'avancement est un texte toujours présent, lié au modèle de données :
+//! son changement ne touche que les données.
 
 use oku_slides_a2ui::{
     Action, ButtonIcon, ChoiceOption, Component, ComponentKind, Dynamic, ServerMessage, TextVariant,
@@ -13,11 +13,9 @@ use serde_json::{Value, json};
 
 use crate::agent::Surface;
 use crate::agent::forms::{Place, lit, surface};
-use crate::voice_view::{
-    AgentModelView, AgentModelsView, AgentsView, DICTATION_LANGUAGES, DictationView, ModelKind, ModelView, VoiceView,
-};
+use crate::voice_view::{DICTATION_LANGUAGES, DictationView, ModelKind, ModelView, VoiceView};
 
-/// Surface de la boîte des réglages de la dictée et de l'agent.
+/// Surface de la boîte des réglages de la dictée.
 pub const HOST_VOICE: &str = "host-voice";
 
 /// Les durées de silence proposées, en secondes.
@@ -67,9 +65,7 @@ impl VoicePanel {
     /// La boîte de `view`, traduite par `l`.
     pub fn build(view: &VoiceView, l: &Localizer) -> Self {
         let mut data = json!({
-            "choice": view.agents.active,
             "progress": { "dictation": "" },
-            "notice": { "busy": "", "pending": "" },
         });
         let mut b = Builder::default();
         if let Some(d) = &view.dictation {
@@ -78,7 +74,6 @@ impl VoicePanel {
         if let Some(speech) = &view.speech {
             speech::section(speech, l, &mut b, &mut data);
         }
-        agents(&view.agents, l, &mut b, &mut data);
         let close = Component::button_builder("close", l.tr("agent-surface-close"), Action::named("dismiss"));
         b.push(close.icon(ButtonIcon::Close).build());
         let refs: Vec<&str> = b.children.iter().map(String::as_str).collect();
@@ -305,92 +300,6 @@ fn hands_free_switch(l: &Localizer) -> ComponentKind {
         help: Some(Dynamic::Literal(l.tr("voice-hands-free-help"))),
         value: Dynamic::path("/hands_free"),
         action: Some(Action::event("hands_free", [("on", Dynamic::path("/hands_free"))])),
-    }
-}
-
-/// Les composants des agents.
-fn agents(a: &AgentsView, l: &Localizer, b: &mut Builder, data: &mut Value) {
-    b.text("a-title", l.tr("voice-agent-title"), TextVariant::H4);
-    let options = a
-        .presets
-        .iter()
-        .map(|p| ChoiceOption { id: p.id.clone(), label: p.name.clone(), hint: Some(p.command.clone()) })
-        .collect();
-    let chips = ComponentKind::ChoiceChips {
-        options,
-        value: Dynamic::path("/choice"),
-        action: (!a.locked).then(|| Action::event("select", [("id", Dynamic::path("/choice"))])),
-    };
-    b.push(Component::new("a-agents", chips));
-    if let Some(models) = &a.models {
-        agent_models(models, l, b, data);
-    }
-
-    b.bound("a-pending", "/notice/pending");
-    if let Some(id) = &a.pending {
-        let name = a.presets.iter().find(|p| &p.id == id).map_or(id.as_str(), |p| p.name.as_str());
-        data["notice"]["pending"] = json!(l.tr_with("voice-agent-pending", &[("name", name.into())]));
-    }
-    b.bound("a-busy", "/notice/busy");
-    if a.busy {
-        data["notice"]["busy"] = json!(l.tr("voice-agent-busy"));
-    }
-    if a.locked {
-        b.text("a-locked", l.tr("voice-agent-locked"), TextVariant::Caption);
-    }
-}
-
-/// The active agent's model: a list once a session told the offered ones, or the agent offered
-/// them at an earlier launch; else a note.
-///
-/// The list shows the chosen model if offered, else the one in use (none for a remembered list).
-fn agent_models(models: &AgentModelsView, l: &Localizer, b: &mut Builder, data: &mut Value) {
-    match models {
-        AgentModelsView::Unknown { chosen } => {
-            let text = match chosen {
-                Some(model) => l.tr_with("voice-agent-model-asked", &[("model", model.as_str().into())]),
-                None => l.tr("voice-agent-model-later"),
-            };
-            b.text("a-model-note", text, TextVariant::Caption);
-        }
-        AgentModelsView::Offered { models, current, chosen } => {
-            model_select(models, chosen.as_deref(), Some(current), l, b, data);
-            b.text("a-model-note", l.tr("voice-agent-model-next"), TextVariant::Caption);
-        }
-        AgentModelsView::Remembered { models, chosen } => {
-            model_select(models, chosen.as_deref(), None, l, b, data);
-            b.text("a-model-note", l.tr("voice-agent-model-remembered"), TextVariant::Caption);
-        }
-    }
-}
-
-/// The model list on `chosen` if listed, else on `current` (none for a remembered list).
-///
-/// A note says when `chosen` is not listed.
-fn model_select(
-    models: &[AgentModelView],
-    chosen: Option<&str>,
-    current: Option<&str>,
-    l: &Localizer,
-    b: &mut Builder,
-    data: &mut Value,
-) {
-    let listed = |id: &str| models.iter().any(|m| m.id == id);
-    data["agent_model"] = json!(chosen.filter(|c| listed(c)).or(current).unwrap_or_default());
-    let options =
-        models.iter().map(|m| ChoiceOption { id: m.id.clone(), label: m.name.clone(), hint: m.hint.clone() }).collect();
-    let select = ComponentKind::Select {
-        label: Dynamic::Literal(l.tr("voice-agent-model")),
-        help: None,
-        value: Dynamic::path("/agent_model"),
-        options,
-        action: Some(Action::event("agent_model", [("id", Dynamic::path("/agent_model"))])),
-    };
-    b.push(Component::new("a-model", select));
-    if let Some(missing) = chosen.filter(|c| !listed(c)) {
-        let key = if current.is_some() { "voice-agent-model-missing" } else { "voice-agent-model-not-remembered" };
-        let text = l.tr_with(key, &[("model", missing.into())]);
-        b.text("a-model-missing", text, TextVariant::Caption);
     }
 }
 

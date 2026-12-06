@@ -1,4 +1,5 @@
 use clap::Parser;
+use oku_slides_platform::config::Target;
 use oku_slides_replay::{AgentSpec, StepRange, TrainConfig};
 use speculoos::prelude::*;
 
@@ -20,7 +21,7 @@ fn config(max_cost_usd: f64) -> TrainConfig {
     TrainConfig {
         train: StepRange { first: 2, last: 3 },
         holdout: StepRange { first: 4, last: 4 },
-        agents: vec![AgentSpec { preset: "claude".to_owned(), model: None }],
+        agents: vec![AgentSpec::single(Target::new("claude", None))],
         iterations: 8,
         max_cost_usd,
         patience: PATIENCE,

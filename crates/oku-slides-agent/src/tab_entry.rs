@@ -18,6 +18,7 @@ use tokio_util::sync::CancellationToken;
 use crate::after_turn::AfterTx;
 use crate::instructions::InstructionSource;
 use crate::keeper::{Keep, Keeper};
+use crate::routing::Routing;
 use crate::settings_port::AppSettings;
 use crate::tab_agent::{ActorParts, Command, Instruction};
 use crate::turns::{TurnOut, Turns};
@@ -146,12 +147,12 @@ impl TabLink {
     }
 }
 
-/// What the stack shares with each tab: settings, voice and agent choice, other tabs and workspace.
+/// What the stack shares with each tab: settings, dictation, the agent targets, other tabs and workspace.
 #[derive(Debug, Clone)]
 pub(crate) struct TabPorts {
     /// The settings `set_setting` reads and writes.
     pub settings: Arc<AppSettings>,
-    /// The app's dictation and agent: the settings box and its guards.
+    /// The app's dictation: the settings box and its guards.
     pub voice: Arc<AppVoice>,
     /// Other tabs: where `open_pack` and `open_theme` pass the user's request (a draft), `help`
     /// pages, and `import` starts the fine-tuning turn.
@@ -164,6 +165,8 @@ pub(crate) struct TabPorts {
     pub after: AfterTx,
     /// The read-aloud: the tab's relay hands it each surface that opens; `None` without a voice.
     pub reader: Option<crate::reader::ReaderTx>,
+    /// What routes the tab's turns; `None` when both targets are the same.
+    pub routing: Option<Routing>,
 }
 
 /// A started tab; dropping it stops its agent and its tools.
@@ -208,12 +211,12 @@ impl TabEntry {
             link,
             localizer: platform.live_localizer.clone(),
             keeper: keeper.clone(),
-            voice: ports.voice,
             tabs: ports.tabs,
             workspace: ports.workspace,
             app: ports.app,
             after: ports.after,
             prompt_limits: platform.settings.paste.prompt_limits(),
+            routing: ports.routing,
             instructions: InstructionSource::Files {
                 storage: platform.storage.clone(),
                 dir: platform.settings.paths.instructions(),
@@ -362,8 +365,6 @@ struct Agent {
     link: Link,
     localizer: oku_slides_i18n::LiveLocalizer,
     keeper: Keeper,
-    /// Counts the tab's requests for the settings box.
-    voice: Arc<AppVoice>,
     /// The other tabs' draft, page and fine-tuning turn, for the tools.
     tabs: Arc<dyn TabPort>,
     /// The host's workspace, for the tools.
@@ -376,6 +377,8 @@ struct Agent {
     prompt_limits: PromptImageLimits,
     /// Where the instruction texts are read.
     instructions: InstructionSource,
+    /// What routes the tab's turns.
+    routing: Option<Routing>,
 }
 
 impl Agent {
@@ -494,8 +497,9 @@ impl Agent {
             instructions: self.instructions,
             kind,
             after: Some(self.after),
+            routing: self.routing,
         };
-        let agent = AgentHandle::spawn_counted(parts, self.voice);
+        let agent = AgentHandle::from_parts(parts);
         // Subscribed before the first command: no event of the agent is lost.
         tokio::spawn(relay.run(agent.subscribe()));
         while let Some(cmd) = next(&cancel, &mut rx).await {

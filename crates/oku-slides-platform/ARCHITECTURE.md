@@ -13,7 +13,7 @@ the CLI, the session, the agent and dictation.
 - `telemetry`: `init` installs the `tracing` subscriber, first; `NETWORK_DEBUG_ENV` adds HTTP/TLS logs, `ACP_DEBUG_ENV` ACP messages (`ACP_TARGET`); `log_ring.rs`: a `WARN`-floored ring under the same filter (`recent_problems`, 50 lines, each event's `tab` kept apart, `captured`: secrets then home redacted, cut to 500 chars); `log_secrets.rs`: `register_secret` (8+ chars, process-wide), `redact_secrets`; `async_openai=off` follows any `RUST_LOG`. `errors`: `one_line`.
 - `config`: `Settings`, its sections (`PathSettings`, `RenderSettings` with the data and query workers' bounds, `SttSettings`, `UsageSettings`, …), `APP_ID`; `PromptImageLimits::admit` decides which images an agent is shown (`ImageRefusal`); `stt.fake_utterances` and `stt.fake_speech` exist only with feature `e2e-fakes`; those and `stt.fake_mic` (set in code by tests) are refused at load otherwise.
   `config` (file `config_agent.rs`): `AgentSettings`, named `AgentPreset`s (each a `command`),
-  the active one valid by construction (`new`, `select`, `insert_preset`, and on load).
+  the two targets (`simple`, `complex`, each `preset` or `preset:model`, a `Target`) valid by construction (`new`, `set_targets`, `insert_preset`, and on load); `routed()` when they differ; `router_threshold`, default 0.168, strictly between 0 and 1. The removed `selected` and a preset's `model` are ignored with a warning.
 - `updates`: updater decisions without Tauri: `InstallMode`, `UpdateStatus` (with "Later"), `Progress`
   (1 % steps, 512 MiB cap), `download_source` (trusted `UpdateSource`), `UpdateStage`, `InstallFailure`,
   `check_due` on an hourly `CHECK_TICK`, `UpdateMarks` (failed version, notice, "Later" on disk).
@@ -36,7 +36,7 @@ Startup: `telemetry::init` → `Platform::load` (settings → storage → `Local
 Three layers, the last wins: embedded `src/config.default.toml`, then `config.toml` in
 the data dir, then `OKU_SLIDES_<SECTION>__<KEY>` env vars (`OKU_SLIDES_STT__VAD__PAUSE`).
 `OKU_SLIDES_PATHS__DATA` also moves where `config.toml` is read. `PathSettings` puts the data dir at `~/Library/Application Support/me.dartiguenave.oku-slides` on macOS (XDG or
-`APPDATA` elsewhere), with `models/`, `bases/`, `widgets/`, `layouts/`, `themes/`, `agent-models.json` (each agent's last model list), `instructions/` (agent prompt overrides, `paths.instructions`, each at most `MAX_INSTRUCTION_OVERRIDE_BYTES`), `config.toml`; decks in `~/Documents/Oku Slides`.
+`APPDATA` elsewhere), with `models/`, `bases/`, `widgets/`, `layouts/`, `themes/`, `instructions/` (agent prompt overrides, `paths.instructions`, each at most `MAX_INSTRUCTION_OVERRIDE_BYTES`), `config.toml`; decks in `~/Documents/Oku Slides`.
 
 ## Extension points
 

@@ -52,7 +52,6 @@ agent-confirm-merge = { $path }을(를) 이 프레젠테이션에 병합할까�
 agent-confirm-save-copy = 프레젠테이션 사본을 { $path }(으)로 저장할까요?
 agent-confirm-dictation-api = 받아쓴 내용을 { $host }({ $url }), 모델 { $model }, { $var }의 비밀과 함께 보낼까요?
 agent-confirm-dictation-download = { $name }을(를) 사용하고 지금 다운로드할까요({ $size })?
-agent-confirm-agent = 실행 중인 응답이 없을 때 앱 에이전트를 { $name }({ $command })(으)로 바꿀까요?
 
 agent-not-found = 에이전트를 찾을 수 없습니다: { $command }이(가) 해당 경로에도, 앱의 PATH에도 없습니다. [agent.presets]에 전체 경로를 지정하세요.
 agent-spawn-failed = 에이전트를 시작할 수 없습니다: { $command }. 설정 [agent.presets].
@@ -207,11 +206,6 @@ agent-error-attachment-not-base64 = 첨부 파일이 온전히 도착하지 않�
 agent-error-attachment-too-large = 이 파일은 너무 커서 첨부할 수 없습니다.
 agent-error-attachment-gone = 첨부 파일을 더 이상 사용할 수 없습니다. 다시 첨부하세요.
 agent-error-too-many-attachments = 메시지 하나에 첨부 파일은 최대 { $max }개까지입니다.
-agent-error-unknown-agent = 이 에이전트는 더 이상 설정에 없습니다.
-agent-error-agent-locked = 에이전트 선택은 환경에 의해 지정됩니다.
-agent-error-agent-not-saved = 에이전트 선택을 저장하지 못했습니다.
-agent-error-unknown-model = 이 에이전트는 그 모델을 제공하지 않습니다.
-agent-error-model-not-saved = 모델 선택을 저장하지 못했습니다.
 voice-error-no-dictation = 여기서는 받아쓰기를 사용할 수 없습니다
 voice-error-busy = 받아쓰기가 진행 중입니다. 멈춘 뒤 다시 시도하세요
 voice-error-unknown-model = 알 수 없는 받아쓰기 모델입니다
@@ -233,5 +227,7 @@ voice-error-bad-rate = 말하기 속도는 0.5에서 2 사이여야 합니다
 voice-error-unknown-voice = 인터페이스 언어에 대한 알 수 없는 음성
 voice-error-speech-unavailable = 이 컴퓨터에서는 소리 내어 읽기를 사용할 수 없습니다
 agent-tune-prompt = 가져온 프레젠테이션 미세 조정
-agent-settings-unknown-selected = 설정 agent.selected = { $selected }은(는) [agent.presets]의 어떤 에이전트도 가리키지 않습니다(알려진 항목: { $known })
+agent-settings-target-unknown-preset = 설정 agent.{ $side } = { $target }은(는) [agent.presets]의 어떤 에이전트도 가리키지 않습니다(알려진 항목: { $known })
+agent-settings-target-malformed = 설정 agent.{ $side } = { $target }은(는) 에이전트 또는 에이전트:모델 형식이어야 하며 비어 있는 부분이 없어야 합니다
+agent-settings-router-threshold-out-of-range = 설정 agent.router_threshold = { $value } 은(는) 0보다 크고 1보다 작아야 합니다
 agent-settings-preset-launch = 에이전트 [agent.presets.{ $id }]에는 command가 필요합니다

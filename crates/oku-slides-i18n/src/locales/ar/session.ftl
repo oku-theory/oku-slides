@@ -787,9 +787,6 @@ voice-api-version = إصدار واجهة Azure البرمجية
 voice-api-headers = ترويسات إضافية
 voice-api-azure-note = Azure OpenAI: عنوان المورد (https://….openai.azure.com) عنوانًا، والنشر نموذجًا، ومتغير المفتاح (يُرسل في api-key) وإصدار الواجهة البرمجية، مثل 2025-03-01-preview. اترك الإصدار فارغًا لـ OpenAI. في الترويسات، يقرأ $NAME متغيرًا.
 voice-cancel = إلغاء
-voice-agent-title = الوكيل
-voice-agent-busy = تبديل الوكيل سيوقف الدور الجاري.
-voice-agent-locked = الاختيار مفروض من البيئة (OKU_SLIDES_AGENT__SELECTED).
 voice-model-parakeet = Parakeet v3
 voice-model-api = API ({ $model })
 voice-silence-off = أبدًا
@@ -798,14 +795,6 @@ voice-size-mb = { $value } ميغابايت
 voice-size-gb = { $value } غيغابايت
 voice-unavailable = غير متاح لهذه اللغة: { $models }
 voice-downloading = جارٍ تنزيل { $name } · { $percent }%
-voice-agent-pending = سيتم التبديل إلى { $name } بمجرد انتهاء الرد الجاري.
-voice-agent-model = النموذج
-voice-agent-model-later = تظهر نماذج الوكيل بمجرد أن يبدأ.
-voice-agent-model-asked = النموذج المطلوب: { $model }. تظهر نماذج الوكيل بمجرد أن يبدأ.
-voice-agent-model-missing = لا يقدّم هذا الوكيل { $model }: يستخدم النموذج المعروض.
-voice-agent-model-next = يسري النموذج الجديد بدءًا من الرسالة التالية في كل علامة تبويب.
-voice-agent-model-remembered = نماذج آخر تشغيل لهذا الوكيل. يسري النموذج الجديد بدءًا من الرسالة التالية في كل علامة تبويب.
-voice-agent-model-not-remembered = لم يكن { $model } في آخر قائمة لهذا الوكيل: لا يُطلب إلا إذا قدّمه الوكيل.
 
 deck-packs-guide = { $origin ->
     [builtin] دليل للوكلاء (مدمج)

@@ -13,14 +13,27 @@ static STORAGE: std::sync::LazyLock<oku_slides_platform::storage::Storage> =
 
 #[test]
 fn agent_fingerprint_hides_the_arguments() {
-    let id = agent_fingerprint("npx", &["--api-key".into(), "secret".into()]);
+    let id = agent_fingerprint("codex", "npx", &["--api-key".into(), "secret".into()]);
     assert_that!(id.contains("secret")).is_false();
     assert_that!(id.len()).is_equal_to(64);
 }
 
 #[test]
 fn agent_fingerprint_separates_command_and_arguments() {
-    assert_that!(agent_fingerprint("ab", &["c".into()])).is_not_equal_to(agent_fingerprint("a", &["bc".into()]));
+    assert_that!(agent_fingerprint("p", "ab", &["c".into()])).is_not_equal_to(agent_fingerprint(
+        "p",
+        "a",
+        &["bc".into()],
+    ));
+    assert_that!(agent_fingerprint("pa", "b", &[])).is_not_equal_to(agent_fingerprint("p", "ab", &[]));
+}
+
+#[test]
+fn two_presets_with_the_same_launch_are_two_agents() {
+    let data = data();
+    let a = Link::for_preset("claude", launch("npx", data.path()), None, STORAGE.clone());
+    let b = Link::for_preset("claude-fast", launch("npx", data.path()), None, STORAGE.clone());
+    assert_that!(a.agent_id()).is_not_equal_to(b.agent_id());
 }
 
 /// A fresh folder for a test's launches, removed on drop.
@@ -78,20 +91,11 @@ async fn connect_unexecutable_command_records_spawn() {
     assert_that!(link.failure()).is_equal_to(Some(Unusable::Spawn { command }));
 }
 
-#[tokio::test]
-async fn switch_clears_the_recorded_failure() {
-    let data = data();
-    let link = link("npx", data.path());
-    link.remember_at(0, Some(Unusable::NoHttp), Instant::now());
-    link.switch("autre", launch("/nonexistent/oku-slides-agent-autre", data.path()), None);
-    assert_that!(link.failure()).is_none();
-}
-
 #[test]
 fn failure_is_reported_while_fresh() {
     let data = data();
     let link = link("npx", data.path());
-    link.remember_at(0, Some(Unusable::NoHttp), Instant::now());
+    link.remember_at(Some(Unusable::NoHttp), Instant::now());
     assert_that!(link.failure()).is_equal_to(Some(Unusable::NoHttp));
 }
 
@@ -100,7 +104,7 @@ fn failure_older_than_the_ttl_is_no_longer_reported() {
     let data = data();
     let link = link("npx", data.path());
     let then = Instant::now().checked_sub(FAILURE_TTL + Duration::from_secs(1)).unwrap();
-    link.remember_at(0, Some(Unusable::NoHttp), then);
+    link.remember_at(Some(Unusable::NoHttp), then);
     assert_that!(link.failure()).is_none();
 }
 

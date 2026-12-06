@@ -51,7 +51,6 @@ voice-action-edit-theme = het thema te wijzigen
 voice-action-change-setting = de instelling te wijzigen
 voice-action-change-dictation = het dicteren te wijzigen
 voice-action-download = het model te downloaden
-voice-action-select-agent = van agent te wisselen
 voice-say-permission = De agent vraagt om toestemming: zeg ja om één keer toe te staan, of nee.
 voice-say-agent-refused = De agent heeft het verzoek geweigerd.
 voice-say-agent-stopped = De agent is gestopt.

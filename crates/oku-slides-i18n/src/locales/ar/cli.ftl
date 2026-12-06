@@ -115,7 +115,7 @@ cli-arg-reference = في وضع hifi، قارن كل شريحة بعرض مرج�
 cli-cmd-replay = يعيد تشغيل مطالبات سيناريو مع وكيل، خطوة بخطوة
 cli-cmd-replay-run = يعيد تشغيل خطوات السيناريو مع وكيل واحد: صور الشرائح ونقطة الاستئناف والإجابات وتكلفة كل خطوة
 cli-arg-replay-scenario = ملف السيناريو (scenario.toml)
-cli-arg-replay-agent = إعداد مسبق للوكيل من الإعدادات، مع نموذج اختياري (الإعداد:النموذج)؛ الافتراضي: الوكيل المحدد
+cli-arg-replay-agent = إعداد مسبق للوكيل من الإعدادات، مع نموذج اختياري (الإعداد:النموذج)؛ اثنان يربطهما + (بسيط+معقد) يشغّلان موجّه الأدوار بينهما؛ الافتراضي: أهداف الإعدادات
 cli-arg-replay-steps = الخطوات المراد إعادة تشغيلها: 23..60 أو 23 أو 23..
 cli-arg-replay-from = إعادة التشغيل من هذه الخطوة حتى النهاية، مع الاستئناف من نقطة الاستئناف في --base
 cli-arg-replay-base = مجلد الوكيل لتشغيل سابق يُستأنف من نقطة استئنافه
@@ -155,7 +155,7 @@ cli-replay-error-bad-weights = أوزان تقييم غير صالحة: { $reaso
 cli-replay-error-unanswered-ask = لا توجد قاعدة ولا قيمة افتراضية تجيب عن سؤال الوكيل «{ $question }»
 cli-replay-error-choice-not-offered = الإجابة عن «{ $question }» ليست من خياراته: { $labels }
 cli-replay-error-rule-kind-mismatch = القاعدة { $rule } للسؤال «{ $question }» تحدد { $field }، وهو ما لا يقبله سؤال من نوع { $ask }
-cli-replay-error-bad-agent = وكيل غير صالح «{ $text }»: المتوقع إعداد أو إعداد:نموذج
+cli-replay-error-bad-agent = وكيل غير صالح «{ $text }»: المتوقع إعداد أو إعداد:نموذج أو اثنان منهما مربوطان بـ +
 cli-replay-error-run-record-invalid = سجل تشغيل غير صالح { $path }: { $message }
 cli-replay-error-write = تتعذر الكتابة في { $path }: { $message }
 cli-replay-error-unknown-preset = لا يوجد إعداد مسبق للوكيل «{ $preset }»؛ الإعدادات المعروفة: { $known }
@@ -179,10 +179,15 @@ cli-replay-error-judge-not-found = لم يُعثر على برنامج المُ�
 cli-replay-error-scenario-mismatch = التشغيل { $run } ليس تشغيلًا للسيناريو { $scenario }: { $reason }
 cli-replay-error-duplicate-agent = الوكيل { $agent } مذكور مرتين: يحتاج كل وكيل إلى مجلد تشغيل خاص به
 cli-replay-error-agents-failed = فشل الوكلاء: { $agents }
+cli-replay-error-router-unavailable = لا يمكن تشغيل موجّه الأدوار: { $message }
 cli-cmd-replay-compare = قارن عمليات التشغيل جنبًا إلى جنب في صفحة HTML: الدرجات والفروق عن التشغيل الأول والتكلفة وصور الشرائح
 cli-arg-replay-compare-runs = مجلدات الوكيل لعمليات التشغيل المراد مقارنتها (اثنتان على الأقل)؛ الأول هو مرجع الفروق
 cli-arg-replay-compare-out = ملف HTML المراد كتابته؛ الافتراضي: compare.html بجوار مجلد التشغيل الأول
 cli-replay-compare-row = { $agent }: الدرجة الإجمالية { $headline } ({ $delta } مقارنة بالأول)، متوسط الخطوات { $steps }، التكلفة { $cost } USD، جولات بتكلفة غير معروفة: { $unknown }، إجابات معلَّمة: { $flagged }
+cli-replay-compare-routes = { $agent }: بسيط { $simple }/{ $routed }، { $fallbacks ->
+    [one] رجوع احتياطي واحد
+   *[other] { $fallbacks } حالات رجوع احتياطي
+}
 cli-replay-compared = كُتبت المقارنة في { $path }
 cli-replay-agent-failed = فشل { $agent }: { $error }
 cli-replay-error-compare-too-few = يلزم تشغيلان على الأقل لإجراء المقارنة
@@ -233,6 +238,11 @@ replay-report-col-steps-mean = متوسط الخطوات
 replay-report-col-cost = التكلفة (USD)
 replay-report-col-duration = المدة
 replay-report-col-flagged = إجابات معلَّمة
+replay-report-col-routes = المسارات
+replay-report-routes = بسيط { $simple }/{ $routed }، { $fallbacks ->
+    [one] رجوع احتياطي واحد
+   *[other] { $fallbacks } حالات رجوع احتياطي
+}
 replay-report-col-lint = فحص الشرائح
 replay-report-lint = { $total ->
     [0] فحص الشرائح: لا ملاحظات

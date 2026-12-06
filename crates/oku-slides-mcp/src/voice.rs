@@ -1,12 +1,12 @@
-//! La dictée et l'agent de l'app, tels que la boîte et les outils les voient.
+//! La dictée de l'app, tels que la boîte et les outils les voient.
 
 use oku_slides_i18n::{Localize, Localizer};
-use oku_slides_session::{AgentPresetView, ModelView, VoiceEvent, VoiceView};
+use oku_slides_session::{ModelView, VoiceEvent, VoiceView};
 use snafu::{Backtrace, Snafu};
 
 use crate::Diagnosis;
 
-/// Qui demande un changement de la dictée ou de l'agent.
+/// Qui demande un changement de la dictée.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Origin {
     /// Un clic dans la boîte : appliqué tout de suite.
@@ -26,8 +26,6 @@ pub enum Origin {
 pub enum VoiceApplied {
     /// Tout de suite.
     Now,
-    /// Dès qu'aucune réponse ne tourne (changement d'agent).
-    WhenIdle,
     /// Rien à changer.
     Unchanged,
 }
@@ -54,19 +52,17 @@ pub struct Checked {
     pub api: Option<ApiTarget>,
     /// Un modèle à télécharger, avec le modèle de l'API pour son nom.
     pub download: Option<(ModelView, String)>,
-    /// L'agent choisi.
-    pub agent: Option<AgentPresetView>,
 }
 
 impl Checked {
     /// La demande attend une confirmation de l'utilisateur.
     #[must_use]
     pub fn needs_confirmation(&self) -> bool {
-        self.api.is_some() || self.download.is_some() || self.agent.is_some()
+        self.api.is_some() || self.download.is_some()
     }
 }
 
-/// Pourquoi un changement de la dictée ou de l'agent est refusé.
+/// Pourquoi un changement de la dictée est refusé.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VoiceErrorKind {
     /// L'hôte n'a pas de dictée.
@@ -103,16 +99,6 @@ pub enum VoiceErrorKind {
     HandsFreeReservedToUser,
     /// L'état a changé depuis la question : il faudrait confirmer à nouveau.
     Changed,
-    /// Agent absent de la configuration.
-    UnknownAgent,
-    /// Le choix de l'agent est imposé.
-    AgentLocked,
-    /// Le choix de l'agent n'a pas pu être enregistré.
-    AgentNotSaved,
-    /// The active agent does not offer this model.
-    UnknownAgentModel,
-    /// The model choice could not be saved.
-    AgentModelNotSaved,
     /// A read-aloud rate outside 0.5 to 2.
     BadRate,
     /// A read-aloud voice the interface language does not offer.
@@ -142,11 +128,6 @@ impl VoiceErrorKind {
             Self::ApiReservedToUser => "voice-error-api-reserved",
             Self::HandsFreeReservedToUser => "voice-error-hands-free-reserved",
             Self::Changed => "voice-error-changed",
-            Self::UnknownAgent => "agent-error-unknown-agent",
-            Self::AgentLocked => "agent-error-agent-locked",
-            Self::AgentNotSaved => "agent-error-agent-not-saved",
-            Self::UnknownAgentModel => "agent-error-unknown-model",
-            Self::AgentModelNotSaved => "agent-error-model-not-saved",
             Self::BadRate => "voice-error-bad-rate",
             Self::UnknownVoice => "voice-error-unknown-voice",
             Self::SpeechUnavailable => "voice-error-speech-unavailable",
@@ -154,7 +135,7 @@ impl VoiceErrorKind {
     }
 }
 
-/// Un changement de la dictée ou de l'agent, refusé.
+/// Un changement de la dictée, refusé.
 #[derive(Debug, Snafu)]
 #[snafu(display("voice change refused: {kind:?}"))]
 pub struct VoiceError {
@@ -181,7 +162,7 @@ impl Localize for VoiceError {
     }
 }
 
-/// Implémenter ce trait pour brancher la dictée et l'agent sur la boîte.
+/// Implémenter ce trait pour brancher la dictée sur la boîte.
 ///
 /// Every method may block (disk): never call one on the async thread.
 pub trait VoicePort: Send + Sync + std::fmt::Debug {
@@ -199,13 +180,13 @@ pub trait VoicePort: Send + Sync + std::fmt::Debug {
     ///
     /// Fails if the new check refuses the request or if the setting cannot be saved.
     fn apply(&self, event: VoiceEvent, origin: Origin) -> Result<VoiceApplied, VoiceError>;
-    /// The selected agent and the dictation, for the `diagnose` tool; text redacted (`~` for home).
+    /// The app agent (the complex target) and the dictation, for the `diagnose` tool; text redacted (`~` for home).
     fn diagnosis(&self) -> Diagnosis;
     /// Lists the OS voices again at the next view; the settings box calls it as it opens.
     fn refresh_voices(&self) {}
 }
 
-/// Un port sans dictée ni agent, pour les tests qui n'y touchent pas.
+/// Un port sans dictée, pour les tests qui n'y touchent pas.
 #[cfg(any(test, feature = "test-support"))]
 #[derive(Debug, Default)]
 pub struct NoVoice;

@@ -99,7 +99,7 @@ cli-arg-reference = En modo hifi, comparar cada diapositiva con un renderizado d
 cli-cmd-replay = Reproduce las instrucciones de un escenario con un agente, paso a paso
 cli-cmd-replay-run = Reproduce los pasos del escenario con un agente: imágenes de las diapositivas, punto de control, respuestas y coste de cada paso
 cli-arg-replay-scenario = Archivo del escenario (scenario.toml)
-cli-arg-replay-agent = Preajuste de agente de la configuración, con un modelo opcional (preajuste:modelo); por defecto: el agente seleccionado
+cli-arg-replay-agent = Preajuste de agente de la configuración, con un modelo opcional (preajuste:modelo); dos unidos con + (simple+complejo) hacen que el enrutador de turnos elija entre ellos; por defecto: los destinos de la configuración
 cli-arg-replay-steps = Pasos que reproducir: 23..60, 23 o 23..
 cli-arg-replay-from = Reproduce desde este paso hasta el final, retomando el punto de control de --base
 cli-arg-replay-base = Carpeta de agente de una ejecución anterior cuyo punto de control se retoma
@@ -139,7 +139,7 @@ cli-replay-error-bad-weights = Pesos de puntuación no válidos: { $reason }
 cli-replay-error-unanswered-ask = Ninguna regla ni valor por defecto responde a la pregunta del agente «{ $question }»
 cli-replay-error-choice-not-offered = La respuesta a «{ $question }» no está entre sus opciones: { $labels }
 cli-replay-error-rule-kind-mismatch = La regla { $rule } para «{ $question }» fija { $field }, que una pregunta { $ask } no admite
-cli-replay-error-bad-agent = Agente no válido «{ $text }»: se esperaba preajuste o preajuste:modelo
+cli-replay-error-bad-agent = Agente no válido «{ $text }»: se esperaba preajuste, preajuste:modelo o dos de ellos unidos con +
 cli-replay-error-run-record-invalid = Registro de ejecución no válido { $path }: { $message }
 cli-replay-error-write = No se puede escribir { $path }: { $message }
 cli-replay-error-unknown-preset = No existe el preajuste de agente «{ $preset }»; preajustes conocidos: { $known }
@@ -163,10 +163,15 @@ cli-replay-error-judge-not-found = No se encuentra el programa del juez { $progr
 cli-replay-error-scenario-mismatch = La ejecución { $run } no es una ejecución del escenario { $scenario }: { $reason }
 cli-replay-error-duplicate-agent = El agente { $agent } está repetido: cada agente necesita su propia carpeta de ejecución
 cli-replay-error-agents-failed = Agentes con fallos: { $agents }
+cli-replay-error-router-unavailable = El enrutador de turnos no puede funcionar: { $message }
 cli-cmd-replay-compare = Comparar ejecuciones lado a lado en una página HTML: notas, diferencias con la primera ejecución, coste e imágenes de las diapositivas
 cli-arg-replay-compare-runs = Carpetas de agente de las ejecuciones que comparar (al menos dos); la primera es la referencia de las diferencias
 cli-arg-replay-compare-out = Archivo HTML que escribir; por defecto: compare.html junto a la carpeta de la primera ejecución
 cli-replay-compare-row = { $agent }: nota global { $headline } ({ $delta } respecto a la primera), media de los pasos { $steps }, coste { $cost } USD, turnos de coste desconocido: { $unknown }, respuestas marcadas: { $flagged }
+cli-replay-compare-routes = { $agent }: simple { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } respaldo
+   *[other] { $fallbacks } respaldos
+}
 cli-replay-compared = Comparación escrita en { $path }
 cli-replay-agent-failed = { $agent } falló: { $error }
 cli-replay-error-compare-too-few = Se necesitan al menos dos ejecuciones para compararlas
@@ -217,6 +222,11 @@ replay-report-col-steps-mean = media de los pasos
 replay-report-col-cost = coste (USD)
 replay-report-col-duration = duración
 replay-report-col-flagged = respuestas marcadas
+replay-report-col-routes = rutas
+replay-report-routes = simple { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } respaldo
+   *[other] { $fallbacks } respaldos
+}
 replay-report-col-lint = lint de diapositivas
 replay-report-lint = { $total ->
     [0] lint de diapositivas: sin hallazgos

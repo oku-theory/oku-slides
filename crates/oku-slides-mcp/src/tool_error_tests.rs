@@ -57,7 +57,6 @@ const KEYS: &[&str] = &[
     "agent-after-turn-quit-unsaved",
     "agent-confirm-dictation-api",
     "agent-confirm-dictation-download",
-    "agent-confirm-agent",
 ];
 
 #[test]

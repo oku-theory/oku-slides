@@ -245,7 +245,7 @@ pub struct SurfaceHub {
     pub(crate) session: TabSession,
     /// Langue courante de l'interface, relue à chaque texte.
     pub(crate) localizer: LiveLocalizer,
-    /// La dictée et l'agent de l'app : la boîte des réglages.
+    /// La dictée de l'app : la boîte des réglages.
     voice: Arc<dyn VoicePort>,
     events: broadcast::Sender<McpEvent>,
     state: Mutex<HubState>,
@@ -306,7 +306,7 @@ impl SurfaceHub {
         self.session.tab()
     }
 
-    /// Le port de la dictée et de l'agent de l'app, pour les outils.
+    /// Le port de la dictée de l'app, pour les outils.
     pub(crate) fn voice(&self) -> &Arc<dyn VoicePort> {
         &self.voice
     }

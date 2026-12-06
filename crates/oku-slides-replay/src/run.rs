@@ -3,6 +3,8 @@
 use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
 
+use oku_slides_core::UsageRoute;
+use oku_slides_platform::config::Target;
 use oku_slides_platform::storage::{Storage, StorageErrorKind};
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -22,38 +24,105 @@ pub const RUN_FILE: &str = "run.json";
 /// The checkpoint file of a step, in its `step-NNN` folder.
 pub const CHECKPOINT_FILE: &str = "deck.oku-slides.pdf";
 
-/// An agent preset and, optionally, the model asked of it (`codex:o3`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// The agents a run replays: where simple turns go and where complex ones go.
+///
+/// Written `a` (both sides the same, nothing is routed) or `a+b` (the router picks between
+/// simple `a` and complex `b`); each side is `preset` or `preset:model`, as in the settings.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AgentSpec {
-    /// Preset id of the settings' `[agent.presets]`.
-    pub preset: String,
-    /// Model override; `None`: the preset's own.
-    pub model: Option<String>,
+    /// Where the turns the router finds simple go.
+    pub simple: Target,
+    /// Where the other turns go.
+    pub complex: Target,
 }
 
 impl AgentSpec {
-    /// Parses `preset` or `preset:model`, split at the first `:`.
-    ///
-    /// # Errors
-    /// [`crate::ReplayErrorKind::BadAgent`] when the preset or the model is empty.
-    pub fn parse(text: &str) -> Result<Self, ReplayError> {
-        let (preset, model) = match text.split_once(':') {
-            None => (text, None),
-            Some((preset, model)) => (preset, Some(model)),
-        };
-        if preset.is_empty() || model.is_some_and(str::is_empty) {
-            return Err(BadAgentSnafu { text }.build().into());
-        }
-        Ok(Self { preset: preset.to_owned(), model: model.map(str::to_owned) })
+    /// Both sides on `target`: no routing.
+    #[must_use]
+    pub fn single(target: Target) -> Self {
+        Self { simple: target.clone(), complex: target }
     }
 
-    /// The folder name of this agent's run: `codex` or `codex-o3`, safe as a file name.
+    /// Parses `a` or `a+b`, each side `preset` or `preset:model` (split at the first `:`).
+    ///
+    /// # Errors
+    /// [`crate::ReplayErrorKind::BadAgent`] for more than one `+`, or an empty side, preset or model.
+    pub fn parse(text: &str) -> Result<Self, ReplayError> {
+        let bad = || ReplayError::from(BadAgentSnafu { text }.build());
+        let side = |side: &str| Target::parse(side).ok_or_else(bad);
+        match text.split('+').collect::<Vec<_>>().as_slice() {
+            [one] => Ok(Self::single(side(one)?)),
+            [simple, complex] => Ok(Self { simple: side(simple)?, complex: side(complex)? }),
+            _ => Err(bad()),
+        }
+    }
+
+    /// Whether the router picks between two different targets.
+    #[must_use]
+    pub fn routed(&self) -> bool {
+        self.simple != self.complex
+    }
+
+    /// The model asked on the side `role` names (`simple`; anything else is complex), if any.
+    #[must_use]
+    pub fn model_of(&self, role: &str) -> Option<&str> {
+        let target = if role == "simple" { &self.simple } else { &self.complex };
+        target.model.as_deref()
+    }
+
+    /// The folder name of this agent's run: `codex`, `codex-o3` or `<simple>+<complex>`, safe as a
+    /// file name.
     #[must_use]
     pub fn dir_name(&self) -> String {
-        match &self.model {
-            None => safe_name(&self.preset),
-            Some(model) => format!("{}-{}", safe_name(&self.preset), safe_name(model)),
-        }
+        let name = |t: &Target| match &t.model {
+            None => safe_name(&t.preset),
+            Some(model) => format!("{}-{}", safe_name(&t.preset), safe_name(model)),
+        };
+        if self.routed() { format!("{}+{}", name(&self.simple), name(&self.complex)) } else { name(&self.complex) }
+    }
+}
+
+/// `AgentSpec` in `run.json`: both targets as the text `Target::parse` reads.
+#[derive(Serialize, Deserialize)]
+struct PairText {
+    simple: String,
+    complex: String,
+}
+
+/// The `run.json` of a run made before routing: one preset and model.
+#[derive(Deserialize)]
+struct SingleText {
+    preset: String,
+    model: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum AgentText {
+    Pair(PairText),
+    Single(SingleText),
+}
+
+impl Serialize for AgentSpec {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        PairText { simple: self.simple.to_string(), complex: self.complex.to_string() }.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for AgentSpec {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        use serde::de::Error;
+        let target =
+            |text: &str| Target::parse(text).ok_or_else(|| D::Error::custom(format!("invalid target {text:?}")));
+        Ok(match AgentText::deserialize(deserializer)? {
+            AgentText::Pair(pair) => Self { simple: target(&pair.simple)?, complex: target(&pair.complex)? },
+            AgentText::Single(one) => {
+                if one.preset.is_empty() || one.model.as_deref().is_some_and(str::is_empty) {
+                    return Err(D::Error::custom("empty preset or model"));
+                }
+                Self::single(Target::new(one.preset, one.model))
+            }
+        })
     }
 }
 
@@ -177,6 +246,15 @@ pub struct StepRecord {
     pub error: Option<String>,
     /// The checkpoint, relative to the agent folder.
     pub checkpoint: Option<String>,
+    /// The router's choice for the turn; `None`: not routed, or no usage record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route: Option<UsageRoute>,
+    /// The agent that ran the turn, as its usage record names it; `None`: unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
+    /// The model that ran the turn, as its usage record names it; `None`: unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
     /// Slide lint findings of the deck after the step, per rule (`oku_slides_session::lint::counts`);
     /// `None`: not recorded (a run older than the lint, or a deck never rendered).
     #[serde(default)]
@@ -184,6 +262,12 @@ pub struct StepRecord {
 }
 
 impl StepRecord {
+    /// Whether the router failed to decide this turn and sent it to the complex agent.
+    #[must_use]
+    pub fn fell_back(&self) -> bool {
+        self.route.as_ref().is_some_and(UsageRoute::is_fallback)
+    }
+
     /// The number of slide lint findings after the step, every rule together.
     #[must_use]
     pub fn lint_total(&self) -> Option<u32> {
@@ -256,6 +340,19 @@ impl RunRecord {
     #[must_use]
     pub fn flagged(&self) -> usize {
         self.steps.iter().flat_map(|s| &s.answers).filter(|a| a.flagged).count()
+    }
+
+    /// How many steps the router could not decide and sent to the complex agent.
+    #[must_use]
+    pub fn fallbacks(&self) -> usize {
+        self.steps.iter().filter(|s| s.fell_back()).count()
+    }
+
+    /// How many steps went to the simple agent, out of the routed ones: `(simple, routed)`.
+    #[must_use]
+    pub fn routed_simple(&self) -> (usize, usize) {
+        let routes = self.steps.iter().filter_map(|s| s.route.as_ref());
+        routes.fold((0, 0), |(simple, routed), r| (simple + usize::from(r.is_simple()), routed + 1))
     }
 
     /// The known cost of the turns and judge passes, and how many of them have none.

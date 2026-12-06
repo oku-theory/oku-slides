@@ -108,6 +108,7 @@ Read the matching file before touching its directory.
 - `crates/oku-slides-replay/AGENTS.md` — prompt replay, judge, scores
 - `crates/oku-slides-render/AGENTS.md` — Typst rendering
 - `crates/oku-slides-render-worker/AGENTS.md` — sandboxed Typst worker
+- `crates/oku-slides-router/AGENTS.md` — turn router (local model)
 - `crates/oku-slides-session/AGENTS.md` — session, workspace, undo
 - `crates/oku-slides-stt/AGENTS.md` — dictation engines
 - `docs/AGENTS.md` — docs, help content

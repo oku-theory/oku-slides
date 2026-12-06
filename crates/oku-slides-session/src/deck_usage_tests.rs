@@ -22,6 +22,7 @@ pub(crate) fn record(n: u128) -> UsageRecord {
             cache_write: None,
         }),
         cost: Some(oku_slides_core::UsageCost { amount: 0.04, currency: "USD".into() }),
+        route: None,
         extra: serde_json::Map::new(),
     }
 }

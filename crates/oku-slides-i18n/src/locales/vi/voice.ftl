@@ -51,7 +51,6 @@ voice-action-edit-theme = sửa chủ đề
 voice-action-change-setting = thay đổi cài đặt
 voice-action-change-dictation = thay đổi chế độ đọc chính tả
 voice-action-download = tải xuống mô hình
-voice-action-select-agent = đổi tác tử
 voice-say-permission = Tác tử yêu cầu một quyền: hãy nói vâng để cho phép một lần, hoặc không.
 voice-say-agent-refused = Tác nhân AI đã từ chối yêu cầu.
 voice-say-agent-stopped = Tác nhân AI đã dừng.

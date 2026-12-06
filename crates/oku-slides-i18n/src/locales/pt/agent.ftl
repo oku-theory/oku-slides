@@ -52,7 +52,6 @@ agent-confirm-merge = Mesclar { $path } com esta apresentação? Não é possív
 agent-confirm-save-copy = Salvar uma cópia da apresentação como { $path }?
 agent-confirm-dictation-api = Enviar o que você dita para { $host } ({ $url }), modelo { $model }, com o segredo de { $var }?
 agent-confirm-dictation-download = Usar { $name } e baixá-lo agora ({ $size })?
-agent-confirm-agent = Trocar o agente do app para { $name } ({ $command }) quando nenhuma resposta estiver em andamento?
 
 agent-not-found = Agente não encontrado: { $command } não existe nesse caminho nem no PATH do app. Informe o caminho completo em [agent.presets].
 agent-spawn-failed = Não foi possível iniciar o agente: { $command }. Configuração [agent.presets].
@@ -215,11 +214,6 @@ agent-error-attachment-not-base64 = Um anexo não chegou inteiro.
 agent-error-attachment-too-large = Este arquivo é pesado demais para anexar.
 agent-error-attachment-gone = Um anexo não está mais disponível: anexe-o novamente.
 agent-error-too-many-attachments = Uma mensagem pode levar no máximo { $max } anexos.
-agent-error-unknown-agent = Este agente não está mais na configuração.
-agent-error-agent-locked = A escolha do agente é imposta pelo ambiente.
-agent-error-agent-not-saved = Não foi possível salvar a escolha do agente.
-agent-error-unknown-model = Este agente não oferece esse modelo.
-agent-error-model-not-saved = Não foi possível salvar a escolha do modelo.
 voice-error-no-dictation = O ditado não está disponível aqui
 voice-error-busy = O ditado está em andamento: tente de novo quando estiver em repouso
 voice-error-unknown-model = Modelo de ditado desconhecido
@@ -241,5 +235,7 @@ voice-error-bad-rate = A velocidade tem de estar entre 0,5 e 2
 voice-error-unknown-voice = Voz desconhecida para o idioma da interface
 voice-error-speech-unavailable = A leitura em voz alta não está disponível neste computador
 agent-tune-prompt = Afinar a apresentação importada
-agent-settings-unknown-selected = A configuração agent.selected = { $selected } não indica nenhum agente de [agent.presets] (conhecidos: { $known })
+agent-settings-target-unknown-preset = A configuração agent.{ $side } = { $target } não indica nenhum agente de [agent.presets] (conhecidos: { $known })
+agent-settings-target-malformed = A configuração agent.{ $side } = { $target } deve ser um agente, ou agente:modelo, sem nenhuma parte vazia
+agent-settings-router-threshold-out-of-range = A configuração agent.router_threshold = { $value } deve estar estritamente entre 0 e 1
 agent-settings-preset-launch = O agente [agent.presets.{ $id }] precisa de um command

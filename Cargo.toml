@@ -29,6 +29,7 @@ oku-slides-extract = { path = "crates/oku-slides-extract" }
 oku-slides-import = { path = "crates/oku-slides-import" }
 oku-slides-reference = { path = "crates/oku-slides-reference" }
 oku-slides-replay = { path = "crates/oku-slides-replay" }
+oku-slides-router = { path = "crates/oku-slides-router" }
 # Agent : MCP 1.x (ère legacy ≤ 2025-11-25, celle des clients des agents ; voir écart 6) et ACP
 rust-mcp-sdk = "=1.1.0"
 rust-mcp-axum = "=1.0.2"
@@ -179,6 +180,10 @@ tauri-plugin-single-instance = "2.4"
 tauri-plugin-updater = { version = "~2.14", default-features = false, features = ["rustls-tls", "system-proxy"] }
 tauri-plugin-opener = "2.7"
 tauri-runtime = "2.12"
+# Turn router (t-1997): a small quantized LLM classifies each turn, on candle (Metal on macOS).
+candle-core = "=0.11.1"
+candle-transformers = "=0.11.1"
+tokenizers = { version = "0.23.2", default-features = false, features = ["onig"] }
 # Tests
 hound = "3"
 speculoos = "0.13"

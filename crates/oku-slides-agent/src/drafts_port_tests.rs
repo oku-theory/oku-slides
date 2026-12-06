@@ -82,7 +82,7 @@ async fn fixture(known: bool) -> Fixture {
         },
         STORAGE.clone(),
     );
-    let voice = AppVoice::new(None, None, Arc::new(AgentChoice::new(&platform, link.clone())), Handle::current());
+    let voice = AppVoice::new(None, None, Arc::new(AgentChoice::new(&platform, link.clone())));
     let (out_tx, rx) = mpsc::unbounded_channel();
     let starter = Starter::new(StarterParts {
         sessions,
@@ -98,6 +98,7 @@ async fn fixture(known: bool) -> Fixture {
         out_tx,
         table: Arc::default(),
         reader: None,
+        routing: None,
     });
     Fixture { starter, rx, launched, platform, _dir: dir }
 }

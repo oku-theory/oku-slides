@@ -108,7 +108,7 @@ cli-arg-reference = W trybie hifi porównać każdy slajd z renderowaniem refere
 cli-cmd-replay = Odtwarza polecenia scenariusza z agentem, krok po kroku
 cli-cmd-replay-run = Odtwarza kroki scenariusza z jednym agentem: obrazy slajdów, punkt kontrolny, odpowiedzi i koszt każdego kroku
 cli-arg-replay-scenario = Plik scenariusza (scenario.toml)
-cli-arg-replay-agent = Ustawienie wstępne agenta z ustawień, z opcjonalnym modelem (ustawienie:model); domyślnie: wybrany agent
+cli-arg-replay-agent = Ustawienie wstępne agenta z ustawień, z opcjonalnym modelem (ustawienie:model); dwa połączone znakiem + (proste+złożone) uruchamiają router tur; domyślnie: cele z ustawień
 cli-arg-replay-steps = Kroki do odtworzenia: 23..60, 23 lub 23..
 cli-arg-replay-from = Odtwarza od tego kroku do końca, wznawiając od punktu kontrolnego z --base
 cli-arg-replay-base = Folder agenta wcześniejszego przebiegu, od którego punktu kontrolnego wznawia się odtwarzanie
@@ -148,7 +148,7 @@ cli-replay-error-bad-weights = Nieprawidłowe wagi ocen: { $reason }
 cli-replay-error-unanswered-ask = Żadna reguła ani wartość domyślna nie odpowiada na pytanie agenta „{ $question }”
 cli-replay-error-choice-not-offered = Odpowiedź na „{ $question }” nie należy do jego opcji: { $labels }
 cli-replay-error-rule-kind-mismatch = Reguła { $rule } dla „{ $question }” ustawia { $field }, czego pytanie typu { $ask } nie przyjmuje
-cli-replay-error-bad-agent = Nieprawidłowy agent „{ $text }”: oczekiwano ustawienie lub ustawienie:model
+cli-replay-error-bad-agent = Nieprawidłowy agent „{ $text }”: oczekiwano ustawienia, ustawienie:model lub dwóch połączonych znakiem +
 cli-replay-error-run-record-invalid = Nieprawidłowy zapis przebiegu { $path }: { $message }
 cli-replay-error-write = Nie można zapisać { $path }: { $message }
 cli-replay-error-unknown-preset = Brak ustawienia wstępnego agenta „{ $preset }”; znane ustawienia: { $known }
@@ -172,10 +172,15 @@ cli-replay-error-judge-not-found = Nie znaleziono programu oceniającego { $prog
 cli-replay-error-scenario-mismatch = Przebieg { $run } nie jest przebiegiem scenariusza { $scenario }: { $reason }
 cli-replay-error-duplicate-agent = Agent { $agent } podano dwa razy: każdy agent potrzebuje własnego folderu przebiegu
 cli-replay-error-agents-failed = Agenci zakończeni błędem: { $agents }
+cli-replay-error-router-unavailable = Router tur nie może działać: { $message }
 cli-cmd-replay-compare = Porównaj przebiegi obok siebie na stronie HTML: oceny, różnice względem pierwszego przebiegu, koszt i obrazy slajdów
 cli-arg-replay-compare-runs = Foldery agenta porównywanych przebiegów (co najmniej dwa); pierwszy jest punktem odniesienia dla różnic
 cli-arg-replay-compare-out = Plik HTML do zapisania; domyślnie: compare.html obok folderu pierwszego przebiegu
 cli-replay-compare-row = { $agent }: ocena ogólna { $headline } ({ $delta } względem pierwszego), średnia kroków { $steps }, koszt { $cost } USD, oceny o nieznanym koszcie: { $unknown }, oznaczone odpowiedzi: { $flagged }
+cli-replay-compare-routes = { $agent }: prosty { $simple }/{ $routed }, { $fallbacks ->
+    [one] awaryjne: { $fallbacks }
+   *[other] awaryjne: { $fallbacks }
+}
 cli-replay-compared = Porównanie zapisane w { $path }
 cli-replay-agent-failed = { $agent } zakończył się błędem: { $error }
 cli-replay-error-compare-too-few = Do porównania potrzeba co najmniej dwóch przebiegów
@@ -226,6 +231,11 @@ replay-report-col-steps-mean = średnia kroków
 replay-report-col-cost = koszt (USD)
 replay-report-col-duration = czas
 replay-report-col-flagged = oznaczone odpowiedzi
+replay-report-col-routes = trasy
+replay-report-routes = prosty { $simple }/{ $routed }, { $fallbacks ->
+    [one] awaryjne: { $fallbacks }
+   *[other] awaryjne: { $fallbacks }
+}
 replay-report-col-lint = lint slajdów
 replay-report-lint = { $total ->
     [0] lint slajdów: brak uwag

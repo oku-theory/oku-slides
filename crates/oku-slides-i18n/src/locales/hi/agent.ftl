@@ -52,7 +52,6 @@ agent-confirm-merge = { $path } को इस प्रस्तुति मे
 agent-confirm-save-copy = प्रस्तुति की एक प्रति { $path } के रूप में सहेजें?
 agent-confirm-dictation-api = आप जो बोलकर लिखवाते हैं उसे { $host } ({ $url }) पर, मॉडल { $model } के साथ और { $var } की गुप्त कुंजी से भेजें?
 agent-confirm-dictation-download = { $name } उपयोग करें और अभी डाउनलोड करें ({ $size })?
-agent-confirm-agent = कोई उत्तर न चल रहा हो तब ऐप का एजेंट { $name } ({ $command }) पर बदलें?
 
 agent-not-found = एजेंट नहीं मिला: { $command } न उस पाथ पर है, न ऐप के PATH में। [agent.presets] में इसका पूरा पाथ दें।
 agent-spawn-failed = एजेंट शुरू नहीं हो सका: { $command }। सेटिंग [agent.presets]।
@@ -215,11 +214,6 @@ agent-error-attachment-not-base64 = एक अनुलग्नक पूरा
 agent-error-attachment-too-large = यह फ़ाइल संलग्न करने के लिए बहुत भारी है।
 agent-error-attachment-gone = एक अनुलग्नक अब उपलब्ध नहीं है: उसे फिर से संलग्न करें।
 agent-error-too-many-attachments = एक संदेश में अधिकतम { $max } अनुलग्नक हो सकते हैं।
-agent-error-unknown-agent = यह एजेंट अब कॉन्फ़िगरेशन में नहीं है।
-agent-error-agent-locked = एजेंट का चुनाव परिवेश द्वारा तय है।
-agent-error-agent-not-saved = एजेंट का चुनाव सहेजा नहीं जा सका।
-agent-error-unknown-model = यह एजेंट वह मॉडल नहीं देता।
-agent-error-model-not-saved = मॉडल का चुनाव सहेजा नहीं जा सका।
 voice-error-no-dictation = यहाँ डिक्टेशन उपलब्ध नहीं है
 voice-error-busy = डिक्टेशन चल रहा है: रुकने पर फिर से कोशिश करें
 voice-error-unknown-model = अज्ञात डिक्टेशन मॉडल
@@ -241,5 +235,7 @@ voice-error-bad-rate = बोलने की गति 0.5 से 2 के ब�
 voice-error-unknown-voice = इंटरफ़ेस की भाषा के लिए अज्ञात आवाज़
 voice-error-speech-unavailable = इस कंप्यूटर पर ज़ोर से पढ़ना उपलब्ध नहीं है
 agent-tune-prompt = आयात की गई प्रस्तुति को बारीकी से सुधारें
-agent-settings-unknown-selected = सेटिंग agent.selected = { $selected } [agent.presets] के किसी एजेंट का नाम नहीं है (ज्ञात: { $known })
+agent-settings-target-unknown-preset = सेटिंग agent.{ $side } = { $target } [agent.presets] के किसी एजेंट का नाम नहीं है (ज्ञात: { $known })
+agent-settings-target-malformed = सेटिंग agent.{ $side } = { $target } एक एजेंट या एजेंट:मॉडल होनी चाहिए, कोई भाग खाली नहीं होना चाहिए
+agent-settings-router-threshold-out-of-range = सेटिंग agent.router_threshold = { $value } 0 और 1 के बीच होनी चाहिए, दोनों सिरे छोड़कर
 agent-settings-preset-launch = एजेंट [agent.presets.{ $id }] को एक command चाहिए

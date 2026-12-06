@@ -14,7 +14,7 @@ pub enum Applied {
 }
 
 /// Implémenter ce trait pour donner à l'agent les réglages de l'app : `config.toml`
-/// (au prochain lancement). La dictée et l'agent de l'app passent par `VoicePort`.
+/// (au prochain lancement). La dictée de l'app passe par `VoicePort`.
 pub trait SettingsPort: Send + Sync + std::fmt::Debug {
     /// Valeurs par clé pointée (`dictation.model`, `history.limit`…).
     fn read(&self) -> BTreeMap<String, Value>;

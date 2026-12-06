@@ -5,11 +5,11 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use color_eyre::eyre::{Result, eyre};
-use oku_slides_core::UsageRecord;
+use oku_slides_core::{UsageRecord, UsageRoute};
 use oku_slides_i18n::Localizer;
 use oku_slides_platform::storage::Storage;
 use oku_slides_replay::{
-    CHECKPOINT_FILE, Decision, ReplayError, SlideShot, safe_name, step_dir, write_bytes, write_json,
+    AgentSpec, CHECKPOINT_FILE, Decision, ReplayError, SlideShot, safe_name, step_dir, write_bytes, write_json,
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -24,6 +24,9 @@ const LEDGER_WAIT: Duration = Duration::from_secs(2);
 
 /// The warning of a step whose turn left no usage record (or one without a USD cost).
 pub(crate) const USAGE_MISSING: &str = "usage-missing";
+
+/// The warning of a step the router could not decide: its turn went to the complex agent.
+pub(crate) const ROUTER_FALLBACK: &str = "router-fallback";
 
 /// SHA-256 of `bytes`, hex.
 pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
@@ -69,24 +72,43 @@ pub(crate) fn new_usage(
     }
 }
 
-/// The model a usage record ran on, when it is not the one asked.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum OtherModel<'r> {
-    /// The agent named the model it ran on.
-    Named(&'r str),
-    /// The agent named no model.
-    Untold,
+/// A turn that ran on another model than the one its target asked for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct OtherModel {
+    /// The model the turn's target asked for.
+    pub asked: String,
+    /// The model the agent named; `None`: it named none.
+    pub used: Option<String>,
 }
 
-/// The first record of `records` not run on `asked`; `None` when every record ran on it.
+/// The first record of `records` not run on the model its target asked for; `None` when every
+/// record that asked for one ran on it.
 ///
+/// A record's target is the side of `agent` its route names; a record without a route went to
+/// the complex side, the only one when nothing is routed. A target that asks no model accepts any.
 /// The agent may ignore a model id it does not offer: the run must not go on with another.
-pub(crate) fn other_model<'r>(records: &'r [UsageRecord], asked: &str) -> Option<OtherModel<'r>> {
-    records
-        .iter()
-        .map(|r| r.model.as_deref())
-        .find(|m| *m != Some(asked))
-        .map(|m| m.map_or(OtherModel::Untold, OtherModel::Named))
+pub(crate) fn other_model(records: &[UsageRecord], agent: &AgentSpec) -> Option<OtherModel> {
+    records.iter().find_map(|r| {
+        let role = r.route.as_ref().map_or("complex", |route| route.role.as_str());
+        let asked = agent.model_of(role)?;
+        (r.model.as_deref() != Some(asked)).then(|| OtherModel { asked: asked.to_owned(), used: r.model.clone() })
+    })
+}
+
+/// What ran a step's turn: the router's choice, and the agent and model that served it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) struct Ran {
+    pub route: Option<UsageRoute>,
+    pub agent: Option<String>,
+    pub model: Option<String>,
+}
+
+/// The first routed record of `records`, else the first one; nothing when there is none.
+pub(crate) fn ran(records: &[UsageRecord]) -> Ran {
+    let Some(record) = records.iter().find(|r| r.route.is_some()).or_else(|| records.first()) else {
+        return Ran::default();
+    };
+    Ran { route: record.route.clone(), agent: Some(record.agent.clone()), model: record.model.clone() }
 }
 
 /// The USD cost and the tokens of `records`; each `None` unless every record has it.

@@ -519,7 +519,7 @@
            "bold": true
           },
           {
-           "t": " : le ⚙ de la barre de dictée ouvre les réglages de la dictée et de l'agent dans la zone de l'agent. Ils restent ouverts jusqu'à leur fermeture et suivent chaque changement. L'agent peut les ouvrir et les modifier sur demande ; le passage à l'API, un téléchargement et un changement d'agent vous demandent d'abord, et un changement d'agent attend qu'aucune réponse ne soit en cours."
+           "t": " : le ⚙ de la barre de dictée ouvre les réglages de la dictée dans la zone de l'agent. Ils restent ouverts jusqu'à leur fermeture et suivent chaque changement. L'agent peut les ouvrir et les modifier sur demande ; le passage à l'API et un téléchargement vous demandent d'abord."
           }
          ],
          "list": "bullet"
@@ -1894,7 +1894,7 @@
    "kind": "essentiel/content",
    "params": {
     "kicker": "Réglages",
-    "title": "Dictée et agent",
+    "title": "La dictée et les cibles de l'agent",
     "layout": "default",
     "blocks": [
      {
@@ -1905,11 +1905,11 @@
         {
          "runs": [
           {
-           "t": "OKU_SLIDES_AGENT__SELECTED",
+           "t": "OKU_SLIDES_AGENT__SIMPLE, OKU_SLIDES_AGENT__COMPLEX",
            "bold": true
           },
           {
-           "t": " : l'agent, une clé de [agent.presets] (claude, codex, gemini, omp) ; le choix de l'agent est alors verrouillé. Une clé inconnue empêche le lancement."
+           "t": " : les cibles simple et complexe, chacune une clé de [agent.presets] (claude, codex, gemini, omp), éventuellement suivie de :modèle. Une clé inconnue empêche le lancement."
           }
          ],
          "list": "bullet"
@@ -1969,7 +1969,7 @@
            "bold": true
           },
           {
-           "t": " : choisi dans la boîte Dictée et agent parmi les modèles qu'il propose ; ouvrir la boîte démarre l'agent pour les lister, et en attendant sa réponse la boîte montre sa dernière liste (agent-models.json, dans le dossier des données) ; enregistré en model dans son [agent.presets.<id>] de config.toml, il vaut à partir du prochain message de chaque onglet."
+           "t": " : donné dans config.toml, après l'identifiant du préréglage, sous la forme \"<préréglage>:<modèle>\" dans [agent] simple et complex ; il n'est utilisé que si l'agent le propose. Un model dans le [agent.presets.<id>] d'un préréglage est ignoré, avec un avertissement."
           }
          ],
          "list": "bullet"

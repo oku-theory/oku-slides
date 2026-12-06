@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use oku_slides_core::UsageRoute;
 use oku_slides_platform::storage::Storage;
 use speculoos::prelude::*;
 use time::OffsetDateTime;
@@ -37,6 +38,9 @@ fn step(id: u32, cost_usd: Option<f64>) -> StepRecord {
         judged: None,
         error: None,
         checkpoint: Some("step-001/deck.oku-slides.pdf".into()),
+        route: None,
+        agent: None,
+        model: None,
         lint: None,
     }
 }
@@ -45,7 +49,7 @@ fn record(steps: Vec<StepRecord>) -> RunRecord {
     RunRecord {
         meta: RunMeta {
             scenario: "smoke".into(),
-            agent: AgentSpec { preset: "fake".into(), model: Some("m1".into()) },
+            agent: AgentSpec::single(target("fake", Some("m1"))),
             git_sha: Some("abc".into()),
             start_step: 1,
             base: Some(BaseRef { run: PathBuf::from("/runs/a/fake"), checkpoint_sha256: "cd".into() }),
@@ -72,34 +76,97 @@ fn load(dir: &Path) -> Result<RunRecord, ReplayError> {
     RunRecord::load(&storage(), dir)
 }
 
-#[test]
-fn agent_spec_parse_with_and_without_model() {
-    let bare = AgentSpec::parse("codex").unwrap_or_else(|e| panic!("{e}"));
-    assert_that!(bare).is_equal_to(AgentSpec { preset: "codex".into(), model: None });
-    let with = AgentSpec::parse("codex:o3").unwrap_or_else(|e| panic!("{e}"));
-    assert_that!(with).is_equal_to(AgentSpec { preset: "codex".into(), model: Some("o3".into()) });
+fn target(preset: &str, model: Option<&str>) -> Target {
+    Target::new(preset, model.map(str::to_owned))
+}
+
+fn parsed(text: &str) -> AgentSpec {
+    AgentSpec::parse(text).unwrap_or_else(|e| panic!("{e}"))
 }
 
 #[test]
-fn agent_spec_parse_splits_at_first_colon() {
-    let spec = AgentSpec::parse("a:b:c").unwrap_or_else(|e| panic!("{e}"));
-    assert_that!(spec).is_equal_to(AgentSpec { preset: "a".into(), model: Some("b:c".into()) });
+fn parse_one_target_sets_both_sides() {
+    let bare = parsed("codex");
+    assert_that!(bare).is_equal_to(AgentSpec { simple: target("codex", None), complex: target("codex", None) });
+    assert_that!(bare.routed()).is_false();
+    let with = parsed("codex:o3");
+    assert_that!(with).is_equal_to(AgentSpec::single(target("codex", Some("o3"))));
 }
 
 #[test]
-fn agent_spec_parse_empty_part_is_refused() {
-    for text in ["", ":o3", "codex:"] {
+fn parse_splits_a_side_at_first_colon() {
+    assert_that!(parsed("a:b:c")).is_equal_to(AgentSpec::single(target("a", Some("b:c"))));
+}
+
+#[test]
+fn parse_pair() {
+    let spec = parsed("claude:haiku+codex:o3");
+    assert_that!(spec)
+        .is_equal_to(AgentSpec { simple: target("claude", Some("haiku")), complex: target("codex", Some("o3")) });
+    assert_that!(spec.routed()).is_true();
+    assert_that!(spec.model_of("simple")).is_equal_to(Some("haiku"));
+    assert_that!(spec.model_of("complex")).is_equal_to(Some("o3"));
+}
+
+#[test]
+fn parse_two_plus_is_bad_agent() {
+    for text in ["a+b+c", "a+", "+b", "+", "", ":o3", "codex:", "a+b:", "a:+b"] {
         let kind = AgentSpec::parse(text).map_err(|e| e.kind());
         assert_that!(kind).is_err_containing(ReplayErrorKind::BadAgent);
     }
 }
 
 #[test]
-fn agent_spec_dir_name_includes_model() {
-    let spec = AgentSpec { preset: "codex".into(), model: Some("o3".into()) };
+fn single_dir_name_includes_model() {
+    let spec = AgentSpec::single(target("codex", Some("o3")));
     assert_that!(spec.dir_name()).is_equal_to("codex-o3".to_owned());
-    let odd = AgentSpec { preset: "../x".into(), model: Some("a/b c".into()) };
+    let odd = AgentSpec::single(target("../x", Some("a/b c")));
     assert_that!(odd.dir_name()).is_equal_to("___x-a_b_c".to_owned());
+}
+
+#[test]
+fn pair_dir_name() {
+    assert_that!(parsed("claude:haiku+claude:sonnet").dir_name()).is_equal_to("claude-haiku+claude-sonnet".to_owned());
+    let odd = AgentSpec { simple: target("../x", None), complex: target("a/b", Some("c d")) };
+    assert_that!(odd.dir_name()).is_equal_to("___x+a_b-c_d".to_owned());
+    // The same target on both sides is one agent, not a pair.
+    assert_that!(parsed("codex+codex").dir_name()).is_equal_to("codex".to_owned());
+}
+
+#[test]
+fn agent_spec_json_round_trips_and_reads_the_single_form() {
+    let spec = parsed("claude:haiku+codex:o3");
+    let json = serde_json::to_string(&spec).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(json.as_str()).is_equal_to(r#"{"simple":"claude:haiku","complex":"codex:o3"}"#);
+    let back: AgentSpec = serde_json::from_str(&json).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(back).is_equal_to(spec);
+    let old: AgentSpec = serde_json::from_str(r#"{"preset":"codex","model":"o3"}"#).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(old).is_equal_to(AgentSpec::single(target("codex", Some("o3"))));
+    assert_that!(serde_json::from_str::<AgentSpec>(r#"{"preset":"","model":null}"#).is_err()).is_true();
+}
+
+#[test]
+fn step_record_keeps_the_route_and_target() {
+    let routed = StepRecord {
+        route: Some(UsageRoute { role: "simple".into(), reason: "decided:0.91".into() }),
+        agent: Some("claude".into()),
+        model: Some("claude-haiku-4-5".into()),
+        ..step(1, Some(0.5))
+    };
+    let json = serde_json::to_string(&routed).unwrap_or_else(|e| panic!("{e}"));
+    let back: StepRecord = serde_json::from_str(&json).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(back.clone()).is_equal_to(routed);
+    assert_that!(back.fell_back()).is_false();
+    let fell = StepRecord {
+        route: Some(UsageRoute { role: "complex".into(), reason: "fallback:too-slow".into() }),
+        ..step(2, None)
+    };
+    assert_that!(fell.fell_back()).is_true();
+    // A step of an older run has none of the three.
+    let plain = serde_json::to_string(&step(3, None)).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(plain.contains("route")).is_false();
+    let old: StepRecord = serde_json::from_str(&plain).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(old.route).is_none();
 }
 
 #[test]
@@ -273,6 +340,24 @@ fn run_record_load_judged_verdict_round_trips() {
     run.meta.judge_model = Some("opus".into());
     run.meta.rubric_sha256 = Some("ab".into());
     assert_that!(save_and_load(&run)).is_ok().is_equal_to(run);
+}
+
+#[test]
+fn routed_simple_counts_the_simple_steps_out_of_the_routed_ones() {
+    let routed = |id: u32, role: &str, reason: &str| StepRecord {
+        route: Some(UsageRoute { role: role.into(), reason: reason.into() }),
+        ..step(id, None)
+    };
+    let mut record = record(vec![
+        routed(1, "simple", "decided:0.91"),
+        routed(2, "complex", "fallback:too-slow"),
+        routed(3, "complex", "rule:first-turn"),
+        step(4, None),
+    ]);
+    assert_that!(record.routed_simple()).is_equal_to((1, 3));
+    assert_that!(record.fallbacks()).is_equal_to(1);
+    record.steps.clear();
+    assert_that!(record.routed_simple()).is_equal_to((0, 0));
 }
 
 #[test]

@@ -249,7 +249,8 @@ pub(crate) fn judge_run(
     let run_dir = storage::canonical(run_dir).map_err(|e| replay(&ReplayError::read(run_dir, e), l))?;
     let judged: Vec<u32> = record.steps.iter().filter(|s| is_judged(scenario, s)).map(|s| s.id).collect();
     let refs = copy_references(storage, scenario, &judged, &run_dir).map_err(|e| replay(&e, l))?;
-    if record.meta.agent.model.as_deref() == Some(command.label.as_str()) {
+    let agent = &record.meta.agent;
+    if [&agent.simple, &agent.complex].iter().any(|t| t.model.as_deref() == Some(command.label.as_str())) {
         tracing::warn!(model = command.label, "replay: the judge is the model it judges");
     }
     // Every step's slides are picked before the old verdicts go, so a bad deck.json leaves them.

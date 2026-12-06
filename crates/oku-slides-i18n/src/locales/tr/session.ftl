@@ -783,9 +783,6 @@ voice-api-version = Azure API sürümü
 voice-api-headers = Ek başlıklar
 voice-api-azure-note = Azure OpenAI: adres olarak kaynak adresi (https://….openai.azure.com), model olarak dağıtım adı, anahtar değişkeni (api-key olarak gönderilir) ve API sürümü, örneğin 2025-03-01-preview. OpenAI için sürümü boş bırakın. Başlıklarda $NAME bir değişkeni okur.
 voice-cancel = İptal
-voice-agent-title = Ajan
-voice-agent-busy = Ajanı değiştirmek devam eden turu durduracak.
-voice-agent-locked = Seçim ortam tarafından belirlendi (OKU_SLIDES_AGENT__SELECTED).
 voice-model-parakeet = Parakeet v3
 voice-model-api = API ({ $model })
 voice-silence-off = Asla
@@ -794,14 +791,6 @@ voice-size-mb = { $value } MB
 voice-size-gb = { $value } GB
 voice-unavailable = Bu dil için kullanılamıyor: { $models }
 voice-downloading = { $name } indiriliyor · %{ $percent }
-voice-agent-pending = Çalışan yanıt kalmadığında { $name } aracına geçilecek.
-voice-agent-model = Model
-voice-agent-model-later = Ajanın modelleri ajan başlar başlamaz listelenir.
-voice-agent-model-asked = İstenen model: { $model }. Ajanın modelleri ajan başlar başlamaz listelenir.
-voice-agent-model-missing = Bu ajan { $model } modelini sunmuyor: gösterilen modeli kullanır.
-voice-agent-model-next = Yeni model her sekmedeki bir sonraki mesajdan itibaren geçerli olur.
-voice-agent-model-remembered = Bu ajanın son açılışındaki modeller. Yeni model her sekmede bir sonraki mesajdan itibaren geçerlidir.
-voice-agent-model-not-remembered = { $model } bu ajanın son listesinde yoktu: yalnızca ajan sunarsa istenir.
 
 deck-packs-guide = { $origin ->
     [builtin] Ajanlar için kılavuz (yerleşik)

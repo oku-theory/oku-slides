@@ -22,8 +22,8 @@ Spec: `docs/superpowers/specs/2026-11-30-replay-eval-design.md`.
   `choice`, `text`, `permission`) answers every ask of that kind, a text match (folded substring) once;
   no rule falls to `Defaults`, flagged. The `Decision` is the UI action (`choose`, `answer`, `confirm`,
   `permission`). The surface shapes are pinned by the CLI's `replay/wire_tests.rs` against the real builders.
-- `run`: the run folder's model. `AgentSpec` (`preset[:model]`, `dir_name`), `RunRecord` (`run.json`:
-  `RunMeta` with the judge's model, rubric hash and `--variant` hash, a `StepRecord` per step with its `SlideShot`s, cost,
+- `run`: the run folder's model. `AgentSpec` (`simple` and `complex` `Target`s: `a`, both sides the same, or `a+b`, routed, each side `preset[:model]`; `dir_name` is `a+b` sanitized for a pair), `RunRecord` (`run.json`:
+  `RunMeta` with the judge's model, rubric hash and `--variant` hash, a `StepRecord` per step with its `SlideShot`s, cost, the turn's `route` (the usage record's `UsageRoute`), `agent` and `model` that ran it (`fell_back`: the router could not decide and the turn went to complex; `RunRecord::fallbacks` counts them),
   `StopReason`, checkpoint, `Judged`, `lint` (findings per rule after the step, absent in older runs); `load` refuses bad costs and scores and shots leaving the folder), `cost()` (judge passes included),
   `flagged()`; `step_dir`, `checkpoint_for`, `start_checkpoint` (the step a resumed run opens);
   `write_bytes`/`write_json` (atomic, errors as `ReplayError`). A turn the agent itself cancels or
@@ -32,7 +32,7 @@ Spec: `docs/superpowers/specs/2026-11-30-replay-eval-design.md`.
   `rel_url` (percent-encoded relative names only; a bad name renders "picture unavailable"). `report`: `render_report`
   (steps, answers, judge tables, deck beside its reference; `References` from the CLI). `compare`/`compare_report`:
   `compare` (`Comparison` serializes to the CLI's `matrix.json`) refuses fewer than two runs or runs differing in scenario, start step, checkpoint, judge or rubric;
-  `Comparison::rows`, `render_comparison` (deltas against the first run, the last step's lint total too). Labels go through Fluent (`replay-report-*`), `<html lang>` follows the locale.
+  `RunSummary::fallbacks` and `CompareRow::fallbacks` count each run's fallback steps, so a routed run whose router fell back is not read as complex-only; `Comparison::rows`, `render_comparison` (deltas against the first run, the last step's lint total too). Labels go through Fluent (`replay-report-*`), `<html lang>` follows the locale.
 - `variant`: `validate_variant` (lstat walk of an untrusted folder: regular files only, capped in count and bytes, each instruction at the agent's cap,
   read once; `VariantFiles`), `copy_variant`, `variant_hash`. `train`: `train(bench, cfg, start, out)` over a `Bench`
   (the CLI's replays and optimizer): baseline, then per iteration a proposal into `variant-NN`, train then holdout

@@ -52,7 +52,6 @@ agent-confirm-merge = هل تريد دمج { $path } في هذا العرض؟ ل
 agent-confirm-save-copy = هل تريد حفظ نسخة من العرض باسم { $path }؟
 agent-confirm-dictation-api = هل تريد إرسال ما تمليه إلى { $host } ({ $url }) بالنموذج { $model } مع سر { $var }؟
 agent-confirm-dictation-download = هل تريد استخدام { $name } وتنزيله الآن ({ $size })؟
-agent-confirm-agent = هل تريد تبديل وكيل التطبيق إلى { $name } ({ $command }) عندما لا يكون أي رد قيد التشغيل؟
 
 agent-not-found = لم يتم العثور على الوكيل: { $command } غير موجود في هذا المسار ولا في PATH الخاص بالتطبيق. اكتب مساره الكامل في [agent.presets].
 agent-spawn-failed = تعذّر تشغيل الوكيل: { $command }. إعداد [agent.presets].
@@ -231,11 +230,6 @@ agent-error-attachment-not-base64 = لم يصل مرفق كاملًا.
 agent-error-attachment-too-large = هذا الملف أثقل من أن يُرفق.
 agent-error-attachment-gone = لم يعد مرفق متاحًا: أرفقه مرة أخرى.
 agent-error-too-many-attachments = يمكن أن تحمل الرسالة { $max } مرفقات على الأكثر.
-agent-error-unknown-agent = لم يعد هذا الوكيل موجودًا في الإعدادات.
-agent-error-agent-locked = اختيار الوكيل تفرضه البيئة.
-agent-error-agent-not-saved = تعذّر حفظ اختيار الوكيل.
-agent-error-unknown-model = لا يقدّم هذا الوكيل ذلك النموذج.
-agent-error-model-not-saved = تعذّر حفظ اختيار النموذج.
 voice-error-no-dictation = الإملاء غير متاح هنا
 voice-error-busy = الإملاء قيد التشغيل: أعد المحاولة عندما يتوقف
 voice-error-unknown-model = نموذج إملاء غير معروف
@@ -257,5 +251,7 @@ voice-error-bad-rate = يجب أن تكون سرعة الكلام بين 0.5 و2
 voice-error-unknown-voice = صوت غير معروف للغة الواجهة
 voice-error-speech-unavailable = القراءة بصوت عالٍ غير متاحة على هذا الكمبيوتر
 agent-tune-prompt = اضبط العرض التقديمي المستورد بدقة
-agent-settings-unknown-selected = الإعداد agent.selected = { $selected } لا يشير إلى أي وكيل في [agent.presets] (المعروفة: { $known })
+agent-settings-target-unknown-preset = الإعداد agent.{ $side } = { $target } لا يشير إلى أي وكيل في [agent.presets] (المعروفة: { $known })
+agent-settings-target-malformed = يجب أن يكون الإعداد agent.{ $side } = { $target } وكيلًا أو وكيل:نموذج، دون أي جزء فارغ
+agent-settings-router-threshold-out-of-range = الإعداد agent.router_threshold = { $value } يجب أن يكون بين 0 و1 دون احتساب الحدين
 agent-settings-preset-launch = يحتاج الوكيل [agent.presets.{ $id }] إلى command

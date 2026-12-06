@@ -777,9 +777,6 @@ voice-api-version = Azure API 版本
 voice-api-headers = 附加请求头
 voice-api-azure-note = Azure OpenAI：地址填资源地址（https://….openai.azure.com），模型填部署名称，填写密钥变量（以 api-key 发送）和 API 版本，例如 2025-03-01-preview。使用 OpenAI 时版本留空。在标头中，$NAME 读取一个变量。
 voice-cancel = 取消
-voice-agent-title = 智能体
-voice-agent-busy = 切换智能体将中断当前回合。
-voice-agent-locked = 该选择由环境指定 (OKU_SLIDES_AGENT__SELECTED)。
 voice-model-parakeet = Parakeet v3
 voice-model-api = API ({ $model })
 voice-silence-off = 从不
@@ -788,14 +785,6 @@ voice-size-mb = { $value } MB
 voice-size-gb = { $value } GB
 voice-unavailable = 此语言不可用：{ $models }
 voice-downloading = 正在下载 { $name } · { $percent }%
-voice-agent-pending = 一旦没有正在进行的回复，就切换到 { $name }。
-voice-agent-model = 模型
-voice-agent-model-later = 智能体启动后即列出其模型。
-voice-agent-model-asked = 已请求的模型：{ $model }。智能体启动后即列出其模型。
-voice-agent-model-missing = 此智能体不提供 { $model }：它使用显示的模型。
-voice-agent-model-next = 新模型从每个标签页的下一条消息起生效。
-voice-agent-model-remembered = 此智能体上次启动时提供的模型。新模型从每个标签页的下一条消息起生效。
-voice-agent-model-not-remembered = { $model } 不在此智能体上次的列表中：仅当智能体提供它时才会请求。
 
 deck-packs-guide = { $origin ->
     [builtin] 智能体指南 (内置)

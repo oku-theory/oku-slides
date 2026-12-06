@@ -1,7 +1,7 @@
-//! Ce que montre la boîte des réglages de la dictée et de l'agent.
+//! Ce que montre la boîte des réglages de la dictée.
 //!
 //! Aucun texte traduit : la boîte le traduit à chaque construction.
-//! Les modèles et les agents sont des chaînes exprès : la session ne dépend pas de `oku-slides-stt`.
+//! Les modèles sont des chaînes exprès : la session ne dépend pas de `oku-slides-stt`.
 
 use serde_json::{Map, Value};
 
@@ -93,71 +93,6 @@ pub struct DictationView {
     pub idle: bool,
 }
 
-/// Un agent proposé au choix.
-#[derive(Debug, Clone, PartialEq)]
-pub struct AgentPresetView {
-    /// Son id.
-    pub id: String,
-    /// Son nom.
-    pub name: String,
-    /// Sa commande et ses arguments.
-    pub command: String,
-}
-
-/// A model the active agent offers.
-#[derive(Debug, Clone, PartialEq)]
-pub struct AgentModelView {
-    /// Its value id, sent back to the agent.
-    pub id: String,
-    /// Its name, shown as the agent gives it.
-    pub name: String,
-    /// Its description from the agent, if any.
-    pub hint: Option<String>,
-}
-
-/// The active agent's models, as the box shows them.
-#[derive(Debug, Clone, PartialEq)]
-pub enum AgentModelsView {
-    /// No session of this agent has told its models yet.
-    Unknown {
-        /// The model the app asks for, if any.
-        chosen: Option<String>,
-    },
-    /// The agent offers these models.
-    Offered {
-        /// The offered models, in the agent's order.
-        models: Vec<AgentModelView>,
-        /// The model of the agent's last session.
-        current: String,
-        /// The model the app asks for, if any; it may not be offered.
-        chosen: Option<String>,
-    },
-    /// No session of this launch has told its models yet: those the agent offered before.
-    Remembered {
-        /// The models offered at the agent's last launch, in its order.
-        models: Vec<AgentModelView>,
-        /// The model the app asks for, if any; it may not be offered.
-        chosen: Option<String>,
-    },
-}
-
-/// Les agents tels que les montre la boîte.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct AgentsView {
-    /// Les agents proposés.
-    pub presets: Vec<AgentPresetView>,
-    /// L'id de l'agent actif.
-    pub active: String,
-    /// Une réponse tourne : changer d'agent l'interromprait.
-    pub busy: bool,
-    /// L'environnement impose l'agent : pas de choix.
-    pub locked: bool,
-    /// L'id de l'agent choisi, en attente de la fin des réponses.
-    pub pending: Option<String>,
-    /// The active agent's models; `None` when it offers no model choice.
-    pub models: Option<AgentModelsView>,
-}
-
 /// The speaking rates the box offers, as factors of the OS default.
 pub const SPEECH_RATES: [f32; 5] = [0.75, 1.0, 1.25, 1.5, 2.0];
 
@@ -220,8 +155,6 @@ impl SpeechView {
 pub struct VoiceView {
     /// La dictée ; `None` sans moteur de dictée.
     pub dictation: Option<DictationView>,
-    /// Les agents.
-    pub agents: AgentsView,
     /// The read-aloud; `None` without an OS voice host.
     pub speech: Option<SpeechView>,
 }
@@ -317,16 +250,6 @@ pub enum VoiceEvent {
     },
     /// Annuler le téléchargement d'un modèle de dictée.
     CancelDictationDownload,
-    /// Choisir l'agent de l'app.
-    SelectAgent {
-        /// L'id de l'agent.
-        id: String,
-    },
-    /// Choose the model the active agent's sessions use.
-    SelectAgentModel {
-        /// The model's value id, offered by the agent.
-        id: String,
-    },
     /// Change the read-aloud settings.
     Speech(SpeechPatch),
 }
@@ -368,8 +291,6 @@ pub fn voice_event(name: &str, context: &Map<String, Value>) -> Option<VoiceEven
         }
         "download" => Some(VoiceEvent::DownloadDictation { model: text("model")? }),
         "cancel_download" => Some(VoiceEvent::CancelDictationDownload),
-        "select" => Some(VoiceEvent::SelectAgent { id: text("id")? }),
-        "agent_model" => Some(VoiceEvent::SelectAgentModel { id: text("id").filter(|id| !id.is_empty())? }),
         "read_aloud" => speech(SpeechPatch { read_aloud: Some(flag("on")?), ..Default::default() }),
         "speech_voice" => speech(SpeechPatch { voice: Some(text("id")?), ..Default::default() }),
         "speech_rate" => {

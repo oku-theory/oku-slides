@@ -63,6 +63,8 @@ pub(crate) enum ReplayCliErrorKind {
     BadOptimizerCommand,
     /// The optimizer's program is not found.
     OptimizerNotFound,
+    /// The router model needed by a routed pair cannot be loaded.
+    RouterUnavailable,
 }
 
 #[cfg(test)]
@@ -95,6 +97,7 @@ impl ReplayCliErrorKind {
         Self::BaseStepFailed,
         Self::BadOptimizerCommand,
         Self::OptimizerNotFound,
+        Self::RouterUnavailable,
     ];
 }
 
@@ -194,6 +197,8 @@ pub(crate) enum Inner {
     BadOptimizerCommand { text: String, message: String, backtrace: Backtrace },
     #[snafu(display("the optimizer program {program} is not found"))]
     OptimizerNotFound { program: String, backtrace: Backtrace },
+    #[snafu(display("the turn router is unavailable: {message}"))]
+    RouterUnavailable { message: String, backtrace: Backtrace },
 }
 
 impl From<Inner> for ReplayCliError {
@@ -258,6 +263,7 @@ impl ReplayCliError {
             Inner::BaseStepFailed { .. } => ReplayCliErrorKind::BaseStepFailed,
             Inner::BadOptimizerCommand { .. } => ReplayCliErrorKind::BadOptimizerCommand,
             Inner::OptimizerNotFound { .. } => ReplayCliErrorKind::OptimizerNotFound,
+            Inner::RouterUnavailable { .. } => ReplayCliErrorKind::RouterUnavailable,
         }
     }
 
@@ -289,6 +295,7 @@ impl ReplayCliError {
             Inner::JudgeNotFound { program, .. } | Inner::OptimizerNotFound { program, .. } => {
                 vec![("program", program.clone())]
             }
+            Inner::RouterUnavailable { message, .. } => vec![("message", message.clone())],
             Inner::DuplicateAgent { agent, .. } => vec![("agent", agent.clone())],
             Inner::AgentsFailed { agents, .. } => vec![("agents", agents.clone())],
             Inner::GuardTooManyFiles { root, limit, .. } => vec![("root", root.clone()), ("limit", limit.to_string())],

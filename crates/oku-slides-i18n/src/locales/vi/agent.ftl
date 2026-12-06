@@ -52,7 +52,6 @@ agent-confirm-merge = Hợp nhất { $path } vào bản trình bày này? Không
 agent-confirm-save-copy = Lưu một bản sao của bản trình bày thành { $path }?
 agent-confirm-dictation-api = Gửi những gì bạn đọc chính tả tới { $host } ({ $url }), mô hình { $model }, kèm bí mật của { $var }?
 agent-confirm-dictation-download = Dùng { $name } và tải xuống ngay ({ $size })?
-agent-confirm-agent = Chuyển tác nhân của ứng dụng sang { $name } ({ $command }) khi không còn phản hồi nào đang chạy?
 
 agent-not-found = Không tìm thấy tác nhân AI: { $command } không có ở đường dẫn đó và cũng không có trong PATH của ứng dụng. Hãy ghi đường dẫn đầy đủ trong [agent.presets].
 agent-spawn-failed = Không thể khởi động tác nhân AI: { $command }. Cài đặt [agent.presets].
@@ -207,11 +206,6 @@ agent-error-attachment-not-base64 = Một tệp đính kèm không đến đầy
 agent-error-attachment-too-large = Tệp này quá nặng để đính kèm.
 agent-error-attachment-gone = Một tệp đính kèm không còn khả dụng: hãy đính kèm lại.
 agent-error-too-many-attachments = Một tin nhắn chỉ mang được tối đa { $max } tệp đính kèm.
-agent-error-unknown-agent = Tác nhân này không còn trong cấu hình.
-agent-error-agent-locked = Lựa chọn tác nhân do môi trường áp đặt.
-agent-error-agent-not-saved = Không thể lưu lựa chọn tác nhân.
-agent-error-unknown-model = Tác nhân này không cung cấp mô hình đó.
-agent-error-model-not-saved = Không thể lưu lựa chọn mô hình.
 voice-error-no-dictation = Đọc chính tả không khả dụng ở đây
 voice-error-busy = Đang đọc chính tả: hãy thử lại khi đã rảnh
 voice-error-unknown-model = Mô hình đọc chính tả không xác định
@@ -233,5 +227,7 @@ voice-error-bad-rate = Tốc độ đọc phải từ 0,5 đến 2
 voice-error-unknown-voice = Giọng đọc không xác định cho ngôn ngữ giao diện
 voice-error-speech-unavailable = Không thể đọc to trên máy tính này
 agent-tune-prompt = Tinh chỉnh bài trình bày đã nhập
-agent-settings-unknown-selected = Thiết lập agent.selected = { $selected } không chỉ tới tác nhân AI nào trong [agent.presets] (đã biết: { $known })
+agent-settings-target-unknown-preset = Thiết lập agent.{ $side } = { $target } không chỉ tới tác nhân AI nào trong [agent.presets] (đã biết: { $known })
+agent-settings-target-malformed = Thiết lập agent.{ $side } = { $target } phải là một tác nhân AI, hoặc tác nhân:mô hình, không có phần nào để trống
+agent-settings-router-threshold-out-of-range = Cài đặt agent.router_threshold = { $value } phải nằm trong khoảng mở từ 0 đến 1
 agent-settings-preset-launch = Tác nhân AI [agent.presets.{ $id }] cần có command

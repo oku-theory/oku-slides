@@ -52,7 +52,6 @@ agent-confirm-merge = 將 { $path } 合併到此簡報？此操作無法復原�
 agent-confirm-save-copy = 將簡報的副本另存為 { $path }？
 agent-confirm-dictation-api = 要將您的聽寫內容傳送到 { $host }（{ $url }），模型 { $model }，並使用 { $var } 中的金鑰嗎？
 agent-confirm-dictation-download = 要使用 { $name } 並立即下載嗎（{ $size }）？
-agent-confirm-agent = 要在沒有回覆執行時將應用程式代理切換為 { $name }（{ $command }）嗎？
 
 agent-not-found = 找不到 AI 代理：{ $command } 不在該路徑，也不在應用程式的 PATH 中。請在 [agent.presets] 中填寫完整路徑。
 agent-spawn-failed = 無法啟動 AI 代理：{ $command }。設定 [agent.presets]。
@@ -207,11 +206,6 @@ agent-error-attachment-not-base64 = 附件沒有完整送達。
 agent-error-attachment-too-large = 此檔案太大，無法附加。
 agent-error-attachment-gone = 附件已無法使用：請重新附加。
 agent-error-too-many-attachments = 一則訊息最多可帶{ $max }個附件。
-agent-error-unknown-agent = 此代理已不在設定中。
-agent-error-agent-locked = 代理的選擇由環境指定。
-agent-error-agent-not-saved = 無法儲存代理的選擇。
-agent-error-unknown-model = 此代理不提供該模型。
-agent-error-model-not-saved = 無法儲存模型的選擇。
 voice-error-no-dictation = 此處無法使用聽寫
 voice-error-busy = 聽寫正在進行：請在閒置後重試
 voice-error-unknown-model = 未知的聽寫模型
@@ -233,5 +227,7 @@ voice-error-bad-rate = 語速必須介於 0.5 到 2 之間
 voice-error-unknown-voice = 介面語言的未知語音
 voice-error-speech-unavailable = 這部電腦無法使用朗讀
 agent-tune-prompt = 微調匯入的簡報
-agent-settings-unknown-selected = 設定 agent.selected = { $selected } 未指向 [agent.presets] 中的任何 AI 代理（已知：{ $known }）
+agent-settings-target-unknown-preset = 設定 agent.{ $side } = { $target } 未指向 [agent.presets] 中的任何 AI 代理（已知：{ $known }）
+agent-settings-target-malformed = 設定 agent.{ $side } = { $target } 必須是 AI 代理，或 代理:模型，且任何部分都不能為空
+agent-settings-router-threshold-out-of-range = 設定 agent.router_threshold = { $value } 必須嚴格介於 0 和 1 之間
 agent-settings-preset-launch = AI 代理 [agent.presets.{ $id }] 需要 command

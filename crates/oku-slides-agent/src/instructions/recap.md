@@ -1,0 +1,1 @@
+Recap: another agent handled the turns below in this conversation since your last turn, so you did not see them. They are listed oldest first, each with what the user asked and what that agent replied, long replies cut. Read them as context only: the deck and the tools show the current state, and the instruction you are to carry out is the last block of this prompt.

@@ -80,8 +80,6 @@ fn ctx(v: Value) -> Map<String, Value> {
 )]
 #[case("download", json!({"model": "parakeet"}), Some(VoiceEvent::DownloadDictation { model: "parakeet".into() }))]
 #[case("cancel_download", json!({}), Some(VoiceEvent::CancelDictationDownload))]
-#[case("select", json!({"id": "bis"}), Some(VoiceEvent::SelectAgent { id: "bis".into() }))]
-#[case("agent_model", json!({"id": "gpt-5"}), Some(VoiceEvent::SelectAgentModel { id: "gpt-5".into() }))]
 #[case("read_aloud", json!({"on": true}), Some(VoiceEvent::Speech(SpeechPatch { read_aloud: Some(true), ..Default::default() })))]
 #[case("speech_voice", json!({"id": "v-fr"}), Some(VoiceEvent::Speech(SpeechPatch { voice: Some("v-fr".into()), ..Default::default() })))]
 #[case("speech_rate", json!({"value": "1.25"}), Some(VoiceEvent::Speech(SpeechPatch { rate: Some(1.25), ..Default::default() })))]
@@ -103,9 +101,6 @@ fn voice_event_known_action_parses(#[case] name: &str, #[case] context: Value, #
 #[case("model", json!({}))]
 #[case("language", json!({}))]
 #[case("download", json!({}))]
-#[case("select", json!({}))]
-#[case("agent_model", json!({}))]
-#[case("agent_model", json!({"id": ""}))]
 #[case("silence", json!({"value": "0"}))]
 #[case("silence", json!({"value": "-1"}))]
 #[case("silence", json!({"value": "inf"}))]
@@ -155,4 +150,11 @@ fn read_aloud_on_at_first_hands_free_only(
     #[case] after: Option<bool>,
 ) {
     assert_that!(read_aloud_after_hands_free(before, hands_free_on)).is_equal_to(after);
+}
+
+#[rstest]
+#[case("select", json!({"id": "bis"}))]
+#[case("agent_model", json!({"id": "mini"}))]
+fn voice_view_ignores_select_and_agent_model_events(#[case] name: &str, #[case] context: Value) {
+    assert_that!(voice_event(name, &ctx(context))).is_none();
 }

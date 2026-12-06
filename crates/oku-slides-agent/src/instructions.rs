@@ -3,13 +3,14 @@
 //! `INSTRUCTIONS` (the shared core), the tab kind's paragraph (`for_kind`),
 //! `WIDGETS` (not in a theme tab) and `DESIGN` (in a deck tab, `design_for`) go
 //! with a session's first turn; `IMPORT` goes with the one fine-tuning turn of
-//! an import (`AgentCommand::Tune`). Each is embedded, and replaced by the file
-//! of the same name in the override folder when there is one (`InstructionSource`).
+//! an import (`AgentCommand::Tune`). `ROUTER` is the turn router's prompt and `RECAP`
+//! frames the recap of the turns a routed target missed. Each is embedded, and replaced
+//! by the file of the same name in the override folder when there is one (`InstructionSource`).
 //!
 //! What the user reads comes in the interface language and deck content in the
 //! deck language, both given by each turn's context (`interface language` and
 //! `deck language` of `<oku-slides-context>`). The files have no final newline:
-//! their text goes out as is. A text names a tool in backticks only when the
+//! their text goes out as is; `router.md` alone ends with one, before the turn's line. A text names a tool in backticks only when the
 //! tab kind it goes to lists that tool (`instructions_tests`).
 
 use std::borrow::Cow;
@@ -43,6 +44,12 @@ const DESIGN: &str = include_str!("instructions/design.md");
 /// Fine-tune an imported deck: the bounded loop, sent with the fine-tuning turn only.
 pub(crate) const IMPORT: &str = include_str!("instructions/import.md");
 
+/// The turn router's prompt, before the turn's facts; the router crate's bake-off reads it too.
+pub(crate) const ROUTER: &str = include_str!("instructions/router.md");
+
+/// What frames the recap of the turns another target handled.
+pub(crate) const RECAP: &str = include_str!("instructions/recap.md");
+
 /// Every embedded text, under the override file name `[paths] instructions` reads it from.
 #[must_use]
 pub fn embedded_files() -> Vec<(&'static str, &'static str)> {
@@ -55,6 +62,8 @@ pub fn embedded_files() -> Vec<(&'static str, &'static str)> {
         ("widgets.md", WIDGETS),
         ("design.md", DESIGN),
         ("import.md", IMPORT),
+        ("router.md", ROUTER),
+        ("recap.md", RECAP),
     ]
 }
 
@@ -75,12 +84,7 @@ impl InstructionSource {
     /// refused) or an empty one keeps it too, with a warning naming the file. Synchronous: call it off the
     /// async thread.
     pub(crate) fn load(&self) -> Instructions {
-        let text = |name: &str, embedded: &'static str| match self {
-            Self::Embedded => Cow::Borrowed(embedded),
-            Self::Files { storage, dir } => {
-                read_override(storage, &dir.join(name)).map_or(Cow::Borrowed(embedded), Cow::Owned)
-            }
-        };
+        let text = |name, embedded| self.text(name, embedded);
         Instructions {
             core: text("agent.md", INSTRUCTIONS),
             deck: text("deck.md", DECK),
@@ -90,6 +94,26 @@ impl InstructionSource {
             widgets: text("widgets.md", WIDGETS),
             design: text("design.md", DESIGN),
             import: text("import.md", IMPORT),
+        }
+    }
+
+    /// The turn router's prompt (`router.md`), read now as [`Self::load`] reads its texts.
+    pub(crate) fn router(&self) -> Cow<'static, str> {
+        self.text("router.md", ROUTER)
+    }
+
+    /// The recap's framing (`recap.md`), read now as [`Self::load`] reads its texts.
+    pub(crate) fn recap(&self) -> Cow<'static, str> {
+        self.text("recap.md", RECAP)
+    }
+
+    /// The file `name` of the override folder, else `embedded`.
+    fn text(&self, name: &str, embedded: &'static str) -> Cow<'static, str> {
+        match self {
+            Self::Embedded => Cow::Borrowed(embedded),
+            Self::Files { storage, dir } => {
+                read_override(storage, &dir.join(name)).map_or(Cow::Borrowed(embedded), Cow::Owned)
+            }
         }
     }
 }

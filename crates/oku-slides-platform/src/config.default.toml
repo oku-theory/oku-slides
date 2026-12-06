@@ -18,7 +18,9 @@
 # Agent instruction overrides (absent = <data>/instructions): a file named like an
 # embedded text (agent.md, deck.md, knowledge.md, pack.md, theme.md, widgets.md,
 # design.md, import.md) replaces it, read at each new agent conversation: tune the
-# agent without rebuilding. A missing file keeps the embedded text.
+# agent without rebuilding. router.md (the turn router's prompt) and recap.md (the
+# framing of the turns another target ran) are read at each routed turn. A missing
+# file keeps the embedded text.
 # instructions = "…"
 
 [history]
@@ -253,15 +255,23 @@ download_backoff_secs = 4
 read_timeout_secs = 30
 
 [agent]
-# Agent ACP lancé par ⌘⇧D : une clé de [agent.presets], choisie dans le
-# panneau de l'agent (écrite dans config.toml). Il ne reçoit que les outils
-# d'Oku Slides (serveur MCP local), ni fichiers ni terminal.
-# OKU_SLIDES_AGENT__SELECTED impose le choix (le panneau est alors verrouillé).
+# Les deux cibles d'un tour d'agent (⌘⇧D), chacune `agent` ou `agent:modèle` : `agent`
+# est une clé de [agent.presets], `modèle` une valeur de l'option ACP de catégorie
+# « model » de cet agent (ex. `codex:gpt-5-codex`) ; sans modèle, celui de l'agent.
+# Le modèle peut contenir `/` et `:` (ex. `omp:deepseek/deepseek-chat:v3`) : la coupure
+# se fait au premier `:`. L'agent ne reçoit que les outils d'Oku Slides (serveur MCP
+# local), ni fichiers ni terminal.
+# `simple` : la cible des tours simples ; `complex` : celle des autres tours.
+# Égales (par défaut), cette cible traite tous les tours ; différentes, chaque tour
+# est aiguillé vers l'une ou l'autre.
+# OKU_SLIDES_AGENT__SIMPLE et OKU_SLIDES_AGENT__COMPLEX imposent le choix.
 # Un config.toml peut ajouter un agent : [agent.presets.<id>] name, command, args.
-# `model` (facultatif) : le modèle demandé à chaque session de cet agent, une valeur de
-# son option ACP de catégorie « model » (ex. `model = "gpt-5-codex"`) ; absent, celui de
-# l'agent. Choisi aussi dans le panneau de l'agent, qui l'écrit dans config.toml.
-selected = "claude"
+# Les anciennes clés `selected` et `model` (d'un agent) sont ignorées, avec un avertissement.
+simple = "claude"
+complex = "claude"
+# Seuil du routeur : un tour dont la probabilité d'être simple dépasse cette valeur va à
+# `simple`. Strictement entre 0 et 1 ; sans effet tant que `simple` et `complex` sont égaux.
+router_threshold = 0.168
 
 [agent.presets.claude]
 name = "Claude"

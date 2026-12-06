@@ -19,8 +19,8 @@ use time::OffsetDateTime;
 use crate::host::{Host, HostOptions};
 use crate::out::Out;
 use crate::replay::errors::{
-    BaseStepFailedSnafu, NoStepInRangeSnafu, ReplayCliError, RunExistsSnafu, StepFailedSnafu, ThemeRefusedSnafu,
-    localize_replay,
+    BaseStepFailedSnafu, NoStepInRangeSnafu, ReplayCliError, RouterUnavailableSnafu, RunExistsSnafu, StepFailedSnafu,
+    ThemeRefusedSnafu, localize_replay,
 };
 use crate::replay::events::TabEvents;
 use crate::replay::judge_cmd::{JudgeCommand, judge_run};
@@ -28,7 +28,7 @@ use crate::replay::outdir::{check_out_dir, git_command};
 use crate::replay::report_cmd::write_report;
 use crate::replay::settings::{install_variant, run_settings};
 use crate::replay::step::{
-    OtherModel, StepFiles, USAGE_MISSING, capture, checkpoint_relative, ledger_turns, new_usage, other_model,
+    ROUTER_FALLBACK, StepFiles, USAGE_MISSING, capture, checkpoint_relative, ledger_turns, new_usage, other_model, ran,
     sha256_hex, usage_totals, write_shots, write_step_files,
 };
 use crate::replay::turn::{Tab, TurnOutcome};
@@ -241,7 +241,8 @@ pub(crate) fn drive(
     let host_options =
         HostOptions { fonts: opts.fonts.clone(), input: input.as_deref(), dir: Some(&tabs), speaker: false };
     let host = Host::start(&run_platform, host_options)?;
-    let result = run_steps(&run_platform, &host, scenario, &steps, opts, &run_dir, &mut record, out);
+    let result = await_router(&host, l)
+        .and_then(|()| run_steps(&run_platform, &host, scenario, &steps, opts, &run_dir, &mut record, out));
     host.shutdown();
     if let Err(e) = result {
         // The report shows how far the run got; the step's failure stays the error reported.
@@ -265,6 +266,16 @@ pub(crate) fn drive(
     };
     write_report(platform, scenario, &record, &run_dir, &refs, l)?;
     Ok((record, run_dir))
+}
+
+/// Waits for the router's model to load when the host routes (two different targets), so that no
+/// step's route falls back for want of a model that was still loading.
+///
+/// # Errors
+/// `RouterUnavailable` when the model cannot be downloaded or loaded: a pair run needs it.
+fn await_router(host: &Host, l: &Localizer) -> Result<()> {
+    let Some(router) = host.stack.router() else { return Ok(()) };
+    host.runtime.block_on(router.ready()).map_err(|e| cli(RouterUnavailableSnafu { message: e.to_string() }.build(), l))
 }
 
 /// The steps, in order, on a started host; stops at the first failed step.
@@ -296,10 +307,10 @@ fn run_steps(
         picked.map_err(|e| cli(ThemeRefusedSnafu { theme: theme.clone(), message: e.localize(l) }.build(), l))?;
     }
     let mut previous: BTreeMap<String, (Option<u128>, SlideShot)> = BTreeMap::new();
+    let agent = record.meta.agent.clone();
     for step in steps {
         let started = Instant::now();
-        let asked = record.meta.agent.model.clone();
-        let turn = StepTurn { timeout: opts.step_timeout, model: asked.as_deref() };
+        let turn = StepTurn { timeout: opts.step_timeout, agent: &agent };
         let done = one_step(platform, &mut tab, scenario, step, turn, run_dir, &mut previous, l)?;
         let failed = done.error.clone();
         let changed = done.shots.iter().filter(|s| s.changed).count();
@@ -322,12 +333,12 @@ fn run_steps(
     Ok(())
 }
 
-/// How a step's turn runs: its time limit and the model the run asked for.
+/// How a step's turn runs: its time limit and the agents the run asked for.
 #[derive(Clone, Copy)]
 struct StepTurn<'a> {
     timeout: Duration,
-    /// The model of `--agent preset:model`; a turn on another one fails the step.
-    model: Option<&'a str>,
+    /// The models of `--agent`'s targets: a turn on another model than its target's fails the step.
+    agent: &'a AgentSpec,
 }
 
 /// One step: its turn (unless skipped), its cost, its pictures and its checkpoint.
@@ -356,18 +367,15 @@ fn one_step(
         (outcome, substitutions, usage)
     };
     let (cost_usd, tokens) = usage_totals(&usage);
-    if let Some(asked) = turn.model
-        && outcome.error.is_none()
-        && let Some(used) = other_model(&usage, asked)
+    if outcome.error.is_none()
+        && let Some(other) = other_model(&usage, turn.agent)
     {
         // `none` selects the message's no-model variant.
-        let used = match used {
-            OtherModel::Named(m) => m,
-            OtherModel::Untold => "none",
-        };
-        let args = [("asked", asked.to_owned().into()), ("used", used.to_owned().into())];
+        let used = other.used.unwrap_or_else(|| "none".to_owned());
+        let args = [("asked", other.asked.into()), ("used", used.into())];
         outcome.error = Some(l.tr_with("cli-replay-model-not-used", &args));
     }
+    let ran = ran(&usage);
     if !step.skip && outcome.error.is_none() && cost_usd.is_none() {
         warnings.push(USAGE_MISSING.to_owned());
     }
@@ -381,7 +389,7 @@ fn one_step(
     let transcript = tab.events.take_transcript();
     let files = StepFiles { answers: &outcome.answers, usage: &usage, transcript: &transcript, deck: &deck.snapshot };
     write_step_files(storage, run_dir, step.id, &files).map_err(|e| replay(&e, l))?;
-    Ok(StepRecord {
+    let mut record = StepRecord {
         id: step.id,
         skipped: step.skip,
         manual_edit: step.manual_edit,
@@ -396,6 +404,14 @@ fn one_step(
         judged: None,
         error: outcome.error,
         checkpoint: Some(checkpoint_relative(step.id)),
+        route: ran.route,
+        agent: ran.agent,
+        model: ran.model,
         lint: deck.lint,
-    })
+    };
+    // A fallback is recorded in the step, never hidden: its turn ran on the complex agent.
+    if record.fell_back() {
+        record.warnings.push(ROUTER_FALLBACK.to_owned());
+    }
+    Ok(record)
 }

@@ -57,29 +57,13 @@ fn parakeet_missing(f: impl FnOnce(&mut DictationView)) -> VoiceView {
     })
 }
 
-fn agents(f: impl FnOnce(&mut AgentsView)) -> VoiceView {
-    let mut v = voice_view_fixture();
-    f(&mut v.agents);
-    v
-}
-
-fn option_ids(c: &Value) -> Vec<String> {
-    c["options"].as_array().unwrap().iter().map(|o| o["id"].as_str().unwrap().to_owned()).collect()
-}
-
 fn option(p: &VoicePanel, chips: &str, id: &str) -> Value {
     let c = component(p, chips);
     c["options"].as_array().unwrap().iter().find(|o| o["id"] == id).cloned().unwrap()
 }
 
-/// Two models offered, `big` in use; `chosen` asked by the app.
-fn offered(chosen: Option<&str>) -> AgentModelsView {
-    let model = |id: &str, name: &str| AgentModelView { id: id.into(), name: name.into(), hint: None };
-    AgentModelsView::Offered {
-        models: vec![model("big", "Big"), model("mini", "Mini")],
-        current: "big".into(),
-        chosen: chosen.map(str::to_owned),
-    }
+fn option_ids(c: &Value) -> Vec<String> {
+    c["options"].as_array().unwrap().iter().map(|o| o["id"].as_str().unwrap().to_owned()).collect()
 }
 
 /// Les vues qui couvrent toutes les actions de la boîte.
@@ -93,13 +77,7 @@ pub(crate) fn covering_views() -> Vec<VoiceView> {
         d.auto_stop = false;
         d.silence = 2.5;
     });
-    let mut agent = voice_view_fixture();
-    agent.agents.locked = true;
-    agent.agents.busy = true;
-    agent.agents.pending = Some("faux".into());
-    let mut running = voice_view_fixture();
-    running.agents.models = Some(offered(Some("mini")));
-    vec![api, local, agent, running]
+    vec![api, local]
 }
 
 #[test]
@@ -262,15 +240,6 @@ fn voice_panel_progress_change_keeps_the_layout() {
     assert_that!(at(1).same_layout(&at(2))).is_true();
 }
 
-#[rstest]
-#[case::busy(|a: &mut AgentsView| a.busy = true)]
-#[case::pending(|a: &mut AgentsView| a.pending = Some("faux".into()))]
-fn voice_panel_notice_change_keeps_the_layout(#[case] change: fn(&mut AgentsView)) {
-    let a = VoicePanel::build(&voice_view_fixture(), &en());
-    let b = VoicePanel::build(&agents(change), &en());
-    assert_that!(a.same_layout(&b)).is_true();
-}
-
 #[test]
 fn voice_panel_model_change_changes_the_layout() {
     let a = VoicePanel::build(&voice_view_fixture(), &en());
@@ -286,37 +255,9 @@ fn voice_panel_data_messages_are_one_root_data_update() {
 }
 
 #[test]
-fn voice_panel_busy_text_is_in_the_data_model() {
-    let p = VoicePanel::build(&agents(|a| a.busy = true), &fr());
-    assert_that!(data(&p)["notice"]["busy"].clone())
-        .is_equal_to(json!("Changer d'agent interrompra le tour en cours."));
-}
-
-#[test]
-fn voice_panel_pending_text_names_the_agent() {
-    let p = VoicePanel::build(&agents(|a| a.pending = Some("faux".into())), &fr());
-    assert_that!(data(&p)["notice"]["pending"].clone())
-        .is_equal_to(json!("Passage à Faux dès qu'aucune réponse ne tourne."));
-}
-
-#[test]
 fn voice_panel_unlisted_language_is_still_an_option() {
     let p = VoicePanel::build(&with(|d| d.language = Some("ja".into())), &en());
     assert_that!(option_ids(&component(&p, "d-language"))).contains("ja".to_owned());
-}
-
-#[rstest]
-#[case(false, true)]
-#[case(true, false)]
-fn voice_panel_agent_chips_send_select_unless_locked(#[case] locked: bool, #[case] sends: bool) {
-    let chips = component(&VoicePanel::build(&agents(|a| a.locked = locked), &en()), "a-agents");
-    assert_that!(chips.get("action").is_some()).is_equal_to(sends);
-}
-
-#[test]
-fn voice_panel_agent_chip_hint_is_the_command_line() {
-    let p = VoicePanel::build(&voice_view_fixture(), &en());
-    assert_that!(option(&p, "a-agents", "faux")["hint"].as_str().unwrap_or("")).is_equal_to("fake --script s");
 }
 
 #[test]
@@ -381,8 +322,6 @@ fn voice_panel_every_action_parses_back_into_an_event() {
         "api",
         "download",
         "cancel_download",
-        "select",
-        "agent_model",
         "read_aloud",
         "speech_voice",
         "speech_rate",
@@ -393,81 +332,6 @@ fn voice_panel_every_action_parses_back_into_an_event() {
     .map(String::from)
     .collect();
     assert_that!(seen).is_equal_to(expected);
-}
-
-#[test]
-fn voice_panel_agent_without_model_choice_shows_no_model() {
-    let p = VoicePanel::build(&voice_view_fixture(), &en());
-    assert_that!(ids(&p).iter().filter(|id| id.starts_with("a-model")).count()).is_equal_to(0);
-}
-
-#[test]
-fn voice_panel_offered_models_are_the_options_of_the_model_select() {
-    let p = VoicePanel::build(&agents(|a| a.models = Some(offered(None))), &en());
-    assert_that!(option_ids(&component(&p, "a-model"))).is_equal_to(vec!["big".to_owned(), "mini".to_owned()]);
-}
-
-#[rstest]
-#[case::none(None, "big")]
-#[case::offered(Some("mini"), "mini")]
-#[case::not_offered(Some("gone"), "big")]
-fn voice_panel_model_select_shows_the_chosen_offered_model(#[case] chosen: Option<&str>, #[case] shown: &str) {
-    let p = VoicePanel::build(&agents(|a| a.models = Some(offered(chosen))), &en());
-    assert_that!(data(&p)["agent_model"].clone()).is_equal_to(json!(shown));
-}
-
-#[test]
-fn voice_panel_chosen_model_not_offered_is_named_in_french() {
-    let p = VoicePanel::build(&agents(|a| a.models = Some(offered(Some("gone")))), &fr());
-    assert_that!(component(&p, "a-model-missing")["text"].as_str().unwrap_or("")).contains("gone");
-}
-
-#[test]
-fn voice_panel_model_choice_change_keeps_the_layout() {
-    let a = VoicePanel::build(&agents(|a| a.models = Some(offered(None))), &en());
-    let b = VoicePanel::build(&agents(|a| a.models = Some(offered(Some("mini")))), &en());
-    assert_that!(a.same_layout(&b)).is_true();
-}
-
-#[rstest]
-#[case::nothing_asked(None, "voice-agent-model-later")]
-#[case::asked(Some("gpt-5"), "voice-agent-model-asked")]
-fn voice_panel_unknown_models_show_a_note_without_select(#[case] chosen: Option<&str>, #[case] key: &str) {
-    let v = agents(|a| a.models = Some(AgentModelsView::Unknown { chosen: chosen.map(str::to_owned) }));
-    let p = VoicePanel::build(&v, &fr());
-    let expected = fr().tr_with(key, &[("model", chosen.unwrap_or_default().into())]);
-    assert_that!(ids(&p)).does_not_contain("a-model".to_owned());
-    assert_that!(component(&p, "a-model-note")["text"].clone()).is_equal_to(json!(expected));
-}
-
-/// The models `big` and `mini` remembered from the agent's last launch; `chosen` asked by the app.
-fn remembered(chosen: Option<&str>) -> AgentModelsView {
-    let AgentModelsView::Offered { models, .. } = offered(None) else { unreachable!("offered() lists models") };
-    AgentModelsView::Remembered { models, chosen: chosen.map(str::to_owned) }
-}
-
-#[test]
-fn voice_panel_remembered_models_show_the_list_with_its_note() {
-    let p = VoicePanel::build(&agents(|a| a.models = Some(remembered(None))), &fr());
-    let options = component(&p, "a-model")["options"].as_array().map(Vec::len);
-    let note = component(&p, "a-model-note")["text"].clone();
-    assert_that!((options, note)).is_equal_to((Some(2), json!(fr().tr("voice-agent-model-remembered"))));
-}
-
-#[rstest]
-#[case::nothing_chosen(None, "")]
-#[case::chosen_listed(Some("mini"), "mini")]
-#[case::chosen_not_listed(Some("huge"), "")]
-fn voice_panel_remembered_models_select_the_chosen_one_if_listed(#[case] chosen: Option<&str>, #[case] value: &str) {
-    let p = VoicePanel::build(&agents(|a| a.models = Some(remembered(chosen))), &en());
-    assert_that!(data(&p)["agent_model"].clone()).is_equal_to(json!(value));
-}
-
-#[test]
-fn voice_panel_remembered_model_not_listed_is_said_absent_from_the_last_list() {
-    let p = VoicePanel::build(&agents(|a| a.models = Some(remembered(Some("huge")))), &fr());
-    let expected = fr().tr_with("voice-agent-model-not-remembered", &[("model", "huge".into())]);
-    assert_that!(component(&p, "a-model-missing")["text"].clone()).is_equal_to(json!(expected));
 }
 
 #[rstest]
@@ -545,4 +409,12 @@ fn voice_panel_barge_in_unavailable_shows_reason_without_switch(#[case] l: Local
     let expected = l.tr_with("voice-barge-in-unavailable", &[("reason", reason.into())]);
     assert_that!((ids(&p).contains(&"s-barge-in".to_owned()), component(&p, "s-barge-in-unavailable")["text"].clone()))
         .is_equal_to((false, json!(expected)));
+}
+
+#[test]
+fn box_view_has_no_agent_or_model_list() {
+    let p = VoicePanel::build(&voice_view_fixture(), &en());
+    let agent_ids: Vec<String> = ids(&p).into_iter().filter(|id| id.starts_with("a-")).collect();
+    assert_that!(agent_ids).is_empty();
+    assert_that!(data(&p).get("choice").cloned()).is_none();
 }

@@ -43,7 +43,7 @@ async fn diagnose_stderr_line_under_home_comes_back_with_a_tilde_and_capped() {
     let h = start().await;
     let stderr = (0..60).map(|n| format!("{}/.npm/log-{n}", home())).collect();
     *lock(&h.voice.diagnosis) = Diagnosis {
-        agent: AgentDiagnosis { selected: "claude".into(), stderr, ..AgentDiagnosis::default() },
+        agent: AgentDiagnosis { preset: "claude".into(), stderr, ..AgentDiagnosis::default() },
         dictation: None,
     };
     let v = diagnose(&h).await;

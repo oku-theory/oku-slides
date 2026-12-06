@@ -51,7 +51,6 @@ voice-action-edit-theme = تعديل السمة
 voice-action-change-setting = تغيير الإعداد
 voice-action-change-dictation = تغيير الإملاء
 voice-action-download = تنزيل النموذج
-voice-action-select-agent = تغيير الوكيل
 voice-say-permission = يطلب الوكيل إذنًا: قل نعم للسماح مرة واحدة، أو لا.
 voice-say-agent-refused = رفض الوكيل الطلب.
 voice-say-agent-stopped = توقف الوكيل.

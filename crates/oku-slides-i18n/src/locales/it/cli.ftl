@@ -99,7 +99,7 @@ cli-arg-reference = In modalità hifi, confrontare ogni slide con un rendering d
 cli-cmd-replay = Riproduce le istruzioni di uno scenario con un agente, passo per passo
 cli-cmd-replay-run = Riproduce i passi dello scenario con un agente: immagini delle slide, punto di ripresa, risposte e costo di ogni passo
 cli-arg-replay-scenario = File dello scenario (scenario.toml)
-cli-arg-replay-agent = Preimpostazione dell'agente nelle impostazioni, con un modello facoltativo (preimpostazione:modello); predefinito: l'agente selezionato
+cli-arg-replay-agent = Preimpostazione dell'agente nelle impostazioni, con un modello facoltativo (preimpostazione:modello); due unite da + (semplice+complesso) fanno scegliere tra loro al router dei turni; predefinito: le destinazioni delle impostazioni
 cli-arg-replay-steps = Passi da riprodurre: 23..60, 23 o 23..
 cli-arg-replay-from = Riproduce da questo passo fino alla fine, riprendendo dal punto di ripresa di --base
 cli-arg-replay-base = Cartella dell'agente di un'esecuzione precedente dal cui punto di ripresa si riparte
@@ -139,7 +139,7 @@ cli-replay-error-bad-weights = Pesi dei punteggi non validi: { $reason }
 cli-replay-error-unanswered-ask = Nessuna regola né valore predefinito risponde alla domanda dell'agente «{ $question }»
 cli-replay-error-choice-not-offered = La risposta a «{ $question }» non è tra le sue opzioni: { $labels }
 cli-replay-error-rule-kind-mismatch = La regola { $rule } per «{ $question }» imposta { $field }, che una domanda { $ask } non accetta
-cli-replay-error-bad-agent = Agente non valido «{ $text }»: atteso preimpostazione o preimpostazione:modello
+cli-replay-error-bad-agent = Agente non valido «{ $text }»: atteso preimpostazione, preimpostazione:modello o due di queste unite da +
 cli-replay-error-run-record-invalid = Registro di esecuzione non valido { $path }: { $message }
 cli-replay-error-write = Impossibile scrivere { $path }: { $message }
 cli-replay-error-unknown-preset = Nessuna preimpostazione dell'agente «{ $preset }»; preimpostazioni note: { $known }
@@ -163,10 +163,15 @@ cli-replay-error-judge-not-found = Programma del giudice { $program } non trovat
 cli-replay-error-scenario-mismatch = L'esecuzione { $run } non è un'esecuzione dello scenario { $scenario }: { $reason }
 cli-replay-error-duplicate-agent = L'agente { $agent } è indicato due volte: ogni agente ha bisogno della propria cartella di esecuzione
 cli-replay-error-agents-failed = Agenti falliti: { $agents }
+cli-replay-error-router-unavailable = Il router dei turni non può funzionare: { $message }
 cli-cmd-replay-compare = Confronta esecuzioni affiancate in una pagina HTML: punteggi, differenze rispetto alla prima esecuzione, costo e immagini delle diapositive
 cli-arg-replay-compare-runs = Cartelle dell'agente delle esecuzioni da confrontare (almeno due); la prima è il riferimento delle differenze
 cli-arg-replay-compare-out = File HTML da scrivere; predefinito: compare.html accanto alla cartella della prima esecuzione
 cli-replay-compare-row = { $agent }: punteggio globale { $headline } ({ $delta } rispetto alla prima), media dei passi { $steps }, costo { $cost } USD, passate di costo ignoto: { $unknown }, risposte segnalate: { $flagged }
+cli-replay-compare-routes = { $agent }: semplice { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } ripiego
+   *[other] { $fallbacks } ripieghi
+}
 cli-replay-compared = Confronto scritto in { $path }
 cli-replay-agent-failed = { $agent } non è riuscito: { $error }
 cli-replay-error-compare-too-few = Servono almeno due esecuzioni per confrontarle
@@ -217,6 +222,11 @@ replay-report-col-steps-mean = media dei passi
 replay-report-col-cost = costo (USD)
 replay-report-col-duration = durata
 replay-report-col-flagged = risposte segnalate
+replay-report-col-routes = instradamento
+replay-report-routes = semplice { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } ripiego
+   *[other] { $fallbacks } ripieghi
+}
 replay-report-col-lint = lint delle diapositive
 replay-report-lint = { $total ->
     [0] lint delle diapositive: nessun problema

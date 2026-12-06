@@ -24,6 +24,19 @@ pub struct SavedConversation {
     /// The conversation's working folder, `work/<uuid>`; minted by `Session::agent_work_dir`.
     #[serde(default)]
     pub work: Option<Uuid>,
+    /// The session another agent took over, kept for its own agent: back on that agent, the
+    /// turn resumes it, even after a restart.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aside: Option<AsideSession>,
+}
+
+/// An agent's ACP session while another agent holds the conversation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AsideSession {
+    /// The fingerprint of the agent that holds it (`Link::agent_id`); opaque here.
+    pub agent: String,
+    /// Its ACP session id.
+    pub session: String,
 }
 
 impl Session {
@@ -39,11 +52,35 @@ impl Session {
     }
 
     /// La session ACP et l'empreinte de son agent ; écrites pour la reprise.
+    ///
+    /// Another agent's session, held until now, is kept aside for that agent; `agent`'s own
+    /// leaves the aside.
     pub fn keep_agent_session(&mut self, session: String, agent: String) {
         let c = self.conversation.get_or_insert_with(SavedConversation::default);
+        if let (Some(was), Some(held)) = (c.agent.take(), c.session.take())
+            && was != agent
+        {
+            c.aside = Some(AsideSession { agent: was, session: held });
+        }
+        if c.aside.as_ref().is_some_and(|a| a.agent == agent) {
+            c.aside = None;
+        }
         c.session = Some(session);
         c.agent = Some(agent);
         self.persist_conversation();
+    }
+
+    /// The session to resume for agent fingerprint `agent`: its own aside one when another agent
+    /// holds the conversation, else the current one; with the fingerprint of its agent.
+    pub fn agent_session_for(&self, agent: &str) -> Option<(String, Option<String>)> {
+        let c = self.conversation.as_ref()?;
+        let current = c.session.clone().map(|session| (session, c.agent.clone()));
+        match &c.aside {
+            Some(aside) if aside.agent == agent && c.agent.as_deref() != Some(agent) => {
+                Some((aside.session.clone(), Some(aside.agent.clone())))
+            }
+            _ => current,
+        }
     }
 
     /// A new conversation: the old one forgotten, its file deleted; returns its session.

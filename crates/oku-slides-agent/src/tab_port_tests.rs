@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex, Weak};
 
 use oku_slides_mcp::{Prefill, TabPort};
-use oku_slides_platform::config::AgentPreset;
+use oku_slides_platform::config::{AgentPreset, Target};
 use oku_slides_session::agent::{NoWorkspace, Sessions, UnavailableApp};
 use oku_slides_session::{Fonts, Platform, Session, Settings};
 use speculoos::prelude::*;
@@ -38,7 +38,7 @@ async fn stack_tabs_tune_of_an_unusable_agent_is_refused() {
         settings.paths.data = Some(data);
         let absent = AgentPreset::new("Absent", "/nonexistent/oku-slides-agent-absent", Vec::new());
         settings.agent.insert_preset("absent", absent).unwrap();
-        settings.agent.select("absent").unwrap();
+        settings.agent.set_targets(Target::new("absent", None), Target::new("absent", None)).unwrap();
         let platform = Platform::with_settings(settings).unwrap();
         let sessions: Arc<dyn Sessions> = Arc::new(Mutex::new(Session::new(Fonts::default(), &platform).unwrap()));
         (platform, sessions)

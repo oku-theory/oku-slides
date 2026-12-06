@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use oku_slides_core::UsageRoute;
 use speculoos::prelude::*;
 use time::OffsetDateTime;
 
@@ -7,6 +8,7 @@ use super::*;
 use crate::run::{AgentSpec, BaseRef, RunMeta, SlideShot, StepRecord, StopReason};
 use crate::scores::{Scores, Verdict};
 use crate::{Judged, ReplayErrorKind, StepRange};
+use oku_slides_platform::config::Target;
 
 fn scores(v: f32) -> Scores {
     Scores::from_values([v; 6])
@@ -43,6 +45,9 @@ fn step(id: u32, headline: Option<f32>) -> StepRecord {
         judged: headline.map(verdict),
         error: None,
         checkpoint: None,
+        route: None,
+        agent: None,
+        model: None,
         lint: None,
     }
 }
@@ -52,7 +57,7 @@ fn run(agent: &str, steps: &[(u32, Option<f32>)], last: Option<f32>) -> RunRecor
     RunRecord {
         meta: RunMeta {
             scenario: "smoke".into(),
-            agent: AgentSpec { preset: agent.into(), model: None },
+            agent: AgentSpec::single(Target::new(agent, None)),
             git_sha: None,
             start_step: 1,
             base: None,
@@ -168,6 +173,9 @@ fn compare_two_agents_same_start_gives_rows() {
         cost: "2.7500".to_owned(),
         unknown_turns: 0,
         flagged,
+        simple: 0,
+        routed: 0,
+        fallbacks: 0,
     };
     assert_that!(rows[0]).is_equal_to(row("claude", "4.00", "+0.00", "3.50", 0));
     assert_that!(rows[1]).is_equal_to(row("codex", "4.50", "+0.50", "4.50", 1));
@@ -211,6 +219,28 @@ fn compare_delta_is_none_when_the_first_run_is_unjudged_at_the_end() {
     assert_that!(c.runs[1].headline_delta).is_none();
     assert_that!(c.runs[1].delta).is_none();
     assert_that!(c.rows()[1].delta.as_str()).is_equal_to("-");
+}
+
+#[test]
+fn compare_counts_fallback_steps() {
+    let routed = |reason: &str| StepRecord {
+        route: Some(UsageRoute { role: "complex".into(), reason: reason.into() }),
+        ..step(1, None)
+    };
+    let mut a = run("a", &[(1, Some(3.0)), (2, Some(3.0)), (3, Some(3.0))], Some(3.0));
+    a.steps[0] = StepRecord { id: 1, ..routed("fallback:not-ready") };
+    a.steps[1] = StepRecord {
+        id: 2,
+        route: Some(UsageRoute { role: "simple".into(), reason: "decided:0.4".into() }),
+        ..step(2, None)
+    };
+    a.steps[2] = StepRecord { id: 3, ..routed("fallback:too-slow") };
+    let b = run("b", &[(1, Some(3.0))], Some(3.0));
+    let comparison = compare(&dirs(vec![a, b])).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(comparison.runs.iter().map(|r| r.fallbacks).collect::<Vec<_>>()).is_equal_to(vec![2, 0]);
+    assert_that!(comparison.rows().iter().map(|r| r.fallbacks).collect::<Vec<_>>()).is_equal_to(vec![2, 0]);
+    let simple: Vec<_> = comparison.rows().iter().map(|r| (r.simple, r.routed)).collect();
+    assert_that!(simple).is_equal_to(vec![(1, 3), (0, 0)]);
 }
 
 #[test]

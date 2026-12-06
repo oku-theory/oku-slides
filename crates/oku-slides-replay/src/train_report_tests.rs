@@ -9,6 +9,7 @@ use super::*;
 use crate::run::{AgentSpec, CostTotal};
 use crate::train::{Iteration, TrainLog};
 use crate::variant::{VariantFiles, validate_variant};
+use oku_slides_platform::config::Target;
 
 const EVIL: &str = "<script>alert(1)</script>";
 
@@ -34,7 +35,7 @@ fn iteration(n: u32, train: Option<f32>, kept: bool, rationale: &str) -> Iterati
 
 fn log() -> TrainLog {
     TrainLog {
-        agents: vec![AgentSpec { preset: "claude".into(), model: None }],
+        agents: vec![AgentSpec::single(Target::new("claude", None))],
         iterations: vec![
             iteration(0, Some(3.0), true, ""),
             iteration(1, Some(3.5), true, EVIL),

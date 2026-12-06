@@ -1,0 +1,27 @@
+---
+source: crates/oku-slides-router/src/decide_tests.rs
+assertion_line: 56
+expression: routes
+---
+[
+  {
+    "role": "simple",
+    "reason": {
+      "decided": {
+        "p_simple": 0.9999546
+      }
+    }
+  },
+  {
+    "role": "complex",
+    "reason": {
+      "rule": "not_deck"
+    }
+  },
+  {
+    "role": "complex",
+    "reason": {
+      "fallback": "too_slow"
+    }
+  }
+]

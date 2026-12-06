@@ -99,7 +99,7 @@ cli-arg-reference = En mode hifi, comparer chaque slide à un rendu de référen
 cli-cmd-replay = Rejoue les consignes d'un scénario avec un agent, étape par étape
 cli-cmd-replay-run = Rejoue les étapes du scénario avec un agent : images des slides, point de reprise, réponses et coût de chaque étape
 cli-arg-replay-scenario = Fichier du scénario (scenario.toml)
-cli-arg-replay-agent = Préréglage d'agent des réglages, avec un modèle facultatif (préréglage:modèle) ; défaut : l'agent sélectionné
+cli-arg-replay-agent = Préréglage d'agent des réglages, avec un modèle facultatif (préréglage:modèle) ; deux joints par + (simple+complexe) font passer l'aiguilleur de tours entre eux ; défaut : les cibles des réglages
 cli-arg-replay-steps = Étapes à rejouer : 23..60, 23 ou 23..
 cli-arg-replay-from = Rejoue de cette étape jusqu'à la fin, en reprenant au point de reprise de --base
 cli-arg-replay-base = Dossier d'agent d'une exécution précédente dont le point de reprise sert de départ
@@ -139,7 +139,7 @@ cli-replay-error-bad-weights = Poids des notes invalides : { $reason }
 cli-replay-error-unanswered-ask = Aucune règle ni valeur par défaut ne répond à la question de l'agent « { $question } »
 cli-replay-error-choice-not-offered = La réponse à « { $question } » ne fait pas partie de ses options : { $labels }
 cli-replay-error-rule-kind-mismatch = La règle { $rule } pour « { $question } » fixe { $field }, que n'accepte pas une question { $ask }
-cli-replay-error-bad-agent = Agent invalide « { $text } » : attendu préréglage ou préréglage:modèle
+cli-replay-error-bad-agent = Agent invalide « { $text } » : attendu préréglage, préréglage:modèle, ou deux de ceux-ci joints par +
 cli-replay-error-run-record-invalid = Relevé d'exécution invalide { $path } : { $message }
 cli-replay-error-write = Impossible d'écrire { $path } : { $message }
 cli-replay-error-unknown-preset = Aucun préréglage d'agent « { $preset } » ; préréglages connus : { $known }
@@ -163,10 +163,15 @@ cli-replay-error-judge-not-found = Programme du juge { $program } introuvable
 cli-replay-error-scenario-mismatch = L'exécution { $run } n'est pas une exécution du scénario { $scenario } : { $reason }
 cli-replay-error-duplicate-agent = L'agent { $agent } est donné deux fois : chaque agent a besoin de son propre dossier d'exécution
 cli-replay-error-agents-failed = Agents en échec : { $agents }
+cli-replay-error-router-unavailable = L'aiguilleur de tours ne peut pas démarrer : { $message }
 cli-cmd-replay-compare = Comparer des exécutions côte à côte dans une page HTML : notes, écarts avec la première exécution, coût et images des diapositives
 cli-arg-replay-compare-runs = Dossiers d'agent des exécutions à comparer (au moins deux) ; la première sert de référence aux écarts
 cli-arg-replay-compare-out = Fichier HTML à écrire ; défaut : compare.html à côté du dossier de la première exécution
 cli-replay-compare-row = { $agent } : note globale { $headline } ({ $delta } par rapport à la première), moyenne des étapes { $steps }, coût { $cost } USD, tours de coût inconnu : { $unknown }, réponses signalées : { $flagged }
+cli-replay-compare-routes = { $agent } : simple { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } repli
+   *[other] { $fallbacks } replis
+}
 cli-replay-compared = Comparaison écrite dans { $path }
 cli-replay-agent-failed = { $agent } a échoué : { $error }
 cli-replay-error-compare-too-few = Il faut au moins deux exécutions pour les comparer
@@ -217,6 +222,11 @@ replay-report-col-steps-mean = moyenne des étapes
 replay-report-col-cost = coût (USD)
 replay-report-col-duration = durée
 replay-report-col-flagged = réponses signalées
+replay-report-col-routes = aiguillage
+replay-report-routes = simple { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } repli
+   *[other] { $fallbacks } replis
+}
 replay-report-col-lint = lint des diapositives
 replay-report-lint = { $total ->
     [0] lint des diapositives : aucun défaut

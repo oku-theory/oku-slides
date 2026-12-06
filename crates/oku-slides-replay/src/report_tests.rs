@@ -12,6 +12,7 @@ use crate::ask::Decision;
 use crate::run::{AgentSpec, BaseRef, RunMeta, SlideShot, StepRecord, StopReason};
 use crate::scores::{Scores, SlideComment, Verdict};
 use crate::{Judged, StepRange};
+use oku_slides_platform::config::Target;
 
 const EVIL: &str = "<script>alert(1)</script>\"q\"";
 
@@ -63,6 +64,9 @@ fn step(id: u32) -> StepRecord {
         judged: None,
         error: None,
         checkpoint: None,
+        route: None,
+        agent: None,
+        model: None,
         lint: None,
     }
 }
@@ -71,7 +75,7 @@ fn run(steps: Vec<StepRecord>) -> RunRecord {
     RunRecord {
         meta: RunMeta {
             scenario: "smoke".into(),
-            agent: AgentSpec { preset: "fake".into(), model: None },
+            agent: AgentSpec::single(Target::new("fake", None)),
             git_sha: None,
             start_step: 1,
             base: None,
@@ -121,7 +125,7 @@ fn report_escapes_error_unjudged_raw_and_agent() {
     s.error = Some(EVIL.into());
     s.judged = Some(Judged::Unjudged { raw: EVIL.into(), reason: EVIL.into() });
     let mut r = run(vec![s]);
-    r.meta.agent.preset = EVIL.into();
+    r.meta.agent = AgentSpec::single(Target::new(EVIL, None));
     r.meta.scenario = EVIL.into();
     let html = render_report(&r, &scn, &References::default(), english());
     assert_that!(html.as_str()).does_not_contain("<script>alert");

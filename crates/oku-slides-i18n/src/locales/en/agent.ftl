@@ -52,7 +52,6 @@ agent-confirm-merge = Merge { $path } into this presentation? This cannot be und
 agent-confirm-save-copy = Save a copy of the presentation as { $path }?
 agent-confirm-dictation-api = Send what you dictate to { $host } ({ $url }), model { $model }, with the secret of { $var }?
 agent-confirm-dictation-download = Use { $name } and download it now ({ $size })?
-agent-confirm-agent = Switch the app agent to { $name } ({ $command }) once no reply is running?
 
 agent-not-found = Agent not found: { $command } exists neither at that path nor in the app's PATH. Give its full path in [agent.presets].
 agent-spawn-failed = The agent could not start: { $command }. Setting [agent.presets].
@@ -216,11 +215,6 @@ agent-error-attachment-not-base64 = An attachment did not arrive whole.
 agent-error-attachment-too-large = This file is too heavy to attach.
 agent-error-attachment-gone = An attachment is no longer available: attach it again.
 agent-error-too-many-attachments = A message can carry at most { $max } attachments.
-agent-error-unknown-agent = This agent is no longer in the configuration.
-agent-error-agent-locked = The agent choice is set by the environment.
-agent-error-agent-not-saved = The agent choice could not be saved.
-agent-error-unknown-model = This agent does not offer that model.
-agent-error-model-not-saved = The model choice could not be saved.
 voice-error-no-dictation = Dictation is not available here
 voice-error-busy = Dictation is in use: try again once it is idle
 voice-error-unknown-model = Unknown dictation model
@@ -242,5 +236,7 @@ voice-error-bad-rate = The speech rate must be 0.5 to 2
 voice-error-unknown-voice = Unknown voice for the interface language
 voice-error-speech-unavailable = Read-aloud is not available on this computer
 agent-tune-prompt = Fine-tune the imported presentation
-agent-settings-unknown-selected = Setting agent.selected = { $selected } names no agent of [agent.presets] (known: { $known })
+agent-settings-target-unknown-preset = Setting agent.{ $side } = { $target } names no agent of [agent.presets] (known: { $known })
+agent-settings-target-malformed = Setting agent.{ $side } = { $target } must be an agent, or agent:model, with neither part empty
+agent-settings-router-threshold-out-of-range = Setting agent.router_threshold = { $value } must be strictly between 0 and 1
 agent-settings-preset-launch = Agent [agent.presets.{ $id }] needs a command

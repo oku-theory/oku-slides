@@ -795,9 +795,6 @@ voice-api-version = Azure API संस्करण
 voice-api-headers = अतिरिक्त हेडर
 voice-api-azure-note = Azure OpenAI: पते में संसाधन का पता (https://….openai.azure.com), मॉडल में डिप्लॉयमेंट, कुंजी चर (api-key के रूप में भेजा जाता है) और API संस्करण, जैसे 2025-03-01-preview। OpenAI के लिए संस्करण खाली छोड़ें। हेडर में $NAME एक चर पढ़ता है।
 voice-cancel = रद्द करें
-voice-agent-title = एजेंट
-voice-agent-busy = एजेंट बदलने से चल रहा टर्न रुक जाएगा।
-voice-agent-locked = यह चुनाव परिवेश द्वारा तय है (OKU_SLIDES_AGENT__SELECTED)।
 voice-model-parakeet = Parakeet v3
 voice-model-api = API ({ $model })
 voice-silence-off = कभी नहीं
@@ -806,14 +803,6 @@ voice-size-mb = { $value } MB
 voice-size-gb = { $value } GB
 voice-unavailable = इस भाषा के लिए उपलब्ध नहीं: { $models }
 voice-downloading = { $name } डाउनलोड हो रहा है · { $percent }%
-voice-agent-pending = कोई उत्तर चलना बंद होते ही { $name } पर स्विच किया जाएगा।
-voice-agent-model = मॉडल
-voice-agent-model-later = एजेंट के शुरू होते ही उसके मॉडल दिखते हैं।
-voice-agent-model-asked = माँगा गया मॉडल: { $model }। एजेंट के शुरू होते ही उसके मॉडल दिखते हैं।
-voice-agent-model-missing = यह एजेंट { $model } नहीं देता: यह दिखाया गया मॉडल इस्तेमाल करता है।
-voice-agent-model-next = नया मॉडल हर टैब के अगले संदेश से लागू होता है।
-voice-agent-model-remembered = इस एजेंट के पिछले लॉन्च के मॉडल। नया मॉडल हर टैब के अगले संदेश से लागू होता है।
-voice-agent-model-not-remembered = { $model } इस एजेंट की पिछली सूची में नहीं था: एजेंट के देने पर ही इसे माँगा जाता है।
 
 deck-packs-guide = { $origin ->
     [builtin] एजेंट के लिए गाइड (अंतर्निहित)

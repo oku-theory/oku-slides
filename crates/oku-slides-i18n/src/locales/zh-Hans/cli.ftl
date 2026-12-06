@@ -85,7 +85,7 @@ cli-arg-reference = 在 hifi 模式下，将每张幻灯片与演示文稿的参
 cli-cmd-replay = 用代理逐步重放场景的提示
 cli-cmd-replay-run = 用一个代理重放场景的各个步骤：每一步的幻灯片图片、检查点、回答和费用
 cli-arg-replay-scenario = 场景文件 (scenario.toml)
-cli-arg-replay-agent = 设置中的代理预设，可附带模型（预设:模型）；默认：当前选择的代理
+cli-arg-replay-agent = 设置中的代理预设，可附带模型（预设:模型）；用 + 连接两个（简单+复杂）时由轮次路由器在两者间选择；默认：设置中的目标
 cli-arg-replay-steps = 要重放的步骤：23..60、23 或 23..
 cli-arg-replay-from = 从此步骤重放到结尾，从 --base 的检查点继续
 cli-arg-replay-base = 先前运行的代理文件夹，重放从其检查点继续
@@ -125,7 +125,7 @@ cli-replay-error-bad-weights = 无效的评分权重：{ $reason }
 cli-replay-error-unanswered-ask = 没有规则或默认值能回答代理的问题“{ $question }”
 cli-replay-error-choice-not-offered = 对“{ $question }”的回答不在其选项中：{ $labels }
 cli-replay-error-rule-kind-mismatch = 针对“{ $question }”的规则 { $rule } 设置了 { $field }，而 { $ask } 类问题不接受它
-cli-replay-error-bad-agent = 无效的代理“{ $text }”：应为 预设 或 预设:模型
+cli-replay-error-bad-agent = 无效的代理“{ $text }”：应为 预设、预设:模型，或用 + 连接的两个
 cli-replay-error-run-record-invalid = 无效的运行记录 { $path }：{ $message }
 cli-replay-error-write = 无法写入 { $path }：{ $message }
 cli-replay-error-unknown-preset = 没有代理预设“{ $preset }”；已知预设：{ $known }
@@ -149,10 +149,15 @@ cli-replay-error-judge-not-found = 未找到评判程序 { $program }
 cli-replay-error-scenario-mismatch = 运行 { $run } 不是场景 { $scenario } 的运行：{ $reason }
 cli-replay-error-duplicate-agent = 代理 { $agent } 被指定了两次：每个代理需要各自的运行文件夹
 cli-replay-error-agents-failed = 失败的代理：{ $agents }
+cli-replay-error-router-unavailable = 轮次路由器无法运行：{ $message }
 cli-cmd-replay-compare = 在 HTML 页面中并排比较多次运行：评分、与第一次运行的差异、费用和幻灯片图片
 cli-arg-replay-compare-runs = 要比较的运行的代理文件夹（至少两个）；第一个是差异的参照
 cli-arg-replay-compare-out = 要写入的 HTML 文件；默认：第一次运行文件夹旁的 compare.html
 cli-replay-compare-row = { $agent }：总分 { $headline }（与第一次运行相比 { $delta }），步骤平均 { $steps }，费用 { $cost } USD，费用未知的评判轮次：{ $unknown }，被标记的回答：{ $flagged }
+cli-replay-compare-routes = { $agent }：简单 { $simple }/{ $routed }，{ $fallbacks ->
+    [one] 回退 { $fallbacks }次
+   *[other] 回退 { $fallbacks }次
+}
 cli-replay-compared = 比较结果已写入 { $path }
 cli-replay-agent-failed = { $agent } 失败：{ $error }
 cli-replay-error-compare-too-few = 至少需要两次运行才能比较
@@ -203,6 +208,11 @@ replay-report-col-steps-mean = 步骤平均
 replay-report-col-cost = 费用 (USD)
 replay-report-col-duration = 时长
 replay-report-col-flagged = 被标记的回答
+replay-report-col-routes = 路由
+replay-report-routes = 简单 { $simple }/{ $routed }，{ $fallbacks ->
+    [one] 回退 { $fallbacks }次
+   *[other] 回退 { $fallbacks }次
+}
 replay-report-col-lint = 幻灯片检查
 replay-report-lint = { $total ->
     [0] 幻灯片检查：无问题

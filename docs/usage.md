@@ -254,26 +254,57 @@ deck languages are passed in its context, and it answers in yours.
   recorded in the deck file itself, never marking it modified; ask the agent what the deck
   cost, or run `oku-slides usage`. `[usage] store_in_deck = false` records nothing and saves
   decks without it.
-- **Dictation and agent settings**: the ⚙ of the dictation bar opens a box in the agent area,
-  live until closed (model, language, auto stop, silence, API, and the agent from the
-  configuration's `[agent.presets]`). The agent opens it on request and changes plain
-  dictation settings at once; it asks before switching to the API, downloading a model or
-  switching agent (a switch waits until no reply runs). The API address (https, or http for
+- **Dictation settings**: the ⚙ of the dictation bar opens a box in the agent area,
+  live until closed (model, language, auto stop, silence, API). The agent opens it on
+  request and changes plain dictation settings at once; it asks before switching to the API
+  or downloading a model. The API address (https, or http for
   this computer) and the key variable (a name like `OPENAI_API_KEY`) stay yours, set in the
-  box. Add an agent in `config.toml`; `OKU_SLIDES_AGENT__SELECTED` imposes the choice.
+  box. The agents a turn runs on are chosen in `config.toml` (`[agent] simple` and `complex`), not in the box.
 
 | Setting | Default |
 | --- | --- |
-| `[agent] selected` / `OKU_SLIDES_AGENT__SELECTED` | `claude` |
+| `[agent] simple`, `complex` / `OKU_SLIDES_AGENT__SIMPLE`, `OKU_SLIDES_AGENT__COMPLEX` | `claude` (each is `preset` or `preset:model`; equal targets run every turn, different ones are for the turn router; the old `selected` and a preset's `model` are ignored with a warning) |
 | `[agent.presets.<id>]` `name`, `command`, `args` | Claude, Codex, Gemini (`npx`, pinned versions); omp (its installed `omp acp`, restricted to the Oku Slides tools with an Oku system prompt) |
 
 Any ACP agent that accepts MCP servers over HTTP works.
 
+**Routed agents.** With `simple` and `complex` on the same value (the default), that agent runs
+every turn. With two different values, for example a fast model for small edits and a stronger
+one for the rest, a small model that runs on your computer (Qwen3-0.6B, about 400 MB) reads each
+turn before it starts and sends it to one of the two:
+
+```toml
+[agent]
+simple = "claude:claude-haiku-5-5"
+complex = "claude:claude-sonnet-5-5"
+router_threshold = 0.168   # a turn goes to `simple` above this probability of being simple
+```
+
+- Only the settings choose the agents: there is no picker and no way to force one for a turn.
+  Both can be on the same preset (one session, the model switched per turn) or on two presets
+  (two agents, each started the first time a turn goes to it).
+- The model is downloaded once, in the background, the first time a routed turn is sent; until it
+  is loaded, turns go to `complex`. Your message never leaves the computer for routing.
+- These turns always go to `complex`: the first turn of a tab's conversation since the app started, a message with
+  an attachment, a message over 1,500 characters, an import's fine-tuning, and every turn of a
+  tab that is not a deck (help, pack, theme and so on). So does any turn the router cannot decide within a second, or when
+  it fails. If the model cannot be downloaded or loaded, or the router stops, every turn goes to
+  `complex` until you restart the app.
+- When a turn runs on the agent that did not run the previous one, it starts with a short recap
+  of what the other one did in between (the last 20 turns, each reply cut to 600 characters).
+  The recap lives in memory only: it is not saved in the deck and it goes when the app quits or
+  the conversation is renewed.
+- Each turn's usage record names the agent and model that ran it, and the route: `simple` or
+  `complex`, with `decided:<probability>`, `rule:<rule>` or `fallback:<cause>`.
+- `router.md` (the router's prompt) and `recap.md` only count when `simple` and `complex` differ.
+
 The agent's instructions can be tuned without rebuilding: a file of the instructions folder
 (`instructions/` in the data dir, or `[paths] instructions`) replaces the built-in text of the
 same name: `agent.md` (core), `deck.md`, `knowledge.md`, `pack.md`, `theme.md`, `widgets.md`,
-`design.md`, `import.md`. The built-in texts are in `crates/oku-slides-agent/src/instructions/`.
-A file is read again at each new conversation; one that is unreadable or not UTF-8 is ignored
+`design.md`, `import.md`, and for the turn router `router.md` (its prompt) and `recap.md` (the
+framing of the turns another target ran). The built-in texts are in
+`crates/oku-slides-agent/src/instructions/`. A file is read again at each new conversation
+(`router.md` and `recap.md` at each routed turn); one that is unreadable or not UTF-8 is ignored
 (logged). The `system-prompt` of the omp preset is in its `args`.
 
 ```sh
@@ -359,9 +390,10 @@ note = "The attachment is not available locally."
 ### Commands
 
 ```sh
-oku-slides replay run scn/scenario.toml                      # every step, the selected agent, judged
+oku-slides replay run scn/scenario.toml                      # every step, the settings' agent, judged
 oku-slides replay run scn/scenario.toml --steps 1..20 --no-judge
 oku-slides replay run scn/scenario.toml --agent claude --agent codex:o3   # one run per agent
+oku-slides replay run scn/scenario.toml --agent claude:claude-haiku-5-5+claude:claude-sonnet-5-5   # routed pair
 oku-slides replay run scn/scenario.toml --from 21 --base scn/runs/<stamp>/claude
 oku-slides replay judge --scenario scn/scenario.toml scn/runs/<stamp>/claude   # re-judge in place
 oku-slides replay compare scn/runs/<a>/claude scn/runs/<b>/claude              # compare.html
@@ -370,7 +402,12 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
 ```
 
 - **`run`**: `--agent <preset>[:<model>]` (a preset of `[agent.presets]`; repeatable; default:
-  the selected agent), `--steps 23..60|23|23..`, `--from N --base <agent run folder>` (resume
+  the settings' `simple` and `complex`) or a routed pair `<simple>+<complex>` (each side a
+  `<preset>[:<model>]`: the router picks one per turn, as in the app; the run folder is named
+  `<simple>+<complex>`, so `compare` sets the routed run beside a simple-only and a complex-only
+  run; the pair's run downloads and loads the router model first and fails up front if it
+  cannot, and each `step.json` records the route, the agent and the model that ran the step;
+  a step the router could not decide, which ran on `complex`, is flagged `router-fallback`), `--steps 23..60|23|23..`, `--from N --base <agent run folder>` (resume
   from that run's checkpoint of the previous step, in a new conversation), `--variant <dir>`
   (checked as in training: `instructions/*.md`, at least one, and `packs/<name>/` only; installed
   for the run only, its hash recorded in `run.json`), `--out <dir>` (default:
@@ -391,9 +428,10 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
   (flagged ones marked), then the final deck beside the reference renders.
 - **`compare`**: two or more agent run folders (the first is the baseline for deltas); refused
   when they differ in scenario, start step, checkpoint, judge model or rubric. `--out` sets
-  the HTML file (default `compare.html` beside the first run's folder). The context slides
-  changed the rubric (t-1991): re-judge runs judged before (`replay judge`) to compare them
-  with newer ones.
+  the HTML file (default `compare.html` beside the first run's folder). It prints, for each run
+  where the router fell back, how many steps did, so a routed run that ran as complex-only is
+  not mistaken for a good one. The context slides changed the rubric (t-1991): re-judge runs
+  judged before (`replay judge`) to compare them with newer ones.
 - **`train`**: `--train` and `--holdout` ranges, `--max-cost <USD>` (no iteration starts past
   it), `--iterations` (default 8), `--base` (a run holding the checkpoints of the steps before
   the train and the holdout ranges), `--variant <start dir>` (default: the built-in

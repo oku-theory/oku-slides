@@ -1,5 +1,6 @@
 {
   "prompt_image": true,
+  "by_prefix": { "<oku-slides-deck-review>": { "chunks": ["Reviewed."] } },
   "turns": [
     {
       "mcp": [

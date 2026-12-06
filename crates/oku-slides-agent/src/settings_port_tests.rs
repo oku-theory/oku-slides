@@ -37,10 +37,10 @@ fn write_config_key_goes_to_config_toml_for_next_launch() {
 }
 
 #[test]
-fn write_agent_selected_is_refused_and_config_untouched() {
+fn write_agent_complex_is_refused_and_config_untouched() {
     let (p, _dir) = platform();
     let port = AppSettings::new(&p, None);
-    assert_that!(port.write("agent.selected", &json!("x")))
+    assert_that!(port.write("agent.complex", &json!("x")))
         .is_equal_to(Err("agent settings are reserved to the user".to_owned()));
     assert_that!(p.settings.config_file().exists()).is_false();
 }

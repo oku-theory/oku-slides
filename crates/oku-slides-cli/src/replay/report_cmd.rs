@@ -3,12 +3,12 @@
 use std::path::{Path, PathBuf};
 
 use color_eyre::eyre::Result;
-use oku_slides_i18n::Localizer;
+use oku_slides_i18n::{FluentValue, Localizer};
 use oku_slides_platform::Platform;
 use oku_slides_platform::storage;
 use oku_slides_replay::{
-    Comparison, References, ReplayError, RunRecord, Scenario, compare, render_comparison, render_report, write_bytes,
-    write_json,
+    CompareRow, Comparison, References, ReplayError, RunRecord, Scenario, compare, render_comparison, render_report,
+    write_bytes, write_json,
 };
 
 use crate::out::Out;
@@ -99,6 +99,9 @@ pub(crate) fn write_matrix(
 /// One line per run, then where the page is.
 fn print_comparison(out: &mut Out<'_>, comparison: &Comparison, target: &Path) -> Result<()> {
     for row in comparison.rows() {
+        if row.routed > 0 {
+            out.line("cli-replay-compare-routes", &route_args(&row))?;
+        }
         out.line(
             "cli-replay-compare-row",
             &[
@@ -114,6 +117,16 @@ fn print_comparison(out: &mut Out<'_>, comparison: &Comparison, target: &Path) -
     }
     out.line("cli-replay-compared", &[("path", target.display().to_string().into())])?;
     Ok(())
+}
+
+/// The arguments of `cli-replay-compare-routes` for `row`: simple N/M, fallbacks K.
+fn route_args(row: &CompareRow) -> [(&'static str, FluentValue<'static>); 4] {
+    [
+        ("agent", row.agent.clone().into()),
+        ("simple", row.simple.into()),
+        ("routed", row.routed.into()),
+        ("fallbacks", row.fallbacks.into()),
+    ]
 }
 
 /// `target` as a path from `base`: both absolute and canonical, so `..` steps only go up.

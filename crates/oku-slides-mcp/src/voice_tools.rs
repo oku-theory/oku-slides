@@ -1,10 +1,9 @@
-//! Outils de la dictée et de l'agent : la boîte, les réglages, les téléchargements, l'agent.
+//! Outils de la dictée : la boîte, les réglages, les téléchargements.
 //!
 //! Tout passe par le port du hub, vérifié avant toute question. L'adresse et la variable
 //! de l'API ne sont pas des arguments : seul l'utilisateur les règle (spec t-1144).
 
 use oku_slides_i18n::Localizer;
-use oku_slides_session::agent::bounds::clip;
 use oku_slides_session::{
     DictationLanguage, DictationPatch, HOST_VOICE, ModelView, SpeechPatch, VoiceEvent, model_label, size_text,
 };
@@ -68,14 +67,6 @@ pub(crate) struct SetSpeechArgs {
 pub(crate) struct ModelArg {
     /// Dictation model: parakeet.
     pub model: String,
-}
-
-/// An agent of the configuration.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct AgentArg {
-    /// Key of the agent.presets table (see the settings tool).
-    pub id: String,
 }
 
 /// Un refus de sorte `kind`, en erreur d'outil.
@@ -220,34 +211,6 @@ impl Tools {
     /// Arrête le téléchargement d'un modèle de dictée.
     pub(crate) async fn cancel_dictation_download(&self) -> CallToolResult {
         self.checked_then_apply(VoiceEvent::CancelDictationDownload).await
-    }
-
-    /// Change l'agent de l'app après confirmation, dès qu'aucune réponse ne tourne.
-    pub(crate) async fn select_agent(&self, args: Value) -> CallToolResult {
-        let a: AgentArg = match self.parse(args) {
-            Ok(a) => a,
-            Err(r) => return r,
-        };
-        let event = VoiceEvent::SelectAgent { id: a.id };
-        let checked = match self.voice_check(event.clone()).await {
-            Ok(c) => c,
-            Err(e) => return self.fail_with(&e),
-        };
-        if checked.unchanged {
-            return self.apply_voice(event, false).await;
-        }
-        let Some(preset) = &checked.agent else {
-            tracing::error!("agent vérifié sans sa fiche");
-            return self.fail_with(&refusal(VoiceErrorKind::UnknownAgent));
-        };
-        let l = self.localizer.current();
-        let name = clip(&preset.name, 80);
-        let message =
-            l.tr_with("agent-confirm-agent", &[("name", name.into()), ("command", clip(&preset.command, 120).into())]);
-        if !self.hub.confirm(message, ConfirmAsk::Plain(ConfirmAction::SelectAgent)).await {
-            return self.denied();
-        }
-        self.apply_voice(event, true).await
     }
 
     /// Vérifie puis applique sans question.

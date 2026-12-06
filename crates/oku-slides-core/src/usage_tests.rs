@@ -420,3 +420,41 @@ fn union_forged_lines_of_different_length_is_commutative() {
     assert_that!(ab.clone()).is_equal_to(ba);
     assert_that!(ab.records().next().and_then(|r| r.tokens).map(|t| t.input)).is_equal_to(Some(3));
 }
+
+/// A line an app without routing wrote: no `route` key.
+const UNROUTED_LINE: &str = r#"{"turn":"00000000-0000-0000-0000-000000000007","at":"2026-10-30T14:02:11Z","tab":"deck","agent":"claude","model":null,"tokens":null,"cost":null}"#;
+
+#[test]
+fn usage_record_without_route_reads_and_writes_unchanged() {
+    let (ledger, issues) = UsageLedger::from_jsonl(format!("{UNROUTED_LINE}\n").as_bytes());
+    assert_that!(issues).is_empty();
+    let record = ledger.records().next().cloned();
+    assert_that!(record.as_ref().map(|r| r.route.clone())).is_equal_to(Some(None));
+    assert_that!(String::from_utf8(ledger.to_jsonl()).unwrap_or_default()).is_equal_to(format!("{UNROUTED_LINE}\n"));
+}
+
+#[test]
+fn usage_record_with_route_round_trips() {
+    let route = UsageRoute { role: "simple".into(), reason: "decided:0.73".into() };
+    let l = UsageLedger::from_iter([UsageRecord { route: Some(route.clone()), ..record(1, 1) }]);
+    let (back, issues) = UsageLedger::from_jsonl(&l.to_jsonl());
+    assert_that!(issues).is_empty();
+    assert_that!(back.records().next().and_then(|r| r.route.clone())).is_equal_to(Some(route));
+}
+
+#[test]
+fn usage_record_with_a_control_character_in_its_route_is_invalid() {
+    let route = UsageRoute { role: "simple\u{202E}".into(), reason: "decided".into() };
+    let r = UsageRecord { route: Some(route), ..record(1, 1) };
+    assert_that!(r.is_valid()).is_false();
+    assert_that!(r.sanitized().and_then(|r| r.route).map(|r| r.role)).is_equal_to(Some("simple".to_owned()));
+}
+
+#[test]
+fn usage_route_fallback_and_simple_read_the_route() {
+    let route = |role: &str, reason: &str| UsageRoute { role: role.into(), reason: reason.into() };
+    assert_that!(route("complex", &format!("{ROUTE_FALLBACK_PREFIX}too_slow")).is_fallback()).is_true();
+    assert_that!(route("complex", "rule:first_turn").is_fallback()).is_false();
+    assert_that!(route("simple", "decided:0.73").is_simple()).is_true();
+    assert_that!(route("complex", "decided:0.10").is_simple()).is_false();
+}

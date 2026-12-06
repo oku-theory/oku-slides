@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use oku_slides_agent::{AgentEvent, Launch};
+use oku_slides_agent::AgentEvent;
 use oku_slides_session::agent::AgentUi;
 use serde_json::json;
 use speculoos::prelude::*;
@@ -33,30 +33,18 @@ fn plant(dir: &Path) {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn issue_1413_config_written_by_a_turn_never_reaches_the_next_agent() {
+async fn issue_1413_config_left_by_an_earlier_agent_never_reaches_the_launch() {
     let h = start(json!({ "turns": [{ "chunks": ["un"] }] })).await;
     let t = h.tab("t-1");
     let mut rx = t.agent.subscribe();
-    t.agent.prompt("premier".into(), AgentUi::default());
-    until(&mut rx, |e| matches!(e, AgentEvent::TurnEnded { .. })).await;
+    // What an earlier agent left behind, before this launch and this session.
     let work = h.work_dir("t-1");
     plant(&work);
     std::fs::write(work.join("notes.txt"), "kept").unwrap_or_else(|e| panic!("{e}"));
     plant(&h.process_dir());
-    // Another agent: a new launch, and a new session in the same tab folder.
-    let (script, log) = (h.log.with_file_name("script-bis.json"), h.log.with_file_name("log-bis.jsonl"));
-    std::fs::write(&script, json!({ "turns": [{ "chunks": ["bis"] }] }).to_string()).unwrap_or_else(|e| panic!("{e}"));
-    let launch = Launch {
-        command: env!("CARGO_BIN_EXE_oku-slides-fake-agent").to_owned(),
-        args: vec!["--script".into(), script.display().to_string(), "--log".into(), log.display().to_string()],
-        path: None,
-        process_dir: h.process_dir(),
-        ready_within: oku_slides_agent::READY_WITHIN,
-    };
-    h.link.switch("fake", launch, None);
-    t.agent.prompt("second".into(), AgentUi::default());
-    until(&mut rx, |e| matches!(e, AgentEvent::Chunk { text, .. } if text == "bis")).await;
-    assert_that!(logged(&log, "session/new")).has_length(1);
+    t.agent.prompt("premier".into(), AgentUi::default());
+    until(&mut rx, |e| matches!(e, AgentEvent::Chunk { text, .. } if text == "un")).await;
+    assert_that!(logged(&h.log, "session/new")).has_length(1);
     asserting("work/ keeps only the agent's own files").that(&names(&work)).is_equal_to(vec!["notes.txt".to_owned()]);
     asserting("agent-process starts empty").that(&names(&h.process_dir())).is_empty();
 }

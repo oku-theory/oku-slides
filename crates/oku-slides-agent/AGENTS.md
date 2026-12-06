@@ -5,9 +5,8 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 ## Invariants
 
 - Check a typed prompt for an answer first, then for a shortcut word, before any agent launch; a shortcut never interrupts a turn. Route utterances only in the host voice router, before any agent launch: stop, then the wake phrase, then the focus gate, then a shortcut word (not while presenting), then an answer, then the presentation lexicon, else a prompt; while a tab presents, voice reaches its agent only after the wake phrase and a nav word goes to the page at once. Drop an utterance begun while the read-aloud spoke (Speaker::hears); read aloud only the focused tab, muted while it presents unless in_presentation and a Wake turn; a turn failure reads only its variant's host template (SpokenFailure), never the error message. (spec:2026-10-19-raccourci-theme-design, t-1071, plan:2026-11-01-lot-m-hands-free, t-998, t-1002)
-- Refuse agent and agent.* keys in settings writes; an agent's agent switch goes through VoicePort, applied when no prompt runs. (spec:2026-10-23-reglages-dictee-a2ui-design, t-786)
+- Refuse agent and agent.* keys in settings writes. (spec:2026-10-23-reglages-dictee-a2ui-design, t-786)
 - Hold a PromptGuard from AppVoice while a tab prompts the ACP agent, across a queued prompt. (spec:2026-10-23-reglages-dictee-a2ui-design)
-- Switch the agent only under the AppVoice lock after re-checking; then persist the active agent, never the requested one. (spec:2026-10-23-reglages-dictee-a2ui-design)
 - Never quote user data in localized agent command errors; keep the details in Display for logs. (plan:2026-10-10-agent-panneau-configuration)
 - Route a resumed session only after its load reply; ignore its replay updates until its first prompt. (spec:2026-10-08-sessions-par-perspective-design)
 - Never advertise fs or terminal capabilities to the ACP agent; it acts only through MCP tools. Give the ACP session its conversation's work dir (work/<uuid>, removed by a new conversation), never the deck folder or the data dir, stripped of AGENT_CONFIG_NAMES (there and in work/) before every new, resumed or loaded session, and empty agent-process at each launch. (spec:2026-09-26-agent-vocal-design, spec:2026-11-01-agent-sandbox-and-received-packs-design, t-1413, t-1498)
@@ -16,8 +15,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Open the turn as soon as the prompt arrives, before any step that can fail, so errors show in it; before end_turn, send at most one deck review (Session::turn_review), only after an EndTurn reply of an uncut deck-tab turn; its reply ends the turn. (plan:2026-10-03-agent-a2ui, t-1974, plan:2026-12-05-turn-review)
 - Route all conversation writes through the per-tab keeper queue; the actor only holds live ACP state, except the work-folder uuid that Session::agent_work_dir mints and persists during setup, merged with the keeper's writes under the session lock. (spec:2026-10-08-sessions-par-perspective-design, t-1498)
 - When the agent process dies mid-turn, show a localized error and still close the turn undo group. (spec:2026-09-26-agent-vocal-design)
-- On a user choice, do not switch agents if writing agent.selected to config.toml fails; shown and saved choice must match. (spec:2026-10-10-agent-panneau-configuration-design, spec:2026-10-23-reglages-dictee-a2ui-design)
-- Reuse an agent connection only if it is open and belongs to the current launch epoch. (spec:2026-10-10-agent-panneau-configuration-design)
+- Reuse an agent connection only if it is open. (spec:2026-10-10-agent-panneau-configuration-design)
 - Persist only a sha256 fingerprint of the agent command and args, never the command in clear. (spec:2026-10-08-sessions-par-perspective-design)
 - Ignore late agent commands for a closed tab; tab ids are never reused. (spec:2026-09-27-agent-onglets-design)
 - A prompt during a turn cancels and replaces only that tab's turn; never touch other tabs. (spec:2026-09-27-agent-onglets-design)
@@ -27,16 +25,18 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Send the import instructions only in a Tune turn, hidden before the context; the thread shows only its short text. (t-692)
 - Load every instruction text through InstructionSource, so a file of the same name in paths.instructions overrides it without a rebuild; list a new one in config.default.toml and docs/usage.md. (t-1867)
 - Start a Tune turn only from the host through Stack::tune; never deserialize AgentCommand::Tune from the UI. (t-692)
+- Choose the agents of a turn from the settings alone (`[agent] simple` and `complex`); never add a manual override, a picker or an agent-callable way to pick one. (spec:2026-12-05-turn-router-design, t-1997, t-2003)
+- Route a turn to complex whenever the router cannot decide (not loaded, too slow, failing) and for every tab that is not a deck (help, pack, theme and so on); a router failure never fails a turn. (spec:2026-12-05-turn-router-design, t-1997)
+- Never send the message text out of the process for routing: the router is local, and logs carry the route and its reason only. (spec:2026-12-05-turn-router-design, t-1997)
+- Keep the recap of missed turns in memory only, per tab: never write it to the deck, the conversation or a file; it ends with the app run or a new conversation. (spec:2026-12-05-turn-router-design, t-1997)
+- Classify a turn before connecting its target; a command that arrives meanwhile drops the turn and its route. (spec:2026-12-05-turn-router-design, t-1997)
 - Ask the chosen agent model before a prompt only if the session offers it and uses another; never restart the agent for it. (plan:2026-10-29-modele-agent-acp, t-1257)
-- Let only the box choose the agent model; no MCP tool sends VoiceEvent::SelectAgentModel. (plan:2026-10-29-modele-agent-acp, t-1257)
-- Remember a preset's model list only from a session of its own launch epoch, keyed by agent fingerprint; list it only while no session of the current launch has told one; launch the agent without a prompt only for that listing, a session in the process folder without MCP servers, never prompted. (t-1955, t-1957)
 
 ## Pitfalls
 
 - Hold only a weak hub reference in relay tasks, or the hub and the Stack are never dropped. (plan:2026-09-26-agent-vocal)
 - Keep the ACP session known when a request fails on a closed connection; the keeper resumes it later. (plan:2026-10-08-sessions-par-perspective)
 - When the MCP relay lags, resend only visible_surfaces. (plan:2026-10-08-sessions-par-perspective)
-- Switch agents inside the shared Link, never replace it; dropping its last clone stops the agent. (spec:2026-10-10-agent-panneau-configuration-design)
 - Keep is_cancelled after ToolServer start and the relay biased selects; only next is test-pinned. (t-815)
 - Do not rely on widget_touched being replayed after relay lag; only Changed and Surfaces are replayed. (plan:2026-10-03-widgets-agent-a2ui)
 - Treat PromptResponse.usage as the turn's own tokens, as claude, codex and gemini adapters send; its unstable feature is a draft, so recheck on every ACP bump. (t-1307)

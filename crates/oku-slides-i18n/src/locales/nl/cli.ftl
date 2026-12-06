@@ -99,7 +99,7 @@ cli-arg-reference = In hifi-modus elke dia vergelijken met een referentieweergav
 cli-cmd-replay = Speelt de opdrachten van een scenario stap voor stap af met een agent
 cli-cmd-replay-run = Speelt de stappen van het scenario af met één agent: dia-afbeeldingen, controlepunt, antwoorden en kosten per stap
 cli-arg-replay-scenario = Scenariobestand (scenario.toml)
-cli-arg-replay-agent = Agentvoorinstelling uit de instellingen, met optioneel een model (voorinstelling:model); standaard: de gekozen agent
+cli-arg-replay-agent = Agentvoorinstelling uit de instellingen, met optioneel een model (voorinstelling:model); twee met + verbonden (eenvoudig+complex) laten de beurtrouter kiezen; standaard: de doelen van de instellingen
 cli-arg-replay-steps = Af te spelen stappen: 23..60, 23 of 23..
 cli-arg-replay-from = Speel af vanaf deze stap tot het einde, verder vanaf het controlepunt van --base
 cli-arg-replay-base = Agentmap van een eerdere uitvoering vanaf wiens controlepunt verder wordt gegaan
@@ -139,7 +139,7 @@ cli-replay-error-bad-weights = Ongeldige scoregewichten: { $reason }
 cli-replay-error-unanswered-ask = Geen regel of standaardwaarde beantwoordt de vraag van de agent ‘{ $question }’
 cli-replay-error-choice-not-offered = Het antwoord op ‘{ $question }’ is geen van de opties: { $labels }
 cli-replay-error-rule-kind-mismatch = Regel { $rule } voor ‘{ $question }’ zet { $field }, wat een vraag van het type { $ask } niet aanneemt
-cli-replay-error-bad-agent = Ongeldige agent ‘{ $text }’: verwacht voorinstelling of voorinstelling:model
+cli-replay-error-bad-agent = Ongeldige agent ‘{ $text }’: verwacht voorinstelling, voorinstelling:model of twee ervan met + verbonden
 cli-replay-error-run-record-invalid = Ongeldig uitvoeringsverslag { $path }: { $message }
 cli-replay-error-write = Kan { $path } niet schrijven: { $message }
 cli-replay-error-unknown-preset = Geen agentvoorinstelling ‘{ $preset }’; bekende voorinstellingen: { $known }
@@ -163,10 +163,15 @@ cli-replay-error-judge-not-found = Beoordelaarsprogramma { $program } niet gevon
 cli-replay-error-scenario-mismatch = Run { $run } is geen run van scenario { $scenario }: { $reason }
 cli-replay-error-duplicate-agent = Agent { $agent } is twee keer opgegeven: elke agent heeft een eigen runmap nodig
 cli-replay-error-agents-failed = Agents mislukt: { $agents }
+cli-replay-error-router-unavailable = De beurtrouter kan niet draaien: { $message }
 cli-cmd-replay-compare = Vergelijk uitvoeringen naast elkaar in een HTML-pagina: scores, verschillen met de eerste uitvoering, kosten en dia-afbeeldingen
 cli-arg-replay-compare-runs = Agentmappen van de te vergelijken uitvoeringen (minstens twee); de eerste is de referentie voor de verschillen
 cli-arg-replay-compare-out = Te schrijven HTML-bestand; standaard: compare.html naast de map van de eerste uitvoering
 cli-replay-compare-row = { $agent }: totaalscore { $headline } ({ $delta } ten opzichte van de eerste), gemiddelde van de stappen { $steps }, kosten { $cost } USD, rondes met onbekende kosten: { $unknown }, gemarkeerde antwoorden: { $flagged }
+cli-replay-compare-routes = { $agent }: eenvoudig { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } terugval
+   *[other] { $fallbacks } terugvallen
+}
 cli-replay-compared = Vergelijking geschreven naar { $path }
 cli-replay-agent-failed = { $agent } is mislukt: { $error }
 cli-replay-error-compare-too-few = Er zijn minstens twee uitvoeringen nodig om ze te vergelijken
@@ -217,6 +222,11 @@ replay-report-col-steps-mean = gemiddelde van de stappen
 replay-report-col-cost = kosten (USD)
 replay-report-col-duration = duur
 replay-report-col-flagged = gemarkeerde antwoorden
+replay-report-col-routes = routes
+replay-report-routes = eenvoudig { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } terugval
+   *[other] { $fallbacks } terugvallen
+}
 replay-report-col-lint = dia-lint
 replay-report-lint = { $total ->
     [0] dia-lint: geen bevindingen

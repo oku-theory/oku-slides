@@ -27,6 +27,8 @@ pub const USAGE_MAX_RECORDS: usize = 10_000;
 const MAX_ISSUES: usize = 20;
 const MAX_AGENT: usize = 64;
 const MAX_MODEL: usize = 200;
+/// The longest route role or reason kept.
+const MAX_ROUTE: usize = 64;
 /// The largest cost amount kept: 10 000 turns of it still sum to a finite total.
 const MAX_COST: f64 = 1e9;
 
@@ -97,11 +99,53 @@ pub struct UsageRecord {
     pub tokens: Option<UsageTokens>,
     /// The turn's cost; `None`: the agent sent none.
     pub cost: Option<UsageCost>,
+    /// Which agent the turn router chose and why; `None`: the turn was not routed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route: Option<UsageRoute>,
     /// Fields a newer app wrote, kept as read.
     ///
     /// A rewrite does not drop them.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+/// The start of a route reason saying the router could not decide: `fallback:<cause>`.
+pub const ROUTE_FALLBACK_PREFIX: &str = "fallback:";
+
+/// The role of a turn sent to the simple agent.
+const SIMPLE_ROLE: &str = "simple";
+
+/// The turn router's choice for a turn.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UsageRoute {
+    /// The agent role the turn went to: `simple` or `complex`.
+    pub role: String,
+    /// Why: `decided:<p_simple>`, `rule:<rule>` or `fallback:<cause>`.
+    pub reason: String,
+}
+
+impl UsageRoute {
+    /// Whether the router could not decide and sent the turn to the complex agent.
+    #[must_use]
+    pub fn is_fallback(&self) -> bool {
+        self.reason.starts_with(ROUTE_FALLBACK_PREFIX)
+    }
+
+    /// Whether the turn went to the simple agent.
+    #[must_use]
+    pub fn is_simple(&self) -> bool {
+        self.role == SIMPLE_ROLE
+    }
+
+    fn is_valid(&self) -> bool {
+        is_shown(&self.role, MAX_ROUTE) && is_shown(&self.reason, MAX_ROUTE)
+    }
+
+    /// Both names cleaned and cut; `None` when the role is left empty.
+    fn sanitized(self) -> Option<Self> {
+        let role = clean(&self.role, MAX_ROUTE);
+        (!role.is_empty()).then(|| Self { role, reason: clean(&self.reason, MAX_ROUTE) })
+    }
 }
 
 /// Whether `c` may appear in a shown agent or model name.
@@ -174,7 +218,17 @@ impl UsageRecord {
     /// A turn with no model, token counts or cost yet, and no extra fields.
     #[must_use]
     pub fn new(turn: Uuid, at: OffsetDateTime, tab: UsageTab, agent: impl Into<String>) -> Self {
-        Self { turn, at, tab, agent: agent.into(), model: None, tokens: None, cost: None, extra: Map::new() }
+        Self {
+            turn,
+            at,
+            tab,
+            agent: agent.into(),
+            model: None,
+            tokens: None,
+            cost: None,
+            route: None,
+            extra: Map::new(),
+        }
     }
 
     /// Whether the record passes the ledger's checks.
@@ -185,6 +239,7 @@ impl UsageRecord {
             && is_shown(&self.agent, MAX_AGENT)
             && self.model.as_deref().is_none_or(|m| is_shown(m, MAX_MODEL))
             && self.cost.as_ref().is_none_or(UsageCost::is_valid)
+            && self.route.as_ref().is_none_or(UsageRoute::is_valid)
     }
 
     /// The record brought into the checks' shape; `None` when no agent name is left.
@@ -199,7 +254,8 @@ impl UsageRecord {
         }
         let model = self.model.map(|m| clean(&m, MAX_MODEL)).filter(|m| !m.is_empty());
         let cost = self.cost.filter(UsageCost::is_valid);
-        Some(Self { at: self.at.to_offset(UtcOffset::UTC), agent, model, cost, ..self })
+        let route = self.route.and_then(UsageRoute::sanitized);
+        Some(Self { at: self.at.to_offset(UtcOffset::UTC), agent, model, cost, route, ..self })
     }
 }
 

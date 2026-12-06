@@ -796,9 +796,6 @@ voice-api-version = Azure-API-versie
 voice-api-headers = Extra headers
 voice-api-azure-note = Azure OpenAI: het adres van de resource (https://….openai.azure.com) als adres, de implementatie als model, de sleutelvariabele (verzonden als api-key) en de API-versie, zoals 2025-03-01-preview. Laat de versie leeg voor OpenAI. In headers leest $NAME een variabele.
 voice-cancel = Annuleren
-voice-agent-title = Agent
-voice-agent-busy = Van agent wisselen onderbreekt de lopende beurt.
-voice-agent-locked = Opgelegd door de omgeving (OKU_SLIDES_AGENT__SELECTED).
 voice-model-parakeet = Parakeet v3
 voice-model-api = API ({ $model })
 voice-silence-off = Nooit
@@ -807,14 +804,6 @@ voice-size-mb = { $value } MB
 voice-size-gb = { $value } GB
 voice-unavailable = Niet beschikbaar voor deze taal: { $models }
 voice-downloading = { $name } downloaden · { $percent }%
-voice-agent-pending = Overschakelen naar { $name } zodra er geen antwoord meer loopt.
-voice-agent-model = Model
-voice-agent-model-later = De modellen van de agent verschijnen zodra hij is gestart.
-voice-agent-model-asked = Gevraagd model: { $model }. De modellen van de agent verschijnen zodra hij is gestart.
-voice-agent-model-missing = Deze agent biedt { $model } niet aan: hij gebruikt het getoonde model.
-voice-agent-model-next = Een nieuw model geldt vanaf het volgende bericht in elk tabblad.
-voice-agent-model-remembered = Modellen van de laatste start van deze agent. Een nieuw model geldt vanaf het volgende bericht in elk tabblad.
-voice-agent-model-not-remembered = { $model } stond niet in de laatste lijst van deze agent: het wordt alleen gevraagd als de agent het aanbiedt.
 
 deck-packs-guide = { $origin ->
     [builtin] Gids voor agents (ingebouwd)

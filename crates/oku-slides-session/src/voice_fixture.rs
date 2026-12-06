@@ -1,8 +1,7 @@
 //! The settings box reference view, for other crates' tests.
 
 use crate::voice_view::{
-    AgentPresetView, AgentsView, ApiView, DictationView, ModelKind, ModelView, SpeechStatusView, SpeechView,
-    SpeechVoiceView, VoiceView,
+    ApiView, DictationView, ModelKind, ModelView, SpeechStatusView, SpeechView, SpeechVoiceView, VoiceView,
 };
 
 /// The reference view: Parakeet installed and chosen, API without a key.
@@ -33,18 +32,6 @@ pub fn voice_view_fixture() -> VoiceView {
             download: None,
             idle: true,
         }),
-        agents: AgentsView {
-            presets: vec![AgentPresetView {
-                id: "faux".into(),
-                name: "Faux".into(),
-                command: "fake --script s".into(),
-            }],
-            active: "faux".into(),
-            busy: false,
-            locked: false,
-            pending: None,
-            models: None,
-        },
         speech: Some(SpeechView {
             read_aloud: false,
             voice: None,

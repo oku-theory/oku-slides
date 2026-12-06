@@ -43,7 +43,7 @@ pub use app_port::{AppPort, AppRefusal, UnavailableApp, UpdateAction, UpdateStat
 pub use attachments::{AttachLimits, AttachmentRef, PASTE_TYPES, PasteReason, Upload, base64_len};
 pub use bounds::{DETAIL_CHARS, LABEL_MAX, NOTE_CHARS, PROMPT_MAX, TEXT_MAX, WHY_MAX, check_options, clip};
 pub use context::{AgentUi, TurnOrigin, UI_TEXT_MAX};
-pub use conversation::SavedConversation;
+pub use conversation::{AsideSession, SavedConversation};
 pub use forms::{
     Anchor, AskChoice, AskConfirm, AskRewrite, FieldKind, ParamField, PermissionChoice, PermissionKind, Place,
     ShowParams, ShowVariants, Surface, Variant,

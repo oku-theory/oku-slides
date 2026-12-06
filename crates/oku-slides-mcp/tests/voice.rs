@@ -5,12 +5,9 @@ mod common;
 
 use common::*;
 use oku_slides_i18n::Localize;
-use oku_slides_mcp::{
-    ApiTarget, HubErrorKind, McpEvent, Origin, SurfaceAction, VoiceApplied, VoiceErrorKind, VoicePort,
-};
+use oku_slides_mcp::{ApiTarget, HubErrorKind, McpEvent, Origin, SurfaceAction, VoiceErrorKind, VoicePort};
 use oku_slides_session::{
-    AgentPresetView, DictationLanguage, DictationPatch, DownloadView, HOST_VOICE, SpeechPatch, VoiceEvent, VoicePanel,
-    VoiceView,
+    DictationLanguage, DictationPatch, DownloadView, HOST_VOICE, SpeechPatch, VoiceEvent, VoicePanel, VoiceView,
 };
 use rstest::rstest;
 use serde_json::{Map, Value, json};
@@ -55,16 +52,6 @@ fn is_box(e: &McpEvent) -> bool {
 
 fn is_patch(e: &McpEvent) -> bool {
     matches!(e, McpEvent::SurfacePatch { id, .. } if id == HOST_VOICE)
-}
-
-/// Le modèle de données d'une boîte ou d'un patch de la boîte.
-fn data_of(e: &McpEvent) -> Value {
-    let messages = match e {
-        McpEvent::Surface { surface, .. } => serde_json::to_value(&surface.messages).unwrap_or_default(),
-        McpEvent::SurfacePatch { messages, .. } => serde_json::to_value(messages).unwrap_or_default(),
-        _ => Value::Null,
-    };
-    messages.as_array().and_then(|m| m.iter().find_map(|m| m.get("updateDataModel").cloned())).unwrap_or_default()["value"].clone()
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -272,24 +259,6 @@ fn downloading(received: u64) -> impl Fn(&mut VoiceView) {
         let dictation = v.dictation.as_mut().unwrap_or_else(|| panic!("vue de référence sans dictée"));
         dictation.download = Some(DownloadView { model: "parakeet".into(), received, total: 4 });
     }
-}
-
-#[rstest]
-#[case::busy(|v: &mut VoiceView| v.agents.busy = true, "/notice/busy", "Changer d'agent interrompra le tour en cours.")]
-#[case::pending(|v: &mut VoiceView| v.agents.pending = Some("local".into()), "/notice/pending", "Passage à local dès qu'aucune réponse ne tourne.")]
-#[tokio::test(flavor = "multi_thread")]
-async fn refresh_with_only_new_notices_sends_their_text_as_a_patch(
-    #[case] change: fn(&mut VoiceView),
-    #[case] path: &str,
-    #[case] text: &str,
-) {
-    let h = start().await;
-    show(&h).await;
-    change(&mut lock(&h.voice.view));
-    let mut rx = h.hub.subscribe();
-    refresh(&h).await;
-    let e = rx.try_recv().unwrap();
-    assert_that!((is_patch(&e), data_of(&e).pointer(path).cloned())).is_equal_to((true, Some(json!(text))));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -516,45 +485,6 @@ async fn download_dictation_model_refused_opens_no_dialog() {
     *lock(&h.voice.refuse) = Some(VoiceErrorKind::UnknownModel);
     let r = call_within(&server(&h).await, "download_dictation_model", json!({"model": "nope"})).await;
     assert_that!(text_of(&r)).is_equal_to("Modèle de dictée inconnu".to_owned());
-}
-
-#[rstest]
-#[case("Bis")]
-#[case("fake --bis")]
-#[tokio::test(flavor = "multi_thread")]
-async fn select_agent_confirmation_names_the_agent_and_its_command(#[case] part: &str) {
-    let h = start().await;
-    lock(&h.voice.checked).agent =
-        Some(AgentPresetView { id: "bis".into(), name: "Bis".into(), command: "fake --bis".into() });
-    let (text, _, _) = guarded_message(&h, "select_agent", json!({"id": "bis"}), false).await;
-    assert_that!(text).contains(part);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn select_agent_confirmed_reports_the_port_answer() {
-    let h = start().await;
-    lock(&h.voice.checked).agent =
-        Some(AgentPresetView { id: "bis".into(), name: "Bis".into(), command: "fake --bis".into() });
-    *lock(&h.voice.answer) = Some(VoiceApplied::WhenIdle);
-    let (_, _, r) = guarded_message(&h, "select_agent", json!({"id": "bis"}), true).await;
-    assert_that!(json_of(&r)).is_equal_to(json!({ "applied": "when_idle" }));
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn select_agent_declined_applies_nothing() {
-    let h = start().await;
-    lock(&h.voice.checked).agent =
-        Some(AgentPresetView { id: "bis".into(), name: "Bis".into(), command: "fake --bis".into() });
-    guarded_message(&h, "select_agent", json!({"id": "bis"}), false).await;
-    assert_that!(*lock(&h.voice.applied)).is_empty();
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn select_agent_unchanged_goes_through_the_port_without_asking() {
-    let h = start().await;
-    lock(&h.voice.checked).unchanged = true;
-    call_within(&server(&h).await, "select_agent", json!({"id": "faux"})).await;
-    assert_that!(*lock(&h.voice.applied)).has_length(1);
 }
 
 #[rstest]

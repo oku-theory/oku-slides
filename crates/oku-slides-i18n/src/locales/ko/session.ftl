@@ -777,9 +777,6 @@ voice-api-version = Azure API 버전
 voice-api-headers = 추가 헤더
 voice-api-azure-note = Azure OpenAI: 주소에는 리소스 주소(https://….openai.azure.com), 모델에는 배포 이름, 키 변수(api-key로 전송)와 API 버전(예: 2025-03-01-preview)을 넣습니다. OpenAI에서는 버전을 비워 둡니다. 헤더에서 $NAME은 변수를 읽습니다.
 voice-cancel = 취소
-voice-agent-title = 에이전트
-voice-agent-busy = 에이전트를 바꾸면 진행 중인 턴이 중단됩니다.
-voice-agent-locked = 환경에서 지정된 선택입니다 (OKU_SLIDES_AGENT__SELECTED).
 voice-model-parakeet = Parakeet v3
 voice-model-api = API ({ $model })
 voice-silence-off = 안 함
@@ -788,14 +785,6 @@ voice-size-mb = { $value } MB
 voice-size-gb = { $value } GB
 voice-unavailable = 이 언어에서는 사용할 수 없음: { $models }
 voice-downloading = { $name } 다운로드 중 · { $percent }%
-voice-agent-pending = 진행 중인 응답이 없어지면 바로 { $name }(으)로 전환합니다.
-voice-agent-model = 모델
-voice-agent-model-later = 에이전트가 시작되면 모델 목록이 표시됩니다.
-voice-agent-model-asked = 요청한 모델: { $model }. 에이전트가 시작되면 모델 목록이 표시됩니다.
-voice-agent-model-missing = 이 에이전트는 { $model }을(를) 제공하지 않습니다. 표시된 모델을 사용합니다.
-voice-agent-model-next = 새 모델은 각 탭의 다음 메시지부터 적용됩니다.
-voice-agent-model-remembered = 이 에이전트의 마지막 실행 때 모델입니다. 새 모델은 각 탭의 다음 메시지부터 적용됩니다.
-voice-agent-model-not-remembered = { $model }은(는) 이 에이전트의 마지막 목록에 없었습니다. 에이전트가 제공할 때만 요청합니다.
 
 deck-packs-guide = { $origin ->
     [builtin] 에이전트 가이드 (기본 제공)

@@ -51,7 +51,6 @@ voice-action-edit-theme = temayı değiştirmek
 voice-action-change-setting = ayarı değiştirmek
 voice-action-change-dictation = dikteyi değiştirmek
 voice-action-download = modeli indirmek
-voice-action-select-agent = ajanı değiştirmek
 voice-say-permission = Ajan bir izin istiyor: bir kez izin vermek için evet deyin ya da hayır.
 voice-say-agent-refused = Ajan isteği reddetti.
 voice-say-agent-stopped = Ajan durdu.

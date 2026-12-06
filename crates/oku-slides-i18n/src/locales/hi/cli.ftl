@@ -99,7 +99,7 @@ cli-arg-reference = hifi मोड में, हर स्लाइड की �
 cli-cmd-replay = किसी परिदृश्य के प्रॉम्प्ट को एजेंट के साथ चरण-दर-चरण फिर से चलाता है
 cli-cmd-replay-run = परिदृश्य के चरणों को एक एजेंट के साथ फिर से चलाता है: हर चरण की स्लाइड छवियाँ, चेकपॉइंट, उत्तर और लागत
 cli-arg-replay-scenario = परिदृश्य फ़ाइल (scenario.toml)
-cli-arg-replay-agent = सेटिंग्स का एजेंट प्रीसेट, वैकल्पिक मॉडल के साथ (प्रीसेट:मॉडल); डिफ़ॉल्ट: चुना हुआ एजेंट
+cli-arg-replay-agent = सेटिंग्स का एजेंट प्रीसेट, वैकल्पिक मॉडल के साथ (प्रीसेट:मॉडल); + से जुड़े दो (सरल+जटिल) होने पर टर्न राउटर उनमें से चुनता है; डिफ़ॉल्ट: सेटिंग्स के लक्ष्य
 cli-arg-replay-steps = फिर से चलाने वाले चरण: 23..60, 23 या 23..
 cli-arg-replay-from = इस चरण से अंत तक चलाएँ, --base के चेकपॉइंट से आगे बढ़ते हुए
 cli-arg-replay-base = पिछले रन का एजेंट फ़ोल्डर, जिसके चेकपॉइंट से रीप्ले आगे बढ़ता है
@@ -139,7 +139,7 @@ cli-replay-error-bad-weights = अमान्य स्कोर भार: { $
 cli-replay-error-unanswered-ask = कोई नियम या डिफ़ॉल्ट एजेंट के प्रश्न “{ $question }” का उत्तर नहीं देता
 cli-replay-error-choice-not-offered = “{ $question }” का उत्तर उसके विकल्पों में नहीं है: { $labels }
 cli-replay-error-rule-kind-mismatch = “{ $question }” के लिए नियम { $rule } { $field } सेट करता है, जिसे { $ask } प्रकार का प्रश्न स्वीकार नहीं करता
-cli-replay-error-bad-agent = अमान्य एजेंट “{ $text }”: प्रीसेट या प्रीसेट:मॉडल अपेक्षित
+cli-replay-error-bad-agent = अमान्य एजेंट “{ $text }”: प्रीसेट, प्रीसेट:मॉडल, या + से जुड़े दो अपेक्षित
 cli-replay-error-run-record-invalid = अमान्य रन रिकॉर्ड { $path }: { $message }
 cli-replay-error-write = { $path } में लिखा नहीं जा सकता: { $message }
 cli-replay-error-unknown-preset = कोई एजेंट प्रीसेट “{ $preset }” नहीं; ज्ञात प्रीसेट: { $known }
@@ -163,10 +163,15 @@ cli-replay-error-judge-not-found = जज प्रोग्राम { $program
 cli-replay-error-scenario-mismatch = रन { $run } परिदृश्य { $scenario } का रन नहीं है: { $reason }
 cli-replay-error-duplicate-agent = एजेंट { $agent } दो बार दिया गया है: हर एजेंट को अपना रन फ़ोल्डर चाहिए
 cli-replay-error-agents-failed = विफल एजेंट: { $agents }
+cli-replay-error-router-unavailable = टर्न राउटर नहीं चल सकता: { $message }
 cli-cmd-replay-compare = रन को HTML पृष्ठ में अगल-बगल तुलना करें: स्कोर, पहले रन से अंतर, लागत और स्लाइड की तस्वीरें
 cli-arg-replay-compare-runs = तुलना किए जाने वाले रन के एजेंट फ़ोल्डर (कम से कम दो); पहला अंतर का संदर्भ है
 cli-arg-replay-compare-out = लिखी जाने वाली HTML फ़ाइल; डिफ़ॉल्ट: पहले रन के फ़ोल्डर के पास compare.html
 cli-replay-compare-row = { $agent }: कुल स्कोर { $headline } (पहले की तुलना में { $delta }), चरणों का औसत { $steps }, लागत { $cost } USD, अज्ञात लागत वाले पास: { $unknown }, चिह्नित उत्तर: { $flagged }
+cli-replay-compare-routes = { $agent }: सरल { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } फ़ॉलबैक
+   *[other] { $fallbacks } फ़ॉलबैक
+}
 cli-replay-compared = तुलना { $path } में लिखी गई
 cli-replay-agent-failed = { $agent } विफल रहा: { $error }
 cli-replay-error-compare-too-few = तुलना के लिए कम से कम दो रन चाहिए
@@ -217,6 +222,11 @@ replay-report-col-steps-mean = चरणों का औसत
 replay-report-col-cost = लागत (USD)
 replay-report-col-duration = अवधि
 replay-report-col-flagged = चिह्नित उत्तर
+replay-report-col-routes = रूट
+replay-report-routes = सरल { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } फ़ॉलबैक
+   *[other] { $fallbacks } फ़ॉलबैक
+}
 replay-report-col-lint = स्लाइड जाँच
 replay-report-lint = { $total ->
     [0] स्लाइड जाँच: कोई समस्या नहीं

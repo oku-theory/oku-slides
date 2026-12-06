@@ -85,7 +85,7 @@ cli-arg-reference = ในโหมด hifi ให้เปรียบเที
 cli-cmd-replay = เล่นพรอมต์ของสถานการณ์ซ้ำกับเอเจนต์ทีละขั้น
 cli-cmd-replay-run = เล่นขั้นตอนของสถานการณ์ซ้ำกับเอเจนต์หนึ่งตัว: ภาพสไลด์ จุดตรวจสอบ คำตอบ และค่าใช้จ่ายของแต่ละขั้น
 cli-arg-replay-scenario = ไฟล์สถานการณ์ (scenario.toml)
-cli-arg-replay-agent = ค่าตั้งล่วงหน้าของเอเจนต์ในการตั้งค่า พร้อมโมเดลที่ไม่บังคับ (ค่าตั้ง:โมเดล); ค่าเริ่มต้น: เอเจนต์ที่เลือก
+cli-arg-replay-agent = ค่าตั้งล่วงหน้าของเอเจนต์ในการตั้งค่า พร้อมโมเดลที่ไม่บังคับ (ค่าตั้ง:โมเดล); สองรายการที่เชื่อมด้วย + (ง่าย+ซับซ้อน) จะให้ตัวจัดเส้นทางรอบเลือกระหว่างกัน; ค่าเริ่มต้น: เป้าหมายในการตั้งค่า
 cli-arg-replay-steps = ขั้นที่จะเล่นซ้ำ: 23..60, 23 หรือ 23..
 cli-arg-replay-from = เล่นซ้ำจากขั้นนี้จนจบ โดยต่อจากจุดตรวจสอบของ --base
 cli-arg-replay-base = โฟลเดอร์เอเจนต์ของการรันก่อนหน้าที่ใช้จุดตรวจสอบเพื่อเล่นต่อ
@@ -125,7 +125,7 @@ cli-replay-error-bad-weights = น้ำหนักคะแนนไม่ถ�
 cli-replay-error-unanswered-ask = ไม่มีกฎหรือค่าเริ่มต้นใดตอบคำถามของเอเจนต์ “{ $question }”
 cli-replay-error-choice-not-offered = คำตอบของ “{ $question }” ไม่อยู่ในตัวเลือก: { $labels }
 cli-replay-error-rule-kind-mismatch = กฎ { $rule } สำหรับ “{ $question }” กำหนด { $field } ซึ่งคำถามประเภท { $ask } ไม่รับ
-cli-replay-error-bad-agent = เอเจนต์ไม่ถูกต้อง “{ $text }”: ต้องเป็น ค่าตั้ง หรือ ค่าตั้ง:โมเดล
+cli-replay-error-bad-agent = เอเจนต์ไม่ถูกต้อง “{ $text }”: ต้องเป็น ค่าตั้ง, ค่าตั้ง:โมเดล หรือสองรายการที่เชื่อมด้วย +
 cli-replay-error-run-record-invalid = บันทึกการรันไม่ถูกต้อง { $path }: { $message }
 cli-replay-error-write = เขียน { $path } ไม่ได้: { $message }
 cli-replay-error-unknown-preset = ไม่มีค่าตั้งล่วงหน้าของเอเจนต์ “{ $preset }”; ค่าตั้งที่รู้จัก: { $known }
@@ -149,10 +149,15 @@ cli-replay-error-judge-not-found = ไม่พบโปรแกรมผู้
 cli-replay-error-scenario-mismatch = การรัน { $run } ไม่ใช่การรันของสถานการณ์ { $scenario }: { $reason }
 cli-replay-error-duplicate-agent = ระบุเอเจนต์ { $agent } ซ้ำสองครั้ง: เอเจนต์แต่ละตัวต้องมีโฟลเดอร์การรันของตัวเอง
 cli-replay-error-agents-failed = เอเจนต์ที่ล้มเหลว: { $agents }
+cli-replay-error-router-unavailable = ตัวจัดเส้นทางรอบทำงานไม่ได้: { $message }
 cli-cmd-replay-compare = เปรียบเทียบการรันแบบเคียงข้างกันในหน้า HTML: คะแนน ส่วนต่างจากการรันแรก ค่าใช้จ่าย และภาพสไลด์
 cli-arg-replay-compare-runs = โฟลเดอร์เอเจนต์ของการรันที่จะเปรียบเทียบ (อย่างน้อยสอง); อันแรกเป็นเกณฑ์อ้างอิงของส่วนต่าง
 cli-arg-replay-compare-out = ไฟล์ HTML ที่จะเขียน; ค่าเริ่มต้น: compare.html ข้างโฟลเดอร์ของการรันแรก
 cli-replay-compare-row = { $agent }: คะแนนรวม { $headline } ({ $delta } เทียบกับอันแรก) ค่าเฉลี่ยของขั้น { $steps } ค่าใช้จ่าย { $cost } USD รอบที่ไม่ทราบค่าใช้จ่าย: { $unknown } คำตอบที่ถูกตั้งค่าสถานะ: { $flagged }
+cli-replay-compare-routes = { $agent }: ง่าย { $simple }/{ $routed }, { $fallbacks ->
+    [one] สำรอง { $fallbacks } ครั้ง
+   *[other] สำรอง { $fallbacks } ครั้ง
+}
 cli-replay-compared = เขียนผลการเปรียบเทียบไว้ที่ { $path } แล้ว
 cli-replay-agent-failed = { $agent } ล้มเหลว: { $error }
 cli-replay-error-compare-too-few = ต้องมีการรันอย่างน้อยสองครั้งจึงจะเปรียบเทียบได้
@@ -203,6 +208,11 @@ replay-report-col-steps-mean = ค่าเฉลี่ยของขั้น
 replay-report-col-cost = ค่าใช้จ่าย (USD)
 replay-report-col-duration = ระยะเวลา
 replay-report-col-flagged = คำตอบที่ถูกตั้งค่าสถานะ
+replay-report-col-routes = เส้นทาง
+replay-report-routes = ง่าย { $simple }/{ $routed }, { $fallbacks ->
+    [one] สำรอง { $fallbacks } ครั้ง
+   *[other] สำรอง { $fallbacks } ครั้ง
+}
 replay-report-col-lint = ตรวจสไลด์
 replay-report-lint = { $total ->
     [0] ตรวจสไลด์: ไม่พบปัญหา

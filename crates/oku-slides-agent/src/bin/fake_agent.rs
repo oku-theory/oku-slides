@@ -28,7 +28,6 @@
 //! avant le choix par numéro, sans avancer la numérotation des autres tours.
 //! Ces deux requêtes sont journalisées.
 //! `new_session_delay_ms` fait attendre la réponse à `session/new` (ouverture lente),
-//! `refuse_first_session` refuse la première,
 //! `load_delay_ms` celle à `session/load`. `late_replay_ms` (agent non conforme) envoie
 //! le rejeu de `session/load` après sa réponse, au bout de ce délai.
 //! `models` (`[{ "id", "name" }]`) offers these models in a `model` select option of every
@@ -47,7 +46,7 @@
 
 use std::collections::HashMap;
 use std::io::Write as _;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -110,9 +109,6 @@ struct Script {
     /// Attente avant de répondre à `session/new`, en millisecondes.
     #[serde(default)]
     new_session_delay_ms: u64,
-    /// Answers the first `session/new` with an error (logged), the next ones normally.
-    #[serde(default)]
-    refuse_first_session: bool,
     /// Attente avant de répondre à `session/load`, en millisecondes.
     #[serde(default)]
     load_delay_ms: u64,
@@ -152,7 +148,6 @@ impl Script {
             by_prompt: HashMap::new(),
             by_prefix: HashMap::new(),
             new_session_delay_ms: 0,
-            refuse_first_session: false,
             load_delay_ms: 0,
             late_replay_ms: None,
             models: Vec::new(),
@@ -243,8 +238,6 @@ struct State {
     log: Option<Mutex<std::fs::File>>,
     /// Nombre de sessions créées jusqu'ici (numérotation `sess-{n}`, 1 = la première).
     sessions: AtomicUsize,
-    /// Whether `refuse_first_session` already refused one.
-    refused: AtomicBool,
     /// URL et en-tête `Authorization` du serveur MCP de chaque session, par `SessionId`.
     mcp: Mutex<HashMap<String, (String, String)>>,
     /// Compteur de tours joués, par session.
@@ -273,7 +266,6 @@ impl State {
             script,
             log,
             sessions: AtomicUsize::new(0),
-            refused: AtomicBool::new(false),
             mcp: Mutex::new(HashMap::new()),
             turns: Mutex::new(HashMap::new()),
             wait_cancel: Mutex::new(HashMap::new()),
@@ -678,10 +670,6 @@ async fn main() -> agent_client_protocol::Result<()> {
         )
         .on_receive_request(
             async move |req: NewSessionRequest, responder, _cx: ConnectionTo<Client>| {
-                if s2.script.refuse_first_session && !s2.refused.swap(true, Ordering::Relaxed) {
-                    s2.log("session/new", &serde_json::to_value(&req).unwrap_or_default());
-                    return responder.respond_with_internal_error("refused");
-                }
                 responder.respond(s2.new_session(&req).await)
             },
             agent_client_protocol::on_receive_request!(),

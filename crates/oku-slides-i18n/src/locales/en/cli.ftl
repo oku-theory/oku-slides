@@ -99,7 +99,7 @@ cli-arg-reference = In hifi mode, compare each slide with a reference render of 
 cli-cmd-replay = Replay a scenario's prompts against an agent, step by step
 cli-cmd-replay-run = Replay the scenario's steps with one agent: slide pictures, checkpoint, answers and cost of each step
 cli-arg-replay-scenario = Scenario file (scenario.toml)
-cli-arg-replay-agent = Agent preset of the settings, with an optional model (preset:model); default: the selected agent
+cli-arg-replay-agent = Agent preset of the settings, with an optional model (preset:model); two joined by + (simple+complex) run the turn router between them; default: the targets of the settings
 cli-arg-replay-steps = Steps to replay: 23..60, 23 or 23..
 cli-arg-replay-from = Replay from this step to the end, resuming on the checkpoint of --base
 cli-arg-replay-base = Agent folder of an earlier run whose checkpoint the replay resumes on
@@ -139,7 +139,7 @@ cli-replay-error-bad-weights = Invalid score weights: { $reason }
 cli-replay-error-unanswered-ask = No rule or default answers the agent's question “{ $question }”
 cli-replay-error-choice-not-offered = The answer to “{ $question }” is not among its options: { $labels }
 cli-replay-error-rule-kind-mismatch = Rule { $rule } for “{ $question }” sets { $field }, which a { $ask } question does not take
-cli-replay-error-bad-agent = Invalid agent “{ $text }”: expected preset or preset:model
+cli-replay-error-bad-agent = Invalid agent “{ $text }”: expected preset, preset:model, or two of them joined by +
 cli-replay-error-run-record-invalid = Invalid run record { $path }: { $message }
 cli-replay-error-write = Cannot write { $path }: { $message }
 cli-replay-error-unknown-preset = No agent preset “{ $preset }”; known presets: { $known }
@@ -163,10 +163,15 @@ cli-replay-error-judge-not-found = Judge program { $program } not found
 cli-replay-error-scenario-mismatch = Run { $run } is not a run of scenario { $scenario }: { $reason }
 cli-replay-error-duplicate-agent = Agent { $agent } is given twice: each agent needs its own run folder
 cli-replay-error-agents-failed = Agents failed: { $agents }
+cli-replay-error-router-unavailable = The turn router cannot run: { $message }
 cli-cmd-replay-compare = Compare runs side by side in an HTML page: scores, deltas against the first run, cost and slide pictures
 cli-arg-replay-compare-runs = Agent folders of the runs to compare (at least two); the first is the reference of the deltas
 cli-arg-replay-compare-out = HTML file to write; default: compare.html beside the first run's folder
 cli-replay-compare-row = { $agent }: overall score { $headline } ({ $delta } against the first run), mean of the steps { $steps }, cost { $cost } USD, turns of unknown cost: { $unknown }, flagged answers: { $flagged }
+cli-replay-compare-routes = { $agent }: simple { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } fallback
+   *[other] { $fallbacks } fallbacks
+}
 cli-replay-compared = Comparison written to { $path }
 cli-replay-agent-failed = { $agent } failed: { $error }
 cli-replay-error-compare-too-few = At least two runs are needed to compare them
@@ -217,6 +222,11 @@ replay-report-col-steps-mean = steps mean
 replay-report-col-cost = cost (USD)
 replay-report-col-duration = duration
 replay-report-col-flagged = flagged answers
+replay-report-col-routes = routes
+replay-report-routes = simple { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } fallback
+   *[other] { $fallbacks } fallbacks
+}
 replay-report-col-lint = slide lint
 replay-report-lint = { $total ->
     [0] slide lint: no findings

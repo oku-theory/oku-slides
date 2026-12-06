@@ -77,7 +77,7 @@ fn headline_table(body: &mut String, c: &Comparison, l: &Localizer) {
     for key in DIMENSIONS {
         put!(body, "<th>{}</th>", t(l, key));
     }
-    for key in ["steps-mean", "cost", "duration", "flagged", "lint"] {
+    for key in ["steps-mean", "cost", "duration", "flagged", "routes", "lint"] {
         put!(body, "<th>{}</th>", t(l, &format!("replay-report-col-{key}")));
     }
     body.push_str("</tr>\n");
@@ -97,10 +97,11 @@ fn headline_table(body: &mut String, c: &Comparison, l: &Localizer) {
         let seconds = tw(l, "replay-report-seconds", &[("seconds", &(run.duration_ms / 1000).to_string())]);
         put!(
             body,
-            "<td>{}</td><td>{}</td><td>{seconds}</td><td>{}</td><td>{} {}</td></tr>\n",
+            "<td>{}</td><td>{}</td><td>{seconds}</td><td>{}</td><td>{}</td><td>{} {}</td></tr>\n",
             number(run.steps_mean),
             cost(run, l),
             run.flagged,
+            routes(run, l),
             run.lint.map_or_else(|| "-".to_owned(), |n| n.to_string()),
             lint_delta_span(run.lint_delta)
         );
@@ -114,6 +115,15 @@ fn cost(run: &RunSummary, l: &Localizer) -> String {
         0 => known,
         n => tw(l, "replay-report-cost-unknown", &[("cost", &known), ("unknown", &n.to_string())]),
     }
+}
+
+/// The router's split, `simple N/M, fallbacks K`; `-` for a run with one target.
+fn routes(run: &RunSummary, l: &Localizer) -> String {
+    if run.routed == 0 {
+        return "-".to_owned();
+    }
+    let args = [("simple", run.simple.into()), ("routed", run.routed.into()), ("fallbacks", run.fallbacks.into())];
+    escape(&l.tr_with("replay-report-routes", &args))
 }
 
 fn number(v: Option<f32>) -> String {

@@ -1,15 +1,12 @@
-//! La dictée et l'agent de l'app pour la boîte des réglages et les outils.
+//! La dictée et l'état de l'agent de l'app pour la boîte des réglages et les outils.
 //!
-//! [`AppVoice`] est le seul écrivain des réglages de la dictée et du choix de l'agent : clics
-//! de la boîte (`Origin::User`) et outils de l'agent (`Origin::Agent`) passent par lui.
+//! [`AppVoice`] est le seul écrivain des réglages de la dictée : clics de la boîte
+//! (`Origin::User`) et outils de l'agent (`Origin::Agent`) passent par lui. L'agent et son
+//! modèle se choisissent dans `config.toml`, jamais ici.
 //!
-//! Locks: `switch` (the state, memory only) is never held during I/O, nor during `view`.
-//! `edit` covers reading and writing the dictation settings (`Stt::configure` writes to disk),
-//! and `AgentChoice.saving` the writes of `agent.selected` and of a preset's model; neither is
-//! taken under `switch`. Order when they nest: `saving` → `switch` → `AgentChoice.active` →
-//! `AgentChoice.models` → the `Link` locks; the `ModelBoard` state lock is a leaf.
+//! Lock: `edit` covers reading and writing the dictation settings (`Stt::configure` writes to disk).
 
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Mutex};
 
 use oku_slides_i18n::Localizer;
 use oku_slides_mcp::{
@@ -24,30 +21,9 @@ use oku_slides_stt::{
     format_api_headers, normalized_url, parse_api_headers, url_host, valid_api_headers, valid_api_model,
     valid_api_version, valid_key_env,
 };
-use tokio::runtime::Handle;
 use tokio::sync::watch;
 
-use crate::agent_switch::{AgentSwitch, PromptGuard, Requested, Switch};
-use crate::choice::{AgentChoice, ModelRefusal, Refusal};
-
-/// La réponse d'un changement d'agent demandé quand rien ne tournait, selon son issue.
-///
-/// Une requête commencée entre-temps le met en attente ; un clic de l'utilisateur l'a rendu caduc.
-pub(crate) fn applied_of(outcome: Switch) -> VoiceApplied {
-    match outcome {
-        Switch::Go => VoiceApplied::Now,
-        Switch::Wait => VoiceApplied::WhenIdle,
-        Switch::Stale => VoiceApplied::Unchanged,
-    }
-}
-
-/// Runs `f` on the choice of `voice`, if still alive, off the runtime threads: it touches the disk.
-async fn on_choice(voice: &Weak<AppVoice>, f: fn(&AgentChoice)) {
-    let Some(choice) = voice.upgrade().map(|v| v.choice.clone()) else { return };
-    if let Err(e) = tokio::task::spawn_blocking(move || f(&choice)).await {
-        tracing::warn!(error = %e, "modèles d'agent retenus : tâche perdue");
-    }
-}
+use crate::choice::AgentChoice;
 
 /// Un refus de sorte `kind`.
 fn refused(kind: VoiceErrorKind) -> VoiceError {
@@ -243,61 +219,30 @@ fn check_download(status: &Status, id: &str) -> Result<(Checked, Model), VoiceEr
     Ok((Checked { download, ..Checked::default() }, model))
 }
 
-/// La dictée et l'agent de l'app ; un seul pour toute l'app, partagé par les hubs des onglets.
+/// La dictée de l'app ; un seul pour toute l'app, partagé par les hubs des onglets.
 #[derive(Debug)]
 pub(crate) struct AppVoice {
     /// La dictée de l'hôte ; `None` sans moteur de dictée.
     stt: Option<Stt>,
     /// The read-aloud's voice; `None` without one (it is then unavailable).
     speaker: Option<Speaker>,
-    /// L'agent choisi.
+    /// L'agent des réglages.
     choice: Arc<AgentChoice>,
-    /// Les requêtes en cours et le changement d'agent en attente : le verrou d'état.
-    switch: AgentSwitch,
     /// Avance à chaque changement que la boîte montre.
     revision: watch::Sender<u64>,
     /// Tenu pendant la lecture-écriture des réglages de la dictée.
     edit: Mutex<()>,
-    /// Le runtime où part un changement d'agent différé.
-    rt: Handle,
-    /// Soi-même, pour les gardes et les fils.
-    me: Weak<AppVoice>,
 }
 
 impl AppVoice {
     /// Dictation `stt`, voice `speaker` and choice `choice`; the dictation watch starts at once.
-    pub(crate) fn new(stt: Option<Stt>, speaker: Option<Speaker>, choice: Arc<AgentChoice>, rt: Handle) -> Arc<Self> {
-        let voice = Arc::new_cyclic(|me| Self {
-            stt: stt.clone(),
-            speaker,
-            choice,
-            switch: AgentSwitch::default(),
-            revision: watch::channel(0).0,
-            edit: Mutex::new(()),
-            rt,
-            me: me.clone(),
-        });
+    pub(crate) fn new(stt: Option<Stt>, speaker: Option<Speaker>, choice: Arc<AgentChoice>) -> Arc<Self> {
+        let voice =
+            Arc::new(Self { stt: stt.clone(), speaker, choice, revision: watch::channel(0).0, edit: Mutex::new(()) });
         if let Some(stt) = stt {
             crate::stt_watch::spawn(stt, Arc::downgrade(&voice));
         }
-        // What the sessions tell of models shows in every tab's box, and is remembered on disk.
-        // Weak: the choice holds the link, whose board feeds `models`; a strong one would never end.
-        let (mut models, me) = (voice.choice.models_revision(), Arc::downgrade(&voice));
-        voice.rt.spawn(async move {
-            on_choice(&me, AgentChoice::recall_models).await;
-            while models.changed().await.is_ok() {
-                let Some(voice) = me.upgrade() else { break };
-                voice.bump();
-                drop(voice);
-                on_choice(&me, AgentChoice::save_models).await;
-            }
-        });
         voice
-    }
-
-    /// Launches the active agent in the background to list its models in the box, before any prompt.
-    pub(crate) fn list_models(&self) {
-        self.rt.spawn(self.choice.list_models());
     }
 
     /// La révision : elle avance à chaque changement de ce que la boîte montre.
@@ -308,73 +253,6 @@ impl AppVoice {
     /// Fait avancer la révision.
     pub(crate) fn bump(&self) {
         self.revision.send_modify(|r| *r = r.wrapping_add(1));
-    }
-
-    /// Une requête à l'agent commence dans `tab` ; la garde rendue la termine.
-    pub(crate) fn prompt_started(&self, tab: &str) -> PromptGuard {
-        let (id, began) = self.switch.lock().prompt_started(tab);
-        if began {
-            self.bump();
-        }
-        PromptGuard::new(self.me.clone(), id)
-    }
-
-    /// La requête de la garde `id` est finie ; la dernière applique le choix en attente.
-    pub(crate) fn prompt_ended(&self, id: u64) {
-        let (idle, take) = self.switch.lock().prompt_ended(id);
-        if idle {
-            self.bump();
-        }
-        if let Some((tab, agent, epoch)) = take {
-            let me = self.me.clone();
-            // `persist` écrit `config.toml` : hors des fils du runtime.
-            drop(self.rt.spawn_blocking(move || {
-                if let Some(voice) = me.upgrade() {
-                    // Personne n'attend la réponse : l'issue se voit dans la boîte.
-                    let _outcome = voice.switch_now(&tab, &agent, epoch);
-                }
-            }));
-        }
-    }
-
-    /// Passe à l'agent `id` demandé par `tab` à l'époque `epoch`, si rien n'a changé depuis.
-    ///
-    /// Revérifié sous le verrou d'état, et la bascule y est faite : aucune requête ne commence
-    /// entre les deux. Puis l'agent vraiment actif est enregistré. Écrit sur le disque.
-    /// Rend l'issue : basculé, resté en attente ou caduc.
-    pub(crate) fn switch_now(&self, tab: &str, id: &str, epoch: u64) -> Switch {
-        let outcome = {
-            let mut state = self.switch.lock();
-            let outcome = state.may_switch(tab, id, epoch);
-            if outcome == Switch::Go {
-                self.choice.switch_to(id);
-            }
-            outcome
-        };
-        match outcome {
-            Switch::Stale => return outcome,
-            Switch::Wait => {}
-            Switch::Go => {
-                if let Err(e) = self.choice.persist() {
-                    tracing::warn!(error = %snafu::Report::from_error(&e), "agent actif non enregistré");
-                }
-            }
-        }
-        self.bump();
-        outcome
-    }
-
-    /// L'onglet `tab` est fermé : son changement d'agent en attente tombe.
-    pub(crate) fn tab_closed(&self, tab: &str) {
-        if self.switch.lock().tab_closed(tab) {
-            self.bump();
-        }
-    }
-
-    /// End of the app: no more agent switch; the dictation stops ([`Self::stop_dictation`]).
-    pub(crate) fn shutdown(&self) {
-        self.switch.lock().shutdown();
-        self.stop_dictation();
     }
 
     /// Stops the dictation and joins its transcription threads.
@@ -393,7 +271,7 @@ impl AppVoice {
         crate::shortcut::dictation_locale(chosen.as_deref(), detected.as_deref())
     }
 
-    /// Why the selected agent cannot serve a turn, localized; `None` if it seems usable.
+    /// Why the complex agent cannot serve a turn, localized; `None` if it seems usable.
     ///
     /// May block: reads the disk.
     pub(crate) fn availability(&self) -> Option<String> {
@@ -407,45 +285,6 @@ impl AppVoice {
 
     fn stt(&self) -> Result<&Stt, VoiceError> {
         self.stt.as_ref().ok_or_else(|| refused(VoiceErrorKind::NoDictation))
-    }
-
-    fn check_agent(&self, id: &str) -> Result<Checked, VoiceError> {
-        self.choice.check(id).map_err(|r| match r {
-            Refusal::UnknownAgent => refused(VoiceErrorKind::UnknownAgent),
-            Refusal::Locked => refused(VoiceErrorKind::AgentLocked),
-        })?;
-        let unchanged = {
-            let state = self.switch.lock();
-            state.pending().is_none() && self.choice.active() == id
-        };
-        let agent = if unchanged { None } else { self.choice.preset_view(id) };
-        Ok(Checked { unchanged, agent, ..Checked::default() })
-    }
-
-    /// The preset model `id` would be saved for, and the check the box sees.
-    fn check_model_choice(&self, id: &str) -> Result<(String, Checked), VoiceError> {
-        let (preset, unchanged) = self.choice.check_model(id).map_err(|r| match r {
-            ModelRefusal::Unknown => refused(VoiceErrorKind::UnknownAgentModel),
-            ModelRefusal::NotSaved => refused(VoiceErrorKind::AgentModelNotSaved),
-        })?;
-        Ok((preset, Checked { unchanged, ..Checked::default() }))
-    }
-
-    /// The active agent's sessions use model `id` from their next prompt; saved first.
-    ///
-    /// A failed write changes nothing: the model shown stays the saved one. Writes to the disk.
-    fn select_model(&self, id: &str) -> Result<VoiceApplied, VoiceError> {
-        let (preset, checked) = self.check_model_choice(id)?;
-        if checked.unchanged {
-            return Ok(VoiceApplied::Unchanged);
-        }
-        // The preset checked, even if an agent switch happened since: its model is the one offered.
-        if let Err(e) = self.choice.choose_model(&preset, id) {
-            tracing::warn!(error = %snafu::Report::from_error(&e), "modèle de l'agent non enregistré");
-            return Err(refused(VoiceErrorKind::AgentModelNotSaved));
-        }
-        self.bump();
-        Ok(VoiceApplied::Now)
     }
 
     fn check_cancel_dictation(&self) -> Result<(&Stt, Checked), VoiceError> {
@@ -467,84 +306,12 @@ impl AppVoice {
         self.bump();
         Ok(VoiceApplied::Now)
     }
-
-    /// Un clic de l'utilisateur : `agent.selected` écrit d'abord, puis la bascule, sans autre écriture entre.
-    ///
-    /// Un échec d'écriture ne bascule pas : l'agent montré reste celui qui est enregistré.
-    fn user_select(&self, id: &str) -> Result<VoiceApplied, VoiceError> {
-        {
-            let mut state = self.switch.lock();
-            if self.choice.active() == id {
-                let had_pending = state.user_select();
-                drop(state);
-                if had_pending {
-                    self.bump();
-                }
-                return Ok(VoiceApplied::Unchanged);
-            }
-        }
-        let saved = self.choice.save_then(id, || {
-            let mut state = self.switch.lock();
-            state.user_select();
-            self.choice.switch_to(id);
-        });
-        if let Err(e) = saved {
-            tracing::warn!(error = %snafu::Report::from_error(&e), "choix d'agent non enregistré : rien ne bascule");
-            return Err(refused(VoiceErrorKind::AgentNotSaved));
-        }
-        // Picked in the box: its models show there without waiting for a prompt.
-        self.list_models();
-        self.bump();
-        Ok(VoiceApplied::Now)
-    }
-
-    /// Une demande de l'agent de `tab` : tout de suite si rien ne tourne, sinon en attente.
-    fn agent_select(&self, tab: &str, id: &str) -> VoiceApplied {
-        let (requested, pending_changed) = {
-            let mut state = self.switch.lock();
-            let before = state.pending();
-            let requested = state.request(tab, id, &self.choice.active());
-            (requested, before != state.pending())
-        };
-        match requested {
-            Requested::Now(epoch) => applied_of(self.switch_now(tab, id, epoch)),
-            Requested::WhenIdle => {
-                self.bump();
-                VoiceApplied::WhenIdle
-            }
-            Requested::Unchanged => {
-                if pending_changed {
-                    self.bump();
-                }
-                VoiceApplied::Unchanged
-            }
-        }
-    }
-
-    /// L'époque des changements d'agent.
-    #[cfg(test)]
-    pub(crate) fn switch_epoch(&self) -> u64 {
-        self.switch.lock().epoch()
-    }
-
-    /// L'époque du lancement de l'agent : elle avance à chaque bascule.
-    #[cfg(test)]
-    pub(crate) fn link_epoch(&self) -> u64 {
-        self.choice.launch_epoch()
-    }
 }
 
 impl VoicePort for AppVoice {
     fn view(&self) -> VoiceView {
         let dictation = self.stt.as_ref().map(|stt| dictation_view(&stt.status()));
-        let (busy, pending) = {
-            let state = self.switch.lock();
-            (state.busy(), state.pending())
-        };
-        let mut agents = self.choice.agents_view();
-        agents.busy = busy;
-        agents.pending = pending;
-        VoiceView { dictation, agents, speech: self.speech_view() }
+        VoiceView { dictation, speech: self.speech_view() }
     }
 
     fn refresh_voices(&self) {
@@ -558,8 +325,6 @@ impl VoicePort for AppVoice {
             VoiceEvent::Dictation(patch) => check_patch(&self.stt()?.status(), patch, origin).map(|(c, _)| c),
             VoiceEvent::DownloadDictation { model } => check_download(&self.stt()?.status(), model).map(|(c, _)| c),
             VoiceEvent::CancelDictationDownload => self.check_cancel_dictation().map(|(_, c)| c),
-            VoiceEvent::SelectAgent { id } => self.check_agent(id),
-            VoiceEvent::SelectAgentModel { id } => self.check_model_choice(id).map(|(_, c)| c),
             VoiceEvent::Speech(patch) => self.check_speech(patch).map(|(c, _, _)| c),
         }
     }
@@ -574,15 +339,6 @@ impl VoicePort for AppVoice {
                 self.bump();
                 Ok(VoiceApplied::Now)
             }
-            VoiceEvent::SelectAgent { id } => {
-                confirmed(&self.check_agent(&id)?, &origin)?;
-                match origin {
-                    Origin::User => self.user_select(&id),
-                    Origin::Agent { tab, .. } => Ok(self.agent_select(&tab, &id)),
-                }
-            }
-            // Only the box sends it: no tool of the agent chooses its model.
-            VoiceEvent::SelectAgentModel { id } => self.select_model(&id),
             VoiceEvent::Speech(patch) => self.apply_speech(&patch),
         }
     }

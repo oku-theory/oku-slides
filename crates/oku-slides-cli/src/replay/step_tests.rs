@@ -1,4 +1,4 @@
-use oku_slides_core::{UsageCost, UsageRecord, UsageTab, UsageTokens};
+use oku_slides_core::{UsageCost, UsageRecord, UsageRoute, UsageTab, UsageTokens};
 use speculoos::prelude::*;
 use time::OffsetDateTime;
 
@@ -60,20 +60,73 @@ fn ran_on(model: Option<&str>) -> UsageRecord {
     r
 }
 
+fn routed(model: Option<&str>, role: &str) -> UsageRecord {
+    let mut r = ran_on(model);
+    r.route = Some(UsageRoute { role: role.to_owned(), reason: "decided:0.9".to_owned() });
+    r
+}
+
+fn pair() -> AgentSpec {
+    AgentSpec::parse("claude:claude-haiku-4-5+claude:claude-sonnet-5-5").unwrap_or_else(|e| panic!("{e}"))
+}
+
 #[test]
 fn other_model_every_record_on_the_asked_model_is_none() {
+    let agent = AgentSpec::parse("fake:claude-sonnet-5-5").unwrap_or_else(|e| panic!("{e}"));
     let records = [ran_on(Some("claude-sonnet-5-5")), ran_on(Some("claude-sonnet-5-5"))];
-    assert_that!(other_model(&records, "claude-sonnet-5-5")).is_none();
+    assert_that!(other_model(&records, &agent)).is_none();
 }
 
 #[test]
 fn other_model_names_the_model_the_agent_kept() {
+    let agent = AgentSpec::parse("fake:sonnet").unwrap_or_else(|e| panic!("{e}"));
     let records = [ran_on(Some("claude-opus-5-5"))];
-    assert_that!(other_model(&records, "sonnet")).is_equal_to(Some(OtherModel::Named("claude-opus-5-5")));
+    let other = OtherModel { asked: "sonnet".to_owned(), used: Some("claude-opus-5-5".to_owned()) };
+    assert_that!(other_model(&records, &agent)).is_equal_to(Some(other));
 }
 
 #[test]
 fn other_model_a_record_without_model_is_not_the_asked_one() {
+    let agent = AgentSpec::parse("fake:m").unwrap_or_else(|e| panic!("{e}"));
     let records = [ran_on(Some("m")), ran_on(None)];
-    assert_that!(other_model(&records, "m")).is_equal_to(Some(OtherModel::Untold));
+    let other = OtherModel { asked: "m".to_owned(), used: None };
+    assert_that!(other_model(&records, &agent)).is_equal_to(Some(other));
+}
+
+#[test]
+fn other_model_accepts_the_model_of_the_target_that_ran() {
+    let agent = pair();
+    let records = [routed(Some("claude-haiku-4-5"), "simple"), routed(Some("claude-sonnet-5-5"), "complex")];
+    assert_that!(other_model(&records, &agent)).is_none();
+    // The model of the other side is a mismatch.
+    let swapped = [routed(Some("claude-sonnet-5-5"), "simple")];
+    let other = OtherModel { asked: "claude-haiku-4-5".to_owned(), used: Some("claude-sonnet-5-5".to_owned()) };
+    assert_that!(other_model(&swapped, &agent)).is_equal_to(Some(other));
+    // A record without a route went to the complex side.
+    assert_that!(other_model(&[ran_on(Some("claude-sonnet-5-5"))], &agent)).is_none();
+}
+
+#[test]
+fn other_model_a_target_without_a_model_accepts_any() {
+    let agent = AgentSpec::parse("fake+fake:m").unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(other_model(&[routed(Some("whatever"), "simple")], &agent)).is_none();
+    assert_that!(other_model(&[routed(None, "complex")], &agent)).is_some();
+}
+
+#[test]
+fn ran_takes_the_routed_record() {
+    let mut first = ran_on(Some("claude-sonnet-5-5"));
+    first.agent = "claude".to_owned();
+    let second = routed(Some("claude-haiku-4-5"), "simple");
+    let got = ran(&[first, second.clone()]);
+    assert_that!(got.route).is_equal_to(second.route);
+    assert_that!(got.agent).is_equal_to(Some("fake".to_owned()));
+    assert_that!(got.model).is_equal_to(Some("claude-haiku-4-5".to_owned()));
+}
+
+#[test]
+fn ran_without_a_route_keeps_the_first_agent_and_model() {
+    let got = ran(&[ran_on(Some("m"))]);
+    assert_that!(got).is_equal_to(Ran { route: None, agent: Some("fake".to_owned()), model: Some("m".to_owned()) });
+    assert_that!(ran(&[])).is_equal_to(Ran::default());
 }

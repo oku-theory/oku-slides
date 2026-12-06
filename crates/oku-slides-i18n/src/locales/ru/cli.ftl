@@ -108,7 +108,7 @@ cli-arg-reference = В режиме hifi сравнивать каждый сл�
 cli-cmd-replay = Воспроизводит запросы сценария с агентом, шаг за шагом
 cli-cmd-replay-run = Воспроизводит шаги сценария с одним агентом: изображения слайдов, контрольная точка, ответы и стоимость каждого шага
 cli-arg-replay-scenario = Файл сценария (scenario.toml)
-cli-arg-replay-agent = Пресет агента из настроек, с необязательной моделью (пресет:модель); по умолчанию: выбранный агент
+cli-arg-replay-agent = Пресет агента из настроек, с необязательной моделью (пресет:модель); два, соединённые знаком + (простой+сложный), запускают маршрутизатор ходов; по умолчанию: цели из настроек
 cli-arg-replay-steps = Шаги для воспроизведения: 23..60, 23 или 23..
 cli-arg-replay-from = Воспроизвести с этого шага до конца, продолжив с контрольной точки из --base
 cli-arg-replay-base = Папка агента предыдущего прогона, с контрольной точки которого продолжается воспроизведение
@@ -148,7 +148,7 @@ cli-replay-error-bad-weights = Недопустимые веса оценок: {
 cli-replay-error-unanswered-ask = Ни одно правило и ни одно значение по умолчанию не отвечает на вопрос агента «{ $question }»
 cli-replay-error-choice-not-offered = Ответ на «{ $question }» не входит в его варианты: { $labels }
 cli-replay-error-rule-kind-mismatch = Правило { $rule } для «{ $question }» задаёт { $field }, что вопрос типа { $ask } не принимает
-cli-replay-error-bad-agent = Недопустимый агент «{ $text }»: ожидалось пресет или пресет:модель
+cli-replay-error-bad-agent = Недопустимый агент «{ $text }»: ожидался пресет, пресет:модель или два из них через +
 cli-replay-error-run-record-invalid = Недопустимая запись прогона { $path }: { $message }
 cli-replay-error-write = Не удалось записать { $path }: { $message }
 cli-replay-error-unknown-preset = Нет пресета агента «{ $preset }»; известные пресеты: { $known }
@@ -172,10 +172,15 @@ cli-replay-error-judge-not-found = Программа судьи { $program } н
 cli-replay-error-scenario-mismatch = Прогон { $run } не является прогоном сценария { $scenario }: { $reason }
 cli-replay-error-duplicate-agent = Агент { $agent } указан дважды: каждому агенту нужна своя папка прогона
 cli-replay-error-agents-failed = Агенты завершились с ошибкой: { $agents }
+cli-replay-error-router-unavailable = Маршрутизатор ходов не может работать: { $message }
 cli-cmd-replay-compare = Сравнить прогоны рядом на HTML-странице: оценки, отличия от первого прогона, стоимость и изображения слайдов
 cli-arg-replay-compare-runs = Папки агента сравниваемых прогонов (не менее двух); первый служит точкой отсчёта для отличий
 cli-arg-replay-compare-out = HTML-файл для записи; по умолчанию: compare.html рядом с папкой первого прогона
 cli-replay-compare-row = { $agent }: общая оценка { $headline } ({ $delta } относительно первого), среднее по шагам { $steps }, стоимость { $cost } USD, проходов с неизвестной стоимостью: { $unknown }, отмеченных ответов: { $flagged }
+cli-replay-compare-routes = { $agent }: простой { $simple }/{ $routed }, { $fallbacks ->
+    [one] запасных: { $fallbacks }
+   *[other] запасных: { $fallbacks }
+}
 cli-replay-compared = Сравнение записано в { $path }
 cli-replay-agent-failed = { $agent } завершился с ошибкой: { $error }
 cli-replay-error-compare-too-few = Для сравнения нужно не менее двух прогонов
@@ -226,6 +231,11 @@ replay-report-col-steps-mean = среднее по шагам
 replay-report-col-cost = стоимость (USD)
 replay-report-col-duration = длительность
 replay-report-col-flagged = отмеченные ответы
+replay-report-col-routes = маршруты
+replay-report-routes = простой { $simple }/{ $routed }, { $fallbacks ->
+    [one] запасных: { $fallbacks }
+   *[other] запасных: { $fallbacks }
+}
 replay-report-col-lint = проверка слайдов
 replay-report-lint = { $total ->
     [0] проверка слайдов: замечаний нет

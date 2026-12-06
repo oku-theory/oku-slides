@@ -51,7 +51,6 @@ voice-action-edit-theme = テーマを変更する
 voice-action-change-setting = 設定を変更する
 voice-action-change-dictation = 音声入力を変更する
 voice-action-download = モデルをダウンロードする
-voice-action-select-agent = エージェントを切り替える
 voice-say-permission = エージェントが許可を求めています。一度だけ許可するには「はい」、断るには「いいえ」と言ってください。
 voice-say-agent-refused = エージェントが要求を拒否しました。
 voice-say-agent-stopped = エージェントが停止しました。

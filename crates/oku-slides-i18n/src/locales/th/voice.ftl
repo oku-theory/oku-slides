@@ -51,7 +51,6 @@ voice-action-edit-theme = แก้ไขธีม
 voice-action-change-setting = เปลี่ยนการตั้งค่า
 voice-action-change-dictation = เปลี่ยนการป้อนด้วยเสียง
 voice-action-download = ดาวน์โหลดโมเดล
-voice-action-select-agent = เปลี่ยนเอเจนต์
 voice-say-permission = เอเจนต์ขออนุญาต: พูดว่า "ใช่" เพื่ออนุญาตหนึ่งครั้ง หรือ "ไม่"
 voice-say-agent-refused = เอเจนต์ปฏิเสธคำขอ
 voice-say-agent-stopped = เอเจนต์หยุดทำงานแล้ว

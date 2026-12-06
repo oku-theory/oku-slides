@@ -1,9 +1,8 @@
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 use oku_slides_i18n::Localize;
 use oku_slides_mcp::{Origin, VoiceApplied, VoiceErrorKind, VoicePort};
-use oku_slides_platform::config::{AgentPreset, AgentSettings};
+use oku_slides_platform::config::{AgentPreset, AgentSettings, Target};
 use oku_slides_session::{DictationLanguage, DictationPatch, VoiceEvent};
 use rstest::rstest;
 use speculoos::prelude::*;
@@ -14,26 +13,7 @@ use super::*;
 pub(crate) struct T {
     pub voice: Arc<AppVoice>,
     pub stt: Option<Stt>,
-    pub data: std::path::PathBuf,
-    _rt: tokio::runtime::Runtime,
     _dir: tempfile::TempDir,
-}
-
-impl T {
-    /// Le choix d'agent écrit dans `config.toml`.
-    pub fn saved_agent(&self) -> Option<String> {
-        let toml = std::fs::read_to_string(self.data.join("config.toml")).unwrap_or_default();
-        toml.lines().find_map(|l| l.strip_prefix("selected = \"")).map(|v| v.trim_end_matches('"').to_owned())
-    }
-
-    /// Attend que `cond` tienne, deux secondes au plus ; échoue sinon.
-    pub fn until(&self, what: &str, cond: impl Fn(&Self) -> bool) {
-        let deadline = Instant::now() + Duration::from_secs(2);
-        while !cond(self) {
-            assert!(Instant::now() < deadline, "attente dépassée : {what}");
-            std::thread::sleep(Duration::from_millis(10));
-        }
-    }
 }
 
 fn preset(name: &str) -> AgentPreset {
@@ -57,18 +37,17 @@ pub(crate) fn build_with(
     settings.paths.data = Some(data.clone());
     settings.paths.decks = Some(data.join("decks"));
     let presets = [("faux".to_owned(), preset("Faux")), ("bis".to_owned(), preset("Bis"))].into_iter().collect();
-    settings.agent = AgentSettings::new("faux", presets).unwrap();
+    settings.agent = AgentSettings::new(Target::new("faux", None), Target::new("faux", None), presets).unwrap();
     settings.i18n.locale = Some("fr".into());
     tweak(&mut settings);
     let platform = oku_slides_session::Platform::with_settings(settings).unwrap();
-    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
     let choice = Arc::new(AgentChoice::new(
         &platform,
         crate::Link::new(AgentChoice::launch_of(&preset("Faux"), &platform), platform.storage.clone()),
     ));
     let stt = with_stt.then(|| Stt::new(&platform));
     let speaker = engine.map(|e| oku_slides_stt::Speaker::new(e, stt.clone()));
-    T { voice: AppVoice::new(stt.clone(), speaker, choice, rt.handle().clone()), stt, data, _rt: rt, _dir: dir }
+    T { voice: AppVoice::new(stt.clone(), speaker, choice), stt, _dir: dir }
 }
 
 pub(crate) fn voice_with_stt() -> T {
@@ -77,10 +56,6 @@ pub(crate) fn voice_with_stt() -> T {
 
 fn voice_without_stt() -> T {
     build(false, |_| {})
-}
-
-fn voice_locked() -> T {
-    build(true, |s| s.agent.locked = true)
 }
 
 fn dictation(p: DictationPatch) -> VoiceEvent {
@@ -240,12 +215,12 @@ fn apply_refused_patch_keeps_the_revision() {
 }
 
 #[test]
-fn new_voice_without_remembered_models_keeps_its_revision() {
+fn new_voice_keeps_its_revision() {
     let t = voice_with_stt();
     let rx = t.voice.revision();
-    // Best effort (t-2026): long enough for the startup models recall and one dictation watch
-    // tick on an idle machine; the `ModelBoard::recall` tests are the deterministic guards.
-    std::thread::sleep(Duration::from_millis(500));
+    // Best effort (t-2026): long enough for the startup tasks and one dictation watch tick on an
+    // idle machine; nothing a fresh voice starts may advance its revision.
+    std::thread::sleep(std::time::Duration::from_millis(500));
     assert_that!(*rx.borrow()).is_equal_to(0);
 }
 
@@ -406,18 +381,9 @@ fn view_api_key_found_for_a_set_variable() {
 #[case(VoiceEvent::DownloadDictation { model: "api".into() }, VoiceErrorKind::NotDownloadable)]
 #[case(VoiceEvent::DownloadDictation { model: "nope".into() }, VoiceErrorKind::UnknownModel)]
 #[case(VoiceEvent::CancelDictationDownload, VoiceErrorKind::NothingToCancel)]
-#[case(VoiceEvent::SelectAgent { id: "nope".into() }, VoiceErrorKind::UnknownAgent)]
-#[case::model_before_any_session(VoiceEvent::SelectAgentModel { id: "deep".into() }, VoiceErrorKind::UnknownAgentModel)]
 fn check_refuses_before_any_change(#[case] event: VoiceEvent, #[case] kind: VoiceErrorKind) {
     let t = voice_with_stt();
     assert_that!(t.voice.check(&event, &Origin::User).map_err(|e| e.kind())).is_err_containing(kind);
-}
-
-#[test]
-fn check_agent_when_locked_is_refused() {
-    let t = voice_locked();
-    let r = t.voice.check(&VoiceEvent::SelectAgent { id: "bis".into() }, &Origin::User);
-    assert_that!(r.map_err(|e| e.kind())).is_err_containing(VoiceErrorKind::AgentLocked);
 }
 
 #[rstest]
@@ -487,10 +453,15 @@ fn check_patch_and_download_accept_listening(#[case] state: oku_slides_stt::Stat
 fn diagnosis_missing_agent_program_names_it_unusable() {
     let t = build(false, |s| {
         let missing = AgentPreset::new("Missing", "oku-no-such-program-t1449", vec![]);
-        s.agent = AgentSettings::new("gone", [("gone".to_owned(), missing)].into_iter().collect()).unwrap();
+        s.agent = AgentSettings::new(
+            Target::new("gone", None),
+            Target::new("gone", None),
+            [("gone".to_owned(), missing)].into_iter().collect(),
+        )
+        .unwrap();
     });
     let agent = t.voice.diagnosis().agent;
-    assert_that!(agent.selected.as_str()).is_equal_to("gone");
+    assert_that!(agent.preset.as_str()).is_equal_to("gone");
     assert_that!(agent.name.as_str()).is_equal_to("Missing");
     let expected = crate::error::Unusable::NotFound { command: "oku-no-such-program-t1449".into() }
         .localize(&oku_slides_i18n::Localizer::new(Some("fr")));

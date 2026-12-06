@@ -777,9 +777,6 @@ voice-api-version = Phiên bản API Azure
 voice-api-headers = Header bổ sung
 voice-api-azure-note = Azure OpenAI: địa chỉ tài nguyên (https://….openai.azure.com) làm địa chỉ, bản triển khai làm mô hình, biến khóa (gửi dưới dạng api-key) và phiên bản API, ví dụ 2025-03-01-preview. Để trống phiên bản khi dùng OpenAI. Trong tiêu đề, $NAME đọc một biến.
 voice-cancel = Hủy
-voice-agent-title = Tác nhân
-voice-agent-busy = Đổi tác nhân sẽ dừng lượt đang chạy.
-voice-agent-locked = Lựa chọn do môi trường áp đặt (OKU_SLIDES_AGENT__SELECTED).
 voice-model-parakeet = Parakeet v3
 voice-model-api = API ({ $model })
 voice-silence-off = Không bao giờ
@@ -788,14 +785,6 @@ voice-size-mb = { $value } MB
 voice-size-gb = { $value } GB
 voice-unavailable = Không có cho ngôn ngữ này: { $models }
 voice-downloading = Đang tải { $name } · { $percent }%
-voice-agent-pending = Sẽ chuyển sang { $name } ngay khi không còn phản hồi nào đang chạy.
-voice-agent-model = Mô hình
-voice-agent-model-later = Các mô hình của tác nhân hiện ra ngay khi nó khởi động.
-voice-agent-model-asked = Mô hình đã yêu cầu: { $model }. Các mô hình của tác nhân hiện ra ngay khi nó khởi động.
-voice-agent-model-missing = Tác nhân này không cung cấp { $model }: nó dùng mô hình đang hiển thị.
-voice-agent-model-next = Mô hình mới áp dụng từ tin nhắn tiếp theo trong mỗi thẻ.
-voice-agent-model-remembered = Các mô hình từ lần khởi chạy gần nhất của tác nhân này. Mô hình mới áp dụng từ tin nhắn tiếp theo trong mỗi thẻ.
-voice-agent-model-not-remembered = { $model } không có trong danh sách gần nhất của tác nhân này: chỉ được yêu cầu nếu tác nhân cung cấp.
 
 deck-packs-guide = { $origin ->
     [builtin] Hướng dẫn cho tác nhân AI (tích hợp)

@@ -120,7 +120,7 @@ pub async fn stack_with_speaker(
     speaker: oku_slides_stt::Speaker,
 ) -> (TestStack, Relayed, PathBuf) {
     let options = Options { speaker: Some(speaker), ..Options::default() };
-    let (stack, seen, log, _) = build_stack_with(script, None, tabs, First::Fixture, options).await;
+    let (stack, seen, log, _) = build_stack_with(script, tabs, First::Fixture, options).await;
     (stack, seen, log)
 }
 
@@ -140,41 +140,33 @@ pub async fn stack_resumed_from(script: Value, resume: PathBuf) -> (TestStack, R
     build_stack(script, &["t-1"], First::From(resume)).await
 }
 
-/// A stack with two fake agents, `faux` (active) and `bis`; also returns the data folder.
-pub async fn stack_with_two_agents(script: Value, bis: Value, tabs: &[&str]) -> (TestStack, Relayed, PathBuf, PathBuf) {
-    let (stack, seen, log, _) = build_stack_with(script, Some(bis), tabs, First::Fixture, Options::default()).await;
-    let data = log.parent().unwrap_or_else(|| panic!("folder")).to_owned();
-    (stack, seen, log, data)
-}
-
-/// As [`stack_with_two_agents`] on `t-1`, the choice locked by the environment (`locked`).
-pub async fn stack_locked(script: Value, bis: Value) -> (TestStack, Relayed) {
-    let options = Options { locked: true, ..Options::default() };
-    let (stack, seen, _, _) = build_stack_with(script, Some(bis), &["t-1"], First::Fixture, options).await;
-    (stack, seen)
-}
-
 /// A stack on `t-1` whose active agent runs `command` (with the fake agent's arguments).
 pub async fn stack_with_command(script: Value, command: &str) -> (TestStack, Relayed) {
     let options = Options { command: Some(command.to_owned()), ..Options::default() };
-    let (stack, seen, _, _) = build_stack_with(script, None, &["t-1"], First::Fixture, options).await;
+    let (stack, seen, _, _) = build_stack_with(script, &["t-1"], First::Fixture, options).await;
     (stack, seen)
+}
+
+/// A stack on `t-1` whose simple target is `faux` asking model `small`: its turns are routed.
+pub async fn stack_routed(script: Value) -> TestStack {
+    let options = Options { simple_model: Some("small".to_owned()), ..Options::default() };
+    build_stack_with(script, &["t-1"], First::Fixture, options).await.0
 }
 
 /// A test stack; `t-1`'s session is born as `first` says. Also returns its resume folder.
 async fn build_stack(script: Value, tabs: &[&str], first: First) -> (TestStack, Relayed, PathBuf, PathBuf) {
-    build_stack_with(script, None, tabs, first, Options::default()).await
+    build_stack_with(script, tabs, first, Options::default()).await
 }
 
 /// The agent settings of a test stack.
 #[derive(Default)]
 struct Options {
-    /// The agent choice is locked by the environment.
-    locked: bool,
     /// The program of the active agent `faux`; absent: the fake agent.
     command: Option<String>,
     /// The read-aloud voice; `None`: nothing is read aloud.
     speaker: Option<oku_slides_stt::Speaker>,
+    /// The simple target's model on `faux`; `None`: both targets are `faux`, turns not routed.
+    simple_model: Option<String>,
 }
 
 /// The fake agent's arguments on `script`, logging into `log`.
@@ -182,16 +174,14 @@ fn fake_args(script: &Path, log: &Path) -> Vec<String> {
     vec!["--script".into(), script.to_string_lossy().into_owned(), "--log".into(), log.to_string_lossy().into_owned()]
 }
 
-/// As [`build_stack`]; `bis`: the script of a second fake agent, `bis` (log `log-bis.jsonl`);
-/// `options`: locked choice, the active agent's program.
+/// As [`build_stack`]; `options`: the active agent's program, the read-aloud voice, the simple target.
 async fn build_stack_with(
     script: Value,
-    bis: Option<Value>,
     tabs: &[&str],
     first: First,
     options: Options,
 ) -> (TestStack, Relayed, PathBuf, PathBuf) {
-    let Options { locked, command: active, speaker } = options;
+    let Options { command: active, speaker, simple_model } = options;
     let dir = test_dir("oku-slides-stack-");
     let (script_path, log) = (dir.path().join("script.json"), dir.path().join("log.jsonl"));
     let data = dir.path().to_owned();
@@ -200,12 +190,7 @@ async fn build_stack_with(
     let command = env!("CARGO_BIN_EXE_oku-slides-fake-agent");
     let active = active.unwrap_or_else(|| command.to_owned());
     let args = fake_args(&script_path, &log);
-    let args_bis = bis.map(|bis| {
-        let script_bis = dir.path().join("script-bis.json");
-        std::fs::write(&script_bis, bis.to_string()).unwrap_or_else(|e| panic!("bis script: {e}"));
-        fake_args(&script_bis, &dir.path().join("log-bis.jsonl"))
-    });
-    let fingerprint = agent_fingerprint(&active, &args);
+    let fingerprint = agent_fingerprint("faux", &active, &args);
     let (resume, adopted) = match &first {
         First::From(resume) => (resume.clone(), resume.parent().map(Path::to_path_buf)),
         First::Fixture | First::Seeded(_) => (data.join("resume-t-1"), None),
@@ -223,13 +208,9 @@ async fn build_stack_with(
         let preset = AgentPreset::new("Faux", active, args);
         let agent = &mut settings.agent;
         agent.insert_preset("faux", preset).unwrap_or_else(|e| panic!("faux agent: {e}"));
-        agent.select("faux").unwrap_or_else(|e| panic!("faux agent: {e}"));
-        if let Some(args_bis) = args_bis {
-            agent
-                .insert_preset("bis", AgentPreset::new("Bis", command, args_bis))
-                .unwrap_or_else(|e| panic!("bis agent: {e}"));
-        }
-        settings.agent.locked = locked;
+        agent
+            .set_targets(Target::new("faux", simple_model), Target::new("faux", None))
+            .unwrap_or_else(|e| panic!("faux agent: {e}"));
         let platform = Platform::with_settings(settings).unwrap_or_else(|e| panic!("platform: {e}"));
         let fixture = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/roadmap.json"));
         let new = || Session::new(Fonts::default(), &platform).unwrap_or_else(|e| panic!("session: {e}"));

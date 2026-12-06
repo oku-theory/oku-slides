@@ -519,7 +519,7 @@
            "bold": true
           },
           {
-           "t": ": the ⚙ of the dictation bar opens the dictation and agent settings in the agent area. They stay open until you close them and follow every change. The agent can open and change them when you ask; switching to the API, a download and an agent switch ask you first, and an agent switch waits until no reply runs."
+           "t": ": the ⚙ of the dictation bar opens the dictation settings in the agent area. They stay open until you close them and follow every change. The agent can open and change them when you ask; switching to the API and a download ask you first."
           }
          ],
          "list": "bullet"
@@ -1894,7 +1894,7 @@
    "kind": "essentiel/content",
    "params": {
     "kicker": "Settings",
-    "title": "Dictation and agent",
+    "title": "Dictation and the agent's targets",
     "layout": "default",
     "blocks": [
      {
@@ -1905,11 +1905,11 @@
         {
          "runs": [
           {
-           "t": "OKU_SLIDES_AGENT__SELECTED",
+           "t": "OKU_SLIDES_AGENT__SIMPLE, OKU_SLIDES_AGENT__COMPLEX",
            "bold": true
           },
           {
-           "t": ": the agent, a key of [agent.presets] (claude, codex, gemini, omp); the agent choice is then locked. An unknown key stops the launch."
+           "t": ": the simple and complex targets, each a key of [agent.presets] (claude, codex, gemini, omp), optionally followed by :model. An unknown key stops the launch."
           }
          ],
          "list": "bullet"
@@ -1969,7 +1969,7 @@
            "bold": true
           },
           {
-           "t": ": picked in the Dictation and agent box from the models it offers; opening the box starts the agent to list them, and until it answers the box shows its last list (agent-models.json in the data folder); saved as model in its [agent.presets.<id>] of config.toml, it applies from the next message of each tab."
+           "t": ": set in config.toml, after the preset id, as \"<preset>:<model>\" in [agent] simple and complex; the model is used only if the agent offers it. A model set in a preset's own [agent.presets.<id>] is ignored, with a warning."
           }
          ],
          "list": "bullet"

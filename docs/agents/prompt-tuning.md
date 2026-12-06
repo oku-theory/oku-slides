@@ -7,14 +7,29 @@ end to end. User-facing reference: `docs/usage.md` ("Replay and judge"); design:
 
 ## What is tuned
 
-- The agent's instructions are eight embedded files in `crates/oku-slides-agent/src/instructions/`:
-  `agent.md`, `deck.md`, `knowledge.md`, `pack.md`, `theme.md`, `widgets.md`, `design.md`, `import.md`.
+- The agent's instructions are ten embedded files in `crates/oku-slides-agent/src/instructions/`:
+  `agent.md`, `deck.md`, `knowledge.md`, `pack.md`, `theme.md`, `widgets.md`, `design.md`, `import.md`,
+  and the turn router's `router.md` (its prompt) and `recap.md` (the framing of missed turns).
 - At run time a file of the same name in `[paths] instructions` (`OKU_SLIDES_PATHS__INSTRUCTIONS`,
   default `<data>/instructions`) replaces its embedded text. A missing, empty, non-UTF-8 or
   over-256 KiB file keeps the embedded text, with a warning.
 - A **variant** is a folder `instructions/*.md` (at least one, none empty, each at most 256 KiB)
   plus optional `packs/<name>/**` (each with its `manifest.json`); regular files only, no links,
   at most 512 files and 8 MiB. Any other entry rejects it.
+- `router.md` matters only when the agent is routed, that is when `[agent] simple` and `complex`
+  differ (a pair `--agent <simple>+<complex>` in a replay). With one target nothing reads it and
+  tuning it changes nothing. It is the few-shot prompt of the local router model (Qwen3-0.6B), not
+  an instruction to the agent: the model compares the logits of "simple" and "complex" after it, and
+  the turn goes to the simple target only when the probability of "simple" is above
+  `[agent] router_threshold` (0.168). That threshold was fitted with the shipped text of `router.md`:
+  any edit of its examples or wording shifts the probabilities, so refit the threshold (the bake-off
+  in `crates/oku-slides-router/examples/bakeoff.rs`) and replay the routed pair against the
+  simple-only and complex-only runs before promoting it.
+- `recap.md` only frames the recap an agent reads of the turns the other target handled; it matters
+  under the same condition.
+- `replay train` replays one `--agent` or a pair: a variant is judged on the routed pair's scores,
+  which a changed `router.md` also moves through the route each step takes. Judge routed variants
+  against the same pair, never against a single agent.
 - `replay train` never changes the repository. Promotion (step 6) is a manual commit.
 
 ## Rules

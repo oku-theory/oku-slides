@@ -30,7 +30,7 @@ pub enum ReplayErrorKind {
     ChoiceNotOffered,
     /// A rule gives an answer the kind of ask cannot take.
     RuleKindMismatch,
-    /// An agent is not `preset` or `preset:model` with non-empty parts.
+    /// An agent is not `a` or `a+b`, each side `preset` or `preset:model` with non-empty parts.
     BadAgent,
     /// A `run.json` cannot be read, is too large, or is not a valid run record.
     RunRecordInvalid,

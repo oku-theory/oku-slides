@@ -41,7 +41,7 @@ fn setup(name: &str, script: &str) -> Setup {
     let script = smoke.join(script);
     let bis = smoke.join("fake-agent-bis.json");
     let config = format!(
-        "[agent]\nselected = \"fake\"\n\n[agent.presets.fake]\nname = \"Fake\"\ncommand = {fake:?}\nargs = [\"--script\", {:?}, \"--log\", {:?}]\n\n\
+        "[agent]\nsimple = \"fake\"\ncomplex = \"fake\"\n\n[agent.presets.fake]\nname = \"Fake\"\ncommand = {fake:?}\nargs = [\"--script\", {:?}, \"--log\", {:?}]\n\n\
          [agent.presets.fake-bis]\nname = \"Fake bis\"\ncommand = {fake:?}\nargs = [\"--script\", {:?}, \"--log\", {:?}]\n\n\
          [agent.presets.fake-broken]\nname = \"Fake broken\"\ncommand = \"/nonexistent/oku-no-such-agent\"\nargs = []\n",
         script.display().to_string(),
@@ -557,8 +557,8 @@ fn replay_two_agents_write_matrix_with_two_rows() {
     let matrix = json(&stamped.join("matrix.json"));
     let runs = matrix["runs"].as_array().unwrap_or_else(|| panic!("runs in {matrix}"));
     assert_that!(runs).has_length(2);
-    assert_that!(runs[0]["agent"]["preset"]).is_equal_to(Value::from("fake"));
-    assert_that!(runs[1]["agent"]["preset"]).is_equal_to(Value::from("fake-bis"));
+    assert_that!(runs[0]["agent"]["complex"]).is_equal_to(Value::from("fake"));
+    assert_that!(runs[1]["agent"]["complex"]).is_equal_to(Value::from("fake-bis"));
     let page = fs::read_to_string(stamped.join("report.html")).unwrap_or_else(|e| panic!("report.html: {e}"));
     assert_that!(page.as_str()).contains("fake-bis");
     assert_that!(page.as_str()).contains("Content-Security-Policy");
@@ -589,6 +589,27 @@ fn replay_broken_agent_is_kept_failed_and_others_run() {
     assert_that!(record["steps"].as_array().map(Vec::len)).is_equal_to(Some(3));
     // One completed run is not a matrix.
     assert_that!(stamped.join("matrix.json").exists()).is_false();
+}
+
+#[test]
+#[ignore = "needs OKU_FAKE_AGENT, run by just replay-smoke"]
+fn replay_routed_pair_without_a_router_model_is_refused_before_any_step() {
+    let s = setup("replay-no-router", "fake-agent.json");
+    let scn = scenario(&s.dir, Some("name = \"one\"\n\n[[steps]]\nid = 1\nprompt = \"first\"\n"));
+    // No model on disk and a hub that refuses at once: the router cannot load.
+    let out = command(&s)
+        .env("OKU_SLIDES_MODELS__HUB_URL", "http://127.0.0.1:9")
+        .env("OKU_SLIDES_MODELS__DOWNLOAD_RETRIES", "0")
+        .args([arg(&scn), "--agent", "fake-bis+fake", "--no-judge"])
+        .output()
+        .unwrap_or_else(|e| panic!("replay run: {e}"));
+    assert!(!out.status.success(), "{}", describe("replay run", &out));
+    let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert_that!(stderr.as_str()).contains("The turn router cannot run");
+    for log in [s.log.clone(), s.dir.join("fake-agent-bis.log")] {
+        let said = fs::read_to_string(&log).unwrap_or_default();
+        assert_that!(said.as_str()).does_not_contain("session/prompt");
+    }
 }
 
 #[test]

@@ -51,7 +51,6 @@ voice-action-edit-theme = 修改主题
 voice-action-change-setting = 更改设置
 voice-action-change-dictation = 更改听写
 voice-action-download = 下载模型
-voice-action-select-agent = 更换代理
 voice-say-permission = 代理请求一项权限：说“是”允许一次，或说“不”。
 voice-say-agent-refused = 智能体拒绝了请求。
 voice-say-agent-stopped = 智能体已停止。

@@ -52,7 +52,6 @@ agent-confirm-merge = รวม { $path } เข้ากับงานนำ�
 agent-confirm-save-copy = บันทึกสำเนางานนำเสนอเป็น { $path } หรือไม่
 agent-confirm-dictation-api = ส่งสิ่งที่คุณพูดไปที่ { $host } ({ $url }) โมเดล { $model } พร้อมความลับจาก { $var } หรือไม่?
 agent-confirm-dictation-download = ใช้ { $name } และดาวน์โหลดตอนนี้ ({ $size }) หรือไม่?
-agent-confirm-agent = สลับเอเจนต์ของแอปเป็น { $name } ({ $command }) เมื่อไม่มีคำตอบที่กำลังทำงานอยู่หรือไม่?
 
 agent-not-found = ไม่พบเอเจนต์: { $command } ไม่มีทั้งที่พาธนั้นและใน PATH ของแอป ระบุพาธเต็มใน [agent.presets]
 agent-spawn-failed = เริ่มเอเจนต์ไม่ได้: { $command } การตั้งค่า [agent.presets]
@@ -207,11 +206,6 @@ agent-error-attachment-not-base64 = ไฟล์แนบมาไม่คร�
 agent-error-attachment-too-large = ไฟล์นี้ใหญ่เกินกว่าจะแนบได้
 agent-error-attachment-gone = ไฟล์แนบใช้ไม่ได้แล้ว: โปรดแนบอีกครั้ง
 agent-error-too-many-attachments = ข้อความหนึ่งมีไฟล์แนบได้สูงสุด { $max } ไฟล์
-agent-error-unknown-agent = เอเจนต์นี้ไม่อยู่ในการกำหนดค่าแล้ว
-agent-error-agent-locked = การเลือกเอเจนต์ถูกกำหนดโดยสภาพแวดล้อม
-agent-error-agent-not-saved = ไม่สามารถบันทึกการเลือกเอเจนต์ได้
-agent-error-unknown-model = เอเจนต์นี้ไม่มีโมเดลนั้นให้เลือก
-agent-error-model-not-saved = ไม่สามารถบันทึกการเลือกโมเดลได้
 voice-error-no-dictation = ไม่สามารถใช้การป้อนด้วยเสียงที่นี่
 voice-error-busy = กำลังป้อนด้วยเสียงอยู่: ลองอีกครั้งเมื่อหยุดแล้ว
 voice-error-unknown-model = ไม่รู้จักโมเดลการป้อนด้วยเสียง
@@ -233,5 +227,7 @@ voice-error-bad-rate = ความเร็วในการพูดต้อ
 voice-error-unknown-voice = ไม่รู้จักเสียงสำหรับภาษาของอินเทอร์เฟซ
 voice-error-speech-unavailable = ไม่สามารถใช้การอ่านออกเสียงบนคอมพิวเตอร์เครื่องนี้
 agent-tune-prompt = ปรับแต่งงานนำเสนอที่นำเข้าอย่างละเอียด
-agent-settings-unknown-selected = การตั้งค่า agent.selected = { $selected } ไม่ตรงกับเอเจนต์ใดใน [agent.presets] (ที่รู้จัก: { $known })
+agent-settings-target-unknown-preset = การตั้งค่า agent.{ $side } = { $target } ไม่ตรงกับเอเจนต์ใดใน [agent.presets] (ที่รู้จัก: { $known })
+agent-settings-target-malformed = การตั้งค่า agent.{ $side } = { $target } ต้องเป็นเอเจนต์ หรือ เอเจนต์:โมเดล โดยไม่มีส่วนใดว่าง
+agent-settings-router-threshold-out-of-range = การตั้งค่า agent.router_threshold = { $value } ต้องอยู่ระหว่าง 0 และ 1 โดยไม่รวมค่าปลายทั้งสอง
 agent-settings-preset-launch = เอเจนต์ [agent.presets.{ $id }] ต้องมี command

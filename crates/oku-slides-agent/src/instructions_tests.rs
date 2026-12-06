@@ -136,7 +136,6 @@ fn deck_instructions_pass_the_request_to_the_opened_tab_draft() {
 #[case("`show_dictation`")]
 #[case("`set_dictation`")]
 #[case("`set_speech` changes the read-aloud")]
-#[case("`select_agent`")]
 #[case("`download_dictation_model`")]
 #[case("`help` opens the help at a topic")]
 #[case("`new_conversation` starts over once your reply ends")]
@@ -620,9 +619,21 @@ fn embedded_files_covers_every_const() {
         "widgets.md",
         "design.md",
         "import.md",
+        "router.md",
+        "recap.md",
     ]);
     let texts: Vec<&str> = files.iter().map(|(_, text)| *text).collect();
-    let consts =
-        [super::INSTRUCTIONS, super::DECK, super::KNOWLEDGE, super::PACK, super::THEME, WIDGETS, super::DESIGN, IMPORT];
+    let consts = [
+        super::INSTRUCTIONS,
+        super::DECK,
+        super::KNOWLEDGE,
+        super::PACK,
+        super::THEME,
+        WIDGETS,
+        super::DESIGN,
+        IMPORT,
+        super::ROUTER,
+        super::RECAP,
+    ];
     assert_that!(texts).is_equal_to(consts.to_vec());
 }

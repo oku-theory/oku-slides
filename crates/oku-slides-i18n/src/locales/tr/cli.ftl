@@ -98,7 +98,7 @@ cli-arg-reference = hifi modunda her slaytı sununun referans oluşturmasıyla k
 cli-cmd-replay = Bir senaryonun istemlerini bir ajanla adım adım yeniden oynatır
 cli-cmd-replay-run = Senaryonun adımlarını tek bir ajanla yeniden oynatır: her adımın slayt görüntüleri, kontrol noktası, yanıtları ve maliyeti
 cli-arg-replay-scenario = Senaryo dosyası (scenario.toml)
-cli-arg-replay-agent = Ayarlardaki ajan ön ayarı, isteğe bağlı bir modelle (ön-ayar:model); varsayılan: seçili ajan
+cli-arg-replay-agent = Ayarlardaki ajan ön ayarı, isteğe bağlı bir modelle (ön-ayar:model); + ile birleştirilen ikisi (basit+karmaşık) tur yönlendiricisini aralarında çalıştırır; varsayılan: ayarlardaki hedefler
 cli-arg-replay-steps = Yeniden oynatılacak adımlar: 23..60, 23 veya 23..
 cli-arg-replay-from = Bu adımdan sona kadar oynatır, --base kontrol noktasından devam eder
 cli-arg-replay-base = Kontrol noktasından devam edilecek önceki bir çalıştırmanın ajan klasörü
@@ -138,7 +138,7 @@ cli-replay-error-bad-weights = Geçersiz puan ağırlıkları: { $reason }
 cli-replay-error-unanswered-ask = Hiçbir kural veya varsayılan, ajanın “{ $question }” sorusunu yanıtlamıyor
 cli-replay-error-choice-not-offered = “{ $question }” sorusunun yanıtı seçenekleri arasında değil: { $labels }
 cli-replay-error-rule-kind-mismatch = “{ $question }” için { $rule } kuralı { $field } belirliyor; { $ask } türündeki bir soru bunu kabul etmez
-cli-replay-error-bad-agent = Geçersiz ajan “{ $text }”: ön-ayar veya ön-ayar:model bekleniyordu
+cli-replay-error-bad-agent = Geçersiz ajan “{ $text }”: ön-ayar, ön-ayar:model veya + ile birleştirilmiş ikisi bekleniyordu
 cli-replay-error-run-record-invalid = Geçersiz çalıştırma kaydı { $path }: { $message }
 cli-replay-error-write = { $path } yazılamıyor: { $message }
 cli-replay-error-unknown-preset = “{ $preset }” adlı ajan ön ayarı yok; bilinen ön ayarlar: { $known }
@@ -162,10 +162,15 @@ cli-replay-error-judge-not-found = Değerlendirici programı { $program } buluna
 cli-replay-error-scenario-mismatch = { $run } çalıştırması { $scenario } senaryosunun bir çalıştırması değil: { $reason }
 cli-replay-error-duplicate-agent = { $agent } aracısı iki kez verildi: her aracının kendi çalıştırma klasörü olmalı
 cli-replay-error-agents-failed = Başarısız olan aracılar: { $agents }
+cli-replay-error-router-unavailable = Tur yönlendiricisi çalışamıyor: { $message }
 cli-cmd-replay-compare = Çalıştırmaları bir HTML sayfasında yan yana karşılaştır: puanlar, ilk çalıştırmayla farklar, maliyet ve slayt görselleri
 cli-arg-replay-compare-runs = Karşılaştırılacak çalıştırmaların ajan klasörleri (en az iki); ilki farkların referansıdır
 cli-arg-replay-compare-out = Yazılacak HTML dosyası; varsayılan: ilk çalıştırmanın klasörünün yanında compare.html
 cli-replay-compare-row = { $agent }: genel puan { $headline } (ilkine göre { $delta }), adımların ortalaması { $steps }, maliyet { $cost } USD, maliyeti bilinmeyen geçişler: { $unknown }, işaretlenen yanıtlar: { $flagged }
+cli-replay-compare-routes = { $agent }: basit { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } geri dönüş
+   *[other] { $fallbacks } geri dönüş
+}
 cli-replay-compared = Karşılaştırma { $path } dosyasına yazıldı
 cli-replay-agent-failed = { $agent } başarısız oldu: { $error }
 cli-replay-error-compare-too-few = Karşılaştırmak için en az iki çalıştırma gerekir
@@ -216,6 +221,11 @@ replay-report-col-steps-mean = adımların ortalaması
 replay-report-col-cost = maliyet (USD)
 replay-report-col-duration = süre
 replay-report-col-flagged = işaretlenen yanıtlar
+replay-report-col-routes = rotalar
+replay-report-routes = basit { $simple }/{ $routed }, { $fallbacks ->
+    [one] { $fallbacks } geri dönüş
+   *[other] { $fallbacks } geri dönüş
+}
 replay-report-col-lint = slayt denetimi
 replay-report-lint = { $total ->
     [0] slayt denetimi: bulgu yok

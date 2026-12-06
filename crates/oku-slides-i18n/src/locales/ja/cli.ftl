@@ -85,7 +85,7 @@ cli-arg-reference = hifi モードで、各スライドをプレゼンテーシ�
 cli-cmd-replay = シナリオのプロンプトをエージェントで1ステップずつ再生します
 cli-cmd-replay-run = シナリオのステップを1つのエージェントで再生します: 各ステップのスライド画像、チェックポイント、回答、コスト
 cli-arg-replay-scenario = シナリオファイル (scenario.toml)
-cli-arg-replay-agent = 設定のエージェントプリセット、モデルは任意 (プリセット:モデル); 既定: 選択中のエージェント
+cli-arg-replay-agent = 設定のエージェントプリセット、モデルは任意 (プリセット:モデル); + でつないだ 二つ (簡単+複雑) ではターンルーターが両者から選びます; 既定: 設定のターゲット
 cli-arg-replay-steps = 再生するステップ: 23..60、23、または 23..
 cli-arg-replay-from = このステップから最後まで再生し、--base のチェックポイントから再開します
 cli-arg-replay-base = 再開に使うチェックポイントを持つ以前の実行のエージェントフォルダー
@@ -125,7 +125,7 @@ cli-replay-error-bad-weights = 無効なスコアの重み: { $reason }
 cli-replay-error-unanswered-ask = エージェントの質問「{ $question }」に答えるルールも既定値もありません
 cli-replay-error-choice-not-offered = 「{ $question }」への回答が選択肢にありません: { $labels }
 cli-replay-error-rule-kind-mismatch = 「{ $question }」に対するルール { $rule } が { $field } を設定していますが、{ $ask } 型の質問はこれを受け付けません
-cli-replay-error-bad-agent = 無効なエージェント「{ $text }」: プリセットまたはプリセット:モデルが必要です
+cli-replay-error-bad-agent = 無効なエージェント「{ $text }」: プリセット、プリセット:モデル、またはそれらを + でつないだ 二つが必要です
 cli-replay-error-run-record-invalid = 無効な実行記録 { $path }: { $message }
 cli-replay-error-write = { $path } に書き込めません: { $message }
 cli-replay-error-unknown-preset = エージェントプリセット「{ $preset }」はありません; 既知のプリセット: { $known }
@@ -149,10 +149,15 @@ cli-replay-error-judge-not-found = 採点者プログラム { $program } が見�
 cli-replay-error-scenario-mismatch = 実行 { $run } はシナリオ { $scenario } の実行ではありません: { $reason }
 cli-replay-error-duplicate-agent = エージェント { $agent } が2回指定されています。エージェントごとに専用の実行フォルダーが必要です
 cli-replay-error-agents-failed = 失敗したエージェント: { $agents }
+cli-replay-error-router-unavailable = ターンルーターを実行できません: { $message }
 cli-cmd-replay-compare = 実行を HTML ページで並べて比較します: スコア、最初の実行との差、コスト、スライド画像
 cli-arg-replay-compare-runs = 比較する実行のエージェントフォルダー (2つ以上); 最初のものが差の基準です
 cli-arg-replay-compare-out = 書き出す HTML ファイル; 既定: 最初の実行のフォルダーの隣の compare.html
 cli-replay-compare-row = { $agent }: 総合スコア { $headline } (最初の実行との差 { $delta })、ステップ平均 { $steps }、コスト { $cost } USD、コスト不明の回: { $unknown }、表示付きの回答: { $flagged }
+cli-replay-compare-routes = { $agent }: シンプル { $simple }/{ $routed }、{ $fallbacks ->
+    [one] フォールバック { $fallbacks }件
+   *[other] フォールバック { $fallbacks }件
+}
 cli-replay-compared = 比較を { $path } に書き出しました
 cli-replay-agent-failed = { $agent } は失敗しました: { $error }
 cli-replay-error-compare-too-few = 比較するには 2つ以上の実行が必要です
@@ -203,6 +208,11 @@ replay-report-col-steps-mean = ステップ平均
 replay-report-col-cost = コスト (USD)
 replay-report-col-duration = 所要時間
 replay-report-col-flagged = 表示付きの回答
+replay-report-col-routes = 振り分け
+replay-report-routes = シンプル { $simple }/{ $routed }、{ $fallbacks ->
+    [one] フォールバック { $fallbacks }件
+   *[other] フォールバック { $fallbacks }件
+}
 replay-report-col-lint = スライド検査
 replay-report-lint = { $total ->
     [0] スライド検査：指摘なし

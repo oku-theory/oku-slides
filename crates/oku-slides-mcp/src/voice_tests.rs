@@ -31,11 +31,6 @@ fn voice_error_every_kind_has_a_translation(
         VoiceErrorKind::ApiReservedToUser,
         VoiceErrorKind::HandsFreeReservedToUser,
         VoiceErrorKind::Changed,
-        VoiceErrorKind::UnknownAgent,
-        VoiceErrorKind::AgentLocked,
-        VoiceErrorKind::AgentNotSaved,
-        VoiceErrorKind::UnknownAgentModel,
-        VoiceErrorKind::AgentModelNotSaved,
         VoiceErrorKind::BadRate,
         VoiceErrorKind::UnknownVoice,
         VoiceErrorKind::SpeechUnavailable

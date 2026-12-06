@@ -6,7 +6,7 @@
 //! - [`SurfaceHub`] : surfaces ouvertes, réponses attendues, évènements
 //!   vers l'interface ([`McpEvent`]).
 //! - [`SettingsPort`] : réglages lus et écrits, fournis par l'hôte.
-//! - [`VoicePort`] : la dictée et l'agent de l'app, pour la boîte des réglages.
+//! - [`VoicePort`] : la dictée de l'app, pour la boîte des réglages.
 //! - [`TabPort`]: another tab's draft, page and fine-tuning turn, for the host to act on.
 //! - [`Lexicon`]: the spoken command words of the user's languages, matched whole.
 //! - [`HeardUtterance`]: a hands-free utterance, as the host voice router hands it on.

@@ -134,7 +134,6 @@ impl Tools {
             "set_speech" => self.set_speech(args).await,
             "download_dictation_model" => self.download_dictation_model(args).await,
             "cancel_dictation_download" => self.cancel_dictation_download().await,
-            "select_agent" => self.select_agent(args).await,
             "move" => self.move_file(args).await,
             "merge" => self.merge(args).await,
             "history" => self.history(args).await,

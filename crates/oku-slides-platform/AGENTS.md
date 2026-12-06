@@ -2,8 +2,8 @@
 
 ## Invariants
 
-- Change AgentSettings presets and selection only through new, select and insert_preset; the active agent stays valid. (t-1202)
-- Fail config loading when agent.selected names no preset; never silently fall back to the first agent. (spec:2026-10-10-agent-panneau-configuration-design)
+- Change AgentSettings presets and selection only through new, set_targets and insert_preset; both targets stay valid. (t-1202, t-1997)
+- Fail config loading when agent.simple or agent.complex names no preset; never silently fall back to the first agent; ignore the removed agent.selected and preset model with a warning. (spec:2026-10-10-agent-panneau-configuration-design)
 - Never follow symlinks in Storage::delete_dir, and read untrusted files with read_limited and a size cap. (t-163)
 - Give each agent preset a command, and fail config loading otherwise. (t-1020, t-1791)
 - Build every outgoing ureq agent with http::system_tls; bundled roots reject corporate TLS-inspection CAs. (t-1211)

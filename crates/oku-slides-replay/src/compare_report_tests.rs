@@ -10,6 +10,8 @@ use crate::compare::compare;
 use crate::run::{AgentSpec, RunMeta, SlideShot, StepRecord, StopReason};
 use crate::scores::{Scores, Verdict};
 use crate::{Judged, StepRange};
+use oku_slides_core::UsageRoute;
+use oku_slides_platform::config::Target;
 
 const EVIL: &str = "<script>alert(1)</script>\"q\"";
 
@@ -36,7 +38,7 @@ fn run(agent: &str, headline: f32, answer: bool) -> RunRecord {
     RunRecord {
         meta: RunMeta {
             scenario: "smoke".into(),
-            agent: AgentSpec { preset: agent.into(), model: None },
+            agent: AgentSpec::single(Target::new(agent, None)),
             git_sha: None,
             start_step: 1,
             base: None,
@@ -66,6 +68,9 @@ fn run(agent: &str, headline: f32, answer: bool) -> RunRecord {
             judged: Some(verdict(headline, EVIL)),
             error: None,
             checkpoint: None,
+            route: None,
+            agent: None,
+            model: None,
             lint: None,
         }],
         final_judged: Some(verdict(headline, EVIL)),
@@ -129,4 +134,21 @@ fn comparison_in_fr_has_translated_labels_and_lang() {
     assert_that!(html.as_str()).contains("<html lang=\"fr\">");
     assert_that!(html.as_str()).contains("Decks finaux");
     assert_that!(html.as_str()).does_not_contain("Final decks");
+}
+
+#[test]
+fn comparison_shows_the_routes_of_a_routed_run_only() {
+    let mut runs = [run("claude", 3.0, false), run("codex", 4.0, true)];
+    let step = runs[1].steps[0].clone();
+    let route = |role: &str, reason: &str| Some(UsageRoute { role: role.into(), reason: reason.into() });
+    runs[1].steps = vec![
+        StepRecord { id: 1, route: route("simple", "decided:0.91"), ..step.clone() },
+        StepRecord { id: 2, route: route("complex", "fallback:too-slow"), ..step.clone() },
+        StepRecord { id: 3, route: route("complex", "decided:0.02"), ..step },
+    ];
+    let pairs: Vec<(PathBuf, RunRecord)> = ["a", "b"].iter().map(PathBuf::from).zip(runs.iter().cloned()).collect();
+    let c = compare(&pairs).unwrap_or_else(|e| panic!("{e}"));
+    let html = render_comparison(&c, &runs, english());
+    assert_that!(html.as_str()).contains("<td>simple 1/3, 1 fallback</td>");
+    assert_that!(html.matches("<td>-</td>").count()).is_equal_to(1);
 }

@@ -52,7 +52,6 @@ agent-confirm-merge = Scalić { $path } z tą prezentacją? Tej operacji nie mo�
 agent-confirm-save-copy = Zapisać kopię prezentacji jako { $path }?
 agent-confirm-dictation-api = Wysłać to, co dyktujesz, do { $host } ({ $url }), model { $model }, z sekretem z { $var }?
 agent-confirm-dictation-download = Użyć { $name } i pobrać go teraz ({ $size })?
-agent-confirm-agent = Przełączyć agenta aplikacji na { $name } ({ $command }), gdy żadna odpowiedź nie trwa?
 
 agent-not-found = Nie znaleziono agenta: { $command } nie istnieje pod tą ścieżką ani w PATH aplikacji. Podaj pełną ścieżkę w [agent.presets].
 agent-spawn-failed = Nie udało się uruchomić agenta: { $command }. Ustawienie [agent.presets].
@@ -223,11 +222,6 @@ agent-error-attachment-not-base64 = Załącznik nie dotarł w całości.
 agent-error-attachment-too-large = Ten plik jest zbyt duży, aby go załączyć.
 agent-error-attachment-gone = Załącznik nie jest już dostępny: załącz go ponownie.
 agent-error-too-many-attachments = Wiadomość może zawierać najwyżej tyle załączników: { $max }.
-agent-error-unknown-agent = Tego agenta nie ma już w konfiguracji.
-agent-error-agent-locked = Wybór agenta jest narzucony przez środowisko.
-agent-error-agent-not-saved = Nie udało się zapisać wyboru agenta.
-agent-error-unknown-model = Ten agent nie oferuje tego modelu.
-agent-error-model-not-saved = Nie udało się zapisać wyboru modelu.
 voice-error-no-dictation = Dyktowanie nie jest tu dostępne
 voice-error-busy = Dyktowanie trwa: spróbuj ponownie, gdy się zakończy
 voice-error-unknown-model = Nieznany model dyktowania
@@ -249,5 +243,7 @@ voice-error-bad-rate = Tempo mowy musi wynosić od 0,5 do 2
 voice-error-unknown-voice = Nieznany głos dla języka interfejsu
 voice-error-speech-unavailable = Czytanie na głos nie jest dostępne na tym komputerze
 agent-tune-prompt = Dopracuj zaimportowaną prezentację
-agent-settings-unknown-selected = Ustawienie agent.selected = { $selected } nie wskazuje żadnego agenta z [agent.presets] (znane: { $known })
+agent-settings-target-unknown-preset = Ustawienie agent.{ $side } = { $target } nie wskazuje żadnego agenta z [agent.presets] (znane: { $known })
+agent-settings-target-malformed = Ustawienie agent.{ $side } = { $target } musi być agentem lub agent:model, bez pustej części
+agent-settings-router-threshold-out-of-range = Ustawienie agent.router_threshold = { $value } musi leżeć ściśle między 0 a 1
 agent-settings-preset-launch = Agent [agent.presets.{ $id }] wymaga pola command

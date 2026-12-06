@@ -5,17 +5,17 @@ use serde::Serialize;
 /// The host's part of a `diagnose` reply, given by [`crate::VoicePort::diagnosis`].
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Diagnosis {
-    /// The selected app agent.
+    /// The app agent: the complex target.
     pub agent: AgentDiagnosis,
     /// The dictation; `None` when the host has none.
     pub dictation: Option<DictationDiagnosis>,
 }
 
-/// The selected app agent, and why it cannot be used.
+/// The app agent (the complex target), and why it cannot be used.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct AgentDiagnosis {
     /// Its preset id (an `[agent.presets]` key).
-    pub selected: String,
+    pub preset: String,
     /// Its name, shown as is.
     pub name: String,
     /// Why it is unusable, localized; `None` when it seems usable.

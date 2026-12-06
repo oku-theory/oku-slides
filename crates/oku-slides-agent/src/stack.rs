@@ -22,6 +22,7 @@ use crate::command_error::{CommandError, DraftTooLongSnafu, NoAgentSnafu, Origin
 use crate::drafts_port::{Starter, StarterParts};
 use crate::keeper::{Keep, Keeper};
 use crate::page_reports::{PageContext, PageReports, ReportFrom};
+use crate::routing::Routing;
 use crate::settings_port::AppSettings;
 use crate::shortcut::is_spoken_theme_shortcut;
 use crate::tab_agent::{Command, Instruction};
@@ -30,6 +31,7 @@ use crate::tab_port::StackTabs;
 use crate::table::Table;
 use crate::voice_port::AppVoice;
 use crate::{AgentEvent, Link};
+use oku_slides_router::Router;
 
 /// Clé Fluent du texte du fil pour le fine-tuning d'un import.
 const TUNE_PROMPT: &str = "agent-tune-prompt";
@@ -54,6 +56,10 @@ pub struct Voices {
 #[derive(Debug)]
 pub struct Stack {
     link: Link,
+    /// The simple target's link when it runs another preset; stopped with the stack.
+    simple: Option<Link>,
+    /// The turn router, when the targets differ.
+    router: Option<Router>,
     /// Starts the tabs' entries, and prefills and pages them for the tab port.
     starter: Arc<Starter>,
     pub(crate) platform: Platform,
@@ -61,7 +67,7 @@ pub struct Stack {
     table: Arc<Mutex<Table>>,
     out_tx: mpsc::UnboundedSender<Out>,
     out_rx: Mutex<Option<mpsc::UnboundedReceiver<Out>>>,
-    /// La dictée et l'agent de l'app : la boîte des réglages de chaque onglet.
+    /// La dictée de l'app : la boîte des réglages de chaque onglet.
     pub(crate) voice: Arc<AppVoice>,
     /// The host's workspace: the tab that has the focus.
     pub(crate) workspace: Arc<dyn AgentWorkspace>,
@@ -94,13 +100,16 @@ impl Stack {
         rt: Handle,
     ) -> Arc<Self> {
         let Voices { stt, speaker } = voices;
-        let a = platform.settings.agent.active();
-        let launch = AgentChoice::launch_of(a, platform);
-        let link =
-            Link::for_preset(platform.settings.agent.selected(), launch, a.model.clone(), platform.storage.clone());
+        let complex = platform.settings.agent.complex();
+        let launch = AgentChoice::launch_of(platform.settings.agent.complex_preset(), platform);
+        let link = Link::for_preset(&complex.preset, launch, complex.model.clone(), platform.storage.clone());
+        // One router for every tab, only when the targets differ.
+        let routing = Routing::from_settings(platform, &link);
+        let simple = routing.as_ref().map(|r| r.simple.clone()).filter(|s| !s.shares(&link));
+        let router = routing.as_ref().map(|r| r.router.clone());
         let (out_tx, out_rx) = mpsc::unbounded_channel();
         let choice = Arc::new(AgentChoice::new(platform, link.clone()));
-        let voice = AppVoice::new(stt.clone(), speaker.clone(), choice.clone(), rt.clone());
+        let voice = AppVoice::new(stt.clone(), speaker.clone(), choice.clone());
         // The reader's thread ends once the last tab relay is gone: never joined.
         let reader = speaker
             .clone()
@@ -125,6 +134,7 @@ impl Stack {
                 out_tx: out_tx.clone(),
                 table: table.clone(),
                 reader,
+                routing,
             });
             Self {
                 speaker,
@@ -134,6 +144,8 @@ impl Stack {
                 reports: PageReports::default(),
                 closing: AtomicBool::new(false),
                 link,
+                simple,
+                router,
                 starter,
                 platform: platform.clone(),
                 rt,
@@ -248,12 +260,11 @@ impl Stack {
                 }
             }
             AgentCommand::SetDraft { tab, text, origin } => return self.set_draft(&tab, text, origin),
-            // Starts the tab (tools, keeper) and, in the background, the ACP agent to list its models.
+            // Starts the tab (tools, keeper) for the box.
             AgentCommand::ShowSettings { tab } => {
                 let Some(t) = self.open(&tab) else { return Ok(()) };
                 // Opened by the user: no turn, so the box cannot leave the thread.
                 t.hub.show_settings(None);
-                self.voice.list_models();
             }
             AgentCommand::Attach { tab, name, data } => {
                 let l = self.platform.live_localizer.current();
@@ -424,7 +435,7 @@ impl Stack {
     /// Starts the fine-tuning turn of the imported tab `tab` (see [`AgentCommand::Tune`]); `true` if it started.
     ///
     /// For the host, when an import asks for its fine-tuning; starts the tab's agent. Refused
-    /// only if the selected agent cannot run: nothing starts, and the tab gets the reason
+    /// only if the complex agent cannot run: nothing starts, and the tab gets the reason
     /// (`AgentEvent::Availability`), as after a failed launch; a refused command is logged. May block (reads the disk): call it off the runtime threads.
     pub fn tune(&self, tab: &str) -> bool {
         if let Some(reason) = self.availability() {
@@ -441,10 +452,16 @@ impl Stack {
         }
     }
 
+    /// The turn router every tab shares; `None` when both targets are the same.
+    #[must_use]
+    pub fn router(&self) -> Option<Router> {
+        self.router.clone()
+    }
+
     /// Why no agent can serve a turn, localized; `None` if one seems usable.
     ///
-    /// The selected agent's reason (its program not found, else the recent failure of its last
-    /// launch). May block: reads the disk.
+    /// The complex agent's reason (its program not found, else the recent failure of its last
+    /// launch): it serves every turn the simple target does not. May block: reads the disk.
     pub fn availability(&self) -> Option<String> {
         self.voice.availability()
     }
@@ -468,7 +485,6 @@ impl Stack {
 
     /// The tab is closed: its agent stops (turn cancelled, questions released), its tools too.
     pub fn tab_closed(&self, tab: &str) {
-        self.voice.tab_closed(tab);
         self.reports.forget_tab(tab);
         if let Some(t) = self.tab(tab) {
             self.copy_presenting(&t.hub);
@@ -496,8 +512,8 @@ impl Stack {
     pub async fn shutdown(&self) {
         // The voice router ends at its next poll: no utterance is routed after this.
         self.closing.store(true, Ordering::SeqCst);
-        // No more agent switch (a pending choice drops); the dictation joins its threads.
-        self.voice.shutdown();
+        // The dictation joins its threads.
+        self.voice.stop_dictation();
         let gone = {
             let mut table = self.table();
             table.shut = true;
@@ -514,7 +530,10 @@ impl Stack {
         if tokio::time::timeout(SHUTDOWN_WITHIN, flushed).await.is_err() {
             tracing::warn!("conversations de l'agent pas toutes écrites à temps");
         }
-        self.link.shutdown(SHUTDOWN_WITHIN).await;
+        match &self.simple {
+            Some(simple) => drop(tokio::join!(self.link.shutdown(SHUTDOWN_WITHIN), simple.shutdown(SHUTDOWN_WITHIN))),
+            None => self.link.shutdown(SHUTDOWN_WITHIN).await,
+        }
     }
 
     /// Ce que voit une vue d'un onglet sans agent démarré.

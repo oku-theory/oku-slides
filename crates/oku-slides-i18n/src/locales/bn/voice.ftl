@@ -51,7 +51,6 @@ voice-action-edit-theme = থিমটি বদলাতে
 voice-action-change-setting = সেটিংটি বদলাতে
 voice-action-change-dictation = ডিকটেশন বদলাতে
 voice-action-download = মডেলটি ডাউনলোড করতে
-voice-action-select-agent = এজেন্ট বদলাতে
 voice-say-permission = এজেন্ট একটি অনুমতি চাইছে: একবার অনুমতি দিতে হ্যাঁ বলুন, অথবা না।
 voice-say-agent-refused = এজেন্ট অনুরোধটি প্রত্যাখ্যান করেছে।
 voice-say-agent-stopped = এজেন্ট বন্ধ হয়ে গেছে।

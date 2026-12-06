@@ -7,8 +7,8 @@ mod stack;
 
 #[allow(unused_imports, reason = "each test file uses only some of the stack builders")]
 pub use stack::{
-    TestStack, stack_locked, stack_resumed, stack_resumed_from, stack_with_command, stack_with_sink,
-    stack_with_sink_and_log, stack_with_speaker, stack_with_two_agents,
+    TestStack, stack_resumed, stack_resumed_from, stack_routed, stack_with_command, stack_with_sink,
+    stack_with_sink_and_log, stack_with_speaker,
 };
 
 use std::path::{Path, PathBuf};
@@ -18,7 +18,7 @@ use std::time::Duration;
 
 use oku_slides_agent::{AgentEvent, AgentHandle, AgentState, Keeper, Launch, Link, ToolsAccess, agent_fingerprint};
 use oku_slides_mcp::{Applied, SettingsPort, SurfaceHub, ToolServer, Tools};
-use oku_slides_platform::config::AgentPreset;
+use oku_slides_platform::config::{AgentPreset, Target};
 use oku_slides_session::agent::turn_view::{TurnState, TurnView, turn_surface};
 use oku_slides_session::agent::{AgentWorkspace, FocusSource, FocusedTab, Surface, TabSession};
 use oku_slides_session::{Fonts, Platform, Session, Settings};
@@ -55,15 +55,18 @@ pub struct Harness {
     pub tabs: Vec<Tab>,
     pub link: Link,
     pub log: PathBuf,
+    /// The log of the simple target's own fake agent (`Simple::Other`).
+    pub log_bis: PathBuf,
     pub cancel: CancellationToken,
-    /// Scénario, journal et données : dernier champ, supprimé après les onglets.
-    dir: tempfile::TempDir,
+    /// Scénario, journal et données : dernier champ, supprimé après les onglets ; `None` once
+    /// [`Harness::restart`] handed it on.
+    dir: Option<tempfile::TempDir>,
 }
 
 impl Harness {
     /// The data folder: script, log, sessions' data and resume folders.
     pub fn data(&self) -> &Path {
-        self.dir.path()
+        self.dir.as_ref().map_or_else(|| panic!("harness restarted"), tempfile::TempDir::path)
     }
 
     /// The working folder of `tab`'s current conversation: `work/<uuid>` under its resume folder.
@@ -73,14 +76,14 @@ impl Harness {
         let mut session = self.session(tab).lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let work = session.agent_work_dir().unwrap_or_else(|e| panic!("work dir of {tab}: {}", e.one_line()));
         let saved = session.conversation().and_then(|c| c.work).unwrap_or_else(|| panic!("no saved work of {tab}"));
-        let path = tab_resume_dir(self.dir.path(), tab).join("work").join(saved.to_string());
+        let path = tab_resume_dir(self.data(), tab).join("work").join(saved.to_string());
         assert_eq!(work.path(), path, "the session's folder is the saved conversation's");
         path
     }
 
     /// The folder the agent process runs in.
     pub fn process_dir(&self) -> PathBuf {
-        self.dir.path().join(PROCESS_DIR)
+        self.data().join(PROCESS_DIR)
     }
 
     pub fn tab(&self, name: &str) -> &Tab {
@@ -89,6 +92,29 @@ impl Harness {
 
     pub fn session(&self, name: &str) -> &Arc<Mutex<Session>> {
         &self.tab(name).session
+    }
+
+    /// The app quit and started again on the same data folder: each tab's conversation is
+    /// written, its agents stop, then the same tabs start on `script` (and `routed`), resuming
+    /// what was written. The launches are the same, so are the agents' fingerprints.
+    pub async fn restart(mut self, script: Value, routed: Option<Routed>) -> Harness {
+        for tab in &self.tabs {
+            tab.keeper.flush().await;
+        }
+        let dir = self.dir.take().unwrap_or_else(|| panic!("harness restarted twice"));
+        let tabs = std::mem::take(&mut self.tabs);
+        let names: Vec<String> = tabs.iter().map(|t| t.name.clone()).collect();
+        for tab in &tabs {
+            // The tab's session goes as the app's does: dropped, it writes what it holds.
+            let (blank, _) = session(dir.path().to_owned(), "restarted", Deck::NoResume).await;
+            let old =
+                std::mem::replace(&mut *tab.session.lock().unwrap_or_else(std::sync::PoisonError::into_inner), blank);
+            tokio::task::spawn_blocking(move || drop(old)).await.unwrap_or_else(|e| panic!("drop: {e}"));
+        }
+        drop(tabs);
+        drop(self);
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        start_in((dir, script), &names, None, oku_slides_agent::READY_WITHIN, Deck::Fixture, routed).await
     }
 }
 
@@ -170,17 +196,63 @@ async fn session(dir: PathBuf, tab: &str, deck: Deck) -> (Session, Platform) {
 
 /// Démarre un onglet par nom de `tabs`, sur un seul faux agent (ou `command`) suivant `script`.
 pub async fn start_tabs_with(script: Value, tabs: &[&str], command: Option<&str>) -> Harness {
-    start_tabs_ready_within(script, tabs, command, oku_slides_agent::READY_WITHIN, Deck::Fixture).await
+    start_tabs_ready_within(script, tabs, command, oku_slides_agent::READY_WITHIN, Deck::Fixture, None).await
 }
 
 /// Un onglet `t-1` dont l'agent doit être prêt dans `ready_within`.
 pub async fn start_ready_within(script: Value, ready_within: Duration) -> Harness {
-    start_tabs_ready_within(script, &["t-1"], None, ready_within, Deck::Fixture).await
+    start_tabs_ready_within(script, &["t-1"], None, ready_within, Deck::Fixture, None).await
 }
 
 /// One tab `t-1` whose session holds `deck`, on the fake agent following `script`.
 pub async fn start_deck(script: Value, deck: Deck) -> Harness {
-    start_tabs_ready_within(script, &["t-1"], None, oku_slides_agent::READY_WITHIN, deck).await
+    start_tabs_ready_within(script, &["t-1"], None, oku_slides_agent::READY_WITHIN, deck, None).await
+}
+
+/// The simple target of a routed tab.
+pub enum Simple {
+    /// On the complex target's preset (`fake`), with this model.
+    SamePreset(Option<String>),
+    /// Preset `bis`: the fake agent following this script, logging to `log-bis.jsonl`, or
+    /// `command` in its place.
+    Other { script: Value, command: Option<String> },
+}
+
+/// How a test tab's turns are routed.
+pub struct Routed {
+    /// The complex target's model, on preset `fake`.
+    pub complex_model: Option<String>,
+    pub simple: Simple,
+    pub router: oku_slides_router::Router,
+}
+
+/// One routed tab `t-1`: the complex target is the fake agent following `script`.
+pub async fn start_routed(script: Value, routed: Routed) -> Harness {
+    start_tabs_ready_within(script, &["t-1"], None, oku_slides_agent::READY_WITHIN, Deck::Fixture, Some(routed)).await
+}
+
+/// The fake agent's launch over `script` (written to `name`), logging to `log`, run in `process`.
+fn fake_launch(
+    dir: &Path,
+    (script, name): (&Value, &str),
+    (log, process): (&Path, &str),
+    command: Option<&str>,
+    ready_within: Duration,
+) -> Launch {
+    let script_path = dir.join(name);
+    std::fs::write(&script_path, script.to_string()).unwrap_or_else(|e| panic!("scénario : {e}"));
+    Launch {
+        command: command.unwrap_or(env!("CARGO_BIN_EXE_oku-slides-fake-agent")).to_owned(),
+        args: vec![
+            "--script".into(),
+            script_path.to_string_lossy().into_owned(),
+            "--log".into(),
+            log.to_string_lossy().into_owned(),
+        ],
+        path: None,
+        process_dir: dir.join(process),
+        ready_within,
+    }
 }
 
 /// Le scénario du faux agent : réécrit, il vaut pour le lancement suivant.
@@ -194,23 +266,35 @@ async fn start_tabs_ready_within(
     command: Option<&str>,
     ready_within: Duration,
     deck: Deck,
+    routed: Option<Routed>,
 ) -> Harness {
-    let dir = test_dir("oku-slides-agent-");
-    let (script_path, log) = (dir.path().join("script.json"), dir.path().join("log.jsonl"));
-    std::fs::write(&script_path, script.to_string()).unwrap_or_else(|e| panic!("scénario : {e}"));
-    let launch = Launch {
-        command: command.unwrap_or(env!("CARGO_BIN_EXE_oku-slides-fake-agent")).to_owned(),
-        args: vec![
-            "--script".into(),
-            script_path.to_string_lossy().into_owned(),
-            "--log".into(),
-            log.to_string_lossy().into_owned(),
-        ],
-        path: None,
-        process_dir: dir.path().join(PROCESS_DIR),
-        ready_within,
-    };
-    let link = Link::for_preset("fake", launch, None, launch_storage());
+    start_in((test_dir("oku-slides-agent-"), script), tabs, command, ready_within, deck, routed).await
+}
+
+/// The tabs `tabs` on the data folder `dir`, as [`start_tabs_ready_within`] describes.
+async fn start_in(
+    (dir, script): (tempfile::TempDir, Value),
+    tabs: &[&str],
+    command: Option<&str>,
+    ready_within: Duration,
+    deck: Deck,
+    routed: Option<Routed>,
+) -> Harness {
+    let (log, log_bis) = (dir.path().join("log.jsonl"), dir.path().join("log-bis.jsonl"));
+    let launch = fake_launch(dir.path(), (&script, "script.json"), (&log, PROCESS_DIR), command, ready_within);
+    let complex_model = routed.as_ref().and_then(|r| r.complex_model.clone());
+    let link = Link::for_preset("fake", launch, complex_model, launch_storage());
+    let routing = routed.map(|Routed { simple, router, .. }| {
+        let (simple, model) = match simple {
+            Simple::SamePreset(model) => (link.clone(), model),
+            Simple::Other { script, command } => {
+                let (script, log) = ((&script, "script-bis.json"), (log_bis.as_path(), "agent-process-bis"));
+                let launch = fake_launch(dir.path(), script, log, command.as_deref(), ready_within);
+                (Link::for_preset("bis", launch, None, launch_storage()), None)
+            }
+        };
+        oku_slides_agent::Routing { router, simple, simple_model: model, threshold: 0.5 }
+    });
     let cancel = CancellationToken::new();
     let mut started = Vec::with_capacity(tabs.len());
     for name in tabs {
@@ -244,11 +328,12 @@ async fn start_tabs_ready_within(
             keeper.clone(),
             platform.settings.paste.prompt_limits(),
             kind,
+            routing.clone(),
         );
         let events = tokio::sync::Mutex::new(agent.subscribe());
         started.push(Tab { name: (*name).to_owned(), agent, hub, session, server, keeper, events });
     }
-    Harness { tabs: started, link, log, cancel, dir }
+    Harness { tabs: started, link, log, log_bis, cancel, dir: Some(dir) }
 }
 
 pub async fn start_tabs(script: Value, tabs: &[&str]) -> Harness {
