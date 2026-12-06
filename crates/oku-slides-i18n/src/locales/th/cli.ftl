@@ -90,6 +90,7 @@ cli-arg-replay-steps = ขั้นที่จะเล่นซ้ำ: 23..60,
 cli-arg-replay-from = เล่นซ้ำจากขั้นนี้จนจบ โดยต่อจากจุดตรวจสอบของ --base
 cli-arg-replay-base = โฟลเดอร์เอเจนต์ของการรันก่อนหน้าที่ใช้จุดตรวจสอบเพื่อเล่นต่อ
 cli-arg-replay-variant = โฟลเดอร์ที่ติดตั้ง instructions/ และ packs/ สำหรับการรัน
+cli-arg-replay-update-packs = ก่อนขั้นตอนแรก ให้ย้ายแพ็กและธีมทุกตัวของเด็คเริ่มต้นไปยังเวอร์ชันปัจจุบันของไลบรารี
 cli-arg-replay-out = โฟลเดอร์ของการรัน; ค่าเริ่มต้น: runs/ ข้างสถานการณ์
 cli-arg-replay-step-timeout = เวลาที่ให้แต่ละขั้น หน่วยเป็นมิลลิวินาที
 cli-cmd-replay-judge = ประเมินโฟลเดอร์การรันใหม่อีกครั้งในที่เดิมตามเกณฑ์
@@ -101,6 +102,7 @@ cli-arg-replay-judge-timeout = เวลาที่ให้ผู้ประ�
 cli-arg-replay-final-judge-timeout = เวลาที่ให้ผู้ประเมินสำหรับสไลด์สุดท้าย เป็นวินาที
 cli-arg-replay-no-judge = ไม่ประเมินการรัน
 cli-replay-step = ขั้น { $step } เสร็จใน { $seconds } วินาที สไลด์ที่เปลี่ยน: { $changed }
+cli-replay-packs-updated = รับการอัปเดตแพ็กและธีมตอนเริ่มต้นแล้ว จำนวนการปักหมุดที่ย้าย: { $count }
 cli-replay-model-not-used = { $used ->
     [none] เอเจนต์ไม่มีตัวเลือกโมเดล: ไม่ได้ใช้โมเดล { $asked }
    *[other] เอเจนต์ทำงานบนโมเดล { $used } ไม่ใช่ { $asked }: โปรดระบุ id โมเดลที่เอเจนต์มีให้
@@ -135,6 +137,7 @@ cli-replay-error-out-dir-check = ไม่สามารถบอกได้�
 cli-replay-error-missing-checkpoint = เล่นต่อไม่ได้: ไม่มีจุดตรวจสอบของขั้น { $step } ({ $path })
 cli-replay-error-step-failed = ขั้น { $step } ล้มเหลว: { $error }; run.json เก็บขั้นที่ทำเสร็จแล้ว
 cli-replay-error-theme-refused = ใช้ธีม “{ $theme }” ไม่ได้: { $message }
+cli-replay-error-pack-update-refused = เด็คเริ่มต้นปฏิเสธการอัปเดตแพ็กหรือธีม: { $message }
 cli-replay-error-no-step-in-range = ไม่มีขั้นของสถานการณ์ใน { $range }
 cli-replay-error-run-exists = โฟลเดอร์การรัน { $path } มีอยู่แล้ว
 cli-replay-error-verdict-parse = คำตอบของผู้ประเมินไม่ใช่คำตัดสินที่ถูกต้อง: { $message }

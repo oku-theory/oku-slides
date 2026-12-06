@@ -29,6 +29,8 @@ pub(crate) enum ReplayCliErrorKind {
     StepFailed,
     /// The scenario's theme cannot be applied.
     ThemeRefused,
+    /// The start deck refused a pack or theme update (`--update-packs`).
+    PackUpdateRefused,
     /// No step of the scenario is in the range asked for.
     NoStepInRange,
     /// The run's folder already exists.
@@ -80,6 +82,7 @@ impl ReplayCliErrorKind {
         Self::MissingCheckpoint,
         Self::StepFailed,
         Self::ThemeRefused,
+        Self::PackUpdateRefused,
         Self::NoStepInRange,
         Self::RunExists,
         Self::ChildTimeout,
@@ -163,6 +166,8 @@ pub(crate) enum Inner {
     StepFailed { step: u32, error: String, backtrace: Backtrace },
     #[snafu(display("theme {theme:?} refused: {message}"))]
     ThemeRefused { theme: String, message: String, backtrace: Backtrace },
+    #[snafu(display("pack update refused: {message}"))]
+    PackUpdateRefused { message: String, backtrace: Backtrace },
     #[snafu(display("no step of the scenario in {range}"))]
     NoStepInRange { range: String, backtrace: Backtrace },
     #[snafu(display("run folder {path} already exists"))]
@@ -246,6 +251,7 @@ impl ReplayCliError {
             Inner::MissingCheckpoint { .. } => ReplayCliErrorKind::MissingCheckpoint,
             Inner::StepFailed { .. } => ReplayCliErrorKind::StepFailed,
             Inner::ThemeRefused { .. } => ReplayCliErrorKind::ThemeRefused,
+            Inner::PackUpdateRefused { .. } => ReplayCliErrorKind::PackUpdateRefused,
             Inner::NoStepInRange { .. } => ReplayCliErrorKind::NoStepInRange,
             Inner::RunExists { .. } => ReplayCliErrorKind::RunExists,
             Inner::ChildTimeout { .. } => ReplayCliErrorKind::ChildTimeout,
@@ -295,7 +301,9 @@ impl ReplayCliError {
             Inner::JudgeNotFound { program, .. } | Inner::OptimizerNotFound { program, .. } => {
                 vec![("program", program.clone())]
             }
-            Inner::RouterUnavailable { message, .. } => vec![("message", message.clone())],
+            Inner::RouterUnavailable { message, .. } | Inner::PackUpdateRefused { message, .. } => {
+                vec![("message", message.clone())]
+            }
             Inner::DuplicateAgent { agent, .. } => vec![("agent", agent.clone())],
             Inner::AgentsFailed { agents, .. } => vec![("agents", agents.clone())],
             Inner::GuardTooManyFiles { root, limit, .. } => vec![("root", root.clone()), ("limit", limit.to_string())],

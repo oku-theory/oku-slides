@@ -120,6 +120,7 @@ cli-arg-replay-steps = الخطوات المراد إعادة تشغيلها: 23
 cli-arg-replay-from = إعادة التشغيل من هذه الخطوة حتى النهاية، مع الاستئناف من نقطة الاستئناف في --base
 cli-arg-replay-base = مجلد الوكيل لتشغيل سابق يُستأنف من نقطة استئنافه
 cli-arg-replay-variant = مجلد تُثبَّت منه instructions/ وpacks/ لهذا التشغيل
+cli-arg-replay-update-packs = قبل الخطوة الأولى، انقل كل حزمة وسمة في عرض البداية إلى الإصدار الحالي في المكتبة
 cli-arg-replay-out = مجلد عمليات التشغيل؛ الافتراضي: runs/ بجوار السيناريو
 cli-arg-replay-step-timeout = الوقت الممنوح لكل خطوة، بالمللي ثانية
 cli-cmd-replay-judge = إعادة تقييم مجلد تشغيل في مكانه وفق معايير التقييم
@@ -131,6 +132,7 @@ cli-arg-replay-judge-timeout = الوقت الممنوح للمُقيِّم لك
 cli-arg-replay-final-judge-timeout = الوقت الممنوح للمُقيِّم للعرض النهائي، بالثواني
 cli-arg-replay-no-judge = عدم تقييم التشغيل
 cli-replay-step = اكتملت الخطوة { $step } في { $seconds } ث، الشرائح المعدّلة: { $changed }
+cli-replay-packs-updated = اعتُمدت تحديثات الحزم والسمات في البداية، عدد التثبيتات المنقولة: { $count }
 cli-replay-model-not-used = { $used ->
     [none] لا يتيح الوكيل اختيار النموذج: لم يُستخدم النموذج { $asked }.
    *[other] عمل الوكيل على النموذج { $used } وليس { $asked }: حدِّد معرّف نموذج يتيحه الوكيل.
@@ -165,6 +167,7 @@ cli-replay-error-out-dir-check = تعذّر معرفة ما إذا كان git ي
 cli-replay-error-missing-checkpoint = يتعذر الاستئناف: نقطة استئناف الخطوة { $step } مفقودة ({ $path })
 cli-replay-error-step-failed = فشلت الخطوة { $step }: { $error }؛ يحتفظ run.json بالخطوات المنجزة
 cli-replay-error-theme-refused = يتعذر تطبيق السمة «{ $theme }»: { $message }
+cli-replay-error-pack-update-refused = رفض عرض البداية تحديث حزمة أو سمة: { $message }
 cli-replay-error-no-step-in-range = لا توجد خطوة من السيناريو في { $range }
 cli-replay-error-run-exists = مجلد التشغيل { $path } موجود بالفعل
 cli-replay-error-verdict-parse = إجابة المُقيِّم ليست حكمًا صالحًا: { $message }

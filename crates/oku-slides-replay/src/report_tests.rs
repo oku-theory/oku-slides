@@ -84,6 +84,8 @@ fn run(steps: Vec<StepRecord>) -> RunRecord {
             judge_model: Some("opus".into()),
             rubric_sha256: Some("feedbeef".into()),
             variant_sha256: None,
+            packs_updated: false,
+            adopted: Vec::new(),
         },
         steps,
         final_judged: None,

@@ -104,6 +104,7 @@ cli-arg-replay-steps = Steps to replay: 23..60, 23 or 23..
 cli-arg-replay-from = Replay from this step to the end, resuming on the checkpoint of --base
 cli-arg-replay-base = Agent folder of an earlier run whose checkpoint the replay resumes on
 cli-arg-replay-variant = Folder whose instructions/ and packs/ are installed for the run
+cli-arg-replay-update-packs = Before the first step, move every pack and theme of the start deck to the library's current version
 cli-arg-replay-out = Folder of the runs; default: runs/ next to the scenario
 cli-arg-replay-step-timeout = Time given to each step, in milliseconds
 cli-cmd-replay-judge = Judge a run folder again, in place, against the rubric
@@ -115,6 +116,7 @@ cli-arg-replay-judge-timeout = Time given to the judge for each step, in seconds
 cli-arg-replay-final-judge-timeout = Time given to the judge for the final deck, in seconds
 cli-arg-replay-no-judge = Do not judge the run
 cli-replay-step = Step { $step } done in { $seconds } s, changed slides: { $changed }
+cli-replay-packs-updated = Pack and theme updates adopted at the start, pins moved: { $count }
 cli-replay-model-not-used = { $used ->
     [none] The agent offers no model choice: model { $asked } was not used.
    *[other] The agent ran on model { $used }, not { $asked }: give a model id the agent offers.
@@ -149,6 +151,7 @@ cli-replay-error-out-dir-check = Cannot tell whether git tracks output folder { 
 cli-replay-error-missing-checkpoint = Cannot resume: the checkpoint of step { $step } is missing ({ $path })
 cli-replay-error-step-failed = Step { $step } failed: { $error }; run.json keeps the steps done
 cli-replay-error-theme-refused = Theme “{ $theme }” cannot be applied: { $message }
+cli-replay-error-pack-update-refused = The start deck refused a pack or theme update: { $message }
 cli-replay-error-no-step-in-range = No step of the scenario in { $range }
 cli-replay-error-run-exists = Run folder { $path } already exists
 cli-replay-error-verdict-parse = The judge's answer is not a valid verdict: { $message }

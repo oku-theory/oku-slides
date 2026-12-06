@@ -4,16 +4,20 @@
 
 mod common;
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::{Duration, Instant};
 
+use oku_slides_core::PackKind;
 use oku_slides_platform::storage::Storage;
 use oku_slides_replay::{validate_variant, variant_hash};
+use oku_slides_session::PackManifest;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use speculoos::prelude::*;
+use uuid::Uuid;
 
 use common::{Workdir, assert_success, describe, oku_slides, workdir};
 
@@ -181,6 +185,68 @@ fn replay_smoke_writes_pngs_checkpoint_and_answers() {
     assert_that!(record["steps"].as_array().map(Vec::len)).is_equal_to(Some(3));
     assert_that!(record["meta"]["variant_sha256"]).is_equal_to(Value::Null);
     assert_that!(git_status()).is_equal_to(before);
+}
+
+/// A variant whose only pack is the widgets pack `id` (namespace `ns`), in the version whose parent
+/// is `parent`; returns the variant folder and that version, hex.
+fn pack_variant(dir: &Path, name: &str, id: Uuid, ns: &str, parent: Option<&str>) -> (PathBuf, String) {
+    let created = if parent.is_some() { "2026-10-02T10:00:00Z" } else { "2026-10-01T10:00:00Z" };
+    let manifest: PackManifest = serde_json::from_value(
+        serde_json::json!({"id": id, "name": "Charte", "namespace": ns, "parent": parent, "created": created}),
+    )
+    .unwrap_or_else(|e| panic!("manifest: {e}"));
+    let files = manifest.to_files(PackKind::Widgets, BTreeMap::new()).unwrap_or_else(|e| panic!("pack: {e}"));
+    let variant = dir.join(name);
+    fs::create_dir_all(variant.join("instructions")).unwrap_or_else(|e| panic!("variant: {e}"));
+    fs::write(variant.join("instructions/design.md"), "Keep it short.\n").unwrap_or_else(|e| panic!("design.md: {e}"));
+    let pack = variant.join("packs/charte");
+    fs::create_dir_all(pack.join("widgets")).unwrap_or_else(|e| panic!("pack dir: {e}"));
+    let json = files.pack_json().unwrap_or_else(|e| panic!("pack json: {e}"));
+    fs::write(pack.join("widgets.json"), json).unwrap_or_else(|e| panic!("widgets.json: {e}"));
+    (variant, files.version().to_string())
+}
+
+#[test]
+#[ignore = "needs OKU_FAKE_AGENT, run by just replay-smoke"]
+fn replay_update_packs_moves_the_checkpoint_pins_and_compare_refuses_the_mix() {
+    let s = setup("replay-update-packs", "fake-agent-packs.json");
+    let (id, ns) = (Uuid::new_v4(), "charte");
+    let (old, v0) = pack_variant(&s.dir, "old", id, ns, None);
+    let (new, v1) = pack_variant(&s.dir, "new", id, ns, Some(&v0));
+    let body =
+        format!("name = \"packs\"\n\n[[steps]]\nid = 1\nprompt = \"pin {ns}\"\n\n[[steps]]\nid = 2\nprompt = \"b\"\n");
+    let scn = scenario(&s.dir, Some(&body));
+    let first_out = s.dir.join("first");
+    let first = replay(&s, &[arg(&scn), "--steps", "1", "--variant", arg(&old), "--out", arg(&first_out)]);
+    assert_success("base run", &first, &[]);
+    let base = agent_dir(&first_out);
+    let resumed = |out: &Path, update: bool| {
+        let mut args = vec![arg(&scn), "--from", "2", "--base", arg(&base), "--variant", arg(&new), "--out", arg(out)];
+        if update {
+            args.push("--update-packs");
+        }
+        let run = replay(&s, &args);
+        assert_success("resumed run", &run, &[("base run", &first)]);
+        (run, agent_dir(out))
+    };
+    let (updated, updated_dir) = resumed(&s.dir.join("updated"), true);
+    let (_, pinned_dir) = resumed(&s.dir.join("pinned"), false);
+
+    let meta = json(&updated_dir.join("run.json"))["meta"].clone();
+    assert_that!(meta["packs_updated"]).is_equal_to(Value::Bool(true));
+    let moved = serde_json::json!([{"pin": "widgets", "namespace": ns, "from": v0, "to": v1}]);
+    assert_that!(meta["adopted"]).is_equal_to(moved);
+    assert_that!(String::from_utf8_lossy(&updated.stdout).into_owned()).contains("pins moved: 1");
+    let control = json(&pinned_dir.join("run.json"))["meta"].clone();
+    assert_that!((control["packs_updated"].clone(), control.get("adopted").cloned()))
+        .is_equal_to((Value::Bool(false), None));
+
+    let compared = oku_slides(&s.dir, "en")
+        .args(["replay", "compare", arg(&updated_dir), arg(&pinned_dir)])
+        .output()
+        .unwrap_or_else(|e| panic!("compare: {e}"));
+    assert_that!(compared.status.success()).is_false();
+    assert_that!(String::from_utf8_lossy(&compared.stderr).into_owned()).contains("packs_updated");
 }
 
 #[test]

@@ -91,6 +91,7 @@ cli-arg-replay-steps = Các bước cần phát lại: 23..60, 23 hoặc 23..
 cli-arg-replay-from = Phát lại từ bước này đến hết, tiếp tục từ điểm khôi phục của --base
 cli-arg-replay-base = Thư mục tác nhân của một lần chạy trước, nơi lấy điểm khôi phục để tiếp tục
 cli-arg-replay-variant = Thư mục có instructions/ và packs/ được cài cho lần chạy
+cli-arg-replay-update-packs = Trước bước đầu tiên, đưa mọi gói và chủ đề của bộ trình chiếu ban đầu lên phiên bản hiện tại của thư viện
 cli-arg-replay-out = Thư mục chứa các lần chạy; mặc định: runs/ cạnh kịch bản
 cli-arg-replay-step-timeout = Thời gian dành cho mỗi bước, tính bằng mili giây
 cli-cmd-replay-judge = Chấm lại một thư mục lượt chạy, tại chỗ, theo thang chấm
@@ -102,6 +103,7 @@ cli-arg-replay-judge-timeout = Thời gian cho giám khảo ở mỗi bước, t
 cli-arg-replay-final-judge-timeout = Thời gian cho giám khảo với bộ trình chiếu cuối, tính bằng giây
 cli-arg-replay-no-judge = Không chấm lượt chạy
 cli-replay-step = Bước { $step } xong trong { $seconds } giây, trang chiếu đã đổi: { $changed }
+cli-replay-packs-updated = Đã áp dụng cập nhật gói và chủ đề khi bắt đầu, số ghim đã chuyển: { $count }
 cli-replay-model-not-used = { $used ->
     [none] Tác tử không cho chọn mô hình: mô hình { $asked } không được dùng.
    *[other] Tác tử đã chạy trên mô hình { $used }, không phải { $asked }: hãy chỉ định id mô hình mà tác tử cung cấp.
@@ -136,6 +138,7 @@ cli-replay-error-out-dir-check = Không xác định được git có theo dõi 
 cli-replay-error-missing-checkpoint = Không thể tiếp tục: thiếu điểm khôi phục của bước { $step } ({ $path })
 cli-replay-error-step-failed = Bước { $step } thất bại: { $error }; run.json giữ các bước đã xong
 cli-replay-error-theme-refused = Không thể áp dụng chủ đề “{ $theme }”: { $message }
+cli-replay-error-pack-update-refused = Bộ trình chiếu ban đầu đã từ chối cập nhật gói hoặc chủ đề: { $message }
 cli-replay-error-no-step-in-range = Không có bước nào của kịch bản trong { $range }
 cli-replay-error-run-exists = Thư mục lần chạy { $path } đã tồn tại
 cli-replay-error-verdict-parse = Câu trả lời của giám khảo không phải là phán quyết hợp lệ: { $message }

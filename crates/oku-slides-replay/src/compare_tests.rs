@@ -5,7 +5,7 @@ use speculoos::prelude::*;
 use time::OffsetDateTime;
 
 use super::*;
-use crate::run::{AgentSpec, BaseRef, RunMeta, SlideShot, StepRecord, StopReason};
+use crate::run::{AdoptedVersion, AgentSpec, BaseRef, RunMeta, SlideShot, StepRecord, StopReason};
 use crate::scores::{Scores, Verdict};
 use crate::{Judged, ReplayErrorKind, StepRange};
 use oku_slides_platform::config::Target;
@@ -66,6 +66,8 @@ fn run(agent: &str, steps: &[(u32, Option<f32>)], last: Option<f32>) -> RunRecor
             judge_model: Some("opus".into()),
             rubric_sha256: Some("rub".into()),
             variant_sha256: None,
+            packs_updated: false,
+            adopted: Vec::new(),
         },
         steps: steps.iter().map(|(id, h)| step(*id, *h)).collect(),
         final_judged: last.map(verdict),
@@ -132,6 +134,23 @@ fn compare_different_rubric_is_mismatch() {
     let mut b = run("b", &[], None);
     b.meta.rubric_sha256 = Some("other".into());
     assert_that!(mismatch_field(vec![run("a", &[], None), b])).is_equal_to(vec![("field", "rubric".to_owned())]);
+}
+
+#[test]
+fn compare_packs_updated_against_pinned_is_mismatch() {
+    let mut b = run("b", &[], None);
+    b.meta.packs_updated = true;
+    assert_that!(mismatch_field(vec![run("a", &[], None), b])).is_equal_to(vec![("field", "packs_updated".to_owned())]);
+}
+
+#[test]
+fn compare_both_packs_updated_with_other_versions_compares_fine() {
+    let (mut a, mut b) = (run("a", &[], None), run("b", &[], None));
+    a.meta.packs_updated = true;
+    b.meta.packs_updated = true;
+    b.meta.adopted =
+        vec![AdoptedVersion { pin: "theme".into(), namespace: "pro".into(), from: "aa".into(), to: "bb".into() }];
+    assert_that!(compare(&dirs(vec![a, b])).is_ok()).is_true();
 }
 
 #[test]

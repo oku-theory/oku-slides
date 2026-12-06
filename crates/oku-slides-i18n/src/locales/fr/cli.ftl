@@ -104,6 +104,7 @@ cli-arg-replay-steps = Étapes à rejouer : 23..60, 23 ou 23..
 cli-arg-replay-from = Rejoue de cette étape jusqu'à la fin, en reprenant au point de reprise de --base
 cli-arg-replay-base = Dossier d'agent d'une exécution précédente dont le point de reprise sert de départ
 cli-arg-replay-variant = Dossier dont instructions/ et packs/ sont installés pour l'exécution
+cli-arg-replay-update-packs = Avant la première étape, passer chaque pack et thème du deck de départ à la version courante de la bibliothèque
 cli-arg-replay-out = Dossier des exécutions ; défaut : runs/ à côté du scénario
 cli-arg-replay-step-timeout = Temps accordé à chaque étape, en millisecondes
 cli-cmd-replay-judge = Juger de nouveau un dossier d'exécution, sur place, selon la grille
@@ -115,6 +116,7 @@ cli-arg-replay-judge-timeout = Temps accordé au juge pour chaque étape, en sec
 cli-arg-replay-final-judge-timeout = Temps accordé au juge pour le deck final, en secondes
 cli-arg-replay-no-judge = Ne pas juger l'exécution
 cli-replay-step = Étape { $step } terminée en { $seconds } s, slides modifiées : { $changed }
+cli-replay-packs-updated = Mises à jour de packs et de thèmes adoptées au départ, épingles déplacées : { $count }
 cli-replay-model-not-used = { $used ->
     [none] L’agent ne propose aucun choix de modèle : le modèle { $asked } n’a pas été utilisé.
    *[other] L’agent a tourné sur le modèle { $used }, pas sur { $asked } : donnez un identifiant de modèle que l’agent propose.
@@ -149,6 +151,7 @@ cli-replay-error-out-dir-check = Impossible de savoir si git suit le dossier de 
 cli-replay-error-missing-checkpoint = Reprise impossible : le point de reprise de l'étape { $step } manque ({ $path })
 cli-replay-error-step-failed = Échec de l'étape { $step } : { $error } ; run.json garde les étapes faites
 cli-replay-error-theme-refused = Le thème « { $theme } » ne peut pas être appliqué : { $message }
+cli-replay-error-pack-update-refused = Le deck de départ a refusé une mise à jour de pack ou de thème : { $message }
 cli-replay-error-no-step-in-range = Aucune étape du scénario dans { $range }
 cli-replay-error-run-exists = Le dossier d'exécution { $path } existe déjà
 cli-replay-error-verdict-parse = La réponse du juge n'est pas un verdict valide : { $message }

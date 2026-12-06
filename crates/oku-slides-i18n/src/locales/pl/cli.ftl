@@ -113,6 +113,7 @@ cli-arg-replay-steps = Kroki do odtworzenia: 23..60, 23 lub 23..
 cli-arg-replay-from = Odtwarza od tego kroku do końca, wznawiając od punktu kontrolnego z --base
 cli-arg-replay-base = Folder agenta wcześniejszego przebiegu, od którego punktu kontrolnego wznawia się odtwarzanie
 cli-arg-replay-variant = Folder, którego instructions/ i packs/ są instalowane na czas przebiegu
+cli-arg-replay-update-packs = Przed pierwszym krokiem przenieś każdy pakiet i motyw talii startowej do bieżącej wersji biblioteki
 cli-arg-replay-out = Folder przebiegów; domyślnie: runs/ obok scenariusza
 cli-arg-replay-step-timeout = Czas na każdy krok, w milisekundach
 cli-cmd-replay-judge = Ponownie ocenić folder przebiegu, na miejscu, według kryteriów
@@ -124,6 +125,7 @@ cli-arg-replay-judge-timeout = Czas dla oceniającego na każdy krok, w sekundac
 cli-arg-replay-final-judge-timeout = Czas dla oceniającego na końcową prezentację, w sekundach
 cli-arg-replay-no-judge = Nie oceniać przebiegu
 cli-replay-step = Krok { $step } ukończony w { $seconds } s, zmienione slajdy: { $changed }
+cli-replay-packs-updated = Aktualizacje pakietów i motywów przyjęte na starcie, przeniesione przypięcia: { $count }
 cli-replay-model-not-used = { $used ->
     [none] Agent nie oferuje wyboru modelu: model { $asked } nie został użyty.
    *[other] Agent działał na modelu { $used }, a nie { $asked }: podaj identyfikator modelu, który agent oferuje.
@@ -158,6 +160,7 @@ cli-replay-error-out-dir-check = Nie można ustalić, czy git śledzi folder wyj
 cli-replay-error-missing-checkpoint = Nie można wznowić: brak punktu kontrolnego kroku { $step } ({ $path })
 cli-replay-error-step-failed = Krok { $step } nie powiódł się: { $error }; run.json zachowuje wykonane kroki
 cli-replay-error-theme-refused = Nie można zastosować motywu „{ $theme }”: { $message }
+cli-replay-error-pack-update-refused = Talia startowa odrzuciła aktualizację pakietu lub motywu: { $message }
 cli-replay-error-no-step-in-range = Brak kroku scenariusza w { $range }
 cli-replay-error-run-exists = Folder przebiegu { $path } już istnieje
 cli-replay-error-verdict-parse = Odpowiedź oceniającego nie jest prawidłowym werdyktem: { $message }

@@ -113,6 +113,7 @@ cli-arg-replay-steps = Кроки для відтворення: 23..60, 23 аб
 cli-arg-replay-from = Відтворити з цього кроку до кінця, продовживши з контрольної точки з --base
 cli-arg-replay-base = Тека агента попереднього прогону, з контрольної точки якого продовжується відтворення
 cli-arg-replay-variant = Тека, чиї instructions/ і packs/ встановлюються для прогону
+cli-arg-replay-update-packs = Перед першим кроком перевести кожен пакет і тему стартової колоди на поточну версію бібліотеки
 cli-arg-replay-out = Тека прогонів; типово: runs/ поруч зі сценарієм
 cli-arg-replay-step-timeout = Час на кожен крок, у мілісекундах
 cli-cmd-replay-judge = Заново оцінити теку прогону на місці за критеріями
@@ -124,6 +125,7 @@ cli-arg-replay-judge-timeout = Час судді на кожен крок, у с
 cli-arg-replay-final-judge-timeout = Час судді на підсумкову презентацію, у секундах
 cli-arg-replay-no-judge = Не оцінювати прогін
 cli-replay-step = Крок { $step } виконано за { $seconds } с, змінені слайди: { $changed }
+cli-replay-packs-updated = Оновлення пакетів і тем прийнято на початку, переміщено закріплень: { $count }
 cli-replay-model-not-used = { $used ->
     [none] Агент не пропонує вибору моделі: модель { $asked } не використано.
    *[other] Агент працював на моделі { $used }, а не { $asked }: вкажіть ідентифікатор моделі, яку пропонує агент.
@@ -158,6 +160,7 @@ cli-replay-error-out-dir-check = Не вдається визначити, чи 
 cli-replay-error-missing-checkpoint = Неможливо продовжити: бракує контрольної точки кроку { $step } ({ $path })
 cli-replay-error-step-failed = Крок { $step } не вдався: { $error }; run.json зберігає виконані кроки
 cli-replay-error-theme-refused = Неможливо застосувати тему «{ $theme }»: { $message }
+cli-replay-error-pack-update-refused = Стартова колода відхилила оновлення пакета або теми: { $message }
 cli-replay-error-no-step-in-range = Немає кроків сценарію в { $range }
 cli-replay-error-run-exists = Тека прогону { $path } вже існує
 cli-replay-error-verdict-parse = Відповідь судді не є дійсним вердиктом: { $message }

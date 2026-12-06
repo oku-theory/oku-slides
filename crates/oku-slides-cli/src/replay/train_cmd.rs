@@ -78,6 +78,7 @@ pub(crate) fn train_variants(args: &TrainArgs, platform: &Platform, out: &mut Ou
         range: cfg.train,
         base: base.clone(),
         variant: Some(start.clone()),
+        update_packs: args.update_packs,
         out: dir.join("runs"),
         step_timeout: Duration::from_millis(args.step_timeout_ms),
         fonts,

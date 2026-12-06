@@ -1,0 +1,24 @@
+{
+  "by_prefix": {
+    "<oku-slides-deck-review>": { "chunks": ["Reviewed."] },
+    "pin ": {
+      "mcp": [{ "tool": "add_pack", "args": { "kind": "widgets", "namespace": "${ARG}" } }],
+      "chunks": ["Pack pinned."],
+      "usage": [50, 40, 10],
+      "cost": { "amount": 0.01, "currency": "USD" }
+    }
+  },
+  "turns": [
+    {
+      "mcp": [
+        { "tool": "apply", "args": { "label": "Title", "ops": [
+          { "op": "add_slide", "defaults": true,
+            "slide": { "id": "s-title", "kind": "essentiel/content", "params": { "title": "Smoke" } } }
+        ] } }
+      ],
+      "chunks": ["Title slide added."],
+      "usage": [120, 100, 20],
+      "cost": { "amount": 0.02, "currency": "USD" }
+    }
+  ]
+}

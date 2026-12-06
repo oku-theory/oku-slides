@@ -90,6 +90,7 @@ cli-arg-replay-steps = 再生するステップ: 23..60、23、または 23..
 cli-arg-replay-from = このステップから最後まで再生し、--base のチェックポイントから再開します
 cli-arg-replay-base = 再開に使うチェックポイントを持つ以前の実行のエージェントフォルダー
 cli-arg-replay-variant = instructions/ と packs/ を実行用にインストールするフォルダー
+cli-arg-replay-update-packs = 最初のステップの前に、開始デッキのすべてのパックとテーマをライブラリの現在のバージョンに更新する
 cli-arg-replay-out = 実行結果のフォルダー; 既定: シナリオの隣の runs/
 cli-arg-replay-step-timeout = 各ステップに与える時間 (ミリ秒)
 cli-cmd-replay-judge = 実行フォルダーをその場でルーブリックに沿って再採点します
@@ -101,6 +102,7 @@ cli-arg-replay-judge-timeout = 各ステップで採点者に与える時間 (�
 cli-arg-replay-final-judge-timeout = 最終デッキで採点者に与える時間 (秒)
 cli-arg-replay-no-judge = 実行を採点しない
 cli-replay-step = ステップ { $step } が { $seconds }秒で完了、変更されたスライド: { $changed }
+cli-replay-packs-updated = 開始時にパックとテーマの更新を適用しました。移動したピン: { $count }
 cli-replay-model-not-used = { $used ->
     [none] エージェントはモデルを選べません：モデル{ $asked }は使われませんでした。
    *[other] エージェントは{ $asked }ではなくモデル{ $used }で動作しました。エージェントが提供するモデル ID を指定してください。
@@ -135,6 +137,7 @@ cli-replay-error-out-dir-check = git が出力フォルダー { $path } を追�
 cli-replay-error-missing-checkpoint = 再開できません: ステップ { $step } のチェックポイントがありません ({ $path })
 cli-replay-error-step-failed = ステップ { $step } が失敗しました: { $error }; run.json には完了したステップが残ります
 cli-replay-error-theme-refused = テーマ「{ $theme }」を適用できません: { $message }
+cli-replay-error-pack-update-refused = 開始デッキがパックまたはテーマの更新を拒否しました: { $message }
 cli-replay-error-no-step-in-range = { $range } にシナリオのステップがありません
 cli-replay-error-run-exists = 実行フォルダー { $path } は既に存在します
 cli-replay-error-verdict-parse = 採点者の回答は有効な判定ではありません: { $message }

@@ -10,17 +10,17 @@ use oku_slides_platform::Platform;
 use oku_slides_platform::storage::{self, StorageError, StorageErrorKind};
 use oku_slides_render::Fonts;
 use oku_slides_replay::{
-    AgentSpec, BaseRef, References, ReplayError, RunMeta, RunRecord, Scenario, SlideShot, Step, StepRange, StepRecord,
-    StopReason, checkpoint_for, start_checkpoint, step_dir, write_json,
+    AdoptedVersion, AgentSpec, BaseRef, References, ReplayError, RunMeta, RunRecord, Scenario, SlideShot, Step,
+    StepRange, StepRecord, StopReason, checkpoint_for, start_checkpoint, step_dir, write_json,
 };
-use oku_slides_session::Workspace;
+use oku_slides_session::{AdoptedPin, Session, UpdatedPin, Workspace};
 use time::OffsetDateTime;
 
 use crate::host::{Host, HostOptions};
 use crate::out::Out;
 use crate::replay::errors::{
-    BaseStepFailedSnafu, NoStepInRangeSnafu, ReplayCliError, RouterUnavailableSnafu, RunExistsSnafu, StepFailedSnafu,
-    ThemeRefusedSnafu, localize_replay,
+    BaseStepFailedSnafu, NoStepInRangeSnafu, PackUpdateRefusedSnafu, ReplayCliError, RouterUnavailableSnafu,
+    RunExistsSnafu, StepFailedSnafu, ThemeRefusedSnafu, localize_replay,
 };
 use crate::replay::events::TabEvents;
 use crate::replay::judge_cmd::{JudgeCommand, judge_run};
@@ -39,6 +39,8 @@ pub(crate) struct DriveOptions {
     /// The agent folder of an earlier run, to resume from its checkpoint.
     pub base: Option<PathBuf>,
     pub variant: Option<PathBuf>,
+    /// Whether the start deck takes every pack and theme update before the first step.
+    pub update_packs: bool,
     /// The folder the run's timestamped folder goes in.
     pub out: PathBuf,
     pub step_timeout: Duration,
@@ -232,6 +234,8 @@ pub(crate) fn drive(
             judge_model: None,
             rubric_sha256: None,
             variant_sha256,
+            packs_updated: opts.update_packs,
+            adopted: Vec::new(),
         },
         steps: Vec::new(),
         final_judged: None,
@@ -278,6 +282,31 @@ fn await_router(host: &Host, l: &Localizer) -> Result<()> {
     host.runtime.block_on(router.ready()).map_err(|e| cli(RouterUnavailableSnafu { message: e.to_string() }.build(), l))
 }
 
+/// Moves every pin of tab `tab`'s deck older than the library to its current version.
+///
+/// # Errors
+/// `PackUpdateRefused` with the session's localized reason: a refused update fails the run.
+fn adopt_pack_updates(host: &Host, tab: &str, l: &Localizer) -> Result<Vec<AdoptedVersion>> {
+    let (result, _) = Workspace::with_session(&host.workspace, tab, Session::adopt_pack_updates);
+    let adopted =
+        result.and_then(|r| r).map_err(|e| cli(PackUpdateRefusedSnafu { message: e.localize(l) }.build(), l))?;
+    Ok(adopted.iter().map(adopted_version).collect())
+}
+
+/// What `run.json` records of one adopted pin.
+fn adopted_version(a: &AdoptedPin) -> AdoptedVersion {
+    let pin = match a.pin {
+        UpdatedPin::Pack(kind) => kind.files_dir(),
+        UpdatedPin::Theme => "theme",
+    };
+    AdoptedVersion {
+        pin: pin.to_owned(),
+        namespace: a.namespace.as_str().to_owned(),
+        from: a.from.to_string(),
+        to: a.to.to_string(),
+    }
+}
+
 /// The steps, in order, on a started host; stops at the first failed step.
 #[expect(clippy::too_many_arguments, reason = "the run's parts, each borrowed differently")]
 fn run_steps(
@@ -305,6 +334,10 @@ fn run_steps(
         });
         let picked = result.and_then(|r| r);
         picked.map_err(|e| cli(ThemeRefusedSnafu { theme: theme.clone(), message: e.localize(l) }.build(), l))?;
+    }
+    if opts.update_packs {
+        record.meta.adopted = adopt_pack_updates(host, &tab.id, l)?;
+        out.line("cli-replay-packs-updated", &[("count", record.meta.adopted.len().into())])?;
     }
     let mut previous: BTreeMap<String, (Option<u128>, SlideShot)> = BTreeMap::new();
     let agent = record.meta.agent.clone();

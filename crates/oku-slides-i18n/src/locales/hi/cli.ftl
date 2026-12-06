@@ -104,6 +104,7 @@ cli-arg-replay-steps = फिर से चलाने वाले चरण: 
 cli-arg-replay-from = इस चरण से अंत तक चलाएँ, --base के चेकपॉइंट से आगे बढ़ते हुए
 cli-arg-replay-base = पिछले रन का एजेंट फ़ोल्डर, जिसके चेकपॉइंट से रीप्ले आगे बढ़ता है
 cli-arg-replay-variant = वह फ़ोल्डर जिसके instructions/ और packs/ रन के लिए इंस्टॉल होते हैं
+cli-arg-replay-update-packs = पहले चरण से पहले, शुरुआती डेक के हर पैक और थीम को लाइब्रेरी के मौजूदा संस्करण पर ले जाएँ
 cli-arg-replay-out = रन का फ़ोल्डर; डिफ़ॉल्ट: परिदृश्य के पास runs/
 cli-arg-replay-step-timeout = हर चरण को दिया गया समय, मिलीसेकंड में
 cli-cmd-replay-judge = किसी रन फ़ोल्डर को उसी जगह, रूब्रिक के अनुसार फिर से आँकें
@@ -115,6 +116,7 @@ cli-arg-replay-judge-timeout = हर चरण के लिए जज को �
 cli-arg-replay-final-judge-timeout = अंतिम डेक के लिए जज को दिया गया समय, सेकंड में
 cli-arg-replay-no-judge = रन को न आँकें
 cli-replay-step = चरण { $step } { $seconds } सेकंड में पूरा हुआ, बदली गई स्लाइडें: { $changed }
+cli-replay-packs-updated = शुरुआत में पैक और थीम अपडेट अपनाए गए, बदले गए पिन: { $count }
 cli-replay-model-not-used = { $used ->
     [none] एजेंट मॉडल चुनने का विकल्प नहीं देता: मॉडल { $asked } इस्तेमाल नहीं हुआ।
    *[other] एजेंट मॉडल { $used } पर चला, { $asked } पर नहीं: ऐसा मॉडल id दें जो एजेंट देता है।
@@ -149,6 +151,7 @@ cli-replay-error-out-dir-check = यह पता नहीं चल सका 
 cli-replay-error-missing-checkpoint = आगे नहीं बढ़ सकते: चरण { $step } का चेकपॉइंट नहीं है ({ $path })
 cli-replay-error-step-failed = चरण { $step } विफल: { $error }; run.json पूरे हुए चरण रखता है
 cli-replay-error-theme-refused = थीम “{ $theme }” लागू नहीं की जा सकती: { $message }
+cli-replay-error-pack-update-refused = शुरुआती डेक ने पैक या थीम अपडेट अस्वीकार किया: { $message }
 cli-replay-error-no-step-in-range = { $range } में परिदृश्य का कोई चरण नहीं
 cli-replay-error-run-exists = रन फ़ोल्डर { $path } पहले से मौजूद है
 cli-replay-error-verdict-parse = जज का उत्तर मान्य निर्णय नहीं है: { $message }

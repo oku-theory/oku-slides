@@ -58,6 +58,8 @@ fn record(steps: Vec<StepRecord>) -> RunRecord {
             judge_model: None,
             rubric_sha256: None,
             variant_sha256: None,
+            packs_updated: false,
+            adopted: Vec::new(),
         },
         steps,
         final_judged: None,
@@ -302,11 +304,30 @@ fn run_record_load_without_judge_or_variant_meta_defaults_to_none() {
     meta.remove("judge_model");
     meta.remove("rubric_sha256");
     meta.remove("variant_sha256");
+    meta.remove("packs_updated");
+    meta.remove("adopted");
     fs::write(dir.path().join(RUN_FILE), value.to_string()).unwrap_or_else(|e| panic!("write: {e}"));
     let loaded = load(dir.path()).unwrap_or_else(|e| panic!("{e}"));
     assert_that!(loaded.meta.judge_model).is_none();
     assert_that!(loaded.meta.rubric_sha256).is_none();
     assert_that!(loaded.meta.variant_sha256).is_none();
+    assert_that!(loaded.meta.packs_updated).is_false();
+    assert_that!(loaded.meta.adopted).is_empty();
+}
+
+#[test]
+fn run_record_packs_updated_meta_round_trips_with_its_versions() {
+    let mut run = record(vec![step(1, None)]);
+    run.meta.packs_updated = true;
+    run.meta.adopted = vec![AdoptedVersion {
+        pin: "widgets".into(),
+        namespace: "ma-marque".into(),
+        from: "aa".into(),
+        to: "bb".into(),
+    }];
+    let json = serde_json::to_string(&run).unwrap_or_else(|e| panic!("json: {e}"));
+    let back: RunRecord = serde_json::from_str(&json).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(back.meta).is_equal_to(run.meta);
 }
 
 #[test]

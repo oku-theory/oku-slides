@@ -105,6 +105,7 @@ fn run_scenario(args: &RunArgs, platform: &Platform, out: &mut Out<'_>, fonts: F
         range,
         base: absolute_opt(args.base.as_ref())?,
         variant: absolute_opt(args.variant.as_ref())?,
+        update_packs: args.update_packs,
         out: absolute_opt(args.out.as_ref())?.unwrap_or_else(|| scenario.dir.join("runs")),
         step_timeout: Duration::from_millis(args.step_timeout_ms),
         fonts,

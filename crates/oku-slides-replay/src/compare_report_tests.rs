@@ -47,6 +47,8 @@ fn run(agent: &str, headline: f32, answer: bool) -> RunRecord {
             judge_model: Some("opus".into()),
             rubric_sha256: Some("rub".into()),
             variant_sha256: None,
+            packs_updated: false,
+            adopted: Vec::new(),
         },
         steps: vec![StepRecord {
             id: 1,

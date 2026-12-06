@@ -90,6 +90,7 @@ cli-arg-replay-steps = 재생할 단계: 23..60, 23 또는 23..
 cli-arg-replay-from = 이 단계부터 끝까지 재생하며 --base의 체크포인트에서 재개합니다
 cli-arg-replay-base = 재개할 체크포인트가 있는 이전 실행의 에이전트 폴더
 cli-arg-replay-variant = instructions/와 packs/를 실행용으로 설치할 폴더
+cli-arg-replay-update-packs = 첫 단계 전에 시작 덱의 모든 팩과 테마를 라이브러리의 현재 버전으로 옮깁니다
 cli-arg-replay-out = 실행 결과 폴더; 기본값: 시나리오 옆의 runs/
 cli-arg-replay-step-timeout = 각 단계에 주는 시간(밀리초)
 cli-cmd-replay-judge = 실행 폴더를 그 자리에서 루브릭에 따라 다시 평가합니다
@@ -101,6 +102,7 @@ cli-arg-replay-judge-timeout = 각 단계에서 평가자에게 주는 시간(�
 cli-arg-replay-final-judge-timeout = 최종 덱에서 평가자에게 주는 시간(초)
 cli-arg-replay-no-judge = 실행을 평가하지 않음
 cli-replay-step = { $step }단계가 { $seconds }초 만에 완료됨, 변경된 슬라이드: { $changed }
+cli-replay-packs-updated = 시작 시 팩 및 테마 업데이트를 적용했습니다. 옮긴 고정: { $count }
 cli-replay-model-not-used = { $used ->
     [none] 에이전트가 모델 선택을 제공하지 않습니다: 모델 { $asked }은(는) 사용되지 않았습니다.
    *[other] 에이전트가 { $asked }이(가) 아닌 모델 { $used }(으)로 실행되었습니다: 에이전트가 제공하는 모델 ID를 지정하세요.
@@ -135,6 +137,7 @@ cli-replay-error-out-dir-check = git이 출력 폴더 { $path }를 추적하는�
 cli-replay-error-missing-checkpoint = 재개할 수 없습니다: { $step }단계의 체크포인트가 없습니다 ({ $path })
 cli-replay-error-step-failed = { $step }단계 실패: { $error }; run.json에 완료된 단계가 남아 있습니다
 cli-replay-error-theme-refused = 테마 '{ $theme }'을(를) 적용할 수 없습니다: { $message }
+cli-replay-error-pack-update-refused = 시작 덱이 팩 또는 테마 업데이트를 거부했습니다: { $message }
 cli-replay-error-no-step-in-range = { $range }에 시나리오 단계가 없습니다
 cli-replay-error-run-exists = 실행 폴더 { $path }이(가) 이미 있습니다
 cli-replay-error-verdict-parse = 평가자의 답이 유효한 판정이 아닙니다: { $message }

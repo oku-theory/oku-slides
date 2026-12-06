@@ -410,7 +410,12 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
   a step the router could not decide, which ran on `complex`, is flagged `router-fallback`), `--steps 23..60|23|23..`, `--from N --base <agent run folder>` (resume
   from that run's checkpoint of the previous step, in a new conversation), `--variant <dir>`
   (checked as in training: `instructions/*.md`, at least one, and `packs/<name>/` only; installed
-  for the run only, its hash recorded in `run.json`), `--out <dir>` (default:
+  for the run only, its hash recorded in `run.json`), `--update-packs` (before the first step,
+  the start deck takes every pack and theme update the run's library offers, through the packs
+  panel's own "Use mine" and theme update: a checkpoint stays pinned to the versions it was
+  saved with otherwise, so a pack change is invisible to a resumed run; with `--variant`, its
+  packs are adopted too; `run.json` records `packs_updated` and each pin moved, `from` and `to`;
+  a refused update fails the run), `--out <dir>` (default:
   `runs/` beside the scenario), `--step-timeout-ms` (default 15 minutes), `--no-judge`.
   Each agent run gets fresh temporary data, decks and instruction folders; your own are never
   touched. The output folder is refused inside a git work tree unless git ignores it.
@@ -427,7 +432,8 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
   prompt, note, substitutions, slide thumbnails, scores, judge comments and answers given
   (flagged ones marked), then the final deck beside the reference renders.
 - **`compare`**: two or more agent run folders (the first is the baseline for deltas); refused
-  when they differ in scenario, start step, checkpoint, judge model or rubric. `--out` sets
+  when they differ in scenario, start step, checkpoint, judge model, rubric or `--update-packs`
+  (the versions adopted may differ). `--out` sets
   the HTML file (default `compare.html` beside the first run's folder). It prints, for each run
   where the router fell back, how many steps did, so a routed run that ran as complex-only is
   not mistaken for a good one. The context slides changed the rubric (t-1991): re-judge runs
@@ -435,7 +441,8 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
 - **`train`**: `--train` and `--holdout` ranges, `--max-cost <USD>` (no iteration starts past
   it), `--iterations` (default 8), `--base` (a run holding the checkpoints of the steps before
   the train and the holdout ranges), `--variant <start dir>` (default: the built-in
-  instructions), `--optimizer "<command>"` (default `claude -p`), `--optimizer-timeout` (1800 s),
+  instructions), `--update-packs` (as for `run`, on every replay; the base run keeps its
+  pins), `--optimizer "<command>"` (default `claude -p`), `--optimizer-timeout` (1800 s),
   `--allow-unknown-cost`, `--judge-samples` (at least 2, default 2). The baseline replays the
   train range twice and the holdout once; each iteration the optimizer edits a copy of the
   best variant, which is replayed and kept only if it beats the best by more than the noise

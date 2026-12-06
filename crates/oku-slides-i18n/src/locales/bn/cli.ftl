@@ -104,6 +104,7 @@ cli-arg-replay-steps = আবার চালানোর ধাপ: 23..60, 23 
 cli-arg-replay-from = এই ধাপ থেকে শেষ পর্যন্ত চালায়, --base-এর চেকপয়েন্ট থেকে আবার শুরু করে
 cli-arg-replay-base = আগের একটি রানের এজেন্ট ফোল্ডার, যার চেকপয়েন্ট থেকে আবার শুরু হয়
 cli-arg-replay-variant = যে ফোল্ডারের instructions/ ও packs/ রানের জন্য ইনস্টল হয়
+cli-arg-replay-update-packs = প্রথম ধাপের আগে, শুরুর ডেকের প্রতিটি প্যাক ও থিম লাইব্রেরির বর্তমান সংস্করণে নিন
 cli-arg-replay-out = রানগুলোর ফোল্ডার; ডিফল্ট: দৃশ্যপটের পাশে runs/
 cli-arg-replay-step-timeout = প্রতিটি ধাপের জন্য সময়, মিলিসেকেন্ডে
 cli-cmd-replay-judge = একটি রান ফোল্ডার জায়গাতেই, রুব্রিক অনুযায়ী আবার মূল্যায়ন করুন
@@ -115,6 +116,7 @@ cli-arg-replay-judge-timeout = প্রতিটি ধাপের জন্�
 cli-arg-replay-final-judge-timeout = চূড়ান্ত ডেকের জন্য বিচারককে দেওয়া সময়, সেকেন্ডে
 cli-arg-replay-no-judge = রানটি মূল্যায়ন করবেন না
 cli-replay-step = ধাপ { $step } { $seconds } সেকেন্ডে শেষ, পরিবর্তিত স্লাইড: { $changed }
+cli-replay-packs-updated = শুরুতে প্যাক ও থিমের আপডেট গ্রহণ করা হয়েছে, সরানো পিন: { $count }
 cli-replay-model-not-used = { $used ->
     [none] এজেন্ট মডেল বাছাইয়ের সুযোগ দেয় না: মডেল { $asked } ব্যবহার হয়নি।
    *[other] এজেন্ট { $asked } নয়, মডেল { $used }-এ চলেছে: এজেন্ট যে মডেল id দেয় তা দিন।
@@ -149,6 +151,7 @@ cli-replay-error-out-dir-check = git আউটপুট ফোল্ডার { 
 cli-replay-error-missing-checkpoint = আবার শুরু করা যাচ্ছে না: ধাপ { $step }-এর চেকপয়েন্ট নেই ({ $path })
 cli-replay-error-step-failed = ধাপ { $step } ব্যর্থ: { $error }; run.json সম্পন্ন ধাপগুলো রাখে
 cli-replay-error-theme-refused = থিম “{ $theme }” প্রয়োগ করা যাচ্ছে না: { $message }
+cli-replay-error-pack-update-refused = শুরুর ডেক একটি প্যাক বা থিম আপডেট প্রত্যাখ্যান করেছে: { $message }
 cli-replay-error-no-step-in-range = { $range }-এ দৃশ্যপটের কোনো ধাপ নেই
 cli-replay-error-run-exists = রান ফোল্ডার { $path } আগে থেকেই আছে
 cli-replay-error-verdict-parse = বিচারকের উত্তর বৈধ রায় নয়: { $message }

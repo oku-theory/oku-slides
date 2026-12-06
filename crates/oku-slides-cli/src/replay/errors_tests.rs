@@ -107,6 +107,15 @@ fn errors_duplicate_agent_renders_the_agent_in_fr() {
 }
 
 #[test]
+fn errors_pack_update_refused_renders_the_reason_in_fr() {
+    let err: ReplayCliError = PackUpdateRefusedSnafu { message: "raison" }.build().into();
+    assert_that!(err.kind()).is_equal_to(ReplayCliErrorKind::PackUpdateRefused);
+    let fr = err.localize(&Localizer::new(Some("fr")));
+    assert_that!(fr).contains("raison");
+    assert_that!(fr).is_not_equal_to(err.localize(&Localizer::new(Some("en"))));
+}
+
+#[test]
 fn errors_agents_failed_renders_the_agents_in_fr() {
     let err: ReplayCliError = AgentsFailedSnafu { agents: "a, b" }.build().into();
     assert_that!(err.kind()).is_equal_to(ReplayCliErrorKind::AgentsFailed);

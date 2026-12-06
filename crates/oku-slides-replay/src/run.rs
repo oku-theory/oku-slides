@@ -200,6 +200,25 @@ pub struct RunMeta {
     /// The `variant_hash` of the `--variant` the run installed; `None`: the built-in instructions.
     #[serde(default)]
     pub variant_sha256: Option<String>,
+    /// Whether the start deck took every pack and theme update first (`--update-packs`).
+    #[serde(default)]
+    pub packs_updated: bool,
+    /// The pins `--update-packs` moved, in order; empty when none was older.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub adopted: Vec<AdoptedVersion>,
+}
+
+/// One pin `--update-packs` moved to the library's current version.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AdoptedVersion {
+    /// What is pinned: `layouts`, `widgets` or `theme`.
+    pub pin: String,
+    /// The namespace the deck pins it under.
+    pub namespace: String,
+    /// The version pinned before, hex.
+    pub from: String,
+    /// The version pinned after, hex.
+    pub to: String,
 }
 
 /// One slide's PNG after a step.

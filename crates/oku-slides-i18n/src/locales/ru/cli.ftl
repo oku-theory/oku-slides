@@ -113,6 +113,7 @@ cli-arg-replay-steps = Шаги для воспроизведения: 23..60, 2
 cli-arg-replay-from = Воспроизвести с этого шага до конца, продолжив с контрольной точки из --base
 cli-arg-replay-base = Папка агента предыдущего прогона, с контрольной точки которого продолжается воспроизведение
 cli-arg-replay-variant = Папка, чьи instructions/ и packs/ устанавливаются для прогона
+cli-arg-replay-update-packs = Перед первым шагом перевести каждый пакет и тему стартовой колоды на текущую версию библиотеки
 cli-arg-replay-out = Папка прогонов; по умолчанию: runs/ рядом со сценарием
 cli-arg-replay-step-timeout = Время на каждый шаг, в миллисекундах
 cli-cmd-replay-judge = Заново оценить папку прогона на месте по критериям
@@ -124,6 +125,7 @@ cli-arg-replay-judge-timeout = Время судьи на каждый шаг, �
 cli-arg-replay-final-judge-timeout = Время судьи на итоговую презентацию, в секундах
 cli-arg-replay-no-judge = Не оценивать прогон
 cli-replay-step = Шаг { $step } выполнен за { $seconds } с, изменённые слайды: { $changed }
+cli-replay-packs-updated = Обновления пакетов и тем приняты в начале, перемещено закреплений: { $count }
 cli-replay-model-not-used = { $used ->
     [none] Агент не предлагает выбор модели: модель { $asked } не использовалась.
    *[other] Агент работал на модели { $used }, а не { $asked }: укажите идентификатор модели, которую предлагает агент.
@@ -158,6 +160,7 @@ cli-replay-error-out-dir-check = Не удаётся определить, от�
 cli-replay-error-missing-checkpoint = Невозможно продолжить: нет контрольной точки шага { $step } ({ $path })
 cli-replay-error-step-failed = Шаг { $step } не выполнен: { $error }; run.json сохраняет выполненные шаги
 cli-replay-error-theme-refused = Невозможно применить тему «{ $theme }»: { $message }
+cli-replay-error-pack-update-refused = Стартовая колода отклонила обновление пакета или темы: { $message }
 cli-replay-error-no-step-in-range = Нет шагов сценария в { $range }
 cli-replay-error-run-exists = Папка прогона { $path } уже существует
 cli-replay-error-verdict-parse = Ответ судьи не является допустимым вердиктом: { $message }

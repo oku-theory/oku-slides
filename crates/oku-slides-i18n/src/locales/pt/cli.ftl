@@ -104,6 +104,7 @@ cli-arg-replay-steps = Passos a reproduzir: 23..60, 23 ou 23..
 cli-arg-replay-from = Reproduz deste passo até o fim, retomando do ponto de retomada de --base
 cli-arg-replay-base = Pasta de agente de uma execução anterior cujo ponto de retomada é usado
 cli-arg-replay-variant = Pasta cujas instructions/ e packs/ são instalados para a execução
+cli-arg-replay-update-packs = Antes do primeiro passo, levar cada pacote e tema do deck inicial à versão atual da biblioteca
 cli-arg-replay-out = Pasta das execuções; padrão: runs/ ao lado do cenário
 cli-arg-replay-step-timeout = Tempo dado a cada passo, em milissegundos
 cli-cmd-replay-judge = Julgar de novo uma pasta de execução, no lugar, segundo a rubrica
@@ -115,6 +116,7 @@ cli-arg-replay-judge-timeout = Tempo dado ao juiz para cada etapa, em segundos
 cli-arg-replay-final-judge-timeout = Tempo dado ao juiz para o deck final, em segundos
 cli-arg-replay-no-judge = Não julgar a execução
 cli-replay-step = Passo { $step } concluído em { $seconds } s, slides alterados: { $changed }
+cli-replay-packs-updated = Atualizações de pacotes e temas adotadas no início, versões fixadas movidas: { $count }
 cli-replay-model-not-used = { $used ->
     [none] O agente não oferece escolha de modelo: o modelo { $asked } não foi usado.
    *[other] O agente rodou no modelo { $used }, não em { $asked }: informe um id de modelo que o agente oferece.
@@ -149,6 +151,7 @@ cli-replay-error-out-dir-check = Não é possível saber se o git rastreia a pas
 cli-replay-error-missing-checkpoint = Não é possível retomar: falta o ponto de retomada do passo { $step } ({ $path })
 cli-replay-error-step-failed = Falha no passo { $step }: { $error }; run.json mantém os passos concluídos
 cli-replay-error-theme-refused = Não é possível aplicar o tema “{ $theme }”: { $message }
+cli-replay-error-pack-update-refused = O deck inicial recusou uma atualização de pacote ou tema: { $message }
 cli-replay-error-no-step-in-range = Nenhum passo do cenário em { $range }
 cli-replay-error-run-exists = A pasta de execução { $path } já existe
 cli-replay-error-verdict-parse = A resposta do juiz não é um veredito válido: { $message }

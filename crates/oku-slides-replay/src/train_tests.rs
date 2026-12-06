@@ -55,6 +55,8 @@ fn record(final_judged: Option<Judged>) -> RunRecord {
             judge_model: None,
             rubric_sha256: None,
             variant_sha256: None,
+            packs_updated: false,
+            adopted: Vec::new(),
         },
         steps: vec![StepRecord {
             id: 2,

@@ -90,6 +90,7 @@ cli-arg-replay-steps = 要重放的步骤：23..60、23 或 23..
 cli-arg-replay-from = 从此步骤重放到结尾，从 --base 的检查点继续
 cli-arg-replay-base = 先前运行的代理文件夹，重放从其检查点继续
 cli-arg-replay-variant = 其 instructions/ 和 packs/ 将为本次运行安装的文件夹
+cli-arg-replay-update-packs = 在第一步之前，将起始演示文稿的每个包和主题更新到库中的当前版本
 cli-arg-replay-out = 运行结果文件夹；默认：场景旁的 runs/
 cli-arg-replay-step-timeout = 每一步的时限，单位为毫秒
 cli-cmd-replay-judge = 按评分标准就地重新评判一个运行文件夹
@@ -101,6 +102,7 @@ cli-arg-replay-judge-timeout = 每个步骤给评判的时间，单位为秒
 cli-arg-replay-final-judge-timeout = 最终演示文稿给评判的时间，单位为秒
 cli-arg-replay-no-judge = 不评判本次运行
 cli-replay-step = 第 { $step } 步用时 { $seconds }秒完成，改动的幻灯片：{ $changed }
+cli-replay-packs-updated = 已在开始时采用包和主题更新，移动的固定版本：{ $count }
 cli-replay-model-not-used = { $used ->
     [none] 代理不提供模型选择：未使用模型{ $asked }。
    *[other] 代理使用的是模型{ $used }，而不是{ $asked }：请指定代理提供的模型 ID。
@@ -135,6 +137,7 @@ cli-replay-error-out-dir-check = 无法确定 git 是否跟踪输出文件夹 { 
 cli-replay-error-missing-checkpoint = 无法继续：缺少第 { $step } 步的检查点（{ $path }）
 cli-replay-error-step-failed = 第 { $step } 步失败：{ $error }；run.json 保留已完成的步骤
 cli-replay-error-theme-refused = 无法应用主题“{ $theme }”：{ $message }
+cli-replay-error-pack-update-refused = 起始演示文稿拒绝了包或主题更新：{ $message }
 cli-replay-error-no-step-in-range = { $range } 中没有场景的步骤
 cli-replay-error-run-exists = 运行文件夹 { $path } 已存在
 cli-replay-error-verdict-parse = 评判的回答不是有效的裁决：{ $message }

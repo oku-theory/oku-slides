@@ -103,6 +103,7 @@ cli-arg-replay-steps = Yeniden oynatılacak adımlar: 23..60, 23 veya 23..
 cli-arg-replay-from = Bu adımdan sona kadar oynatır, --base kontrol noktasından devam eder
 cli-arg-replay-base = Kontrol noktasından devam edilecek önceki bir çalıştırmanın ajan klasörü
 cli-arg-replay-variant = instructions/ ve packs/ içeriği çalıştırma için kurulan klasör
+cli-arg-replay-update-packs = İlk adımdan önce başlangıç destesinin her paketini ve temasını kitaplığın güncel sürümüne taşı
 cli-arg-replay-out = Çalıştırmaların klasörü; varsayılan: senaryonun yanındaki runs/
 cli-arg-replay-step-timeout = Her adıma verilen süre, milisaniye cinsinden
 cli-cmd-replay-judge = Bir çalıştırma klasörünü yerinde, ölçütlere göre yeniden değerlendir
@@ -114,6 +115,7 @@ cli-arg-replay-judge-timeout = Değerlendiriciye her adım için verilen süre, 
 cli-arg-replay-final-judge-timeout = Değerlendiriciye son sunum için verilen süre, saniye
 cli-arg-replay-no-judge = Çalıştırmayı değerlendirme
 cli-replay-step = Adım { $step } { $seconds } sn içinde tamamlandı, değişen slaytlar: { $changed }
+cli-replay-packs-updated = Başlangıçta paket ve tema güncellemeleri alındı, taşınan sabitlemeler: { $count }
 cli-replay-model-not-used = { $used ->
     [none] Ajan model seçimi sunmuyor: { $asked } modeli kullanılmadı.
    *[other] Ajan { $asked } yerine { $used } modeliyle çalıştı: ajanın sunduğu bir model kimliği verin.
@@ -148,6 +150,7 @@ cli-replay-error-out-dir-check = git'in { $path } çıktı klasörünü izleyip 
 cli-replay-error-missing-checkpoint = Devam edilemiyor: adım { $step } kontrol noktası eksik ({ $path })
 cli-replay-error-step-failed = Adım { $step } başarısız: { $error }; run.json tamamlanan adımları saklar
 cli-replay-error-theme-refused = “{ $theme }” teması uygulanamıyor: { $message }
+cli-replay-error-pack-update-refused = Başlangıç destesi bir paket veya tema güncellemesini reddetti: { $message }
 cli-replay-error-no-step-in-range = { $range } içinde senaryonun hiçbir adımı yok
 cli-replay-error-run-exists = Çalıştırma klasörü { $path } zaten var
 cli-replay-error-verdict-parse = Değerlendiricinin yanıtı geçerli bir karar değil: { $message }

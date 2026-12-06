@@ -104,6 +104,7 @@ cli-arg-replay-steps = Af te spelen stappen: 23..60, 23 of 23..
 cli-arg-replay-from = Speel af vanaf deze stap tot het einde, verder vanaf het controlepunt van --base
 cli-arg-replay-base = Agentmap van een eerdere uitvoering vanaf wiens controlepunt verder wordt gegaan
 cli-arg-replay-variant = Map waarvan instructions/ en packs/ voor de uitvoering worden geïnstalleerd
+cli-arg-replay-update-packs = Zet vóór de eerste stap elk pakket en thema van het startdeck op de huidige versie van de bibliotheek
 cli-arg-replay-out = Map van de uitvoeringen; standaard: runs/ naast het scenario
 cli-arg-replay-step-timeout = Tijd voor elke stap, in milliseconden
 cli-cmd-replay-judge = Een runmap opnieuw ter plekke beoordelen volgens de rubric
@@ -115,6 +116,7 @@ cli-arg-replay-judge-timeout = Tijd voor de beoordelaar per stap, in seconden
 cli-arg-replay-final-judge-timeout = Tijd voor de beoordelaar voor het eindresultaat, in seconden
 cli-arg-replay-no-judge = De run niet beoordelen
 cli-replay-step = Stap { $step } klaar in { $seconds } s, gewijzigde dia's: { $changed }
+cli-replay-packs-updated = Pakket- en thema-updates bij de start overgenomen, verplaatste pins: { $count }
 cli-replay-model-not-used = { $used ->
     [none] De agent biedt geen modelkeuze: model { $asked } is niet gebruikt.
    *[other] De agent draaide op model { $used }, niet op { $asked }: geef een model-id op die de agent aanbiedt.
@@ -149,6 +151,7 @@ cli-replay-error-out-dir-check = Kan niet bepalen of git de uitvoermap { $path }
 cli-replay-error-missing-checkpoint = Verdergaan onmogelijk: het controlepunt van stap { $step } ontbreekt ({ $path })
 cli-replay-error-step-failed = Stap { $step } mislukt: { $error }; run.json bewaart de gedane stappen
 cli-replay-error-theme-refused = Thema ‘{ $theme }’ kan niet worden toegepast: { $message }
+cli-replay-error-pack-update-refused = Het startdeck weigerde een pakket- of thema-update: { $message }
 cli-replay-error-no-step-in-range = Geen stap van het scenario in { $range }
 cli-replay-error-run-exists = Uitvoeringsmap { $path } bestaat al
 cli-replay-error-verdict-parse = Het antwoord van de beoordelaar is geen geldig oordeel: { $message }

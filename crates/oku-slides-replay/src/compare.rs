@@ -60,7 +60,8 @@ pub struct Comparison {
 /// # Errors
 /// [`crate::ReplayErrorKind::CompareTooFew`] for fewer than two runs;
 /// [`crate::ReplayErrorKind::CompareMismatch`] when a run's scenario, first step, start checkpoint,
-/// judge model or rubric differs from the first run's. Different step sets are fine.
+/// judge model, rubric or `packs_updated` differs from the first run's. Different step sets and
+/// adopted versions are fine.
 pub fn compare(runs: &[(PathBuf, RunRecord)]) -> Result<Comparison, ReplayError> {
     let Some(((_, first), rest)) = runs.split_first().filter(|(_, rest)| !rest.is_empty()) else {
         return Err(ReplayError::compare_too_few());
@@ -78,6 +79,8 @@ pub fn compare(runs: &[(PathBuf, RunRecord)]) -> Result<Comparison, ReplayError>
             Some("judge_model")
         } else if a.rubric_sha256 != b.rubric_sha256 {
             Some("rubric")
+        } else if a.packs_updated != b.packs_updated {
+            Some("packs_updated")
         } else {
             None
         };

@@ -413,7 +413,7 @@ fn pack_updates_snapshot_reads_the_count() {
 }
 
 /// Une session dont le deck épingle la version v0 du thème `marque`, la bibliothèque passée à v1.
-fn session_with_outdated_theme() -> (tempfile::TempDir, Session) {
+pub(crate) fn session_with_outdated_theme() -> (tempfile::TempDir, Session) {
     let data = fresh_dir("oku-slides-packs-theme-");
     let mut s = opened_on(data.path());
     let id = Uuid::new_v4();

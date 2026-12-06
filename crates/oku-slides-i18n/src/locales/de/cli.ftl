@@ -104,6 +104,7 @@ cli-arg-replay-steps = Abzuspielende Schritte: 23..60, 23 oder 23..
 cli-arg-replay-from = Ab diesem Schritt bis zum Ende abspielen, fortgesetzt am Prüfpunkt von --base
 cli-arg-replay-base = Agentenordner eines früheren Laufs, an dessen Prüfpunkt fortgesetzt wird
 cli-arg-replay-variant = Ordner, dessen instructions/ und packs/ für den Lauf installiert werden
+cli-arg-replay-update-packs = Vor dem ersten Schritt jedes Paket und Theme des Startdecks auf die aktuelle Version der Bibliothek setzen
 cli-arg-replay-out = Ordner der Läufe; Standard: runs/ neben dem Szenario
 cli-arg-replay-step-timeout = Zeit für jeden Schritt, in Millisekunden
 cli-cmd-replay-judge = Einen Lauf-Ordner erneut vor Ort anhand der Bewertungsskala beurteilen
@@ -115,6 +116,7 @@ cli-arg-replay-judge-timeout = Zeit für den Bewerter pro Schritt, in Sekunden
 cli-arg-replay-final-judge-timeout = Zeit für den Bewerter für das finale Deck, in Sekunden
 cli-arg-replay-no-judge = Den Lauf nicht beurteilen
 cli-replay-step = Schritt { $step } in { $seconds } s erledigt, geänderte Folien: { $changed }
+cli-replay-packs-updated = Paket- und Theme-Updates zu Beginn übernommen, verschobene Pins: { $count }
 cli-replay-model-not-used = { $used ->
     [none] Der Agent bietet keine Modellauswahl: Das Modell { $asked } wurde nicht verwendet.
    *[other] Der Agent lief mit dem Modell { $used }, nicht mit { $asked }: Geben Sie eine Modell-ID an, die der Agent anbietet.
@@ -149,6 +151,7 @@ cli-replay-error-out-dir-check = Ob git den Ausgabeordner { $path } verfolgt, l�
 cli-replay-error-missing-checkpoint = Fortsetzen unmöglich: Der Prüfpunkt von Schritt { $step } fehlt ({ $path })
 cli-replay-error-step-failed = Schritt { $step } fehlgeschlagen: { $error }; run.json behält die erledigten Schritte
 cli-replay-error-theme-refused = Design „{ $theme }“ kann nicht angewendet werden: { $message }
+cli-replay-error-pack-update-refused = Das Startdeck hat ein Paket- oder Theme-Update abgelehnt: { $message }
 cli-replay-error-no-step-in-range = Kein Schritt des Szenarios in { $range }
 cli-replay-error-run-exists = Laufordner { $path } existiert bereits
 cli-replay-error-verdict-parse = Die Antwort des Bewerters ist kein gültiges Urteil: { $message }
