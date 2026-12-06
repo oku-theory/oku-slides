@@ -26,9 +26,8 @@
 
 // Signale la zone de corps à l'app : position, taille et grille résolue.
 #let zone-marker(t, grid) = layout(sz => context {
-  let p = here().position()
   let gap = space-of(t, grid.at("gap", default: "lg")) / 1pt
-  [#metadata((page: p.page, x: p.x / 1pt, y: p.y / 1pt, w: sz.width / 1pt, h: sz.height / 1pt,
+  [#metadata((w: sz.width / 1pt, h: sz.height / 1pt,
     grid: (columns: grid.columns, rows: grid.rows, gap: gap)))<oku-slides-zone>]
 })
 

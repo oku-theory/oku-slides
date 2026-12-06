@@ -118,9 +118,8 @@
 #let _empty-box(v, side) = context {
   let style = (align: align.alignment) + v.style
   place(left, layout(sz => context {
-    let p = here().position()
-    [#metadata((owner: v.owner, field: v.field, page: p.page, x: p.x / 1pt, y: p.y / 1pt,
-      w: 0, h: 0, ax: p.x / 1pt, aw: sz.width / 1pt, style: text-probe(style),
+    [#metadata((owner: v.owner, field: v.field,
+      w: 0, h: 0, aw: sz.width / 1pt, style: text-probe(style),
       empty: true, side: side))<oku-slides-field>]
   }))
 }

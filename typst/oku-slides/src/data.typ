@@ -22,7 +22,7 @@
 // Chaque élément porte un "id" ; il est étiqueté <e-ID> pour l'introspection.
 
 #import "tokens.typ": *
-#import "core.typ": config, interp, text-probe, body-fill
+#import "core.typ": config, interp, text-probe, element-fill, element-scope
 #import "slides.typ": deck, blank-slide
 #import "content.typ": _text-over, _paragraphs
 #import "zone.typ": default-grid
@@ -168,24 +168,23 @@
   // Lus avant `let (w, h)`, qui masque `w`.
   let grows = _grow(widgets, kind) != false
   let typo = w != none and w.schema.at("typography", default: false) == true
-  let el = if w == none { text(fill: red)[oku-slides : élément inconnu « #kind »] }
+  let el = element-scope(if w == none { text(fill: red)[oku-slides : élément inconnu « #kind »] }
     else { (w.render)(_args(t, w.schema, e.at("params", default: (:)), vars, deck-params, image-loader, widgets,
-      render-element), ctx) }
+      render-element), ctx) })
   let fixed = "frame" in e
   let (w, h) = if fixed { (e.frame.w * 1pt, e.frame.h * 1pt) } else { (100%, auto) }
   if "id" not in e { return block(width: w, height: h, el) }
   // Boîte de l'élément pour l'app : page, position et taille réelles.
   let sized = block(width: w, height: h, layout(sz => {
     // Un widget qui prend sa part de hauteur (`grow`) s'y adapte : il se mesure dans celle-ci.
-    // So does one in a region of fixed height (`body-fill`), which a card fills.
-    let real-h = if fixed { sz.height } else if (grows or body-fill() != none) and sz.height < float.inf * 1pt {
+    // So does one in a region of fixed height (`element-fill`), which a card fills.
+    let real-h = if fixed { sz.height } else if (grows or element-fill() != none) and sz.height < float.inf * 1pt {
       measure(block(width: sz.width, el), height: sz.height).height
     } else { measure(block(width: sz.width, el)).height }
     context {
-      let p = here().position()
       let over = if typo { _text-over(t, style) } else { (:) }
-      [#metadata((id: str(e.id), page: p.page, x: p.x / 1pt, y: p.y / 1pt,
-        w: sz.width / 1pt, h: real-h / 1pt, ax: p.x / 1pt, aw: sz.width / 1pt, style: text-probe(over)))<oku-slides-box>]
+      [#metadata((id: str(e.id),
+        w: sz.width / 1pt, h: real-h / 1pt, aw: sz.width / 1pt, style: text-probe(over)))<oku-slides-box>]
     }
     el
   }))

@@ -57,18 +57,18 @@
   )
 }
 
-// Émet la boîte réelle d'un contenu (page, position, taille) et sa
-// typographie sous l'étiquette `label-name`, avec les clés de `meta`.
-// La boîte suit le texte, alignée dans la zone disponible.
+// Emits a content's real box (size, offset `dx` of the text in its zone) and
+// its typography under the label `label-name`, with the keys of `meta`. The
+// host reads the page and position from the metadata's location: written into
+// the value, they would feed the layout back into itself (t-2090).
 #let _measured(meta, label-name, body, style) = layout(sz => {
   let m = measure(body, width: sz.width)
   context {
-    let p = here().position()
     let st = text-probe(style)
     let free = sz.width - m.width
     let dx = if st.align == "center" { free / 2 } else if st.align == "right" { free } else { 0pt }
-    [#metadata(meta + (page: p.page, x: (p.x + dx) / 1pt, y: p.y / 1pt, w: m.width / 1pt, h: m.height / 1pt,
-      ax: p.x / 1pt, aw: sz.width / 1pt, style: st))#label(label-name)]
+    [#metadata(meta + (dx: dx / 1pt, w: m.width / 1pt, h: m.height / 1pt,
+      aw: sz.width / 1pt, style: st))#label(label-name)]
   }
   body
 })
@@ -215,14 +215,46 @@
 // a growing block's share): none, or how to align content shorter than it (`top`,
 // `horizon`). A widget reads it with `body-fill` to fill that height (a card) or
 // stretch its own rows (a stack); outside such a region it keeps its own height.
-#let _body-fill = state("oku-slides-body-fill", none)
+//
+// The region travels in the style chain, never in a `state`: a state read makes
+// each layout that reads it depend on introspection, so Typst lays those slides
+// out again on every pass, and a region set inside a `layout` callback reaches
+// its readers one pass later; together they overran Typst's five passes and the
+// render worker's memory (t-2090). `ref.supplement` carries it (a deck renders
+// no reference): `fill` the alignment, `at` the element depth it was set at,
+// `depth` the current element depth (`element-scope`). Only the element directly
+// in the region sees it: the elements it lays out keep their own height, and
+// `measure` sees them at it.
+#let _no-fill = (fill: none, at: -1, depth: 0)
+#let _fill-state() = {
+  let f = ref.supplement
+  if type(f) == function { f(none) } else { _no-fill }
+}
+#let _with-fill(s, body) = { set ref(supplement: _ => s); body }
 // `body` in a region of fixed height, its short content aligned by `al`.
-#let filled(al, body) = { _body-fill.update(al); body; _body-fill.update(none) }
-// Alignment of the fixed-height region the widget sits in, else none. Call in a
-// context; a widget that lays out children clears it first (`clear-body-fill`),
-// so they keep their own height and `measure` sees them at it.
-#let body-fill() = _body-fill.get()
-#let clear-body-fill() = _body-fill.update(none)
+#let filled(al, body) = context {
+  let s = _fill-state()
+  _with-fill((..s, fill: al, at: s.depth), body)
+}
+// `body`, an element's widget, one element deeper than the element it renders.
+#let element-scope(body) = context {
+  let s = _fill-state()
+  _with-fill((..s, depth: s.depth + 1), body)
+}
+// Alignment of the fixed-height region the element being rendered sits in, else
+// none; for its wrapper, outside its `element-scope`. Call in a context.
+#let element-fill() = {
+  let s = _fill-state()
+  if s.at == s.depth { s.fill }
+}
+// Alignment of the fixed-height region the widget sits in, else none. Call in a context.
+#let body-fill() = {
+  let s = _fill-state()
+  if s.at == s.depth - 1 { s.fill }
+}
+// Nothing to clear: a region reaches only the element directly in it. Kept for
+// the pack versions that call it before laying out their children.
+#let clear-body-fill() = none
 
 // `body` placed in a region of fixed height by `al`: `horizon` centers it with
 // fractional space around it, which, unlike `align`, leaves its content's own

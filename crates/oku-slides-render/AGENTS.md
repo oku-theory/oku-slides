@@ -14,6 +14,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Keep the Typst world closed: serve only in-memory files, never a package or a path on disk. (t-1414)
 - Keep every slide lint threshold in LintThresholds, never a literal in a rule module, and lint no key-figure value. (plan:2026-12-05-slide-lint, t-1971)
 - Read title count words only from Fluent through own_forms, per deck language; never hard-code number words. (plan:2026-12-05-title-count-lint, t-1977)
+- Evict the comemo cache after each deck compile; the long-lived worker otherwise keeps every past render. (plan:2026-12-06-pack-render-memory, t-2090)
 
 ## Pitfalls
 

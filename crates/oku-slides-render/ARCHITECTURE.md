@@ -10,7 +10,7 @@ library (no deck text is Typst code); one compiled document gives SVG, PNG and P
   the core has none: `new` draws "unknown slide"); `with_builtins`: `base` + `essentiel`.
   `set_language`: fallback frames' language. `set_theme`: the caller's layer (`/theme.json`: packs' `component.<ns>` defaults,
   then the theme chain), never `deck.theme`; packs fail without it. Charts are redrawn when the compiled palette changes.
-- `Compiled` (`lib.rs`): `svg`/`png`/`pdf`, `page_hash(es)` (cache key), `page_looks` (`look.rs`: what pages draw, links too, no spans or tags), `layout()` (read once).
+- `Compiled` (`lib.rs`): `svg`/`png`/`pdf`, `page_hash(es)` (cache key), `page_looks` (`look.rs`: what pages draw, links too, no spans or tags), `layout()` (read once; page and position from each marker's location).
 - `Layout` (`lib.rs`): by page, `SlidePage`, `ElementBox` (real box), `FieldBox` (editable
   field), `ItemBox` (`list-item`), `ZoneBox`/`GridBox` (free zone, grid), `TextStyle` (measured).
   `field()` emits a box per field, even empty; `fields-stack` sticks an empty field's marker to

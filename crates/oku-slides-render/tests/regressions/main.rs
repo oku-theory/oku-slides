@@ -27,3 +27,4 @@ mod issue_1951_slide_tone;
 mod issue_1953_chart_group_space_the_font_draws;
 mod issue_1970_body_fills_the_slide;
 mod issue_1975_structure_widgets;
+mod issue_2090_stretched_cards_converge;

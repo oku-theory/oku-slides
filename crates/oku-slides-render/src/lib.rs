@@ -416,6 +416,11 @@ impl Renderer {
     pub fn compile(&self) -> Result<Compiled, RenderError> {
         let result = typst::compile::<PagedDocument>(&self.world);
         let warnings = result.warnings.iter().map(|d| self.world.diagnostic(d)).collect();
+        // The memo cache is global and the worker lives on: without eviction it
+        // keeps every past render's layouts, and adopting new pack versions ran
+        // the worker out of memory (t-2090). Keep what this compile used, which
+        // the next edit of the same deck reuses.
+        typst::comemo::evict(1);
         match result.output {
             Ok(doc) => Ok(Compiled { doc, warnings, layout: OnceCell::new() }),
             Err(errors) => {
@@ -622,13 +627,34 @@ impl Compiled {
                     Some(SlidePage { slide, page })
                 })
                 .collect();
-            let mut boxes: Vec<ElementBox> = parsed(values("oku-slides-box"));
+            // A box's page and position come from its marker's location, not its value:
+            // written into the content, they would feed the layout back into itself and
+            // cost Typst a layout pass (t-2090). `dx` shifts the box from its zone's
+            // left edge `ax` (aligned text).
+            let placed = |label: &str| -> Vec<Json> {
+                query(label)
+                    .iter()
+                    .filter_map(|c| {
+                        let mut v = serde_json::to_value(c.get_by_name("value").ok()?).ok()?;
+                        let p = intro.position(c.location()?)?;
+                        let (ax, y) = (p.point.x.to_pt(), p.point.y.to_pt());
+                        let o = v.as_object_mut()?;
+                        let dx = o.remove("dx").and_then(|d| d.as_f64()).unwrap_or(0.0);
+                        o.insert("page".into(), p.page.get().into());
+                        o.insert("x".into(), (ax + dx).into());
+                        o.insert("y".into(), y.into());
+                        o.insert("ax".into(), ax.into());
+                        Some(v)
+                    })
+                    .collect()
+            };
+            let mut boxes: Vec<ElementBox> = parsed(placed("oku-slides-box"));
             boxes.sort_by_key(|b| b.page);
-            let mut fields: Vec<FieldBox> = parsed(values("oku-slides-field"));
+            let mut fields: Vec<FieldBox> = parsed(placed("oku-slides-field"));
             fields.sort_by_key(|f| f.page);
-            let mut items: Vec<ItemBox> = parsed(values("oku-slides-item"));
+            let mut items: Vec<ItemBox> = parsed(placed("oku-slides-item"));
             items.sort_by_key(|i| i.page);
-            let zones = parsed(values("oku-slides-zone"));
+            let zones = parsed(placed("oku-slides-zone"));
             let tokens = values("oku-slides-tokens").into_iter().next();
             Layout { slides, boxes, fields, items, zones, tokens }
         })

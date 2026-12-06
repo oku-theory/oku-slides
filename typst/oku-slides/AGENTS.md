@@ -15,6 +15,8 @@
 - Append `<namespace> <hex>` to themes/versions.txt whenever a built-in theme JSON changes, with the previous version as its parent; never remove a line. (spec:2026-10-31-agent-guides-design, t-1411)
 - Write every non-empty example text of packs/base and packs/essentiel as an ftl:session-example- marker with its key in all 20 locales; the session translates only those, only for built-in ids. (plan:2026-10-23-packs-lot5-ui, t-1111)
 - Keep the core library free of widgets: slide layouts live in packs/essentiel, element widgets in packs/base. (plan:2026-10-19-packs-lot3-essentiel)
+- Pass layout context down the style chain, never through a state read during layout; each state read adds layout passes. (plan:2026-12-06-pack-render-memory, t-2090)
+- Never write here().position() into box metadata; the host reads the page and position from the metadata location. (plan:2026-12-06-pack-render-memory, t-2090)
 
 ## Pitfalls
 
