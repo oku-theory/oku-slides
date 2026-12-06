@@ -67,6 +67,7 @@ agent-turn-secs = { $secs }秒
 agent-turn-stopped = 已停止。
 agent-turn-interrupted = 已中斷。
 agent-memory-lost = 代理已不記得這段對話：將從頭開始。
+agent-simple-target-unusable = 用於快速修改的代理無法啟動：在 Oku Slides 重新啟動之前，每一輪都由主代理執行。
 agent-turn-max-tokens = AI 代理已達到長度上限。
 agent-turn-max-turns = AI 代理已達到步數上限。
 agent-turn-refusal = AI 代理已拒絕。

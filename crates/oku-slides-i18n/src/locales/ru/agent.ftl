@@ -77,6 +77,7 @@ agent-turn-secs = { $secs } с
 agent-turn-stopped = Остановлено.
 agent-turn-interrupted = Прервано.
 agent-memory-lost = Агент больше не помнит этот разговор: он начинает заново.
+agent-simple-target-unusable = Агент для быстрых правок не смог запуститься: до перезапуска Oku Slides каждый ход выполняет основной агент.
 agent-turn-max-tokens = Агент достиг лимита длины.
 agent-turn-max-turns = Агент достиг лимита шагов.
 agent-turn-refusal = Агент отказался.

@@ -67,6 +67,7 @@ agent-turn-secs = { $secs } วินาที
 agent-turn-stopped = หยุดแล้ว
 agent-turn-interrupted = ถูกขัดจังหวะ
 agent-memory-lost = เอเจนต์จำการสนทนานี้ไม่ได้แล้ว จึงเริ่มต้นใหม่
+agent-simple-target-unusable = เอเจนต์สำหรับการแก้ไขด่วนเริ่มทำงานไม่ได้ จนกว่าจะเริ่ม Oku Slides ใหม่ ทุกรอบจะทำงานบนเอเจนต์หลัก
 agent-turn-max-tokens = เอเจนต์ถึงขีดจำกัดความยาวแล้ว
 agent-turn-max-turns = เอเจนต์ถึงขีดจำกัดจำนวนขั้นตอนแล้ว
 agent-turn-refusal = เอเจนต์ปฏิเสธ

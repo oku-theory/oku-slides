@@ -67,6 +67,7 @@ agent-turn-secs = { $secs } sn
 agent-turn-stopped = Durduruldu.
 agent-turn-interrupted = Kesildi.
 agent-memory-lost = Ajan bu konuşmayı artık hatırlamıyor: baştan başlıyor.
+agent-simple-target-unusable = Hızlı düzenleme ajanı başlatılamadı: Oku Slides yeniden başlatılana kadar her tur ana ajanda çalışır.
 agent-turn-max-tokens = Ajan uzunluk sınırına ulaştı.
 agent-turn-max-turns = Ajan adım sınırına ulaştı.
 agent-turn-refusal = Ajan reddetti.

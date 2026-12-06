@@ -26,7 +26,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Load every instruction text through InstructionSource, so a file of the same name in paths.instructions overrides it without a rebuild; list a new one in config.default.toml and docs/usage.md. (t-1867)
 - Start a Tune turn only from the host through Stack::tune; never deserialize AgentCommand::Tune from the UI. (t-692)
 - Choose the agents of a turn from the settings alone (`[agent] simple` and `complex`); never add a manual override, a picker or an agent-callable way to pick one. (spec:2026-12-05-turn-router-design, t-1997, t-2003)
-- Route a turn to complex whenever the router cannot decide (not loaded, too slow, failing) and for every tab that is not a deck (help, pack, theme and so on); a router failure never fails a turn. (spec:2026-12-05-turn-router-design, t-1997)
+- Route a turn to complex whenever the router cannot decide (not loaded, too slow, failing) and for every tab that is not a deck (help, pack, theme and so on), and for the rest of the app run once the simple target failed to start (the user told once); a router failure never fails a turn. (spec:2026-12-05-turn-router-design, t-1997, t-2042)
 - Never send the message text out of the process for routing: the router is local, and logs carry the route and its reason only. (spec:2026-12-05-turn-router-design, t-1997)
 - Keep the recap of missed turns in memory only, per tab: never write it to the deck, the conversation or a file; it ends with the app run or a new conversation. (spec:2026-12-05-turn-router-design, t-1997)
 - Classify a turn before connecting its target; a command that arrives meanwhile drops the turn and its route. (spec:2026-12-05-turn-router-design, t-1997)

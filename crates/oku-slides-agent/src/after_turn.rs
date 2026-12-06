@@ -181,7 +181,7 @@ impl Stack {
         };
         tracing::debug!(tab = %q.tab, turn = q.turn, action = ?q.action, refused = refused.is_some(), "after turn: ran");
         if let (Some(text), Some(t)) = (refused, self.tab(&q.tab)) {
-            t.hub.after_turn_notice(q.turn, &text);
+            t.hub.turn_notice(q.turn, &text);
         }
     }
 }

@@ -302,11 +302,11 @@ fn after_turn_take_of_another_turn_keeps_the_recorded_one() {
 }
 
 #[test]
-fn after_turn_notice_shows_a_card_in_the_ended_turn() {
+fn turn_notice_shows_a_card_in_the_ended_turn() {
     let hub = hub();
     let turn = hub.begin_turn();
     hub.end_turn(turn, "");
-    hub.after_turn_notice(turn, "Pas quitté.");
+    hub.turn_notice(turn, "Pas quitté.");
     let cards: Vec<_> = hub.surfaces().into_iter().filter(|s| s.turn == Some(turn)).collect();
     assert_that!(cards.len()).is_equal_to(1);
     let json = serde_json::to_string(&cards[0]).unwrap_or_else(|e| panic!("card: {e}"));

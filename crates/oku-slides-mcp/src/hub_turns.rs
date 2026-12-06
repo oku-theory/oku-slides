@@ -283,8 +283,9 @@ impl SurfaceHub {
 
     /// Shows `text` in a card of turn `turn`, while that turn is in the thread.
     ///
-    /// For what happened once the turn ended: an after-turn action dropped or refused.
-    pub fn after_turn_notice(&self, turn: u32, text: &str) {
+    /// For what the host tells about a turn: an after-turn action dropped or refused, a target
+    /// given up.
+    pub fn turn_notice(&self, turn: u32, text: &str) {
         let id = self.next_id("note");
         let shown = fallback(&id, text, &[], &[], &self.localizer.current())
             .is_some_and(|card| self.put_static(turn, card, Admit::InThread));

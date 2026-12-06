@@ -398,19 +398,40 @@ impl TabAgent {
     /// Connects the agent of `lane` for turn `n`, with the session it knows.
     ///
     /// A simple target that cannot start hands the turn to its complex lane, recorded as a
-    /// fallback; `None` when no agent could start (the error shows in the turn).
+    /// fallback, and is given up for the app run (the user told once, in this turn); `None` when
+    /// no agent could start (the error shows in the turn).
     async fn connect(&self, mut lane: Lane, n: u32) -> Option<(Lane, Option<(String, Option<String>)>, Live)> {
         loop {
             let known = self.known_session(&lane.link).await;
-            let e = match lane.link.connect().await {
-                Ok(live) => return Some((lane, known, live)),
+            // A simple target given up since this turn was routed (another tab's turn, maybe while
+            // this one waited for its launch) is not launched again.
+            let fallible = lane.instead.is_some();
+            let given_up = || fallible && self.routing.as_ref().is_some_and(Routing::simple_unusable);
+            let e = match lane.link.connect(given_up).await {
+                Ok(Some(live)) => return Some((lane, known, live)),
+                Ok(None) => {
+                    tracing::debug!(tab = %self.ctx.tab.tab(), turn = n, "router: simple target given up meanwhile, turn goes complex");
+                    if let Some(complex) = lane.instead.take() {
+                        lane = *complex;
+                    }
+                    continue;
+                }
                 Err(e) => e,
             };
             let Some(complex) = lane.instead.take() else {
                 self.connect_failed(n, &e);
                 return None;
             };
-            tracing::warn!(tab = %self.ctx.tab.tab(), turn = n, error = %e.one_line(), "router: simple target unusable, turn goes complex");
+            // The app quitting is no failure of the simple target.
+            if lane.link.is_shut_down() {
+                tracing::debug!(tab = %self.ctx.tab.tab(), turn = n, "router: simple target shut down, turn goes complex");
+            } else if self.routing.as_ref().is_some_and(Routing::give_up_simple) {
+                tracing::warn!(tab = %self.ctx.tab.tab(), turn = n, error = %e.one_line(), "router: simple target unusable, given up until restart");
+                let text = self.ctx.localizer.current().tr("agent-simple-target-unusable");
+                self.ctx.hub.turn_notice(n, &text);
+            } else {
+                tracing::info!(tab = %self.ctx.tab.tab(), turn = n, error = %e.one_line(), "router: simple target already given up, turn goes complex");
+            }
             lane = *complex;
         }
     }

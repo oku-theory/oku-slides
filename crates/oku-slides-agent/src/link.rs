@@ -273,10 +273,20 @@ impl Link {
         state.live.as_ref().filter(|l| !l.closed.is_cancelled()).map(|l| l.generation)
     }
 
-    /// La connexion courante, ou une nouvelle (sous-processus lancé et
-    /// poignée de main faite) si la précédente est finie.
-    pub(crate) async fn connect(&self) -> Result<Live, AgentError> {
+    /// Whether the link was shut down for good (`shutdown`, the app's end).
+    pub(crate) fn is_shut_down(&self) -> bool {
+        self.inner.shutdown.is_cancelled()
+    }
+
+    /// The current connection, or a new one (child launched, handshake done) if the last ended.
+    ///
+    /// `Ok(None)` when `skip` holds once the link is free: a caller that waited for another's
+    /// launch gives up without launching again.
+    pub(crate) async fn connect(&self, skip: impl Fn() -> bool) -> Result<Option<Live>, AgentError> {
         let mut state = self.inner.state.lock().await;
+        if skip() {
+            return Ok(None);
+        }
         // Arrêtée pour de bon (`shutdown`) : plus aucun lancement.
         if self.inner.shutdown.is_cancelled() {
             return Err(StoppedSnafu { message: "shut down".to_owned() }.build().into());
@@ -284,7 +294,7 @@ impl Link {
         if let Some(live) = &state.live
             && !live.closed.is_cancelled()
         {
-            return Ok(live.clone());
+            return Ok(Some(live.clone()));
         }
         state.live = None;
         state.generation += 1;
@@ -292,7 +302,7 @@ impl Link {
             Ok(live) => {
                 self.remember(None);
                 state.live = Some(live.clone());
-                Ok(live)
+                Ok(Some(live))
             }
             Err(e) => {
                 if let Some(unusable) = e.unusable() {

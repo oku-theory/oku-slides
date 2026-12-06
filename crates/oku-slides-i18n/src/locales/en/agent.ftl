@@ -73,6 +73,7 @@ agent-turn-secs = { $secs } s
 agent-turn-stopped = Stopped.
 agent-turn-interrupted = Interrupted.
 agent-memory-lost = The agent no longer remembers this conversation: it starts over.
+agent-simple-target-unusable = The agent for quick edits could not start: until Oku Slides restarts, every turn runs on the main agent.
 agent-turn-max-tokens = The agent reached its length limit.
 agent-turn-max-turns = The agent reached its step limit.
 agent-turn-refusal = The agent refused.

@@ -231,6 +231,16 @@ pub async fn start_routed(script: Value, routed: Routed) -> Harness {
     start_tabs_ready_within(script, &["t-1"], None, oku_slides_agent::READY_WITHIN, Deck::Fixture, Some(routed)).await
 }
 
+/// Routed tabs `tabs`, as [`start_routed`], each target killed if not ready within `ready_within`.
+pub async fn start_routed_ready_within(
+    script: Value,
+    tabs: &[&str],
+    routed: Routed,
+    ready_within: Duration,
+) -> Harness {
+    start_tabs_ready_within(script, tabs, None, ready_within, Deck::Fixture, Some(routed)).await
+}
+
 /// The fake agent's launch over `script` (written to `name`), logging to `log`, run in `process`.
 fn fake_launch(
     dir: &Path,
@@ -293,7 +303,7 @@ async fn start_in(
                 (Link::for_preset("bis", launch, None, launch_storage()), None)
             }
         };
-        oku_slides_agent::Routing { router, simple, simple_model: model, threshold: 0.5 }
+        oku_slides_agent::Routing::new(router, simple, model, 0.5)
     });
     let cancel = CancellationToken::new();
     let mut started = Vec::with_capacity(tabs.len());

@@ -4,8 +4,12 @@
 //! and the simple target's link (the complex link itself when both targets share a preset). A
 //! deck tab's turn is classified before it connects; any other tab's turn, and any turn the router
 //! cannot decide in time, goes to the complex target, as does a turn whose simple target cannot
-//! start (recorded as a fallback). The user's text stays in the process: logs
-//! carry the route and its reason only.
+//! start (recorded as a fallback). A simple target that failed to start is not tried again in
+//! this app run: its later simple turns go to complex at once, recorded as the same fallback.
+//! The user's text stays in the process: logs carry the route and its reason only.
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use agent_client_protocol::schema::v1::StopReason;
 use oku_slides_core::{ROUTE_FALLBACK_PREFIX, UsageRoute};
@@ -25,16 +29,34 @@ use crate::tab_agent::{Command, Ctx, Instruction};
 #[derive(Debug, Clone)]
 pub struct Routing {
     /// The router, shared by every tab.
-    pub router: Router,
+    pub(crate) router: Router,
     /// The simple target's link; the complex link itself when both targets share a preset.
-    pub simple: Link,
+    pub(crate) simple: Link,
     /// The model the simple target's sessions ask; `None`: the agent's.
-    pub simple_model: Option<String>,
+    simple_model: Option<String>,
     /// The probability of "simple" above which a turn goes to the simple target.
-    pub threshold: f32,
+    threshold: f32,
+    /// Set once the simple target failed to start, for every tab and for the app run.
+    simple_unusable: Arc<AtomicBool>,
 }
 
 impl Routing {
+    /// Routes with `router` at `threshold` to `simple`, whose sessions ask `simple_model`.
+    #[must_use]
+    pub fn new(router: Router, simple: Link, simple_model: Option<String>, threshold: f32) -> Self {
+        Self { router, simple, simple_model, threshold, simple_unusable: Arc::default() }
+    }
+
+    /// Whether the simple target failed to start in this app run.
+    pub(crate) fn simple_unusable(&self) -> bool {
+        self.simple_unusable.load(Ordering::Acquire)
+    }
+
+    /// Marks the simple target unusable for the app run; `true` only for the first call.
+    pub(crate) fn give_up_simple(&self) -> bool {
+        !self.simple_unusable.swap(true, Ordering::AcqRel)
+    }
+
     /// The routing the settings ask, `None` when both targets are the same: no router then, so
     /// nothing is downloaded.
     ///
@@ -60,7 +82,7 @@ impl Routing {
         };
         let router =
             Router::start(platform.settings.paths.models(), platform.settings.models.clone(), platform.storage.clone());
-        Some(Self { router, simple, simple_model: target.model.clone(), threshold: agent.router_threshold() })
+        Some(Self::new(router, simple, target.model.clone(), agent.router_threshold()))
     }
 }
 
@@ -156,15 +178,18 @@ pub(crate) async fn route(
         lane.route = Some(route);
         lane
     };
+    let fallback =
+        || UsageRoute { role: as_text(&Role::Complex), reason: format!("{ROUTE_FALLBACK_PREFIX}{SIMPLE_UNAVAILABLE}") };
     let lane = match route.role {
+        // Not tried again: a target that hangs in its handshake would delay every simple turn.
+        Role::Simple if routing.simple_unusable() => complex_lane(fallback()),
         Role::Simple => {
             let mut lane = Lane::of(&routing.simple, routing.simple_model.clone());
             lane.recap = log.recap_for(&lane.target, &framing);
             lane.route = Some(recorded);
             // A simple target of its own may fail to start: the complex one runs the turn then.
             if !routing.simple.shares(complex) {
-                let reason = format!("{ROUTE_FALLBACK_PREFIX}{SIMPLE_UNAVAILABLE}");
-                lane.instead = Some(Box::new(complex_lane(UsageRoute { role: as_text(&Role::Complex), reason })));
+                lane.instead = Some(Box::new(complex_lane(fallback())));
             }
             lane
         }

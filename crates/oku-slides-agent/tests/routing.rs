@@ -6,7 +6,7 @@ mod common;
 use std::sync::PoisonError;
 use std::time::Duration;
 
-use common::{Harness, Routed, Simple, logged, sessions_in, start_routed, wait_turn_ended};
+use common::{Harness, Routed, Simple, logged, sessions_in, start_routed, start_routed_ready_within, wait_turn_ended};
 use oku_slides_agent::AgentEvent;
 use oku_slides_core::UsageRecord;
 use oku_slides_router::{Backend, Router, RouterError};
@@ -188,6 +188,62 @@ async fn simple_target_start_failure_runs_the_turn_on_the_complex_target_as_a_fa
         })
         .collect();
     assert_that!(fallbacks).has_length(2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn simple_target_that_never_starts_is_tried_once_then_skipped_with_one_notice() {
+    let hanging = json!({ "hang_initialize": true, "turns": [ { "chunks": ["Simple reply."] } ] });
+    let script = json!({ "turns": [ { "chunks": ["Complex reply."] } ] });
+    let h = start_routed_ready_within(script, &["t-1"], other(hanging), Duration::from_secs(2)).await;
+    say(&h, "Hello").await;
+    let edits: Vec<String> = (1..=3).map(|n| format!("{SIMPLE} edit {n}")).collect();
+    for edit in &edits {
+        say(&h, edit).await;
+    }
+
+    // One launch of the simple target only: later simple turns go straight to complex.
+    assert_that!(logged(&h.log_bis, "initialize")).has_length(1);
+    let mut all = vec!["Hello".to_owned()];
+    all.extend(edits);
+    assert_that!(said(&h.log)).is_equal_to(all);
+    let records = records(&h, 4).await;
+    let fallbacks = routes(&records)
+        .into_iter()
+        .filter(|(_, _, reason)| reason.as_deref() == Some("fallback:simple_unavailable"))
+        .count();
+    assert_that!(fallbacks).is_equal_to(3);
+    // The user is told once, in the turn that found it unusable.
+    let notice: String =
+        oku_slides_i18n::Localizer::new(Some("fr")).tr("agent-simple-target-unusable").chars().take(30).collect();
+    let cards = h
+        .tab("t-1")
+        .hub
+        .surfaces()
+        .iter()
+        .filter(|s| serde_json::to_string(s).unwrap_or_default().contains(notice.as_str()))
+        .count();
+    assert_that!(cards).is_equal_to(1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn simple_target_given_up_by_one_tab_is_not_waited_for_by_a_turn_already_routed() {
+    let hanging = json!({ "hang_initialize": true, "turns": [ { "chunks": ["Simple reply."] } ] });
+    let script = json!({ "turns": [ { "chunks": ["Complex reply."] } ] });
+    let h = start_routed_ready_within(script, &["t-1", "t-2"], other(hanging), Duration::from_secs(2)).await;
+    for tab in ["t-1", "t-2"] {
+        h.tab(tab).agent.prompt("Hello".to_owned(), AgentUi::default());
+        wait_turn_ended(h.tab(tab)).await;
+    }
+    // Both simple turns are routed while the simple target hangs: the second waits on its link.
+    for tab in ["t-1", "t-2"] {
+        h.tab(tab).agent.prompt(format!("{SIMPLE} edit in {tab}"), AgentUi::default());
+    }
+    for tab in ["t-1", "t-2"] {
+        wait_turn_ended(h.tab(tab)).await;
+    }
+
+    assert_that!(logged(&h.log_bis, "initialize")).has_length(1);
+    assert_that!(said(&h.log)).has_length(4);
 }
 
 #[tokio::test(flavor = "multi_thread")]
