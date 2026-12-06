@@ -240,6 +240,16 @@ fn apply_refused_patch_keeps_the_revision() {
 }
 
 #[test]
+fn new_voice_without_remembered_models_keeps_its_revision() {
+    let t = voice_with_stt();
+    let rx = t.voice.revision();
+    // Best effort (t-2026): long enough for the startup models recall and one dictation watch
+    // tick on an idle machine; the `ModelBoard::recall` tests are the deterministic guards.
+    std::thread::sleep(Duration::from_millis(500));
+    assert_that!(*rx.borrow()).is_equal_to(0);
+}
+
+#[test]
 fn apply_same_value_is_unchanged() {
     let t = voice_with_stt();
     let current = t.voice.view().dictation.unwrap().model;

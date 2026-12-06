@@ -328,6 +328,48 @@ fn board_recall_after_a_session_told_no_choice_keeps_the_list_forgotten() {
     assert_that!(board.offered(1)).is_equal_to(Offered::Unknown);
 }
 
+/// The list `ids` that preset `codex` offered, as read back from the disk.
+fn read_back(ids: &[&str]) -> Remembered {
+    [("codex".to_owned(), RememberedModels { agent: "fp".into(), models: values(ids) })].into()
+}
+
+#[test]
+fn board_recall_of_nothing_keeps_the_revision() {
+    let board = ModelBoard::default();
+    let revision = board.subscribe();
+    board.recall(Remembered::new());
+    assert_that!(revision.has_changed().unwrap_or(true)).is_false();
+}
+
+#[test]
+fn board_recall_of_a_decided_preset_keeps_the_revision() {
+    let board = ModelBoard::default();
+    board.launched(0, Some("codex"), "fp");
+    board.told(1, 0, &SessionId::new("s"), None);
+    let mut revision = board.subscribe();
+    revision.mark_unchanged();
+    board.recall(read_back(&["z"]));
+    assert_that!(revision.has_changed().unwrap_or(true)).is_false();
+}
+
+#[test]
+fn board_recall_of_the_same_list_again_keeps_the_revision() {
+    let board = ModelBoard::default();
+    board.recall(read_back(&["a"]));
+    let mut revision = board.subscribe();
+    revision.mark_unchanged();
+    board.recall(read_back(&["a"]));
+    assert_that!(revision.has_changed().unwrap_or(true)).is_false();
+}
+
+#[test]
+fn board_recall_of_a_new_list_advances_the_revision() {
+    let board = ModelBoard::default();
+    let revision = board.subscribe();
+    board.recall(read_back(&["a"]));
+    assert_that!(revision.has_changed().unwrap_or(false)).is_true();
+}
+
 #[test]
 fn board_not_saved_returns_the_models_again_from_unsaved() {
     let board = told_by_codex();

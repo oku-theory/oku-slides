@@ -255,16 +255,22 @@ impl ModelBoard {
     }
 
     /// Adds the models read back from the disk; a preset told since the start keeps what it told.
+    ///
+    /// The revision advances only if a list changed: the box shows nothing new otherwise.
     pub(crate) fn recall(&self, read: Remembered) {
+        let mut changed = false;
         {
             let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
             for (preset, models) in read {
                 if !state.decided.contains(&preset) {
+                    changed |= state.remembered.get(&preset) != Some(&models);
                     state.remembered.insert(preset, models);
                 }
             }
         }
-        self.bump();
+        if changed {
+            self.bump();
+        }
     }
 
     /// The remembered models, if they changed since this last returned them.
