@@ -5,6 +5,45 @@ All notable changes to Oku Slides are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [13.5.0] - 2026-12-06
+
+### Added
+
+- *(agent)* list the agent's models when the box opens, before any message (t-1957)
+- *(agent)* tune the design rules on a client-deck backtest with Sonnet (t-1956)
+- *(typst)* soft-shadow helper for smooth shadows and glows (t-1962)
+- *(core)* refuse a key figure whose value is not a number (t-1972)
+- *(replay)* show the judge contents and chapter slides as context (t-1991)
+- *(typst)* themes fill the slide by default (t-1970)
+- *(render)* deterministic slide lint in write replies and replay (t-1971)
+- *(agent)* one deck-wide review at the end of a changing turn (t-1974)
+- *(typst)* base timeline, process, team and before/after widgets (t-1975)
+- *(render)* warn when a slide title announces a count its body does not show (t-1977)
+- *(agent)* route each turn to a simple or a complex agent target (t-1997)
+- *(replay)* adopt pack and theme updates at the start checkpoint with --update-packs (t-2053)
+- *(agent)* one ACP session per routed target, never a model switch (t-2066)
+
+### Fixed
+
+- *(chart)* say the row-id list separator and truncation in Fluent (t-1958)
+- *(core)* report rowColors keys a chart's data rows no longer have (t-1959)
+- *(agent)* recall of unchanged agent models no longer bumps the voice revision (t-2026)
+- *(ui)* raise the dompurify override to ^3.5.0 (t-2040)
+- *(agent)* give up a simple target that fails to start until restart (t-2042)
+
+### Performance
+
+- *(mcp)* show_variants names apply's ops instead of repeating their schema (t-1976)
+
+### Documentation
+
+- *(agent)* a computed table of contents needs no upkeep (t-1973)
+- *(replay)* the training base run reaches the step before the holdout (t-2039)
+
+### Other
+
+- *(replay)* the smoke agent offers the models a run asks for (t-2008)
+
 ## [13.4.0] - 2026-12-04
 
 ### Added
