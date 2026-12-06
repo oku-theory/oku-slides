@@ -484,3 +484,110 @@ fn replace(
     let lock = crate::library::draft_lock();
     lib.save_draft(&lock, id, &crate::library::DraftWrite::Replace(old.clone()), files)
 }
+
+/// The shipped history of built-in `p`, oldest first.
+fn shipped_history(p: oku_slides_render::BuiltinPack) -> Vec<PackVersion> {
+    p.shipped_versions().map(|h| PackVersion::from_hex(h).unwrap()).collect()
+}
+
+/// t-2085: an older shipped version is an ancestor even when the library holds only the current one.
+#[rstest::rstest]
+#[case::base(oku_slides_render::BuiltinPack::Base, BASE_PACK)]
+#[case::essentiel(oku_slides_render::BuiltinPack::Essentiel, ESSENTIEL_PACK)]
+fn relation_of_shipped_builtin_versions_follows_the_shipped_history(
+    #[case] pack: oku_slides_render::BuiltinPack,
+    #[case] id: Uuid,
+) {
+    let dir = fresh_dir("oku-slides-library-");
+    let lib = library(dir.path());
+    let history = shipped_history(pack);
+    let current = lib.current(id).unwrap();
+    assert_that!(history.last()).is_equal_to(Some(&current));
+    for pair in history.windows(2) {
+        assert_that!(lib.relation(id, &pair[0], &pair[1])).is_equal_to(Relation::Ancestor);
+        assert_that!(lib.relation(id, &pair[1], &pair[0])).is_equal_to(Relation::Descendant);
+    }
+    for old in &history[..history.len() - 1] {
+        asserting(&format!("{} against the current version", old.hex()))
+            .that(&lib.relation(id, old, &current))
+            .is_equal_to(Relation::Ancestor);
+    }
+}
+
+#[test]
+fn relation_of_a_shipped_base_digest_under_another_id_is_sibling() {
+    let dir = fresh_dir("oku-slides-library-");
+    let lib = library(dir.path());
+    let id = Uuid::new_v4();
+    let first = shipped_history(oku_slides_render::BuiltinPack::Base)[0].clone();
+    let mine = add_version(&lib, &manifest(id, "Mien", None, "2026-10-01T10:00:00Z"), &[]).version;
+    assert_that!(lib.relation(id, &first, &mine)).is_equal_to(Relation::Sibling);
+    assert_that!(lib.relation(ESSENTIEL_PACK, &first, &lib.current(ESSENTIEL_PACK).unwrap()))
+        .is_equal_to(Relation::Sibling);
+}
+
+#[test]
+fn relation_of_an_unknown_digest_under_base_is_sibling() {
+    let dir = fresh_dir("oku-slides-library-");
+    let lib = library(dir.path());
+    let unknown = PackVersion::from_hex(&"b".repeat(64)).unwrap();
+    let current = lib.current(BASE_PACK).unwrap();
+    assert_that!(lib.relation(BASE_PACK, &unknown, &current)).is_equal_to(Relation::Sibling);
+    assert_that!(lib.relation(BASE_PACK, &current, &unknown)).is_equal_to(Relation::Sibling);
+}
+
+/// A user version forked from an old shipped `base` stays parallel to the current built-in.
+#[test]
+fn relation_of_a_user_fork_of_an_old_shipped_base_is_sibling_of_the_current() {
+    let dir = fresh_dir("oku-slides-library-");
+    let lib = library(dir.path());
+    let first = shipped_history(oku_slides_render::BuiltinPack::Base)[0].clone();
+    let fork = add_version(&lib, &manifest(BASE_PACK, "Fourche", Some(&first), "2026-10-02T10:00:00Z"), &[]).version;
+    let current = crate::test_support::builtin(BASE_PACK).version.clone();
+    assert_that!(lib.relation(BASE_PACK, &first, &fork)).is_equal_to(Relation::Ancestor);
+    assert_that!(lib.relation(BASE_PACK, &fork, &current)).is_equal_to(Relation::Sibling);
+}
+
+#[rstest::rstest]
+#[case::base(oku_slides_render::BuiltinPack::Base)]
+#[case::essentiel(oku_slides_render::BuiltinPack::Essentiel)]
+fn shipped_history_repeats_no_digest(#[case] pack: oku_slides_render::BuiltinPack) {
+    let history = shipped_history(pack);
+    let distinct: std::collections::HashSet<&PackVersion> = history.iter().collect();
+    assert_that!(distinct.len()).is_equal_to(history.len());
+}
+
+/// The shipped chain is real lineage: each fixture's manifest names the line before it as parent.
+#[rstest::rstest]
+#[case("base-fe1495fc")]
+#[case("base-100fe5ab")]
+#[case("base-d0387861")]
+fn shipped_base_fixture_has_the_previous_shipped_line_as_parent(#[case] fixture: &str) {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/packs").join(fixture);
+    let files = crate::read_pack_dir(&Storage::local().unwrap(), &dir, 1 << 20).unwrap().unwrap();
+    let parent = <PackManifest as VersionManifest>::from_files(&files).unwrap().parent;
+    let history = shipped_history(oku_slides_render::BuiltinPack::Base);
+    let at = history.iter().position(|v| *v == files.version()).unwrap();
+    assert_that!(parent).is_equal_to(at.checked_sub(1).map(|i| history[i].clone()));
+}
+
+/// Every built-in's runtime history keeps all its `versions.txt` lines and ends at the current
+/// version: a malformed or stale line would otherwise only be logged (t-2085).
+#[test]
+fn shipped_of_each_builtin_parses_every_line_and_ends_at_the_current() {
+    use crate::library_kind::{Layouts, LibraryKind, Widgets};
+    use crate::theme::{Themes, shipped_theme_versions};
+    for (pack, kind) in [(oku_slides_render::BuiltinPack::Base, 0), (oku_slides_render::BuiltinPack::Essentiel, 1)] {
+        let current = if kind == 0 { Widgets::builtins() } else { Layouts::builtins() };
+        let [b] = current else { panic!("one built-in per pack kind") };
+        let history = if kind == 0 { Widgets::shipped(b.manifest.id) } else { Layouts::shipped(b.manifest.id) };
+        assert_that!(history.len()).is_equal_to(pack.shipped_versions().count());
+        assert_that!(history.last()).is_equal_to(Some(&b.version));
+    }
+    for b in Themes::builtins() {
+        let ns = b.manifest.namespace.as_str();
+        let history = Themes::shipped(b.manifest.id);
+        assert_that!(history.len()).is_equal_to(shipped_theme_versions().filter(|(n, _)| *n == ns).count());
+        assert_that!(history.last()).is_equal_to(Some(&b.version));
+    }
+}

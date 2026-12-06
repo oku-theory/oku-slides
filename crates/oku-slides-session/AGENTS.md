@@ -51,7 +51,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Never make allow_always the primary permission option; primary is allow_once or none. (t-222)
 - Give each tab session its own lock; never wrap all sessions in one Mutex owned by the Workspace. (ADR-0001)
 - Undo only through the Loro UndoManager, rebuilt empty on open or resume; never persist it or bring back History. (ADR-0002)
-- Never change the built-in theme and pack UUIDs or reintroduce slugs; decks reference them by id. (plan:2026-10-05-themes-packs-editeur)
+- Never change the built-in theme and pack UUIDs or reintroduce slugs; decks reference them by id. Keep each built-in's versions.txt append-only, one linear chain per pack or theme namespace, each manifest's parent the line before: relation reads it as the lineage of shipped versions the library does not hold. (plan:2026-10-05-themes-packs-editeur, t-2085)
 - Track agent provenance via the Session *_by_agent methods (set_widget_by_agent, duplicate_widget_by_agent); never add an origin flag to requests. (spec:2026-10-03-widgets-agent-a2ui-design)
 - Build settings forms only through forms::params and params_with; never add a second A2UI builder. When a panel's text changes, regenerate ui/src/a2ui/fixtures/agent-surfaces.json with OKU_UPDATE_FIXTURES=1 and check its diff holds only that text. params_surface alone sets Place::Inspector, only in Mode::Deck with an open turn. (spec:2026-10-03-widgets-agent-a2ui-design, t-1252, spec:2026-11-02-hub-inspector-traces-design, t-1507)
 - Put new impl Session code, agent code included in src/agent, in its own module; add only match arms to lib.rs. (plan:2026-10-08-widget-tableau)

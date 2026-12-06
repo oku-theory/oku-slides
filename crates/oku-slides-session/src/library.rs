@@ -601,17 +601,23 @@ impl<K: LibraryKind> Library<K> {
         Ok(())
     }
 
-    /// `a` par rapport à `b` dans le pack `id`, par la chaîne des `parent`.
+    /// `a` relative to `b` in pack `id`, by the chain of `parent`s.
+    ///
+    /// The held versions give their own parent; a shipped version of a built-in the
+    /// library does not hold gets the one shipped before it (t-2085).
     #[must_use]
     pub fn relation(&self, id: Uuid, a: &PackVersion, b: &PackVersion) -> Relation {
         if a == b {
             return Relation::Same;
         }
-        let parents: HashMap<PackVersion, Option<PackVersion>> = {
+        let mut parents: HashMap<PackVersion, Option<PackVersion>> = {
             let mut index = self.fresh();
             let entry = self.entry(&mut index, id);
             entry.versions.iter().map(|s| (s.version.clone(), s.manifest.parent().cloned())).collect()
         };
+        for pair in K::shipped(id).windows(2) {
+            parents.entry(pair[1].clone()).or_insert_with(|| Some(pair[0].clone()));
+        }
         if descends(&parents, b, a) {
             Relation::Ancestor
         } else if descends(&parents, a, b) {

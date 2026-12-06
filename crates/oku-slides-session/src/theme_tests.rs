@@ -177,3 +177,41 @@ fn builtin_themes_have_the_previous_shipped_version_as_parent() {
         .collect();
     assert_that!(parents).is_equal_to(previous);
 }
+
+/// t-2085: every older shipped version of a built-in theme is an ancestor of its current one,
+/// even two rounds behind, with nothing but the built-ins in the library.
+#[rstest::rstest]
+#[case::papier(PAPIER_NAMESPACE)]
+#[case::pro(PRO_NAMESPACE)]
+#[case::neutre(NEUTRE_NAMESPACE)]
+fn relation_of_shipped_theme_versions_is_ancestor_of_the_current(#[case] namespace: &str) {
+    let lib = ThemeLibrary::builtin_only();
+    let current = Themes::builtins().iter().find(|b| b.manifest.namespace.as_str() == namespace).unwrap();
+    let shipped: Vec<PackVersion> =
+        shipped_of(namespace).into_iter().map(|h| PackVersion::from_hex(h).unwrap()).collect();
+    for old in &shipped[..shipped.len() - 1] {
+        asserting(&format!("{namespace} {}", old.hex()))
+            .that(&lib.relation(current.manifest.id, old, &current.version))
+            .is_equal_to(crate::Relation::Ancestor);
+    }
+}
+
+/// The interleaved lines of `themes/versions.txt` never chain across namespaces.
+#[test]
+fn relation_of_another_namespace_shipped_theme_version_is_sibling() {
+    let lib = ThemeLibrary::builtin_only();
+    let pro = Themes::builtins().iter().find(|b| b.manifest.id == PRO_THEME).unwrap();
+    for hex in shipped_of(PAPIER_NAMESPACE).into_iter().chain(shipped_of(NEUTRE_NAMESPACE)) {
+        let other = PackVersion::from_hex(hex).unwrap();
+        asserting(&format!("{hex} under pro"))
+            .that(&lib.relation(PRO_THEME, &other, &pro.version))
+            .is_equal_to(crate::Relation::Sibling);
+    }
+}
+
+#[test]
+fn shipped_theme_versions_repeat_no_digest() {
+    let all: Vec<&str> = shipped_theme_versions().map(|(_, hex)| hex).collect();
+    let distinct: std::collections::HashSet<&str> = all.iter().copied().collect();
+    assert_that!(distinct.len()).is_equal_to(all.len());
+}

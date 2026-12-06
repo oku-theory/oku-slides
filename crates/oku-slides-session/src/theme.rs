@@ -18,7 +18,7 @@ use oku_slides_core::{Namespace, PackFiles, PackVersion};
 
 use crate::error::{ThemeJsonSnafu, UnknownThemeSnafu};
 use crate::library::Library;
-use crate::library_kind::{LibraryKind, StoredVersion, VersionManifest};
+use crate::library_kind::{LibraryKind, StoredVersion, VersionManifest, parse_history};
 
 /// Thème intégré Papier : id constant.
 pub const PAPIER_THEME: Uuid = Uuid::from_u128(0x2a7d4c91_5e3b_4f08_b6a1_8c9e0d1f2a31);
@@ -144,6 +144,20 @@ pub(crate) fn shipped_theme_versions() -> impl Iterator<Item = (&'static str, &'
         .filter_map(|l| l.split_once(' '))
 }
 
+/// The shipped history of each built-in theme, by id, read once per process.
+///
+/// `themes/versions.txt` interleaves the namespaces: each history keeps its own lines only.
+static SHIPPED_THEMES: LazyLock<Vec<(Uuid, Vec<PackVersion>)>> = LazyLock::new(|| {
+    BUILTIN_THEME_VERSIONS
+        .iter()
+        .map(|b| {
+            let ns = b.manifest.namespace.as_str();
+            let hexes = shipped_theme_versions().filter(|(n, _)| *n == ns).map(|(_, hex)| hex);
+            (b.manifest.id, parse_history(hexes))
+        })
+        .collect()
+});
+
 impl LibraryKind for Themes {
     const DIR: &'static str = "themes";
     const MANIFEST_FILE: &'static str = "theme.json";
@@ -152,6 +166,10 @@ impl LibraryKind for Themes {
 
     fn builtins() -> &'static [StoredVersion<ThemeManifest>] {
         &BUILTIN_THEME_VERSIONS
+    }
+
+    fn shipped(id: Uuid) -> &'static [PackVersion] {
+        SHIPPED_THEMES.iter().find(|(b, _)| *b == id).map_or(&[], |(_, history)| history.as_slice())
     }
 }
 

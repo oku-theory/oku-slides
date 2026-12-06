@@ -9,13 +9,11 @@ use uuid::Uuid;
 
 use oku_slides_core::{CapabilityKind, GuideKind, Guides, PackFiles, PackVersion};
 
-use oku_slides_render::BuiltinPack;
-
 use crate::guide_approvals::VersionRef;
-use crate::library::{builtin_owner, builtin_versions};
-use crate::library_kind::LibraryKind;
+use crate::library::builtin_versions;
+use crate::library_kind::{Layouts, LibraryKind, Widgets};
 use crate::received_review::guides_of;
-use crate::theme::{Themes, shipped_theme_versions};
+use crate::theme::Themes;
 use crate::views::GuidesView;
 use crate::{Result, Session};
 
@@ -52,16 +50,10 @@ fn inherits_unapproved(guides: &Guides, before: Option<&Predecessor>) -> bool {
 /// so a deck pinning a built-in from an earlier release stays built-in after an upgrade.
 /// The id must be the built-in's own: another pack claiming a shipped digest is not built-in.
 pub(crate) fn is_shipped(id: Uuid, version: &PackVersion, theme: bool) -> bool {
-    let hex = version.hex();
     if theme {
-        Themes::builtins().iter().filter(|b| b.manifest.id == id).any(|b| {
-            let ns = b.manifest.namespace.as_str();
-            shipped_theme_versions().any(|(n, h)| n == ns && h == hex)
-        })
+        Themes::shipped(id).contains(version)
     } else {
-        BuiltinPack::ALL
-            .into_iter()
-            .any(|p| builtin_owner(&p.namespace()) == Some(id) && p.shipped_versions().any(|h| h == hex))
+        Widgets::shipped(id).contains(version) || Layouts::shipped(id).contains(version)
     }
 }
 

@@ -52,6 +52,36 @@ pub trait LibraryKind: std::fmt::Debug + Clone + 'static {
     type Manifest: VersionManifest;
     /// Versions intégrées à l'app, dans l'ordre.
     fn builtins() -> &'static [StoredVersion<Self::Manifest>];
+    /// The shipped history of built-in `id`, oldest first; empty for any other id.
+    ///
+    /// Each release appends its version, whose manifest names the line before as parent
+    /// (t-2085): the library holds none of the older ones, the history chains them.
+    fn shipped(id: Uuid) -> &'static [PackVersion];
+}
+
+/// The shipped history `history` if `id` is one of `builtins`, else nothing.
+pub(crate) fn history_of<M: VersionManifest>(
+    builtins: &[StoredVersion<M>],
+    id: Uuid,
+    history: &'static [PackVersion],
+) -> &'static [PackVersion] {
+    if builtins.iter().any(|b| b.manifest.id() == id) { history } else { &[] }
+}
+
+/// The digests `hexes` of a shipped history, in order.
+///
+/// An unparsable line is logged and left out: it only comes with a broken repo file,
+/// which the history tests catch.
+pub(crate) fn parse_history<'a>(hexes: impl Iterator<Item = &'a str>) -> Vec<PackVersion> {
+    hexes
+        .filter_map(|hex| {
+            let v = PackVersion::from_hex(hex);
+            if v.is_none() {
+                tracing::error!(line = hex, "shipped version history has a malformed line");
+            }
+            v
+        })
+        .collect()
 }
 
 /// Une version lue et vérifiée : empreinte, fichiers, manifeste lu.
@@ -90,6 +120,10 @@ pub struct Widgets;
 static BUILTIN_WIDGETS: LazyLock<Vec<StoredVersion<PackManifest>>> =
     LazyLock::new(|| builtin_version(BuiltinPack::Base.files()).into_iter().collect());
 
+/// The shipped history of `base`, read once per process.
+static SHIPPED_WIDGETS: LazyLock<Vec<PackVersion>> =
+    LazyLock::new(|| parse_history(BuiltinPack::Base.shipped_versions()));
+
 impl LibraryKind for Widgets {
     const DIR: &'static str = "widgets";
     const MANIFEST_FILE: &'static str = "widgets.json";
@@ -98,6 +132,10 @@ impl LibraryKind for Widgets {
 
     fn builtins() -> &'static [StoredVersion<PackManifest>] {
         &BUILTIN_WIDGETS
+    }
+
+    fn shipped(id: Uuid) -> &'static [PackVersion] {
+        history_of(Self::builtins(), id, &SHIPPED_WIDGETS)
     }
 }
 
@@ -109,6 +147,10 @@ pub struct Layouts;
 static BUILTIN_LAYOUTS: LazyLock<Vec<StoredVersion<PackManifest>>> =
     LazyLock::new(|| builtin_version(BuiltinPack::Essentiel.files()).into_iter().collect());
 
+/// The shipped history of `essentiel`, read once per process.
+static SHIPPED_LAYOUTS: LazyLock<Vec<PackVersion>> =
+    LazyLock::new(|| parse_history(BuiltinPack::Essentiel.shipped_versions()));
+
 impl LibraryKind for Layouts {
     const DIR: &'static str = "layouts";
     const MANIFEST_FILE: &'static str = "layouts.json";
@@ -117,5 +159,9 @@ impl LibraryKind for Layouts {
 
     fn builtins() -> &'static [StoredVersion<PackManifest>] {
         &BUILTIN_LAYOUTS
+    }
+
+    fn shipped(id: Uuid) -> &'static [PackVersion] {
+        history_of(Self::builtins(), id, &SHIPPED_LAYOUTS)
     }
 }
