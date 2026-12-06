@@ -68,6 +68,7 @@ fn step(id: u32) -> StepRecord {
         agent: None,
         model: None,
         lint: None,
+        cache: None,
     }
 }
 
@@ -282,6 +283,21 @@ fn report_lint_counts_in_french_name_the_rules_found() {
     let html = render_report(&run(vec![s]), &scenario("p", "n"), &References::default(), &fr);
     assert_that!(html.as_str()).contains("lint des diapositives : overflow 2");
     assert_that!(html.as_str()).does_not_contain("overlap 0");
+}
+
+#[test]
+fn report_cache_share_in_french_per_step_and_in_totals() {
+    let mut s = step(1);
+    s.cache = Some(CacheTokens { input: 10, read: 60, write: 30 });
+    let fr = oku_slides_i18n::Localizer::new(Some("fr"));
+    let html = render_report(&run(vec![s]), &scenario("p", "n"), &References::default(), &fr);
+    assert_that!(html.matches("lu du cache 60.0 %").count()).is_equal_to(2);
+}
+
+#[test]
+fn report_cache_share_unknown_is_absent() {
+    let html = render_report(&run(vec![step(1)]), &scenario("p", "n"), &References::default(), english());
+    assert_that!(html.as_str()).does_not_contain("cache read");
 }
 
 #[test]

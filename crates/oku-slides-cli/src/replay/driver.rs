@@ -29,7 +29,7 @@ use crate::replay::report_cmd::write_report;
 use crate::replay::settings::{install_variant, run_settings};
 use crate::replay::step::{
     ROUTER_FALLBACK, StepFiles, USAGE_MISSING, capture, checkpoint_relative, ledger_turns, new_usage, other_model, ran,
-    sha256_hex, usage_totals, write_shots, write_step_files,
+    sha256_hex, usage_cache, usage_totals, write_shots, write_step_files,
 };
 use crate::replay::turn::{Tab, TurnOutcome};
 
@@ -441,6 +441,7 @@ fn one_step(
         agent: ran.agent,
         model: ran.model,
         lint: deck.lint,
+        cache: usage_cache(&usage),
     };
     // A fallback is recorded in the step, never hidden: its turn ran on the complex agent.
     if record.fell_back() {

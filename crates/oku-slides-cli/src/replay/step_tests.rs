@@ -35,6 +35,31 @@ fn usage_totals_no_record_is_unknown_not_zero() {
     assert_that!(usage_totals(&[])).is_equal_to((None, None));
 }
 
+fn cached(input: u64, read: Option<u64>, write: Option<u64>) -> UsageRecord {
+    let mut r = record(None, Some(input));
+    r.tokens = r.tokens.map(|t| UsageTokens { cache_read: read, cache_write: write, ..t });
+    r
+}
+
+#[test]
+fn usage_cache_sums_every_record() {
+    let records = [cached(10, Some(20), Some(5)), cached(1, Some(2), Some(0))];
+    assert_that!(usage_cache(&records)).is_equal_to(Some(CacheTokens { input: 11, read: 22, write: 5 }));
+}
+
+#[test]
+fn usage_cache_one_record_without_cache_write_is_unknown() {
+    let records = [cached(10, Some(20), Some(5)), cached(1, Some(2), None)];
+    assert_that!(usage_cache(&records)).is_none();
+    assert_that!(usage_cache(&[cached(10, None, Some(1))])).is_none();
+}
+
+#[test]
+fn usage_cache_record_without_tokens_or_no_record_is_unknown_not_zero() {
+    assert_that!(usage_cache(&[record(Some((0.1, "USD")), None)])).is_none();
+    assert_that!(usage_cache(&[])).is_none();
+}
+
 #[test]
 fn sha256_hex_is_lowercase_hex() {
     assert_that!(sha256_hex(b"abc").as_str())

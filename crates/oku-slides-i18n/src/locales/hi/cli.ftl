@@ -175,6 +175,8 @@ cli-replay-compare-routes = { $agent }: सरल { $simple }/{ $routed }, { $fa
     [one] { $fallbacks } फ़ॉलबैक
    *[other] { $fallbacks } फ़ॉलबैक
 }
+cli-replay-compare-cache = { $agent }: इनपुट का { $share } % प्रॉम्प्ट कैश से पढ़ा गया
+cli-replay-compare-cache-unknown = { $agent }: कैश से पढ़ा गया हिस्सा अज्ञात (कैश गिनती के बिना एक चरण)
 cli-replay-compared = तुलना { $path } में लिखी गई
 cli-replay-agent-failed = { $agent } विफल रहा: { $error }
 cli-replay-error-compare-too-few = तुलना के लिए कम से कम दो रन चाहिए
@@ -188,6 +190,7 @@ replay-report-cost = लागत { $cost } USD
 replay-report-unknown-turns = अज्ञात लागत वाले { $unknown } पास
 replay-report-duration-flagged = अवधि { $seconds } से · चिह्नित उत्तर: { $flagged }
 replay-report-seconds = { $seconds } से
+replay-report-cache = कैश से पढ़ा { $share } %
 replay-report-step = चरण { $id }
 replay-report-skipped = छोड़ा गया
 replay-report-manual-edit = हाथ से संपादन
@@ -231,6 +234,8 @@ replay-report-routes = सरल { $simple }/{ $routed }, { $fallbacks ->
    *[other] { $fallbacks } फ़ॉलबैक
 }
 replay-report-col-lint = स्लाइड जाँच
+replay-report-col-cache = कैश से पढ़ा
+replay-report-percent = { $share } %
 replay-report-lint = { $total ->
     [0] स्लाइड जाँच: कोई समस्या नहीं
    *[other] स्लाइड जाँच: { $counts }

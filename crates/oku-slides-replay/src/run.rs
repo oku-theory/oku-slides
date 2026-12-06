@@ -278,6 +278,42 @@ pub struct StepRecord {
     /// `None`: not recorded (a run older than the lint, or a deck never rendered).
     #[serde(default)]
     pub lint: Option<BTreeMap<String, u32>>,
+    /// The turn's input tokens split by prompt cache; `None`: unknown (a run older than the
+    /// field, or an agent that reports no cache read or write), never 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache: Option<CacheTokens>,
+}
+
+/// A turn's input tokens split by prompt cache, as the agent reported them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct CacheTokens {
+    /// Input tokens neither read from nor written to the cache.
+    pub input: u64,
+    /// Input tokens read from the cache.
+    pub read: u64,
+    /// Input tokens written to the cache.
+    pub write: u64,
+}
+
+impl CacheTokens {
+    /// The share of the input read from the cache, `read / (input + read + write)`, from 0 to
+    /// 1; `None` when input, read and write are all 0.
+    #[must_use]
+    #[expect(clippy::cast_precision_loss, reason = "a share shown to a tenth of a percent")]
+    pub fn read_share(&self) -> Option<f64> {
+        let all = self.input.saturating_add(self.read).saturating_add(self.write);
+        (all > 0).then(|| self.read as f64 / all as f64)
+    }
+
+    /// Both counts added, saturating.
+    #[must_use]
+    pub fn plus(self, other: Self) -> Self {
+        Self {
+            input: self.input.saturating_add(other.input),
+            read: self.read.saturating_add(other.read),
+            write: self.write.saturating_add(other.write),
+        }
+    }
 }
 
 impl StepRecord {
@@ -388,6 +424,15 @@ impl RunRecord {
             }
         }
         CostTotal { known_usd, unknown_turns }
+    }
+
+    /// The cache tokens of the replayed steps together; `None` when a replayed step's are
+    /// unknown, or when no step was replayed.
+    #[must_use]
+    pub fn cache(&self) -> Option<CacheTokens> {
+        let mut replayed = self.steps.iter().filter(|s| !s.skipped).peekable();
+        replayed.peek()?;
+        replayed.map(|s| s.cache).try_fold(CacheTokens::default(), |sum, c| Some(sum.plus(c?)))
     }
 }
 

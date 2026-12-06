@@ -3,7 +3,7 @@
 //! It opens or resumes the tab's ACP session on the shared connection and plays
 //! its turns.
 
-use std::collections::HashMap;
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -196,7 +196,7 @@ impl AgentHandle {
         let (events, _) = broadcast::channel(256);
         let ctx = Ctx { tab, hub, localizer, events: events.clone(), keeper, prompt_limits, kind, after, instructions };
         let log = TurnLog::default();
-        tokio::spawn(TabAgent { ctx, tools, link, routing, log, live: HashMap::new() }.run(rx));
+        tokio::spawn(TabAgent { ctx, tools, link, routing, log, live: HashSet::new() }.run(rx));
         Self { tx, events }
     }
 
@@ -260,9 +260,9 @@ struct TabAgent {
     routing: Option<Routing>,
     /// The turns since the agent started or the conversation was renewed; kept only when routed.
     log: TurnLog,
-    /// Live ACP sessions: (link, agent launch, id), with the model the session told when it
-    /// opened; a relaunched agent may reuse an id, and each link counts its launches.
-    live: HashMap<(usize, u64, String), Option<String>>,
+    /// Live ACP sessions: (link, agent launch, id); a relaunched agent may reuse an id, and each
+    /// link counts its launches.
+    live: HashSet<(usize, u64, String)>,
 }
 
 impl TabAgent {
@@ -301,7 +301,7 @@ impl TabAgent {
     /// Forgets the route of every live session, on the link that opened it.
     fn forget_live(&mut self) {
         let simple = self.routing.as_ref().map(|r| &r.simple);
-        for ((key, generation, id), _) in self.live.drain() {
+        for (key, generation, id) in self.live.drain() {
             let link = simple.filter(|l| l.key() == key).unwrap_or(&self.link);
             link.forget(generation, SessionId::new(id));
         }
@@ -327,7 +327,7 @@ impl TabAgent {
         let (lane, known, live) = self.connect(lane, n).await?;
         let link = lane.link.clone();
         let opened = match known {
-            Some((id, _)) if self.live.contains_key(&(link.key(), live.generation, id.clone())) => {
+            Some(id) if self.live.contains(&(link.key(), live.generation, id.clone())) => {
                 Ok((SessionId::new(id), false))
             }
             known => {
@@ -339,7 +339,7 @@ impl TabAgent {
                         return None;
                     }
                 };
-                self.open_or_reopen(&link, &live, n, known, &setup).await
+                self.open_or_reopen(&lane, &live, n, known, &setup).await
             }
         };
         let (id, fresh) = match opened {
@@ -349,11 +349,8 @@ impl TabAgent {
                 return None;
             }
         };
-        // A routed lane without a model of its own asks the session's back: on a shared session
-        // the other lane may have switched it.
-        let own = || self.live.get(&(link.key(), live.generation, id.0.to_string())).cloned().flatten();
-        let wanted = if self.routing.is_some() { lane.model.or_else(own) } else { lane.model };
-        self.ensure_model(&link, &live, &id, wanted).await;
+        // Each lane has a session of its own: its model is asked once, never switched back.
+        self.ensure_model(&link, &live, &id, lane.model).await;
         let agent = agent_label(&link, &live, &id);
         let prompting = || link.prompting(live.generation, &id);
         let images = live.caps.image;
@@ -378,7 +375,7 @@ impl TabAgent {
                 let usage = usage.as_ref();
                 crate::usage_board::record_turn(&self.ctx, &link, (live.generation, &id), usage, lane.route).await;
                 if let (Some(user), Some(replies)) = (user, replies.as_mut()) {
-                    self.log.push(&lane.target, &user, &reply_of(replies, n));
+                    self.log.push(&lane.agent, &user, &reply_of(replies, n));
                 }
                 // The one drain point of the turn's after-turn list: its reply is out. A tool's new
                 // conversation joins the turn's own `Pending`, as the user's does.
@@ -400,9 +397,9 @@ impl TabAgent {
     /// A simple target that cannot start hands the turn to its complex lane, recorded as a
     /// fallback, and is given up for the app run (the user told once, in this turn); `None` when
     /// no agent could start (the error shows in the turn).
-    async fn connect(&self, mut lane: Lane, n: u32) -> Option<(Lane, Option<(String, Option<String>)>, Live)> {
+    async fn connect(&self, mut lane: Lane, n: u32) -> Option<(Lane, Option<String>, Live)> {
         loop {
-            let known = self.known_session(&lane.link).await;
+            let known = self.known_session(&lane).await;
             // A simple target given up since this turn was routed (another tab's turn, maybe while
             // this one waited for its launch) is not launched again.
             let fallible = lane.instead.is_some();
@@ -436,15 +433,19 @@ impl TabAgent {
         }
     }
 
-    /// The session known for the agent `link` runs now; `Starting` shows unless it is live.
-    async fn known_session(&self, link: &Link) -> Option<(String, Option<String>)> {
-        let agent = link.agent_id();
-        let session = self.ctx.keeper.lookup(&agent).await;
+    /// The session kept under the key of `lane`; `Starting` shows unless it is live.
+    ///
+    /// A session the keeper holds under another key is never `lane`'s: on a shared link it is the
+    /// other target's, live on the same agent, and resuming it would switch its model.
+    async fn known_session(&self, lane: &Lane) -> Option<String> {
+        let link = &lane.link;
+        let session = match self.ctx.keeper.lookup(&lane.agent).await {
+            Some((id, Some(agent))) if agent == lane.agent => Some(id),
+            _ => None,
+        };
         let current = link.current_generation();
-        let alive = session
-            .as_ref()
-            .zip(current)
-            .is_some_and(|((id, _), g)| self.live.contains_key(&(link.key(), g, id.clone())));
+        let alive =
+            session.as_ref().zip(current).is_some_and(|(id, g)| self.live.contains(&(link.key(), g, id.clone())));
         if !alive {
             self.ctx.emit(AgentEvent::Status { state: AgentState::Starting });
         }
@@ -456,19 +457,19 @@ impl TabAgent {
     /// Returns it and whether it is new.
     async fn open_or_reopen(
         &mut self,
-        link: &Link,
+        lane: &Lane,
         live: &Live,
         turn: u32,
-        known: Option<(String, Option<String>)>,
+        known: Option<String>,
         setup: &Setup,
     ) -> agent_client_protocol::Result<(SessionId, bool)> {
-        let Some((id, agent)) = known else { return self.open(link, live, turn, setup).await.map(|id| (id, true)) };
-        match self.reopen(link, live, (turn, &id), agent.as_deref(), setup).await? {
+        let Some(id) = known else { return self.open(lane, live, turn, setup).await.map(|id| (id, true)) };
+        match self.reopen(lane, live, (turn, &id), setup).await? {
             Reopened::Resumed(id) => Ok((id, false)),
-            Reopened::NotTried => self.open(link, live, turn, setup).await.map(|id| (id, true)),
+            Reopened::NotTried => self.open(lane, live, turn, setup).await.map(|id| (id, true)),
             Reopened::Refused => {
                 self.memory_lost(turn);
-                self.open(link, live, turn, setup).await.map(|id| (id, true))
+                self.open(lane, live, turn, setup).await.map(|id| (id, true))
             }
         }
     }
@@ -499,47 +500,41 @@ impl TabAgent {
     /// Nouvelle session ACP de l'onglet, ouverte pour le tour `turn`.
     async fn open(
         &mut self,
-        link: &Link,
+        lane: &Lane,
         live: &Live,
         turn: u32,
         setup: &Setup,
     ) -> agent_client_protocol::Result<SessionId> {
         let request = NewSessionRequest::new(setup.cwd.clone()).mcp_servers(vec![setup.tools.clone()]);
         let r = live.cx.send_request(request).block_task().await?;
-        self.adopt(link, live, (turn, &r.session_id), false, r.config_options.as_deref());
+        self.adopt(lane, live, (turn, &r.session_id), false, r.config_options.as_deref());
         Ok(r.session_id)
     }
 
     /// Asks session `id` of `link` for model `wanted`, if the agent offers it and the session
-    /// uses another; `None` keeps the session's.
+    /// runs another; `None` keeps the session's own model.
     ///
+    /// Each target has its own session, so this asks once per session and never switches back.
     /// A refusal is logged and the turn goes on with the session's model; the box shows it.
-    async fn ensure_model(&mut self, link: &Link, live: &Live, id: &SessionId, wanted: Option<String>) {
+    async fn ensure_model(&self, link: &Link, live: &Live, id: &SessionId, wanted: Option<String>) {
         let Some(wanted) = wanted else { return };
         let board = link.models();
         let not_offered =
             || tracing::warn!(tab = %self.ctx.tab.tab(), model = %wanted, "modèle de l'agent non proposé");
-        let (config_id, before) = match board.session(live.generation, id) {
+        let config_id = match board.session(live.generation, id) {
             Some(o) if o.current == wanted => return,
-            Some(o) if o.offers(&wanted) => (o.config_id, o.current),
+            Some(o) if o.offers(&wanted) => o.config_id,
             Some(_) => return not_offered(),
             // Its reply told no options: the offer of the agent's other sessions stands in.
             None => match board.offered() {
-                Offered::Models(o) if o.offers(&wanted) => (o.config_id, o.current),
+                Offered::Models(o) if o.offers(&wanted) => o.config_id,
                 Offered::Models(_) => return not_offered(),
                 Offered::NoChoice | Offered::Unknown => return,
             },
         };
         let asked = SetSessionConfigOptionRequest::new(id.clone(), config_id, wanted.as_str());
         match tokio::time::timeout(MODEL_WITHIN, live.cx.send_request(asked).block_task()).await {
-            Ok(Ok(r)) => {
-                board.told(live.generation, id, model_options(&r.config_options));
-                // A session whose own model was never told keeps the one it ran before the
-                // switch: a lane without a model of its own asks it back.
-                if let Some(own @ None) = self.live.get_mut(&(link.key(), live.generation, id.0.to_string())) {
-                    *own = Some(before);
-                }
-            }
+            Ok(Ok(r)) => board.told(live.generation, id, model_options(&r.config_options)),
             Ok(Err(e)) => {
                 tracing::warn!(tab = %self.ctx.tab.tab(), model = %wanted, error = %e, "modèle de l'agent refusé");
             }
@@ -547,19 +542,18 @@ impl TabAgent {
         }
     }
 
-    /// Reprend la session `id`, si l'agent le peut.
+    /// Resumes session `id` of `lane`, if the agent can.
     ///
-    /// Autre agent ou aucune capacité : reprise non tentée ; session inconnue de l'agent :
-    /// reprise refusée. Dans les deux cas, le tour en ouvre une autre.
+    /// No resume or load capability: not tried; a session the agent does not know: refused. Either
+    /// way the turn opens another.
     async fn reopen(
         &mut self,
-        link: &Link,
+        lane: &Lane,
         live: &Live,
         (turn, id): (u32, &str),
-        agent: Option<&str>,
         setup: &Setup,
     ) -> agent_client_protocol::Result<Reopened> {
-        if agent != Some(link.agent_id().as_str()) || !(live.caps.resume || live.caps.load) {
+        if !(live.caps.resume || live.caps.load) {
             return Ok(Reopened::NotTried);
         }
         let id = SessionId::new(id.to_owned());
@@ -582,8 +576,8 @@ impl TabAgent {
         match asked {
             Ok(options) => {
                 // Un rejeu tardif (agent non conforme) reste hors du tour jusqu'au premier prompt (t-612).
-                self.adopt(link, live, (turn, &id), !live.caps.resume, options.as_deref());
-                link.usage().resumed(live.generation, &id);
+                self.adopt(lane, live, (turn, &id), !live.caps.resume, options.as_deref());
+                lane.link.usage().resumed(live.generation, &id);
                 Ok(Reopened::Resumed(id))
             }
             Err(e) if agent_client_protocol::is_incoming_transport_closed(&e) || live.closed.is_cancelled() => Err(e),
@@ -600,12 +594,13 @@ impl TabAgent {
     /// still in the thread (no new conversation meanwhile).
     fn adopt(
         &mut self,
-        link: &Link,
+        lane: &Lane,
         live: &Live,
         (turn, id): (u32, &SessionId),
         replaying: bool,
         options: Option<&[SessionConfigOption]>,
     ) {
+        let link = &lane.link;
         // A reply without options tells nothing: optional in ACP, it does not mean no choice.
         if let Some(options) = options {
             link.models().told(live.generation, id, model_options(options));
@@ -620,9 +615,8 @@ impl TabAgent {
             },
         );
         let key = id.0.to_string();
-        let own = link.models().session(live.generation, id).map(|o| o.current);
-        self.live.insert((link.key(), live.generation, key.clone()), own);
-        self.ctx.keeper.send(Keep::Session { turn, id: key, agent: link.agent_id() });
+        self.live.insert((link.key(), live.generation, key.clone()));
+        self.ctx.keeper.send(Keep::Session { turn, id: key, agent: lane.agent.clone() });
     }
 
     /// L'agent a refusé de reprendre la conversation : une carte le dit dans le tour.

@@ -10,7 +10,7 @@ use crate::ask::Decision;
 use oku_slides_i18n::Localizer;
 
 use crate::html::{escape, figure, page, put, rel_url, t, tw};
-use crate::run::{RunRecord, SlideShot, StepRecord, StopReason};
+use crate::run::{CacheTokens, RunRecord, SlideShot, StepRecord, StopReason};
 use crate::scenario::{Scenario, Step};
 use crate::scores::{Judged, Scores};
 
@@ -82,7 +82,16 @@ fn totals(body: &mut String, run: &RunRecord, l: &Localizer) {
     }
     let args = [("seconds", seconds.to_string()), ("flagged", run.flagged().to_string())];
     let args: Vec<(&str, &str)> = args.iter().map(|(k, v)| (*k, v.as_str())).collect();
-    put!(body, " · {}</p></section>\n", tw(l, "replay-report-duration-flagged", &args));
+    put!(body, " · {}", tw(l, "replay-report-duration-flagged", &args));
+    if let Some(share) = cache_percent(run.cache()) {
+        put!(body, " · {}", tw(l, "replay-report-cache", &[("share", &share)]));
+    }
+    body.push_str("</p></section>\n");
+}
+
+/// The cache read share of `cache` in percent, to a tenth; `None` when unknown or without input.
+pub(crate) fn cache_percent(cache: Option<CacheTokens>) -> Option<String> {
+    cache?.read_share().map(|share| format!("{:.1}", share * 100.0))
 }
 
 fn step_section(body: &mut String, done: &StepRecord, step: Option<&Step>, refs: &References, l: &Localizer) {
@@ -152,7 +161,11 @@ fn step_section(body: &mut String, done: &StepRecord, step: Option<&Step>, refs:
         put!(body, "<p class=\"error\">{}</p>\n", tw(l, "replay-report-error", &[("text", error)]));
     }
     let seconds = format!("{:.1}", duration_s(done.duration_ms));
-    put!(body, "<p class=\"muted\">{}</p>\n</section>\n", tw(l, "replay-report-seconds", &[("seconds", &seconds)]));
+    put!(body, "<p class=\"muted\">{}", tw(l, "replay-report-seconds", &[("seconds", &seconds)]));
+    if let Some(share) = cache_percent(done.cache) {
+        put!(body, " · {}", tw(l, "replay-report-cache", &[("share", &share)]));
+    }
+    body.push_str("</p>\n</section>\n");
 }
 
 /// A step's slide lint counts in one line (HTML): the rules with findings, by their key.

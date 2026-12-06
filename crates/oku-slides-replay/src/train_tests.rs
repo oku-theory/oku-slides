@@ -77,6 +77,7 @@ fn record(final_judged: Option<Judged>) -> RunRecord {
             agent: None,
             model: None,
             lint: None,
+            cache: None,
         }],
         final_judged,
     }

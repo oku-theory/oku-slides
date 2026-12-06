@@ -12,7 +12,8 @@ use crate::Session;
 /// Une conversation : son fil et sa session ACP.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct SavedConversation {
-    /// Empreinte de l'agent qui tient la session (`Link::agent_id`) ; opaque ici.
+    /// The key the session is kept under (`Lane::agent`: the agent's fingerprint, qualified for
+    /// a simple target sharing the complex agent); opaque here.
     #[serde(default)]
     pub agent: Option<String>,
     /// Identifiant de la session ACP.
@@ -33,7 +34,7 @@ pub struct SavedConversation {
 /// An agent's ACP session while another agent holds the conversation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AsideSession {
-    /// The fingerprint of the agent that holds it (`Link::agent_id`); opaque here.
+    /// The key it is kept under (`Lane::agent`); opaque here.
     pub agent: String,
     /// Its ACP session id.
     pub session: String,
@@ -51,10 +52,11 @@ impl Session {
         self.persist_conversation();
     }
 
-    /// La session ACP et l'empreinte de son agent ; écrites pour la reprise.
+    /// The ACP session and its lane key (`Lane::agent`), written for the resume.
     ///
-    /// Another agent's session, held until now, is kept aside for that agent; `agent`'s own
-    /// leaves the aside.
+    /// Another key's session, held until now, is kept aside for that key; `agent`'s own leaves
+    /// the aside. One aside slot: two keys fit (a routed tab's two targets), a third key drops
+    /// the older aside session.
     pub fn keep_agent_session(&mut self, session: String, agent: String) {
         let c = self.conversation.get_or_insert_with(SavedConversation::default);
         if let (Some(was), Some(held)) = (c.agent.take(), c.session.take())
@@ -70,8 +72,8 @@ impl Session {
         self.persist_conversation();
     }
 
-    /// The session to resume for agent fingerprint `agent`: its own aside one when another agent
-    /// holds the conversation, else the current one; with the fingerprint of its agent.
+    /// The session to resume for lane key `agent`: its own aside one when another key holds the
+    /// conversation, else the current one; with its key.
     pub fn agent_session_for(&self, agent: &str) -> Option<(String, Option<String>)> {
         let c = self.conversation.as_ref()?;
         let current = c.session.clone().map(|session| (session, c.agent.clone()));

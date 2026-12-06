@@ -161,6 +161,8 @@ cli-replay-compare-routes = { $agent }: シンプル { $simple }/{ $routed }、{
     [one] フォールバック { $fallbacks }件
    *[other] フォールバック { $fallbacks }件
 }
+cli-replay-compare-cache = { $agent }: 入力の { $share }% をプロンプトキャッシュから読み込み
+cli-replay-compare-cache-unknown = { $agent }: キャッシュ読み込みの割合は不明 (キャッシュ数のないステップあり)
 cli-replay-compared = 比較を { $path } に書き出しました
 cli-replay-agent-failed = { $agent } は失敗しました: { $error }
 cli-replay-error-compare-too-few = 比較するには 2つ以上の実行が必要です
@@ -174,6 +176,7 @@ replay-report-cost = コスト { $cost } USD
 replay-report-unknown-turns = コスト不明の回: { $unknown }
 replay-report-duration-flagged = 所要時間 { $seconds }秒 · 表示付きの回答: { $flagged }
 replay-report-seconds = { $seconds }秒
+replay-report-cache = キャッシュ読み込み { $share }%
 replay-report-step = ステップ { $id }
 replay-report-skipped = スキップ
 replay-report-manual-edit = 手動編集
@@ -217,6 +220,8 @@ replay-report-routes = シンプル { $simple }/{ $routed }、{ $fallbacks ->
    *[other] フォールバック { $fallbacks }件
 }
 replay-report-col-lint = スライド検査
+replay-report-col-cache = キャッシュ読み込み
+replay-report-percent = { $share }%
 replay-report-lint = { $total ->
     [0] スライド検査：指摘なし
    *[other] スライド検査：{ $counts }

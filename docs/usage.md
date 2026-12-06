@@ -281,8 +281,9 @@ router_threshold = 0.168   # a turn goes to `simple` above this probability of b
 ```
 
 - Only the settings choose the agents: there is no picker and no way to force one for a turn.
-  Both can be on the same preset (one session, the model switched per turn) or on two presets
-  (two agents, each started the first time a turn goes to it).
+  Both can be on the same preset (one agent, one session per target, each on its own model, so
+  neither loses its prompt cache) or on two presets (two agents, each started the first time a
+  turn goes to it).
 - The model is downloaded once, in the background, the first time a routed turn is sent; until it
   is loaded, turns go to `complex`. Your message never leaves the computer for routing.
 - These turns always go to `complex`: the first turn of a tab's conversation since the app started, a message with
@@ -471,7 +472,12 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
 Each step of `run.json` also counts the slide lint after it (`lint`: underfilled, overflow,
 overlap, placeholder and title count findings, the deterministic checks the agent sees in its write replies);
 the reports print them, and `compare` puts the last step's total beside each agent, its
-difference with the first run in red when it grows.
+difference with the first run in red when it grows. A step also keeps its input tokens split
+by prompt cache (`cache`: `input`, `read`, `write`, as the agent reports them; absent when the
+agent reports no cache read or write). The report shows each step's cache read share,
+`read / (input + read + write)` (assuming, as Claude agents report it, that `input` excludes
+the cache), and the run's over all its replayed steps; `compare` shows each agent's, or `-` in
+the page and an "unknown" line in the terminal when a step's is unknown.
 
 `train` writes into `<out>` (default `train/` beside the scenario): `train.json`,
 `report.html` (score curve, iterations, best variant's diff), `variant-NN/`,

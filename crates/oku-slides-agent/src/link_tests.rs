@@ -36,6 +36,16 @@ fn two_presets_with_the_same_launch_are_two_agents() {
     assert_that!(a.agent_id()).is_not_equal_to(b.agent_id());
 }
 
+#[test]
+fn simple_agent_id_is_another_stable_fingerprint_of_the_same_agent() {
+    let data = data();
+    let a = Link::for_preset("claude", launch("npx", data.path()), None, STORAGE.clone());
+    let again = Link::for_preset("claude", launch("npx", data.path()), Some("haiku".into()), STORAGE.clone());
+    assert_that!(a.simple_agent_id()).is_not_equal_to(a.agent_id());
+    assert_that!(a.simple_agent_id().len()).is_equal_to(64);
+    assert_that!(a.simple_agent_id()).is_equal_to(again.simple_agent_id());
+}
+
 /// A fresh folder for a test's launches, removed on drop.
 fn data() -> tempfile::TempDir {
     tempfile::Builder::new().prefix("oku-slides-link-").tempdir().unwrap()

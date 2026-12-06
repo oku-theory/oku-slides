@@ -184,6 +184,8 @@ cli-replay-compare-routes = { $agent }: prosty { $simple }/{ $routed }, { $fallb
     [one] awaryjne: { $fallbacks }
    *[other] awaryjne: { $fallbacks }
 }
+cli-replay-compare-cache = { $agent }: { $share } % wejścia odczytano z pamięci podręcznej promptu
+cli-replay-compare-cache-unknown = { $agent }: udział odczytu z pamięci podręcznej nieznany (krok bez liczników pamięci podręcznej)
 cli-replay-compared = Porównanie zapisane w { $path }
 cli-replay-agent-failed = { $agent } zakończył się błędem: { $error }
 cli-replay-error-compare-too-few = Do porównania potrzeba co najmniej dwóch przebiegów
@@ -197,6 +199,7 @@ replay-report-cost = koszt { $cost } USD
 replay-report-unknown-turns = { $unknown } ocen o nieznanym koszcie
 replay-report-duration-flagged = czas { $seconds } s · oznaczone odpowiedzi: { $flagged }
 replay-report-seconds = { $seconds } s
+replay-report-cache = odczyt z pamięci podręcznej { $share } %
 replay-report-step = Krok { $id }
 replay-report-skipped = pominięty
 replay-report-manual-edit = ręczna edycja
@@ -240,6 +243,8 @@ replay-report-routes = prosty { $simple }/{ $routed }, { $fallbacks ->
    *[other] awaryjne: { $fallbacks }
 }
 replay-report-col-lint = lint slajdów
+replay-report-col-cache = odczyt z pamięci podręcznej
+replay-report-percent = { $share } %
 replay-report-lint = { $total ->
     [0] lint slajdów: brak uwag
    *[other] lint slajdów: { $counts }

@@ -161,6 +161,8 @@ cli-replay-compare-routes = { $agent }: 단순 { $simple }/{ $routed }, { $fallb
     [one] 대체 { $fallbacks }건
    *[other] 대체 { $fallbacks }건
 }
+cli-replay-compare-cache = { $agent }: 입력의 { $share }%를 프롬프트 캐시에서 읽음
+cli-replay-compare-cache-unknown = { $agent }: 캐시 읽기 비율 알 수 없음 (캐시 수가 없는 단계)
 cli-replay-compared = 비교 결과를 { $path }에 기록했습니다
 cli-replay-agent-failed = { $agent } 실패: { $error }
 cli-replay-error-compare-too-few = 비교하려면 실행이 두 개 이상 필요합니다
@@ -174,6 +176,7 @@ replay-report-cost = 비용 { $cost } USD
 replay-report-unknown-turns = 비용 미확인 회차: { $unknown }
 replay-report-duration-flagged = 소요 시간 { $seconds }초 · 표시된 답변: { $flagged }
 replay-report-seconds = { $seconds }초
+replay-report-cache = 캐시 읽기 { $share }%
 replay-report-step = 단계 { $id }
 replay-report-skipped = 건너뜀
 replay-report-manual-edit = 수동 편집
@@ -217,6 +220,8 @@ replay-report-routes = 단순 { $simple }/{ $routed }, { $fallbacks ->
    *[other] 대체 { $fallbacks }건
 }
 replay-report-col-lint = 슬라이드 검사
+replay-report-col-cache = 캐시 읽기
+replay-report-percent = { $share }%
 replay-report-lint = { $total ->
     [0] 슬라이드 검사: 문제 없음
    *[other] 슬라이드 검사: { $counts }

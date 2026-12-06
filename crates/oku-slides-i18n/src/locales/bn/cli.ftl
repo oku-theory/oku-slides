@@ -175,6 +175,8 @@ cli-replay-compare-routes = { $agent }: সরল { $simple }/{ $routed }, { $fa
     [one] ফলব্যাক { $fallbacks }টি
    *[other] ফলব্যাক { $fallbacks }টি
 }
+cli-replay-compare-cache = { $agent }: ইনপুটের { $share } % প্রম্পট ক্যাশ থেকে পড়া হয়েছে
+cli-replay-compare-cache-unknown = { $agent }: ক্যাশ থেকে পড়ার অংশ অজানা (ক্যাশ গণনা ছাড়া একটি ধাপ)
 cli-replay-compared = তুলনা { $path }-এ লেখা হয়েছে
 cli-replay-agent-failed = { $agent } ব্যর্থ হয়েছে: { $error }
 cli-replay-error-compare-too-few = তুলনা করতে অন্তত দুটি রান দরকার
@@ -188,6 +190,7 @@ replay-report-cost = খরচ { $cost } USD
 replay-report-unknown-turns = অজানা খরচের { $unknown } পাস
 replay-report-duration-flagged = সময় { $seconds } সে · চিহ্নিত উত্তর: { $flagged }
 replay-report-seconds = { $seconds } সে
+replay-report-cache = ক্যাশ থেকে পড়া { $share } %
 replay-report-step = ধাপ { $id }
 replay-report-skipped = বাদ দেওয়া
 replay-report-manual-edit = হাতে সম্পাদনা
@@ -231,6 +234,8 @@ replay-report-routes = সরল { $simple }/{ $routed }, { $fallbacks ->
    *[other] ফলব্যাক { $fallbacks }টি
 }
 replay-report-col-lint = স্লাইড যাচাই
+replay-report-col-cache = ক্যাশ থেকে পড়া
+replay-report-percent = { $share } %
 replay-report-lint = { $total ->
     [0] স্লাইড যাচাই: কোনো সমস্যা নেই
    *[other] স্লাইড যাচাই: { $counts }

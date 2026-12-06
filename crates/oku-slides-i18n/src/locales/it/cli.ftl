@@ -175,6 +175,8 @@ cli-replay-compare-routes = { $agent }: semplice { $simple }/{ $routed }, { $fal
     [one] { $fallbacks } ripiego
    *[other] { $fallbacks } ripieghi
 }
+cli-replay-compare-cache = { $agent }: { $share } % dell’input letto dalla cache del prompt
+cli-replay-compare-cache-unknown = { $agent }: quota letta dalla cache sconosciuta (un passo senza conteggio della cache)
 cli-replay-compared = Confronto scritto in { $path }
 cli-replay-agent-failed = { $agent } non è riuscito: { $error }
 cli-replay-error-compare-too-few = Servono almeno due esecuzioni per confrontarle
@@ -188,6 +190,7 @@ replay-report-cost = costo { $cost } USD
 replay-report-unknown-turns = { $unknown } passate di costo ignoto
 replay-report-duration-flagged = durata { $seconds } s · risposte segnalate: { $flagged }
 replay-report-seconds = { $seconds } s
+replay-report-cache = letto dalla cache { $share } %
 replay-report-step = Passo { $id }
 replay-report-skipped = saltato
 replay-report-manual-edit = modifica manuale
@@ -231,6 +234,8 @@ replay-report-routes = semplice { $simple }/{ $routed }, { $fallbacks ->
    *[other] { $fallbacks } ripieghi
 }
 replay-report-col-lint = lint delle diapositive
+replay-report-col-cache = letto dalla cache
+replay-report-percent = { $share } %
 replay-report-lint = { $total ->
     [0] lint delle diapositive: nessun problema
    *[other] lint delle diapositive: { $counts }

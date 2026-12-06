@@ -1,9 +1,10 @@
 //! A tab's turn log, in memory only, and the recap block a target reads of the turns it missed.
 //!
-//! Routed turns alternate between two targets. The log keeps, per turn, the target that ran it
-//! (its preset id), the user's text and the agent's final reply, each cut to [`MAX_CHARS`]. A
-//! turn going to a target starts with the turns the other target handled since that target's
-//! own last turn: the last [`MAX_TURNS`] of them, under the framing of `recap.md`.
+//! Routed turns alternate between two targets, each on a session of its own. The log keeps, per
+//! turn, the target that ran it (its lane key, `Lane::agent`), the user's text and the agent's
+//! final reply, each cut to [`MAX_CHARS`]. A turn going to a target starts with the turns the
+//! other target handled since that target's own last turn: the last [`MAX_TURNS`] of them, under
+//! the framing of `recap.md`.
 
 use std::collections::VecDeque;
 
@@ -19,7 +20,7 @@ const MAX_CHARS: usize = 600;
 /// One ended turn.
 #[derive(Debug, Clone)]
 struct Logged {
-    /// The preset id of the target that ran it.
+    /// The lane key of the target that ran it.
     target: String,
     user: String,
     reply: String,

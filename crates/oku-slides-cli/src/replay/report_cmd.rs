@@ -102,6 +102,7 @@ fn print_comparison(out: &mut Out<'_>, comparison: &Comparison, target: &Path) -
         if row.routed > 0 {
             out.line("cli-replay-compare-routes", &route_args(&row))?;
         }
+        let (cache_key, cache) = cache_line(&row);
         out.line(
             "cli-replay-compare-row",
             &[
@@ -114,6 +115,7 @@ fn print_comparison(out: &mut Out<'_>, comparison: &Comparison, target: &Path) -
                 ("flagged", row.flagged.into()),
             ],
         )?;
+        out.line(cache_key, &cache)?;
     }
     out.line("cli-replay-compared", &[("path", target.display().to_string().into())])?;
     Ok(())
@@ -127,6 +129,15 @@ fn route_args(row: &CompareRow) -> [(&'static str, FluentValue<'static>); 4] {
         ("routed", row.routed.into()),
         ("fallbacks", row.fallbacks.into()),
     ]
+}
+
+/// The cache line of `row`: its share, or a line saying it is unknown, never left out.
+fn cache_line(row: &CompareRow) -> (&'static str, Vec<(&'static str, FluentValue<'static>)>) {
+    let agent = ("agent", row.agent.clone().into());
+    match &row.cache {
+        Some(share) => ("cli-replay-compare-cache", vec![agent, ("share", share.clone().into())]),
+        None => ("cli-replay-compare-cache-unknown", vec![agent]),
+    }
 }
 
 /// `target` as a path from `base`: both absolute and canonical, so `..` steps only go up.

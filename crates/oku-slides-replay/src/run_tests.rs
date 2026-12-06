@@ -42,6 +42,7 @@ fn step(id: u32, cost_usd: Option<f64>) -> StepRecord {
         agent: None,
         model: None,
         lint: None,
+        cache: None,
     }
 }
 
@@ -395,4 +396,55 @@ fn step_record_lint_total_sums_every_rule() {
     let mut s = step(1, None);
     s.lint = Some([("overflow".to_owned(), 2), ("placeholder".to_owned(), 1), ("overlap".to_owned(), 0)].into());
     assert_that!(s.lint_total()).is_equal_to(Some(3));
+}
+
+fn cache(input: u64, read: u64, write: u64) -> CacheTokens {
+    CacheTokens { input, read, write }
+}
+
+#[test]
+fn cache_tokens_read_share_is_read_over_all_input() {
+    assert_that!(cache(10, 60, 30).read_share()).is_some().is_close_to(0.6, 1e-9);
+}
+
+#[test]
+fn cache_tokens_read_share_without_input_is_none() {
+    assert_that!(CacheTokens::default().read_share()).is_none();
+}
+
+#[test]
+fn run_record_cache_sums_the_replayed_steps() {
+    let mut skipped = step(2, None);
+    skipped.skipped = true;
+    let mut steps = vec![step(1, None), skipped, step(3, None)];
+    steps[0].cache = Some(cache(10, 20, 5));
+    steps[2].cache = Some(cache(1, 2, 3));
+    assert_that!(record(steps).cache()).is_equal_to(Some(cache(11, 22, 8)));
+}
+
+#[test]
+fn run_record_cache_with_one_unknown_step_is_none() {
+    let mut steps = vec![step(1, None), step(2, None)];
+    steps[0].cache = Some(cache(10, 20, 5));
+    assert_that!(record(steps).cache()).is_none();
+}
+
+#[test]
+fn run_record_cache_without_replayed_steps_is_none() {
+    let mut skipped = step(1, None);
+    skipped.skipped = true;
+    assert_that!(record(vec![skipped]).cache()).is_none();
+    assert_that!(record(Vec::new()).cache()).is_none();
+}
+
+#[test]
+fn step_record_cache_round_trips_and_is_absent_when_unknown() {
+    let mut known = step(1, None);
+    known.cache = Some(cache(1, 2, 3));
+    let json = serde_json::to_value(&known).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(json["cache"]).is_equal_to(serde_json::json!({"input": 1, "read": 2, "write": 3}));
+    assert_that!(serde_json::from_value::<StepRecord>(json).map(|s| s.cache)).is_ok().is_equal_to(Some(cache(1, 2, 3)));
+    let old = serde_json::to_value(step(2, None)).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(old.get("cache")).is_none();
+    assert_that!(serde_json::from_value::<StepRecord>(old).map(|s| s.cache)).is_ok().is_none();
 }

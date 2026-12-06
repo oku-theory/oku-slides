@@ -9,7 +9,8 @@ use oku_slides_core::{UsageRecord, UsageRoute};
 use oku_slides_i18n::Localizer;
 use oku_slides_platform::storage::Storage;
 use oku_slides_replay::{
-    AgentSpec, CHECKPOINT_FILE, Decision, ReplayError, SlideShot, safe_name, step_dir, write_bytes, write_json,
+    AgentSpec, CHECKPOINT_FILE, CacheTokens, Decision, ReplayError, SlideShot, safe_name, step_dir, write_bytes,
+    write_json,
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -120,6 +121,19 @@ pub(crate) fn usage_totals(records: &[UsageRecord]) -> (Option<f64>, Option<u64>
         records.iter().map(|r| r.cost.as_ref().filter(|c| c.currency == "USD").map(|c| c.amount)).sum::<Option<f64>>();
     let tokens = records.iter().map(|r| r.tokens.map(|t| t.total)).sum::<Option<u64>>();
     (cost, tokens)
+}
+
+/// The cache tokens of `records` together; `None` unless every record reports its input's
+/// cache read and write. ACP leaves open whether `input` counts the cache; Claude agents
+/// report it without, the share's denominator assumes so.
+pub(crate) fn usage_cache(records: &[UsageRecord]) -> Option<CacheTokens> {
+    if records.is_empty() {
+        return None;
+    }
+    records.iter().try_fold(CacheTokens::default(), |sum, r| {
+        let t = r.tokens.as_ref()?;
+        Some(sum.plus(CacheTokens { input: t.input, read: t.cache_read?, write: t.cache_write? }))
+    })
 }
 
 /// A slide after a step: its new PNG, or the shot of the step it last changed at.

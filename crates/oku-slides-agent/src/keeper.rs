@@ -17,25 +17,25 @@ pub enum Keep {
     ///
     /// The thread is written only if it still contains that turn.
     Thread(u32),
-    /// La session ACP ouverte pour le tour `turn` et l'empreinte de son agent.
+    /// The ACP session opened for turn `turn`, and the lane key it is kept under.
     Session {
-        /// Le tour qui l'a ouverte : effacé entre-temps, la session n'est pas gardée.
+        /// The turn that opened it: erased meanwhile, the session is not kept.
         turn: u32,
-        /// L'identifiant de la session ACP.
+        /// The ACP session id.
         id: String,
-        /// L'empreinte de l'agent.
+        /// The lane key (`Lane::agent`).
         agent: String,
     },
     /// New conversation: forget the current one and clear its thread from the hub.
     ///
     /// Replies with the forgotten session id.
     Forget(oneshot::Sender<Option<String>>),
-    /// The session known for agent fingerprint `agent`, else the current one, with its agent's.
+    /// The session kept under lane key `agent`, else the current one, with its key.
     ///
-    /// In queue order. The session another agent took over is kept aside in the conversation for
-    /// its agent: back on it, the turn resumes it, even after a restart.
+    /// In queue order. The session another lane took over is kept aside in the conversation for
+    /// its key: back on it, the turn resumes it, even after a restart.
     Lookup {
-        /// The fingerprint of the agent the turn runs on.
+        /// The key of the lane the turn runs on (`Lane::agent`).
         agent: String,
         /// Where the session goes.
         reply: oneshot::Sender<Option<(String, Option<String>)>>,
@@ -100,8 +100,8 @@ impl Keeper {
         }
     }
 
-    /// The session known for agent fingerprint `agent`, else the current one (id, agent
-    /// fingerprint), after the orders already sent.
+    /// The session kept under lane key `agent`, else the current one (id, key), after the
+    /// orders already sent.
     pub async fn lookup(&self, agent: &str) -> Option<(String, Option<String>)> {
         let (tx, rx) = oneshot::channel();
         self.send(Keep::Lookup { agent: agent.to_owned(), reply: tx });

@@ -174,6 +174,8 @@ cli-replay-compare-routes = { $agent }: basit { $simple }/{ $routed }, { $fallba
     [one] { $fallbacks } geri dönüş
    *[other] { $fallbacks } geri dönüş
 }
+cli-replay-compare-cache = { $agent }: girdinin %{ $share } kadarı istem önbelleğinden okundu
+cli-replay-compare-cache-unknown = { $agent }: önbellekten okunan pay bilinmiyor (önbellek sayısı olmayan bir adım)
 cli-replay-compared = Karşılaştırma { $path } dosyasına yazıldı
 cli-replay-agent-failed = { $agent } başarısız oldu: { $error }
 cli-replay-error-compare-too-few = Karşılaştırmak için en az iki çalıştırma gerekir
@@ -187,6 +189,7 @@ replay-report-cost = maliyet { $cost } USD
 replay-report-unknown-turns = maliyeti bilinmeyen { $unknown } geçiş
 replay-report-duration-flagged = süre { $seconds } sn · işaretlenen yanıtlar: { $flagged }
 replay-report-seconds = { $seconds } sn
+replay-report-cache = önbellekten okunan %{ $share }
 replay-report-step = Adım { $id }
 replay-report-skipped = atlandı
 replay-report-manual-edit = elle düzenleme
@@ -230,6 +233,8 @@ replay-report-routes = basit { $simple }/{ $routed }, { $fallbacks ->
    *[other] { $fallbacks } geri dönüş
 }
 replay-report-col-lint = slayt denetimi
+replay-report-col-cache = önbellekten okunan
+replay-report-percent = %{ $share }
 replay-report-lint = { $total ->
     [0] slayt denetimi: bulgu yok
    *[other] slayt denetimi: { $counts }

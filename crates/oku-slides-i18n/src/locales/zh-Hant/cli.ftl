@@ -161,6 +161,8 @@ cli-replay-compare-routes = { $agent }：簡單 { $simple }/{ $routed }，{ $fal
     [one] 回退 { $fallbacks }次
    *[other] 回退 { $fallbacks }次
 }
+cli-replay-compare-cache = { $agent }：輸入的 { $share }% 讀自提示詞快取
+cli-replay-compare-cache-unknown = { $agent }：快取讀取占比未知（有步驟缺少快取計數）
 cli-replay-compared = 比較結果已寫入 { $path }
 cli-replay-agent-failed = { $agent } 失敗：{ $error }
 cli-replay-error-compare-too-few = 至少需要兩次執行才能比較
@@ -174,6 +176,7 @@ replay-report-cost = 費用 { $cost } USD
 replay-report-unknown-turns = 費用未知的評判輪次：{ $unknown }
 replay-report-duration-flagged = 時長 { $seconds }秒 · 被標記的回答：{ $flagged }
 replay-report-seconds = { $seconds }秒
+replay-report-cache = 快取讀取 { $share }%
 replay-report-step = 步驟 { $id }
 replay-report-skipped = 已跳過
 replay-report-manual-edit = 手動編輯
@@ -217,6 +220,8 @@ replay-report-routes = 簡單 { $simple }/{ $routed }，{ $fallbacks ->
    *[other] 回退 { $fallbacks }次
 }
 replay-report-col-lint = 投影片檢查
+replay-report-col-cache = 快取讀取
+replay-report-percent = { $share }%
 replay-report-lint = { $total ->
     [0] 投影片檢查：無問題
    *[other] 投影片檢查：{ $counts }

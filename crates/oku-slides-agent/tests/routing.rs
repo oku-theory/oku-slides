@@ -131,31 +131,150 @@ async fn routed_first_tab_turn_runs_on_the_complex_target() {
     )]);
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn same_preset_targets_share_one_session_and_switch_model() {
+/// Both targets on one preset: the complex asks `complex_model`, the simple `small`.
+fn same_preset(complex_model: Option<&str>) -> (Value, Routed) {
     let models = json!([{ "id": "big", "name": "Big" }, { "id": "small", "name": "Small" }]);
-    let script = json!({ "models": models, "turns": [ { "chunks": ["Done."] } ] });
+    let script = json!({ "resume": true, "models": models, "turns": [ { "chunks": ["Done."] } ] });
     let routed = Routed {
-        complex_model: Some("big".to_owned()),
+        complex_model: complex_model.map(str::to_owned),
         simple: Simple::SamePreset(Some("small".to_owned())),
         router: Router::with_backend(Markers),
     };
+    (script, routed)
+}
+
+/// Each `session/set_config_option` in `log`: its session and the model it asks.
+fn asked(log: &std::path::Path) -> Vec<(String, String)> {
+    logged(log, "session/set_config_option")
+        .iter()
+        .map(|p| {
+            (p["sessionId"].as_str().unwrap_or_default().to_owned(), p["value"].as_str().unwrap_or_default().to_owned())
+        })
+        .collect()
+}
+
+/// `small` asked on each of `sessions`, in order.
+fn small_on(sessions: &[&str]) -> Vec<(String, String)> {
+    sessions.iter().map(|&s| (s.to_owned(), "small".to_owned())).collect()
+}
+
+fn ids(names: &[&str]) -> Vec<String> {
+    names.iter().map(|&s| s.to_owned()).collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn same_preset_targets_keep_one_session_each_on_its_own_model() {
+    let (script, routed) = same_preset(Some("big"));
+    let h = start_routed(script, routed).await;
+    let edit = format!("{SIMPLE} make the title bigger");
+    say(&h, "Hello").await;
+    say(&h, &edit).await;
+    say(&h, "Rewrite the whole story").await;
+    say(&h, "Then shorten it").await;
+
+    assert_that!(sessions_in(&h.log, "session/new")).has_length(2);
+    assert_that!(sessions_in(&h.log, "session/prompt")).is_equal_to(ids(&["sess-1", "sess-2", "sess-1", "sess-1"]));
+    // The complex session runs `big` from the start; only the simple one asks its model, once.
+    assert_that!(asked(&h.log)).is_equal_to(vec![("sess-2".to_owned(), "small".to_owned())]);
+    // Each session reads what the other ran since its own last turn, once.
+    let prompts = prompts(&h.log);
+    let holds = |n: usize, text: &str| prompts[n].iter().any(|b| b.contains(text));
+    assert_that!(holds(1, "User: Hello")).is_true();
+    assert_that!(holds(2, &format!("User: {edit}"))).is_true();
+    assert_that!(holds(2, "User: Hello")).is_false();
+    assert_that!(holds(3, "User: ")).is_false();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn same_preset_complex_target_without_a_model_asks_none() {
+    let (script, routed) = same_preset(None);
     let h = start_routed(script, routed).await;
     say(&h, "Hello").await;
     say(&h, &format!("{SIMPLE} make the title bigger")).await;
     say(&h, "Rewrite the whole story").await;
 
-    assert_that!(sessions_in(&h.log, "session/new")).has_length(1);
-    let session = sessions_in(&h.log, "session/prompt");
-    assert_that!(session).has_length(3);
-    assert_that!(session.iter().all(|s| *s == session[0])).is_true();
-    let asked: Vec<String> = logged(&h.log, "session/set_config_option")
-        .iter()
-        .map(|p| p["value"].as_str().unwrap_or_default().to_owned())
-        .collect();
-    assert_that!(asked).is_equal_to(vec!["small".to_owned(), "big".to_owned()]);
-    // One session saw every turn: no recap.
-    assert_that!(prompts(&h.log).iter().flatten().any(|b| b.contains("User: Hello"))).is_false();
+    assert_that!(sessions_in(&h.log, "session/prompt")).is_equal_to(ids(&["sess-1", "sess-2", "sess-1"]));
+    assert_that!(asked(&h.log)).is_equal_to(vec![("sess-2".to_owned(), "small".to_owned())]);
+}
+
+/// Runs `before`, restarts, runs `after`: the sessions resumed (sorted) and opened, and the
+/// session of each turn after the restart, and every model asked. The turn log does not survive it: the first turn
+/// after it goes complex by rule.
+async fn across_a_restart(before: &[&str], after: &[&str]) -> Restarted {
+    let (script, routed) = same_preset(Some("big"));
+    let h = start_routed(script.clone(), routed).await;
+    for text in before {
+        say(&h, text).await;
+    }
+    let h = h.restart(script, Some(same_preset(Some("big")).1)).await;
+    for text in after {
+        say(&h, text).await;
+    }
+    let mut resumed = sessions_in(&h.log, "session/resume");
+    resumed.sort();
+    let prompted = sessions_in(&h.log, "session/prompt");
+    let ran = prompted[before.len()..].to_vec();
+    Restarted { resumed, opened: sessions_in(&h.log, "session/new").len(), ran, asked: asked(&h.log) }
+}
+
+/// What [`across_a_restart`] saw.
+struct Restarted {
+    resumed: Vec<String>,
+    opened: usize,
+    ran: Vec<String>,
+    asked: Vec<(String, String)>,
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn same_preset_sessions_resume_on_their_own_target_when_simple_ran_last() {
+    let edit = format!("{SIMPLE} make the title bigger");
+    let r = across_a_restart(&["Hello", &edit], &["Rewrite it", &format!("{SIMPLE} and bold")]).await;
+
+    assert_that!(r.resumed).is_equal_to(ids(&["sess-1", "sess-2"]));
+    assert_that!(r.opened).is_equal_to(2);
+    assert_that!(r.ran).is_equal_to(ids(&["sess-1", "sess-2"]));
+    // The resumed simple session asks its model again; the complex one never asks.
+    assert_that!(r.asked).is_equal_to(small_on(&["sess-2", "sess-2"]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn same_preset_sessions_resume_on_their_own_target_when_complex_ran_last() {
+    let edit = format!("{SIMPLE} make the title bigger");
+    let r = across_a_restart(&["Hello", &edit, "Rewrite it"], &["Shorten it", &format!("{SIMPLE} and bold")]).await;
+
+    assert_that!(r.resumed).is_equal_to(ids(&["sess-1", "sess-2"]));
+    assert_that!(r.opened).is_equal_to(2);
+    assert_that!(r.ran).is_equal_to(ids(&["sess-1", "sess-2"]));
+    // The resumed simple session asks its model again; the complex one never asks.
+    assert_that!(r.asked).is_equal_to(small_on(&["sess-2", "sess-2"]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn complex_session_kept_alone_never_resumes_on_the_simple_target() {
+    // A conversation that only ever ran the complex target keeps its session alone.
+    let r = across_a_restart(&["Hello"], &["Rewrite it", &format!("{SIMPLE} make the title bigger")]).await;
+
+    // The simple target opens its own session; the complex one resumes its own.
+    assert_that!(r.resumed).is_equal_to(ids(&["sess-1"]));
+    assert_that!(r.opened).is_equal_to(2);
+    // The new process numbers again from `sess-1`: the simple session is the one opened after
+    // the restart, the only one asked for `small`.
+    assert_that!(r.asked).is_equal_to(small_on(&["sess-1"]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn new_conversation_forgets_both_sessions_of_one_preset() {
+    let (script, routed) = same_preset(Some("big"));
+    let h = start_routed(script, routed).await;
+    say(&h, "Hello").await;
+    say(&h, &format!("{SIMPLE} make the title bigger")).await;
+    let mut rx = h.tab("t-1").agent.subscribe();
+    h.tab("t-1").agent.new_conversation();
+    common::until(&mut rx, |e| matches!(e, AgentEvent::Conversation)).await;
+    say(&h, "Hello again").await;
+    say(&h, &format!("{SIMPLE} make it red")).await;
+
+    assert_that!(sessions_in(&h.log, "session/prompt")).is_equal_to(ids(&["sess-1", "sess-2", "sess-3", "sess-4"]));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -244,59 +363,6 @@ async fn simple_target_given_up_by_one_tab_is_not_waited_for_by_a_turn_already_r
 
     assert_that!(logged(&h.log_bis, "initialize")).has_length(1);
     assert_that!(said(&h.log)).has_length(4);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn same_preset_complex_target_without_a_model_restores_the_sessions_own() {
-    let models = json!([{ "id": "big", "name": "Big" }, { "id": "small", "name": "Small" }]);
-    let script = json!({ "models": models, "turns": [ { "chunks": ["Done."] } ] });
-    let routed = Routed {
-        complex_model: None,
-        simple: Simple::SamePreset(Some("small".to_owned())),
-        router: Router::with_backend(Markers),
-    };
-    let h = start_routed(script, routed).await;
-    say(&h, "Hello").await;
-    say(&h, &format!("{SIMPLE} make the title bigger")).await;
-    say(&h, "Rewrite the whole story").await;
-
-    let asked: Vec<String> = logged(&h.log, "session/set_config_option")
-        .iter()
-        .map(|p| p["value"].as_str().unwrap_or_default().to_owned())
-        .collect();
-    assert_that!(asked).is_equal_to(vec!["small".to_owned(), "big".to_owned()]);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn same_preset_complex_target_restores_the_model_of_a_session_resumed_without_options() {
-    let models = json!([{ "id": "big", "name": "Big" }, { "id": "small", "name": "Small" }]);
-    let script = json!({
-        "resume": true,
-        "no_options_on_reopen": true,
-        "models": models,
-        "turns": [ { "chunks": ["Done."] } ],
-        "by_prompt": { "crash": { "crash": true } }
-    });
-    let routed = Routed {
-        complex_model: None,
-        simple: Simple::SamePreset(Some("small".to_owned())),
-        router: Router::with_backend(Markers),
-    };
-    let h = start_routed(script, routed).await;
-    say(&h, "Hello").await;
-    // Relaunched, the agent resumes the session without telling its model.
-    let mut rx = h.tab("t-1").agent.subscribe();
-    h.tab("t-1").agent.prompt("crash".to_owned(), AgentUi::default());
-    common::wait_error(&mut rx).await;
-    say(&h, &format!("{SIMPLE} make the title bigger")).await;
-    say(&h, "Rewrite the whole story").await;
-
-    assert_that!(sessions_in(&h.log, "session/resume")).has_length(1);
-    let asked: Vec<String> = logged(&h.log, "session/set_config_option")
-        .iter()
-        .map(|p| p["value"].as_str().unwrap_or_default().to_owned())
-        .collect();
-    assert_that!(asked).is_equal_to(vec!["small".to_owned(), "big".to_owned()]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

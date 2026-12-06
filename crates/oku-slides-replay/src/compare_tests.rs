@@ -49,6 +49,7 @@ fn step(id: u32, headline: Option<f32>) -> StepRecord {
         agent: None,
         model: None,
         lint: None,
+        cache: None,
     }
 }
 
@@ -195,6 +196,7 @@ fn compare_two_agents_same_start_gives_rows() {
         simple: 0,
         routed: 0,
         fallbacks: 0,
+        cache: None,
     };
     assert_that!(rows[0]).is_equal_to(row("claude", "4.00", "+0.00", "3.50", 0));
     assert_that!(rows[1]).is_equal_to(row("codex", "4.50", "+0.50", "4.50", 1));
@@ -260,6 +262,17 @@ fn compare_counts_fallback_steps() {
     assert_that!(comparison.rows().iter().map(|r| r.fallbacks).collect::<Vec<_>>()).is_equal_to(vec![2, 0]);
     let simple: Vec<_> = comparison.rows().iter().map(|r| (r.simple, r.routed)).collect();
     assert_that!(simple).is_equal_to(vec![(1, 3), (0, 0)]);
+}
+
+#[test]
+fn compare_cache_share_against_a_run_without_cache_data() {
+    let mut a = run("a", &[(1, Some(3.0))], Some(3.0));
+    a.steps[0].cache = Some(CacheTokens { input: 1, read: 3, write: 0 });
+    let b = run("b", &[(1, Some(3.0))], Some(3.0));
+    let comparison = compare(&dirs(vec![a, b])).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(comparison.runs[1].cache).is_none();
+    let rows: Vec<_> = comparison.rows().into_iter().map(|r| r.cache).collect();
+    assert_that!(rows).is_equal_to(vec![Some("75.0".to_owned()), None]);
 }
 
 #[test]

@@ -76,6 +76,9 @@ pub fn agent_fingerprint(preset: &str, command: &str, args: &[String]) -> String
     hex::encode(h.finalize())
 }
 
+/// The role qualifying a simple target's fingerprint on a shared link.
+const SIMPLE_ROLE: &str = "simple";
+
 /// Où livrer ce qui arrive pour une session : le fil et les surfaces de son onglet.
 #[derive(Debug, Clone)]
 pub(crate) struct Route {
@@ -218,6 +221,14 @@ impl Link {
     pub fn agent_id(&self) -> String {
         let launch = &self.inner.launch.launch;
         agent_fingerprint(self.inner.launch.preset.as_deref().unwrap_or_default(), &launch.command, &launch.args)
+    }
+
+    /// The fingerprint a simple target sharing this link keeps its own session under.
+    ///
+    /// Different from [`Self::agent_id`], so each target of one agent resumes only its own
+    /// session: the hash of the role and the agent's fingerprint, not of a command.
+    pub(crate) fn simple_agent_id(&self) -> String {
+        agent_fingerprint(SIMPLE_ROLE, &self.agent_id(), &[])
     }
 
     /// The model asked of each session of the agent; `None`: the agent's own.

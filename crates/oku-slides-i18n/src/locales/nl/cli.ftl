@@ -175,6 +175,8 @@ cli-replay-compare-routes = { $agent }: eenvoudig { $simple }/{ $routed }, { $fa
     [one] { $fallbacks } terugval
    *[other] { $fallbacks } terugvallen
 }
+cli-replay-compare-cache = { $agent }: { $share } % van de invoer uit de promptcache gelezen
+cli-replay-compare-cache-unknown = { $agent }: aandeel uit de cache onbekend (een stap zonder cachetelling)
 cli-replay-compared = Vergelijking geschreven naar { $path }
 cli-replay-agent-failed = { $agent } is mislukt: { $error }
 cli-replay-error-compare-too-few = Er zijn minstens twee uitvoeringen nodig om ze te vergelijken
@@ -188,6 +190,7 @@ replay-report-cost = kosten { $cost } USD
 replay-report-unknown-turns = { $unknown } rondes met onbekende kosten
 replay-report-duration-flagged = duur { $seconds } s · gemarkeerde antwoorden: { $flagged }
 replay-report-seconds = { $seconds } s
+replay-report-cache = uit de cache gelezen { $share } %
 replay-report-step = Stap { $id }
 replay-report-skipped = overgeslagen
 replay-report-manual-edit = handmatige bewerking
@@ -231,6 +234,8 @@ replay-report-routes = eenvoudig { $simple }/{ $routed }, { $fallbacks ->
    *[other] { $fallbacks } terugvallen
 }
 replay-report-col-lint = dia-lint
+replay-report-col-cache = uit de cache gelezen
+replay-report-percent = { $share } %
 replay-report-lint = { $total ->
     [0] dia-lint: geen bevindingen
    *[other] dia-lint: { $counts }

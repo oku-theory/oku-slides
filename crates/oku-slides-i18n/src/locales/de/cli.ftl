@@ -175,6 +175,8 @@ cli-replay-compare-routes = { $agent }: einfach { $simple }/{ $routed }, { $fall
     [one] { $fallbacks } Rückfall
    *[other] { $fallbacks } Rückfälle
 }
+cli-replay-compare-cache = { $agent }: { $share } % der Eingabe aus dem Prompt-Cache gelesen
+cli-replay-compare-cache-unknown = { $agent }: Anteil aus dem Cache unbekannt (ein Schritt ohne Cache-Zählung)
 cli-replay-compared = Vergleich in { $path } geschrieben
 cli-replay-agent-failed = { $agent } ist fehlgeschlagen: { $error }
 cli-replay-error-compare-too-few = Zum Vergleichen sind mindestens zwei Läufe nötig
@@ -188,6 +190,7 @@ replay-report-cost = Kosten { $cost } USD
 replay-report-unknown-turns = { $unknown } Durchgänge mit unbekannten Kosten
 replay-report-duration-flagged = Dauer { $seconds } s · markierte Antworten: { $flagged }
 replay-report-seconds = { $seconds } s
+replay-report-cache = aus dem Cache gelesen { $share } %
 replay-report-step = Schritt { $id }
 replay-report-skipped = übersprungen
 replay-report-manual-edit = manuelle Änderung
@@ -231,6 +234,8 @@ replay-report-routes = einfach { $simple }/{ $routed }, { $fallbacks ->
    *[other] { $fallbacks } Rückfälle
 }
 replay-report-col-lint = Folien-Lint
+replay-report-col-cache = aus dem Cache gelesen
+replay-report-percent = { $share } %
 replay-report-lint = { $total ->
     [0] Folien-Lint: keine Befunde
    *[other] Folien-Lint: { $counts }

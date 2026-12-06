@@ -7,7 +7,7 @@ use oku_slides_i18n::english;
 
 use super::*;
 use crate::compare::compare;
-use crate::run::{AgentSpec, RunMeta, SlideShot, StepRecord, StopReason};
+use crate::run::{AgentSpec, CacheTokens, RunMeta, SlideShot, StepRecord, StopReason};
 use crate::scores::{Scores, Verdict};
 use crate::{Judged, StepRange};
 use oku_slides_core::UsageRoute;
@@ -74,6 +74,7 @@ fn run(agent: &str, headline: f32, answer: bool) -> RunRecord {
             agent: None,
             model: None,
             lint: None,
+            cache: None,
         }],
         final_judged: Some(verdict(headline, EVIL)),
     }
@@ -152,5 +153,17 @@ fn comparison_shows_the_routes_of_a_routed_run_only() {
     let c = compare(&pairs).unwrap_or_else(|e| panic!("{e}"));
     let html = render_comparison(&c, &runs, english());
     assert_that!(html.as_str()).contains("<td>simple 1/3, 1 fallback</td>");
-    assert_that!(html.matches("<td>-</td>").count()).is_equal_to(1);
+    // The first run's routes, and both runs' unknown cache share.
+    assert_that!(html.matches("<td>-</td>").count()).is_equal_to(3);
+}
+
+#[test]
+fn comparison_shows_the_cache_share_in_french() {
+    let mut runs = [run("claude", 3.0, false), run("codex", 4.0, true)];
+    runs[0].steps[0].cache = Some(CacheTokens { input: 1, read: 1, write: 0 });
+    let pairs: Vec<(PathBuf, RunRecord)> = ["a", "b"].iter().map(PathBuf::from).zip(runs.iter().cloned()).collect();
+    let c = compare(&pairs).unwrap_or_else(|e| panic!("{e}"));
+    let html = render_comparison(&c, &runs, &oku_slides_i18n::Localizer::new(Some("fr")));
+    assert_that!(html.as_str()).contains("<th>lu du cache</th>");
+    assert_that!(html.as_str()).contains("<td>50.0 %</td>");
 }

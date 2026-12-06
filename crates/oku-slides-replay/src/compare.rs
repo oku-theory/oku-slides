@@ -6,7 +6,8 @@ use std::path::PathBuf;
 use serde::Serialize;
 
 use crate::error::ReplayError;
-use crate::run::{AgentSpec, CostTotal, RunRecord};
+use crate::report::cache_percent;
+use crate::run::{AgentSpec, CacheTokens, CostTotal, RunRecord};
 use crate::scores::{Judged, Scores};
 
 /// One run in a [`Comparison`].
@@ -42,6 +43,8 @@ pub struct RunSummary {
     pub lint: Option<u32>,
     /// `lint` minus the first run's; `None` when either side is.
     pub lint_delta: Option<i64>,
+    /// The replayed steps' cache tokens together; `None` when a step's are unknown.
+    pub cache: Option<CacheTokens>,
 }
 
 /// Runs of one scenario, from one start, with one judge, side by side.
@@ -114,6 +117,7 @@ pub fn compare(runs: &[(PathBuf, RunRecord)]) -> Result<Comparison, ReplayError>
                 fallbacks: run.fallbacks(),
                 lint,
                 lint_delta: lint.zip(reference_lint).map(|(n, r)| i64::from(n) - i64::from(r)),
+                cache: run.cache(),
             }
         })
         .collect();
@@ -152,6 +156,7 @@ impl Comparison {
                 simple: r.simple,
                 routed: r.routed,
                 fallbacks: r.fallbacks,
+                cache: cache_percent(r.cache),
             })
             .collect()
     }
@@ -180,6 +185,8 @@ pub struct CompareRow {
     pub routed: usize,
     /// Steps the router could not decide.
     pub fallbacks: usize,
+    /// The share of the input read from the prompt cache, in percent; `None`: unknown.
+    pub cache: Option<String>,
 }
 
 /// The judged outcome's mean scores and headline, when it has a verdict.

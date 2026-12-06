@@ -191,6 +191,8 @@ cli-replay-compare-routes = { $agent }: بسيط { $simple }/{ $routed }، { $fa
     [one] رجوع احتياطي واحد
    *[other] { $fallbacks } حالات رجوع احتياطي
 }
+cli-replay-compare-cache = { $agent }: { $share }% من المدخلات قُرئت من الذاكرة المؤقتة للموجّه
+cli-replay-compare-cache-unknown = { $agent }: نسبة القراءة من الذاكرة المؤقتة غير معروفة (خطوة بلا عدّ للذاكرة المؤقتة)
 cli-replay-compared = كُتبت المقارنة في { $path }
 cli-replay-agent-failed = فشل { $agent }: { $error }
 cli-replay-error-compare-too-few = يلزم تشغيلان على الأقل لإجراء المقارنة
@@ -204,6 +206,7 @@ replay-report-cost = التكلفة { $cost } USD
 replay-report-unknown-turns = { $unknown } جولات بتكلفة غير معروفة
 replay-report-duration-flagged = المدة { $seconds } ث · إجابات معلَّمة: { $flagged }
 replay-report-seconds = { $seconds } ث
+replay-report-cache = مقروء من الذاكرة المؤقتة { $share }%
 replay-report-step = الخطوة { $id }
 replay-report-skipped = تم تخطيها
 replay-report-manual-edit = تعديل يدوي
@@ -247,6 +250,8 @@ replay-report-routes = بسيط { $simple }/{ $routed }، { $fallbacks ->
    *[other] { $fallbacks } حالات رجوع احتياطي
 }
 replay-report-col-lint = فحص الشرائح
+replay-report-col-cache = مقروء من الذاكرة المؤقتة
+replay-report-percent = { $share }%
 replay-report-lint = { $total ->
     [0] فحص الشرائح: لا ملاحظات
    *[other] فحص الشرائح: { $counts }

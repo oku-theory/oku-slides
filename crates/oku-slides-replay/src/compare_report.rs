@@ -6,7 +6,7 @@ use crate::compare::{Comparison, RunSummary};
 use oku_slides_i18n::Localizer;
 
 use crate::html::{escape, figure, page, put, rel_url, t, tw};
-use crate::report::{DIMENSIONS, answers, judged_block, lint_line};
+use crate::report::{DIMENSIONS, answers, cache_percent, judged_block, lint_line};
 use crate::run::{RunRecord, SlideShot};
 
 /// The comparison `c` of `runs` (in the same order), as a complete page in the language of `l`.
@@ -77,7 +77,7 @@ fn headline_table(body: &mut String, c: &Comparison, l: &Localizer) {
     for key in DIMENSIONS {
         put!(body, "<th>{}</th>", t(l, key));
     }
-    for key in ["steps-mean", "cost", "duration", "flagged", "routes", "lint"] {
+    for key in ["steps-mean", "cost", "duration", "flagged", "routes", "lint", "cache"] {
         put!(body, "<th>{}</th>", t(l, &format!("replay-report-col-{key}")));
     }
     body.push_str("</tr>\n");
@@ -97,13 +97,15 @@ fn headline_table(body: &mut String, c: &Comparison, l: &Localizer) {
         let seconds = tw(l, "replay-report-seconds", &[("seconds", &(run.duration_ms / 1000).to_string())]);
         put!(
             body,
-            "<td>{}</td><td>{}</td><td>{seconds}</td><td>{}</td><td>{}</td><td>{} {}</td></tr>\n",
+            "<td>{}</td><td>{}</td><td>{seconds}</td><td>{}</td><td>{}</td><td>{} {}</td><td>{}</td></tr>\n",
             number(run.steps_mean),
             cost(run, l),
             run.flagged,
             routes(run, l),
             run.lint.map_or_else(|| "-".to_owned(), |n| n.to_string()),
-            lint_delta_span(run.lint_delta)
+            lint_delta_span(run.lint_delta),
+            cache_percent(run.cache)
+                .map_or_else(|| "-".to_owned(), |share| l.tr_with("replay-report-percent", &[("share", share.into())]))
         );
     }
     body.push_str("</table>\n</section>\n");

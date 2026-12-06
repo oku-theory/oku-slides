@@ -175,6 +175,8 @@ cli-replay-compare-routes = { $agent }: simple { $simple }/{ $routed }, { $fallb
     [one] { $fallbacks } fallback
    *[other] { $fallbacks } fallbacks
 }
+cli-replay-compare-cache = { $agent }: { $share } % of the input read from the prompt cache
+cli-replay-compare-cache-unknown = { $agent }: cache read share unknown (a step without cache counts)
 cli-replay-compared = Comparison written to { $path }
 cli-replay-agent-failed = { $agent } failed: { $error }
 cli-replay-error-compare-too-few = At least two runs are needed to compare them
@@ -188,6 +190,7 @@ replay-report-cost = cost { $cost } USD
 replay-report-unknown-turns = { $unknown } turns of unknown cost
 replay-report-duration-flagged = duration { $seconds } s · flagged answers: { $flagged }
 replay-report-seconds = { $seconds } s
+replay-report-cache = cache read { $share } %
 replay-report-step = Step { $id }
 replay-report-skipped = skipped
 replay-report-manual-edit = manual edit
@@ -231,6 +234,8 @@ replay-report-routes = simple { $simple }/{ $routed }, { $fallbacks ->
    *[other] { $fallbacks } fallbacks
 }
 replay-report-col-lint = slide lint
+replay-report-col-cache = cache read
+replay-report-percent = { $share } %
 replay-report-lint = { $total ->
     [0] slide lint: no findings
    *[other] slide lint: { $counts }

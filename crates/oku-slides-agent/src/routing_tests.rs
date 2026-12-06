@@ -56,6 +56,27 @@ fn other_preset_targets_route_on_a_link_of_their_own() {
 }
 
 #[test]
+fn simple_lane_sharing_the_complex_link_keeps_its_session_under_its_own_key() {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("temp dir: {e}"));
+    let platform = platform(dir.path(), Target::new("faux", Some("small".into())), Target::new("faux", None));
+    let link = complex_link(&platform);
+    let routing = Routing::from_settings(&platform, &link).unwrap_or_else(|| panic!("routed"));
+    let lane = Lane::simple(&routing, &link);
+    assert_that!(lane.agent).is_equal_to(link.simple_agent_id());
+    assert_that!(lane.model).is_equal_to(Some("small".to_owned()));
+    assert_that!(Lane::of(&link, None).agent).is_equal_to(link.agent_id());
+}
+
+#[test]
+fn simple_lane_on_its_own_link_keeps_its_session_under_that_agent() {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("temp dir: {e}"));
+    let platform = platform(dir.path(), Target::new("bis", None), Target::new("faux", None));
+    let link = complex_link(&platform);
+    let routing = Routing::from_settings(&platform, &link).unwrap_or_else(|| panic!("routed"));
+    assert_that!(Lane::simple(&routing, &link).agent).is_equal_to(routing.simple.agent_id());
+}
+
+#[test]
 fn usage_route_names_the_role_and_the_reason() {
     let decided = Route { role: Role::Simple, reason: RouteReason::Decided { p_simple: 0.734 } };
     let rule = Route { role: Role::Complex, reason: RouteReason::Rule(HardRule::NotDeck) };

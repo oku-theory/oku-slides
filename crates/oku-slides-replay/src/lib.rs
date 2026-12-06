@@ -31,8 +31,8 @@ pub use judge::{
 pub use range::StepRange;
 pub use report::{References, StepReference, render_report};
 pub use run::{
-    AdoptedVersion, AgentSpec, BaseRef, CHECKPOINT_FILE, CostTotal, RUN_FILE, RunMeta, RunRecord, SlideShot,
-    StepRecord, StopReason, checkpoint_for, safe_name, start_checkpoint, step_dir, write_bytes, write_json,
+    AdoptedVersion, AgentSpec, BaseRef, CHECKPOINT_FILE, CacheTokens, CostTotal, RUN_FILE, RunMeta, RunRecord,
+    SlideShot, StepRecord, StopReason, checkpoint_for, safe_name, start_checkpoint, step_dir, write_bytes, write_json,
 };
 pub use scenario::{AnswerRule, ChoiceDefault, Defaults, Scenario, Step, Substitute, Toggle};
 pub use scores::{Judged, Scores, SlideComment, Verdict, Weights};

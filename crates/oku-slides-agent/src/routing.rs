@@ -1,12 +1,13 @@
 //! The turn router in a tab's agent: which target, simple or complex, runs a turn.
 //!
 //! The stack builds one [`Routing`] when the settings' targets differ: one router for every tab,
-//! and the simple target's link (the complex link itself when both targets share a preset). A
-//! deck tab's turn is classified before it connects; any other tab's turn, and any turn the router
-//! cannot decide in time, goes to the complex target, as does a turn whose simple target cannot
-//! start (recorded as a fallback). A simple target that failed to start is not tried again in
-//! this app run: its later simple turns go to complex at once, recorded as the same fallback.
-//! The user's text stays in the process: logs carry the route and its reason only.
+//! and the simple target's link (the complex link itself when both targets share a preset, each
+//! target then on a session of its own, see [`Lane::agent`]). A deck tab's turn is classified
+//! before it connects; any other tab's turn, and any turn the router cannot decide in time, goes
+//! to the complex target, as does a turn whose simple target cannot start (recorded as a
+//! fallback). A simple target that failed to start is not tried again in this app run: its later
+//! simple turns go to complex at once, recorded as the same fallback. The user's text stays in
+//! the process: logs carry the route and its reason only.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -93,8 +94,10 @@ pub(crate) struct Lane {
     pub link: Link,
     /// The model the turn asks of its session; `None`: the session's.
     pub model: Option<String>,
-    /// Its name in the tab's turn log: its preset id.
-    pub target: String,
+    /// The fingerprint its session is kept under, and its name in the tab's turn log: the
+    /// link's [`Link::agent_id`], or [`Link::simple_agent_id`] for a simple target sharing the
+    /// complex link, so each target keeps a session of its own on its own model.
+    pub agent: String,
     /// The router's choice, recorded with the turn's usage; `None` when the tab is not routed.
     pub route: Option<UsageRoute>,
     /// The recap of the turns the target missed, sent before the turn's guides.
@@ -107,8 +110,16 @@ pub(crate) struct Lane {
 impl Lane {
     /// The lane of `link`, asking `model`, unrouted.
     fn of(link: &Link, model: Option<String>) -> Self {
-        let target = link.preset().unwrap_or_else(|| link.agent_id());
-        Self { link: link.clone(), model, target, route: None, recap: None, instead: None }
+        Self { link: link.clone(), model, agent: link.agent_id(), route: None, recap: None, instead: None }
+    }
+
+    /// The simple target's lane, unrouted: on the complex link, under a key of its own.
+    pub(crate) fn simple(routing: &Routing, complex: &Link) -> Self {
+        let mut lane = Self::of(&routing.simple, routing.simple_model.clone());
+        if routing.simple.shares(complex) {
+            lane.agent = routing.simple.simple_agent_id();
+        }
+        lane
     }
 }
 
@@ -174,7 +185,7 @@ pub(crate) async fn route(
     tracing::info!(tab = %ctx.tab.tab(), turn, route = %recorded.role, reason = %recorded.reason, ?p_simple, "router: turn routed");
     let complex_lane = |route: UsageRoute| {
         let mut lane = Lane::of(complex, complex.wanted_model());
-        lane.recap = log.recap_for(&lane.target, &framing);
+        lane.recap = log.recap_for(&lane.agent, &framing);
         lane.route = Some(route);
         lane
     };
@@ -184,8 +195,8 @@ pub(crate) async fn route(
         // Not tried again: a target that hangs in its handshake would delay every simple turn.
         Role::Simple if routing.simple_unusable() => complex_lane(fallback()),
         Role::Simple => {
-            let mut lane = Lane::of(&routing.simple, routing.simple_model.clone());
-            lane.recap = log.recap_for(&lane.target, &framing);
+            let mut lane = Lane::simple(routing, complex);
+            lane.recap = log.recap_for(&lane.agent, &framing);
             lane.route = Some(recorded);
             // A simple target of its own may fail to start: the complex one runs the turn then.
             if !routing.simple.shares(complex) {

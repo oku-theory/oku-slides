@@ -161,6 +161,8 @@ cli-replay-compare-routes = { $agent }: ง่าย { $simple }/{ $routed }, { 
     [one] สำรอง { $fallbacks } ครั้ง
    *[other] สำรอง { $fallbacks } ครั้ง
 }
+cli-replay-compare-cache = { $agent }: อ่านอินพุต { $share }% จากแคชพรอมต์
+cli-replay-compare-cache-unknown = { $agent }: ไม่ทราบสัดส่วนที่อ่านจากแคช (มีขั้นตอนที่ไม่มีจำนวนแคช)
 cli-replay-compared = เขียนผลการเปรียบเทียบไว้ที่ { $path } แล้ว
 cli-replay-agent-failed = { $agent } ล้มเหลว: { $error }
 cli-replay-error-compare-too-few = ต้องมีการรันอย่างน้อยสองครั้งจึงจะเปรียบเทียบได้
@@ -174,6 +176,7 @@ replay-report-cost = ค่าใช้จ่าย { $cost } USD
 replay-report-unknown-turns = { $unknown } รอบที่ไม่ทราบค่าใช้จ่าย
 replay-report-duration-flagged = ระยะเวลา { $seconds } วินาที · คำตอบที่ถูกตั้งค่าสถานะ: { $flagged }
 replay-report-seconds = { $seconds } วินาที
+replay-report-cache = อ่านจากแคช { $share }%
 replay-report-step = ขั้น { $id }
 replay-report-skipped = ข้ามแล้ว
 replay-report-manual-edit = แก้ไขด้วยมือ
@@ -217,6 +220,8 @@ replay-report-routes = ง่าย { $simple }/{ $routed }, { $fallbacks ->
    *[other] สำรอง { $fallbacks } ครั้ง
 }
 replay-report-col-lint = ตรวจสไลด์
+replay-report-col-cache = อ่านจากแคช
+replay-report-percent = { $share }%
 replay-report-lint = { $total ->
     [0] ตรวจสไลด์: ไม่พบปัญหา
    *[other] ตรวจสไลด์: { $counts }

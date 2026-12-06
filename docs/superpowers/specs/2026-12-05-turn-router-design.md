@@ -46,9 +46,9 @@ complex = Claude) — the user asked for the latter to be possible.
 
 - A router that makes turns noticeably slower to start (over ~1 s on Apple silicon).
 - A router failure that fails, stalls or degrades a turn instead of falling back to complex.
-- Restarting an agent per turn: two targets on one preset share one session and switch model
-  through the existing per-prompt ask (`TabAgent::ensure_model`); two different presets each keep
-  their agent and session alive for the tab, started on their first routed turn.
+- Restarting an agent per turn, or switching a session's model between turns (it reads the whole
+  prefix cold, t-2066): each target keeps a session of its own for the tab, on one agent process
+  when both share a preset, two otherwise, started on their first routed turn.
 - Sending the user's message anywhere but the local model.
 
 ## Constraints
@@ -139,9 +139,8 @@ Keeps candle's dependencies out of the agent crate.
 - **Recap (decided by the user):** the tab keeps an in-memory log of its turns (the user's text,
   the agent's final reply, which target ran). A turn going to target X starts with a recap block
   listing the turns the other target handled since X's last turn: at most 20 turns, each reply cut
-  to ~600 characters. No block when X ran the previous turn or both targets share one session. The
-  block's framing text is an instruction file, `instructions/recap.md`, loaded through
-  `InstructionSource`.
+  to ~600 characters. No block when X ran the previous turn. The block's framing text is an
+  instruction file, `instructions/recap.md`, loaded through `InstructionSource`.
 - The route and its reason are logged per turn (`tracing`, no message text) and recorded with the
   turn's usage (the usage record already names the agent and model that ran).
 - `Stack` owns one `Router`, shared by tabs, started from settings when the targets differ.
@@ -169,6 +168,14 @@ a DeepSeek simple target is a later run of the same command.
 
 First data point (2026-12-05, steps 26..45, no routing): Haiku 3.36 vs Sonnet 3.38 mean step score
 at $2.77 vs $4.94 — the edit phase already suits the simple side.
+
+Routed, steps 26..45, agent cost without the judge (2026-12-06): with one ACP session switching
+model, haiku+sonnet cost $3.27 vs $2.55 for Sonnet alone (t-1997), each model switch reading the
+prefix cold. With one session per target (t-2067) it cost $2.27, final score 2.88 and mean step
+score 3.52, 10 of 19 turns simple, 97.1 % of input read from the prompt cache (t-2069). Against
+Sonnet alone judged with the same rubric ($3.24, final 2.92, mean step 3.51) that is 30 % cheaper
+within the judge's noise. Two Sonnet-only runs of the same steps cost $2.55 and $3.24, so cost
+varies by about a quarter from run to run.
 
 ## Calls made after the builder check (author's calls, open to correction)
 

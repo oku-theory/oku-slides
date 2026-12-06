@@ -161,6 +161,8 @@ cli-replay-compare-routes = { $agent }：简单 { $simple }/{ $routed }，{ $fal
     [one] 回退 { $fallbacks }次
    *[other] 回退 { $fallbacks }次
 }
+cli-replay-compare-cache = { $agent }：输入的 { $share }% 读自提示词缓存
+cli-replay-compare-cache-unknown = { $agent }：缓存读取占比未知（有步骤缺少缓存计数）
 cli-replay-compared = 比较结果已写入 { $path }
 cli-replay-agent-failed = { $agent } 失败：{ $error }
 cli-replay-error-compare-too-few = 至少需要两次运行才能比较
@@ -174,6 +176,7 @@ replay-report-cost = 费用 { $cost } USD
 replay-report-unknown-turns = 费用未知的评判轮次：{ $unknown }
 replay-report-duration-flagged = 时长 { $seconds }秒 · 被标记的回答：{ $flagged }
 replay-report-seconds = { $seconds }秒
+replay-report-cache = 缓存读取 { $share }%
 replay-report-step = 步骤 { $id }
 replay-report-skipped = 已跳过
 replay-report-manual-edit = 手动编辑
@@ -217,6 +220,8 @@ replay-report-routes = 简单 { $simple }/{ $routed }，{ $fallbacks ->
    *[other] 回退 { $fallbacks }次
 }
 replay-report-col-lint = 幻灯片检查
+replay-report-col-cache = 缓存读取
+replay-report-percent = { $share }%
 replay-report-lint = { $total ->
     [0] 幻灯片检查：无问题
    *[other] 幻灯片检查：{ $counts }

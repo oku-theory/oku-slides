@@ -184,6 +184,8 @@ cli-replay-compare-routes = { $agent }: простой { $simple }/{ $routed }, 
     [one] запасных: { $fallbacks }
    *[other] запасных: { $fallbacks }
 }
+cli-replay-compare-cache = { $agent }: { $share } % входных данных прочитано из кэша промпта
+cli-replay-compare-cache-unknown = { $agent }: доля чтения из кэша неизвестна (шаг без счётчиков кэша)
 cli-replay-compared = Сравнение записано в { $path }
 cli-replay-agent-failed = { $agent } завершился с ошибкой: { $error }
 cli-replay-error-compare-too-few = Для сравнения нужно не менее двух прогонов
@@ -197,6 +199,7 @@ replay-report-cost = стоимость { $cost } USD
 replay-report-unknown-turns = { $unknown } проходов с неизвестной стоимостью
 replay-report-duration-flagged = длительность { $seconds } с · отмеченных ответов: { $flagged }
 replay-report-seconds = { $seconds } с
+replay-report-cache = прочитано из кэша { $share } %
 replay-report-step = Шаг { $id }
 replay-report-skipped = пропущен
 replay-report-manual-edit = ручная правка
@@ -240,6 +243,8 @@ replay-report-routes = простой { $simple }/{ $routed }, { $fallbacks ->
    *[other] запасных: { $fallbacks }
 }
 replay-report-col-lint = проверка слайдов
+replay-report-col-cache = прочитано из кэша
+replay-report-percent = { $share } %
 replay-report-lint = { $total ->
     [0] проверка слайдов: замечаний нет
    *[other] проверка слайдов: { $counts }

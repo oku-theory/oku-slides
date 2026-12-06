@@ -162,6 +162,8 @@ cli-replay-compare-routes = { $agent }: đơn giản { $simple }/{ $routed }, { 
     [one] { $fallbacks } lần dự phòng
    *[other] { $fallbacks } lần dự phòng
 }
+cli-replay-compare-cache = { $agent }: { $share } % đầu vào được đọc từ bộ nhớ đệm prompt
+cli-replay-compare-cache-unknown = { $agent }: không rõ tỷ lệ đọc từ bộ nhớ đệm (một bước không có số liệu bộ nhớ đệm)
 cli-replay-compared = Đã ghi bản so sánh vào { $path }
 cli-replay-agent-failed = { $agent } đã thất bại: { $error }
 cli-replay-error-compare-too-few = Cần ít nhất hai lần chạy để so sánh
@@ -175,6 +177,7 @@ replay-report-cost = chi phí { $cost } USD
 replay-report-unknown-turns = { $unknown } lượt chấm chưa rõ chi phí
 replay-report-duration-flagged = thời lượng { $seconds } giây · câu trả lời bị đánh dấu: { $flagged }
 replay-report-seconds = { $seconds } giây
+replay-report-cache = đọc từ bộ nhớ đệm { $share } %
 replay-report-step = Bước { $id }
 replay-report-skipped = bỏ qua
 replay-report-manual-edit = sửa thủ công
@@ -218,6 +221,8 @@ replay-report-routes = đơn giản { $simple }/{ $routed }, { $fallbacks ->
    *[other] { $fallbacks } lần dự phòng
 }
 replay-report-col-lint = kiểm tra trang chiếu
+replay-report-col-cache = đọc từ bộ nhớ đệm
+replay-report-percent = { $share } %
 replay-report-lint = { $total ->
     [0] kiểm tra trang chiếu: không có vấn đề
    *[other] kiểm tra trang chiếu: { $counts }
