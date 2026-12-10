@@ -41,8 +41,8 @@ pub(crate) fn set_theme(deck: &mut crate::Deck, c: &str) {
     deck.themes = theme_pins(c);
 }
 
-/// Element widgets of the `test-fig` pack: `kpi`, whose `value` is a key figure, and `stat`, the
-/// same params with no figure flag.
+/// Element widgets of the `test-fig` pack: `kpi`, whose `value` is a key figure, `stat`, the
+/// same params with no figure flag, and `kpis`, a `figures` list whose `value` column is one.
 pub(crate) const KPI_PACK: &str = r#"[{
     "name": "kpi",
     "category": "element",
@@ -54,9 +54,18 @@ pub(crate) const KPI_PACK: &str = r#"[{
     "name": "stat",
     "category": "element",
     "params": [{ "name": "value", "type": "plain" }, { "name": "label", "type": "plain" }]
+}, {
+    "name": "kpis",
+    "category": "element",
+    "params": [{
+        "name": "figures",
+        "type": "list",
+        "item": [{ "name": "value", "type": "plain", "figure": true }, { "name": "label", "type": "plain" }]
+    }]
 }]"#;
 
-/// The built-in registry plus the [`KPI_PACK`] widgets (`test-fig/kpi`, `test-fig/stat`).
+/// The built-in registry plus the [`KPI_PACK`] widgets (`test-fig/kpi`, `test-fig/stat`,
+/// `test-fig/kpis`).
 pub(crate) fn with_kpi() -> WidgetRegistry {
     let widgets: serde_json::Value = serde_json::from_str(KPI_PACK).unwrap_or_else(|e| panic!("{KPI_PACK} : {e}"));
     let mut probe = probe();

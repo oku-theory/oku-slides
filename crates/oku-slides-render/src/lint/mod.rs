@@ -1,6 +1,7 @@
 //! Deterministic slide lint, read from the compiled [`Layout`] and the deck: body zones
 //! filled only at the top, boxes past their limit, texts over each other, bracketed
-//! placeholders left in, titles announcing a count the body does not show. Findings are data;
+//! placeholders left in, titles announcing a count the body does not show, widget params a
+//! widget cannot honor (it draws a fallback). Findings are data;
 //! the host words them through Fluent (`lint-<key>`). The render worker runs it after each deck
 //! render (t-327).
 
@@ -8,6 +9,7 @@
 mod fixture;
 mod overflow;
 mod overlap;
+mod params;
 mod placeholder;
 mod scope;
 mod thresholds;
@@ -69,11 +71,18 @@ pub enum FindingKind {
         /// The size of the body's largest group (cards, list items, columns).
         shown: u32,
     },
+    /// The widget param `param` holds a value the widget cannot honor: it draws a fallback.
+    Param {
+        /// The param of the element.
+        param: String,
+        /// What is wrong with its value.
+        fault: ParamFault,
+    },
 }
 
 impl FindingKind {
     /// Keys of all kinds, as [`FindingKind::key`] gives them.
-    pub const KEYS: [&'static str; 5] = ["underfilled", "overflow", "overlap", "placeholder", "title_count"];
+    pub const KEYS: [&'static str; 6] = ["underfilled", "overflow", "overlap", "placeholder", "title_count", "param"];
 
     /// Stable key of the kind: counts, Fluent message `lint-<key>`.
     #[must_use]
@@ -84,8 +93,89 @@ impl FindingKind {
             Self::Overlap { .. } => "overlap",
             Self::Placeholder { .. } => "placeholder",
             Self::TitleCount { .. } => "title_count",
+            Self::Param { .. } => "param",
         }
     }
+}
+
+/// Why a [`FindingKind::Param`] value cannot be honored; each fault has its Fluent message
+/// `lint-param-<fault>` (kebab case).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ParamFault {
+    /// A column ratio of `parts` parts for `columns` columns: the columns are drawn equal.
+    WeightsCount {
+        /// Parts of the ratio (`2:1` has 2).
+        parts: usize,
+        /// Columns the widget lays out.
+        columns: usize,
+    },
+    /// A list of values that adds up to zero: nothing to share, the element is drawn empty.
+    ZeroTotal,
+    /// A value below zero: the element is drawn empty.
+    NegativeValue,
+    /// A progress `base/bar` with no `target`: an empty bar is drawn.
+    MissingTarget,
+    /// A progress `base/bar` whose `target` is zero or below: an empty bar is drawn.
+    TargetNotPositive,
+    /// A link whose endpoint `from` or `to` is unset, empty or names no item: it is not drawn.
+    UnknownEndpoint {
+        /// The key the link starts from (empty when unset).
+        from: String,
+        /// The key the link goes to (empty when unset).
+        to: String,
+    },
+    /// A link from the item `key` to itself: it is not drawn.
+    SelfLink {
+        /// The key of the item.
+        key: String,
+    },
+    /// A link that repeats an earlier one from `from` to `to`: it is drawn once.
+    DuplicateLink {
+        /// The key the link starts from.
+        from: String,
+        /// The key the link goes to.
+        to: String,
+    },
+    /// A link from `from` to `to` that closes a loop over the links before it: it is not drawn.
+    Cycle {
+        /// The key the link starts from.
+        from: String,
+        /// The key the link goes to.
+        to: String,
+    },
+    /// An item whose `key` an earlier item already has: only the first one is drawn.
+    DuplicateKey {
+        /// The repeated key.
+        key: String,
+    },
+    /// A row with `found` values for `expected` columns: the missing ones are drawn empty.
+    MissingCells {
+        /// Values the row holds.
+        found: usize,
+        /// Columns the widget lays out.
+        expected: usize,
+    },
+    /// A row with `found` values for `expected` columns: the extra ones are not drawn.
+    ExtraCells {
+        /// Values the row holds.
+        found: usize,
+        /// Columns the widget lays out.
+        expected: usize,
+    },
+    /// `count` items of one list are marked recommended: only the first is highlighted.
+    SeveralRecommended {
+        /// Items marked.
+        count: usize,
+    },
+    /// A first cell set to span `span` columns of a grid of `columns`, fewer: it is drawn
+    /// one cell wide and one cell high.
+    SpanColumns {
+        /// Columns the value spans.
+        span: usize,
+        /// Columns the widget lays out.
+        columns: usize,
+    },
 }
 
 /// The limit an [`FindingKind::Overflow`] passes.
@@ -124,6 +214,7 @@ pub fn lint(deck: &Deck, layout: &Layout, thresholds: &LintThresholds, lang: Opt
     overlap::check(&scope, thresholds, &mut out);
     placeholder::check(deck, thresholds, &mut out);
     title_count::check(deck, lang, thresholds, &mut out);
+    params::check(deck, &mut out);
     out.sort_by(|a, b| scope.order(&a.slide).cmp(&scope.order(&b.slide)).then_with(|| a.cmp(b)));
     out.dedup();
     if out.len() > thresholds.max_findings {

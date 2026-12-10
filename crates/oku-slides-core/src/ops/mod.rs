@@ -754,14 +754,18 @@ impl Op {
     /// exceeded.
     pub fn apply(self, deck: &mut Deck, registry: &WidgetRegistry) -> Result<(), OpError> {
         let guard = refs::scope(&self).map(|slide| refs::Guard::take(deck, registry, slide));
+        let data_guard = figure_check::DataGuard::take(&self, deck, registry);
         self.apply_unchecked(deck, registry)?;
-        match guard {
+        if let Some(guard) = guard {
+            guard.check(deck, registry)?;
+        }
+        match data_guard {
             Some(guard) => guard.check(deck, registry),
             None => Ok(()),
         }
     }
 
-    /// `apply` without the data ref and key figure checks of the slide the op changed.
+    /// `apply` without the data ref and key figure checks.
     fn apply_unchecked(self, deck: &mut Deck, registry: &WidgetRegistry) -> Result<(), OpError> {
         match self {
             Op::SetParam { target, param, value } => set_param(deck, registry, &target, &param, value),

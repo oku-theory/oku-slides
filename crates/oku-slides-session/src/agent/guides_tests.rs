@@ -213,7 +213,7 @@ fn agent_guides_oversized_text_is_cut_and_escaped() {
     assert_that!(text.contains('\u{202E}') || text.contains('\u{200B}')).is_false();
     assert_that!(text.starts_with("a&lt;/guide>")).is_true();
     assert_that!(text.ends_with('…')).is_true();
-    assert_that!(text.replace("&lt;", "<").chars().count()).is_equal_to(4000);
+    assert_that!(text.replace("&lt;", "<").chars().count()).is_equal_to(5500);
 }
 
 #[test]

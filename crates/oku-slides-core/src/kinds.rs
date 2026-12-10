@@ -3,8 +3,10 @@
 //! Seul endroit où un kind intégré s'écrit en clair ; `kinds_tests`
 //! vérifie que chacun vaut `qualify(pack, nom)`.
 
-/// The built-in `base` widget pack: text, card, image, shape, chart, table, stack, icon and the
-/// structure forms (timeline, process, team, before/after).
+/// The built-in `base` widget pack: text, card, image, shape, chart, table, stack, icon, the
+/// structure forms (timeline, process, team, before/after), key figures (stat), a closing band
+/// (callout), a proportion or progress bar (bar), nodes joined by arrows (flow), options set
+/// against criteria (compare) and an image in a device frame (device).
 pub mod base {
     use crate::Namespace;
 
@@ -34,9 +36,39 @@ pub mod base {
     pub const TEAM: &str = "base/team";
     /// Two panels, before and after, with an arrow between them.
     pub const BEFORE_AFTER: &str = "base/before-after";
+    /// One to four key figures side by side, each a value with its label.
+    pub const STAT: &str = "base/stat";
+    /// A full-width band with one message, a tone and an optional icon.
+    pub const CALLOUT: &str = "base/callout";
+    /// One horizontal bar: the share of each part of a whole, or the progress toward a target.
+    pub const BAR: &str = "base/bar";
+    /// Nodes in columns by depth, joined by arrows: a flow with branches and merges.
+    pub const FLOW: &str = "base/flow";
+    /// Options set side by side against criteria, one of them recommended.
+    pub const COMPARE: &str = "base/compare";
+    /// An image in a phone, laptop or browser frame, with an optional caption.
+    pub const DEVICE: &str = "base/device";
     /// Every widget of the pack, in declaration order.
-    pub const ALL: [&str; 12] =
-        [TEXT, CARD, IMAGE, SHAPE, CHART, TABLE, STACK, ICON, TIMELINE, PROCESS, TEAM, BEFORE_AFTER];
+    pub const ALL: [&str; 18] = [
+        TEXT,
+        CARD,
+        IMAGE,
+        SHAPE,
+        CHART,
+        TABLE,
+        STACK,
+        ICON,
+        TIMELINE,
+        PROCESS,
+        TEAM,
+        BEFORE_AFTER,
+        STAT,
+        CALLOUT,
+        BAR,
+        FLOW,
+        COMPARE,
+        DEVICE,
+    ];
 
     /// L'espace de noms `base`.
     #[must_use]

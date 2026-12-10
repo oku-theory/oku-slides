@@ -21,8 +21,10 @@
   // content aligned as the cell's short content is, so no empty band sits under it.
   let cell = if fill == auto { body-fill() }
   let border = if highlight { none } else { stroke-of(t, k.border-width) + color-of(t, k.border-color) }
-  block(
-    width: 100%, height: if fill == true or cell != none or (fill == auto and k.height == "fill") { 100% } else { auto },
+  let fills = fill == true or cell != none or (fill == auto and k.height == "fill")
+  // Measured with no height (a stretched grid sizing its rows), a filling card keeps its own.
+  layout(size => block(
+    width: 100%, height: if fills and size.height < float.inf * 1pt { 100% } else { auto },
     fill: bg, radius: radius-of(t, k.radius), clip: true,
     stroke: border,
     {
@@ -42,7 +44,7 @@
         )
       }))
     },
-  )
+  ))
 }
 
 #let widget = widget("card",

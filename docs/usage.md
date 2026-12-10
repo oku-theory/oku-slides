@@ -236,7 +236,8 @@ deck languages are passed in its context, and it answers in yours.
 - **Slide lint**: after each edit the agent is told what the render shows wrong on the slides it
   touched (text spilling out of its box or the page, elements overlapping, a slide left mostly
   empty, a placeholder like “[Name]” left in, a title announcing “five problems” over three
-  cards), so it fixes them before answering.
+  cards, a widget param drawn as a fallback, like a 2:1 column ratio on three columns), so it
+  fixes them before answering.
 - **What cannot be undone** (saving, opening, deleting a pack, changing an app setting
   other than the plain dictation ones) waits for your confirmation, like the permissions the
   agent requests: a click or, hands-free, a spoken answer (“yes” plus the action's verb for a
@@ -470,7 +471,7 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
 ```
 
 Each step of `run.json` also counts the slide lint after it (`lint`: underfilled, overflow,
-overlap, placeholder and title count findings, the deterministic checks the agent sees in its write replies);
+overlap, placeholder, title count and param findings, the deterministic checks the agent sees in its write replies);
 the reports print them, and `compare` puts the last step's total beside each agent, its
 difference with the first run in red when it grows. A step also keeps its input tokens split
 by prompt cache (`cache`: `input`, `read`, `write`, as the agent reports them; absent when the

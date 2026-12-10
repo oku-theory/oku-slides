@@ -196,10 +196,30 @@ fn widget_error_unreadable_builds_from_a_json_error() {
     widget("w", "element", &json!([{ "name": "a", "type": "plain", "bind": "title", "figure": true }])),
     SchemaFault::FigureNotPlain
 )]
-#[case::figure_list_column(
+#[case::figure_rich_list_column(
     widget("w", "element", &json!([{ "name": "l", "type": "list",
-        "item": [{ "name": "v", "type": "plain", "figure": true }] }])),
+        "item": [{ "name": "v", "type": "rich", "figure": true }] }])),
     SchemaFault::FigureNotPlain
+)]
+#[case::figure_list_column_holding_a_list(
+    widget("w", "element", &json!([{ "name": "l", "type": "list",
+        "item": [{ "name": "v", "type": "list", "figure": true, "item": [{ "name": "t", "type": "plain" }] }] }])),
+    SchemaFault::FigureNotPlain
+)]
+#[case::figure_nested_list_column(
+    widget("w", "element", &json!([{ "name": "l", "type": "list", "item": [{ "name": "n", "type": "list",
+        "item": [{ "name": "v", "type": "plain", "figure": true }] }] }])),
+    SchemaFault::FigureNotPlain
+)]
+#[case::figure_list_column_default_not_a_number(
+    widget("w", "element", &json!([{ "name": "l", "type": "list",
+        "item": [{ "name": "v", "type": "plain", "figure": true, "default": "Domain" }] }])),
+    SchemaFault::FigureDefault
+)]
+#[case::figure_list_default_item_not_a_number(
+    widget("w", "element", &json!([{ "name": "l", "type": "list",
+        "item": [{ "name": "v", "type": "plain", "figure": true }], "default": [{ "v": "12 %" }, { "v": "1st" }] }])),
+    SchemaFault::FigureDefault
 )]
 #[case::figure_default_not_a_number(
     widget("w", "element", &json!([{ "name": "a", "type": "plain", "figure": true, "default": "Domain" }])),
@@ -686,4 +706,21 @@ fn from_probe_figure_param_is_read_and_serialized_only_when_set() {
     let json = serde_json::to_value(w).unwrap();
     assert_that!(json["params"][0]["figure"]).is_equal_to(json!(true));
     assert_that!(json["params"][1].get("figure")).is_none();
+}
+
+#[test]
+fn from_probe_figure_on_a_flat_list_plain_column_is_read() {
+    let stat = widget(
+        "stat",
+        "element",
+        &json!([{ "name": "figures", "type": "list", "item": [
+            { "name": "value", "type": "plain", "figure": true },
+            { "name": "label", "type": "plain" }
+        ], "default": [{ "value": "42 %", "label": "Growth" }] }]),
+    );
+    let r = WidgetRegistry::from_probe(probe(&[card(), stat], None)).unwrap();
+    let Some(ParamType::List { item, .. }) = r.get("u/stat").and_then(|w| w.param("figures")).map(|p| &p.ty) else {
+        panic!("figures: list expected");
+    };
+    assert_that!(item.iter().map(|c| c.figure).collect::<Vec<_>>()).is_equal_to(vec![true, false]);
 }

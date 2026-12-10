@@ -37,13 +37,13 @@ library (no deck text is Typst code); one compiled document gives SVG, PNG and P
   (`Results`, `set_results`; `with_results`), else draws a failure frame. `charts` (private): a `host("chart")`
   becomes an SVG drawn by `oku-slides-chart`, `/charts/<fingerprint>.svg` (option, resolved dataset, size, font, palette, labels), at its box size (measured at compilation), never scaled, numbers grouped with a separator its font draws; `undrawn_charts` lists those that fail, with a localized reason.
 - `lint` (`lint/`): `lint(deck, layout, thresholds, lang)`, deck-ordered `Finding`s (`underfilled`, `overflow`, `overlap`, `placeholder`,
-  `title_count`: words from Fluent `lint-count-*` in the deck's language, else `lang`); thresholds in `LintThresholds::DEFAULT`.
+  `title_count`: words from Fluent `lint-count-*` in the deck's language, else `lang`; `param`: a widget param drawn as a fallback, a `ParamFault` per element kind, `lint-param-*`); thresholds in `LintThresholds::DEFAULT`.
 - `tables` (private): guard pass before Typst (canonical form, or `null` if invalid); Typst draws the table, no Rust pass. `diagnostic`: localized Typst messages; `palette`: colors.
 
 ## Extension points
 
 - A new page output format: a method on `Compiled`. New document metadata: a Typst label (`oku-slides-*`), a `Layout` field and an entry in `Layout::layout()`.
-- A new lint rule: a `FindingKind` variant and its key in `KEYS`, a module under `lint/`, its threshold in `LintThresholds`.
+- A new lint rule: a `FindingKind` variant and its key in `KEYS`, a module under `lint/`, its threshold in `LintThresholds`; a widget's fallback: a `ParamFault` case in `lint/params.rs`.
 
 ## Dependencies
 

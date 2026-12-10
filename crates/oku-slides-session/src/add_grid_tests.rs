@@ -141,11 +141,11 @@ fn add_packs_seed_without_style_serializes_no_style_key() {
 }
 
 #[test]
-fn add_packs_lists_base_with_twelve_widgets_labelled() {
+fn add_packs_lists_base_with_eighteen_widgets_labelled() {
     // En anglais : les noms des widgets intégrés sont traduits.
     let s = session_in_locale("en");
     let base = s.add_packs().into_iter().find(|p| p.namespace == "base").unwrap();
-    assert_that!(base.widgets).has_length(12);
+    assert_that!(base.widgets).has_length(18);
     assert_that!(base.widgets.iter().find(|w| w.name == kinds::base::CARD).unwrap().label.as_str()).is_equal_to("Card");
 }
 

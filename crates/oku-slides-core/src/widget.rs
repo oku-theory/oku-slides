@@ -227,8 +227,9 @@ pub struct ParamSchema {
     /// Key of `deck.params` where the value is read and written.
     #[serde(default)]
     pub bind: Option<String>,
-    /// A key figure: its value must carry a number (`is_figure`). Only on a top-level,
-    /// unbound `plain` parameter; serialized only when set.
+    /// A key figure: its value must carry a number (`is_figure`). Only on an unbound `plain`
+    /// parameter, top-level or a column of a flat list (each item's cell is then a key
+    /// figure), never in a nested list; serialized only when set.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub figure: bool,
 }
@@ -502,7 +503,8 @@ fn check_param(w: &WidgetSchema, p: &ParamSchema) -> Result<(), WidgetError> {
     Ok(())
 }
 
-/// A figure is a top-level, unbound `plain` parameter whose default, if any, is a figure.
+/// A figure is an unbound `plain` parameter or flat list column whose default, if any, is a
+/// figure.
 fn check_figure(w: &WidgetSchema, p: &ParamSchema) -> Result<(), WidgetError> {
     if p.ty != ParamType::Plain || p.bind.is_some() {
         return Err(fault(w, SchemaFault::FigureNotPlain));
@@ -538,7 +540,7 @@ fn check_list(w: &WidgetSchema, p: &ParamSchema, nested: bool) -> Result<(), Wid
         if c.bind.is_some() {
             return Err(fault(w, SchemaFault::BindNotPlain));
         }
-        if c.figure {
+        if c.figure && (nested || is_list) {
             return Err(fault(w, SchemaFault::FigureNotPlain));
         }
         if is_list {
@@ -559,8 +561,17 @@ fn check_list(w: &WidgetSchema, p: &ParamSchema, nested: bool) -> Result<(), Wid
         (false, _) | (_, Some(DefaultFault::WrongType)) => Err(fault(w, SchemaFault::DefaultWrongType)),
         (true, Some(DefaultFault::TooLarge)) => Err(fault(w, SchemaFault::ListDefaultTooLarge)),
         (true, Some(DefaultFault::BelowMin)) => Err(fault(w, SchemaFault::ListDefaultBelowMin)),
+        (true, None) if invented_figure(p.default.as_ref(), item) => Err(fault(w, SchemaFault::FigureDefault)),
         (true, None) => Ok(()),
     }
+}
+
+/// Whether an item of the list default `default` holds, in a figure column of `item`, a
+/// value that is no figure.
+fn invented_figure(default: Option<&Value>, item: &[ParamSchema]) -> bool {
+    default.and_then(Value::as_array).into_iter().flatten().any(|d| {
+        item.iter().filter(|c| c.figure).any(|c| d.get(&c.name).and_then(Value::as_str).is_some_and(|v| !is_figure(v)))
+    })
 }
 
 #[cfg(test)]

@@ -1,0 +1,214 @@
+//! `params`: widget params a widget cannot honor, so it draws a visible fallback (equal
+//! columns for a ratio of the wrong length, one cell for a first cell spanning more columns
+//! than the grid has, an empty bar for a bar with nothing to share, a flow link left
+//! undrawn, a comparison cell with no column).
+//! The rule reads the deck model and applies the same test as the widget's Typst code,
+//! so the finding names what the slide shows.
+
+use std::collections::{HashMap, HashSet};
+
+use oku_slides_core::Deck;
+use oku_slides_core::kinds::base;
+use oku_slides_core::params::{ParamValue, Params};
+use serde_json::Value;
+
+use super::{Finding, FindingKind, ParamFault};
+
+/// One finding per element param its widget draws a fallback for, in each slide.
+pub(super) fn check(deck: &Deck, out: &mut Vec<Finding>) {
+    for slide in &deck.slides {
+        for located in slide.walk() {
+            let e = located.element;
+            let faults = match e.kind.as_str() {
+                base::STACK => stack(&e.params),
+                base::BAR => bar(&e.params),
+                base::FLOW => flow(&e.params),
+                base::COMPARE => compare(&e.params),
+                _ => continue,
+            };
+            out.extend(faults.into_iter().map(|(param, fault)| Finding {
+                slide: slide.id.clone(),
+                element: Some(e.id.clone()),
+                kind: FindingKind::Param { param: param.to_owned(), fault },
+            }));
+        }
+    }
+}
+
+/// `base/stack` (`stack.typ`): in columns or grid mode, a `weights` ratio sizes the `count`
+/// columns (one per child when unset) only when it has one part per column; else they stay
+/// equal. In grid mode, a `hero` of `wide` or `big` spans the first child over two columns
+/// only when there are two; else it stays one cell. Rows mode and a stack with no column
+/// ignore both.
+fn stack(params: &Params) -> Vec<(&'static str, ParamFault)> {
+    let layout = params.text("layout");
+    if layout.is_none_or(|l| l == "rows") {
+        return Vec::new();
+    }
+    let children = match params.get("children") {
+        Some(ParamValue::Slot(children)) => children.len(),
+        _ => 0,
+    };
+    let columns = match params.get("count") {
+        Some(ParamValue::Value(v)) if !v.is_null() => {
+            // A count that is not a whole number fails the render: nothing to compare.
+            let Some(n) = v.as_u64().and_then(|n| usize::try_from(n).ok()) else { return Vec::new() };
+            n
+        }
+        _ => children,
+    };
+    let mut out = Vec::new();
+    if let Some(weights) = params.text("weights").filter(|w| *w != "equal") {
+        let parts = weights.split(':').count();
+        if columns != 0 && parts != columns {
+            out.push(("weights", ParamFault::WeightsCount { parts, columns }));
+        }
+    }
+    let wide = matches!(params.text("hero"), Some("wide" | "big"));
+    if layout == Some("grid") && wide && children > 0 && columns < 2 {
+        out.push(("hero", ParamFault::SpanColumns { span: 2, columns }));
+    }
+    out
+}
+
+/// A number param as a float; `None` when it is unset, null or not a number.
+fn number(params: &Params, name: &str) -> Option<f64> {
+    match params.get(name) {
+        Some(ParamValue::Value(v)) => v.as_f64(),
+        _ => None,
+    }
+}
+
+/// `base/bar` (`bar.typ`): an unset segment value counts as zero. In `parts` mode a negative
+/// value, else a total of zero, leaves nothing to share. In `progress` mode only the first
+/// segment counts: a negative value, and a `target` that is unset or not above zero, each
+/// leave nothing to fill. The widget then draws an empty bar.
+fn bar(params: &Params) -> Vec<(&'static str, ParamFault)> {
+    let progress = params.text("mode") == Some("progress");
+    let values: Vec<f64> = params
+        .list("segments")
+        .unwrap_or_default()
+        .iter()
+        .map(|item| number(&item.values, "value").unwrap_or(0.0))
+        .collect();
+    let counted = if progress { &values[..values.len().min(1)] } else { &values[..] };
+    let mut out = Vec::new();
+    if counted.iter().any(|v| *v < 0.0) {
+        out.push(("segments", ParamFault::NegativeValue));
+    } else if !progress && counted.iter().sum::<f64>() <= 0.0 {
+        out.push(("segments", ParamFault::ZeroTotal));
+    }
+    if progress {
+        match number(params, "target") {
+            None => out.push(("target", ParamFault::MissingTarget)),
+            Some(t) if t <= 0.0 => out.push(("target", ParamFault::TargetNotPositive)),
+            Some(_) => {}
+        }
+    }
+    out
+}
+
+/// `base/flow` (`flow.typ`): a node's `key` names it in `links`. A repeated key keeps its
+/// first node, later ones are not drawn. In declaration order, a link is not drawn when an
+/// endpoint is unset, empty or names no node, when it links a node to itself, or when it
+/// repeats an earlier such link; then, over the links left, when its target already reaches
+/// its source through the links kept before it (it would close a cycle).
+fn flow(params: &Params) -> Vec<(&'static str, ParamFault)> {
+    let key = |p: &Params, name: &str| p.text(name).filter(|k| !k.is_empty()).map(str::to_owned);
+    let mut out = Vec::new();
+    let mut index: HashMap<String, usize> = HashMap::new();
+    let mut shown = 0;
+    for node in params.list("nodes").unwrap_or_default() {
+        match key(&node.values, "key") {
+            Some(k) if index.contains_key(&k) => out.push(("nodes", ParamFault::DuplicateKey { key: k })),
+            Some(k) => {
+                index.insert(k, shown);
+                shown += 1;
+            }
+            None => shown += 1,
+        }
+    }
+    // Link faults by link position, so they come out in declaration order.
+    let mut faults: Vec<(usize, ParamFault)> = Vec::new();
+    let mut seen = HashSet::new();
+    let mut edges = Vec::new();
+    for (at, link) in params.list("links").unwrap_or_default().iter().enumerate() {
+        let (from, to) = (key(&link.values, "from"), key(&link.values, "to"));
+        let (Some(a), Some(b)) = (from.as_ref().and_then(|k| index.get(k)), to.as_ref().and_then(|k| index.get(k)))
+        else {
+            let (from, to) = (from.unwrap_or_default(), to.unwrap_or_default());
+            faults.push((at, ParamFault::UnknownEndpoint { from, to }));
+            continue;
+        };
+        let (from, to) = (from.unwrap_or_default(), to.unwrap_or_default());
+        if a == b {
+            faults.push((at, ParamFault::SelfLink { key: from }));
+        } else if !seen.insert((*a, *b)) {
+            faults.push((at, ParamFault::DuplicateLink { from, to }));
+        } else {
+            edges.push((at, *a, *b, from, to));
+        }
+    }
+    let mut next: Vec<Vec<usize>> = vec![Vec::new(); shown];
+    for (at, a, b, from, to) in edges {
+        if reaches(&next, b, a) {
+            faults.push((at, ParamFault::Cycle { from, to }));
+        } else {
+            next[a].push(b);
+        }
+    }
+    faults.sort_by_key(|(at, _)| *at);
+    out.extend(faults.into_iter().map(|(_, fault)| ("links", fault)));
+    out
+}
+
+/// `base/compare` (`compare.typ`): each criterion holds one cell per option, in order. A
+/// criterion with fewer cells leaves the last columns empty, one with more does not draw the
+/// extra ones. When several options are marked `recommended`, only the first is highlighted.
+fn compare(params: &Params) -> Vec<(&'static str, ParamFault)> {
+    let mut out = Vec::new();
+    let options = params.list("options").unwrap_or_default();
+    let recommended =
+        options.iter().filter(|o| matches!(o.values.value("recommended"), Some(Value::Bool(true)))).count();
+    if recommended > 1 {
+        out.push(("options", ParamFault::SeveralRecommended { count: recommended }));
+    }
+    let expected = options.len();
+    for criterion in params.list("criteria").unwrap_or_default() {
+        let found = criterion.values.list("cells").unwrap_or_default().len();
+        match found.cmp(&expected) {
+            std::cmp::Ordering::Less => out.push(("criteria", ParamFault::MissingCells { found, expected })),
+            std::cmp::Ordering::Greater => out.push(("criteria", ParamFault::ExtraCells { found, expected })),
+            std::cmp::Ordering::Equal => {}
+        }
+    }
+    out
+}
+
+/// Whether `target` is reachable from `start` over the arcs `next`, in at most `next.len()`
+/// breadth-first steps, as `flow.typ` walks them.
+fn reaches(next: &[Vec<usize>], start: usize, target: usize) -> bool {
+    let mut reached = vec![false; next.len()];
+    reached[start] = true;
+    let mut frontier = vec![start];
+    for _ in 0..next.len() {
+        let mut grown = Vec::new();
+        for u in frontier {
+            for &v in &next[u] {
+                if !reached[v] {
+                    reached[v] = true;
+                    grown.push(v);
+                }
+            }
+        }
+        if grown.is_empty() {
+            break;
+        }
+        frontier = grown;
+    }
+    reached[target]
+}
+
+#[cfg(test)]
+#[path = "params_tests.rs"]
+mod params_tests;

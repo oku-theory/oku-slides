@@ -17,7 +17,7 @@ fn ns(name: &str) -> Namespace {
 }
 
 #[rstest]
-#[case(BuiltinPack::Base, "base", PackKind::Widgets, 12)]
+#[case(BuiltinPack::Base, "base", PackKind::Widgets, 18)]
 #[case(BuiltinPack::Essentiel, "essentiel", PackKind::Layouts, 6)]
 fn builtin_pack_files_have_their_namespace_kind_and_widgets(
     #[case] pack: BuiltinPack,
@@ -87,7 +87,7 @@ fn essentiel_profiles_name_layouts_of_the_pack() {
 }
 
 #[test]
-fn base_pack_registers_exactly_the_twelve_qualified_widgets() {
+fn base_pack_registers_exactly_the_eighteen_qualified_widgets() {
     let r = registry_of(BuiltinPack::Base);
     let names: BTreeSet<&str> = r.iter().map(|w| w.name.as_str()).collect();
     assert_that!(names).is_equal_to(kinds::base::ALL.into_iter().collect::<BTreeSet<_>>());
@@ -119,6 +119,12 @@ fn base_widgets_declare_their_grow() {
         (base::PROCESS, Grow::Fixed),
         (base::TEAM, Grow::Fixed),
         (base::BEFORE_AFTER, Grow::Fill),
+        (base::STAT, Grow::Fill),
+        (base::CALLOUT, Grow::Fixed),
+        (base::BAR, Grow::Fixed),
+        (base::FLOW, Grow::Fill),
+        (base::COMPARE, Grow::Fit),
+        (base::DEVICE, Grow::Fill),
     ];
     assert_that!(grows).is_equal_to(expected);
 }
@@ -220,7 +226,7 @@ fn default_tokens_have_no_component_and_the_four_frame_families() {
 }
 
 #[rstest]
-#[case(BuiltinPack::Base, 15)]
+#[case(BuiltinPack::Base, 16)]
 #[case(BuiltinPack::Essentiel, 6)]
 fn builtin_pack_shipped_versions_counts_each_line(#[case] pack: BuiltinPack, #[case] count: usize) {
     assert_that!(pack.shipped_versions().count()).is_equal_to(count);

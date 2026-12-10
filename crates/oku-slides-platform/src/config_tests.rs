@@ -606,7 +606,7 @@ fn defaults_bound_widget_files() {
     let s = Settings::defaults().unwrap();
     assert_that!(s.render.max_widget_kib).is_equal_to(256);
     assert_that!(s.render.max_widgets).is_equal_to(64);
-    assert_that!(s.render.max_guide_chars).is_equal_to(4000);
+    assert_that!(s.render.max_guide_chars).is_equal_to(5500);
     assert_that!(s.render.max_widget_bytes()).is_equal_to(256 * 1024);
 }
 

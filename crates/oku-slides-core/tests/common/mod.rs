@@ -94,16 +94,18 @@ pub fn list_registry() -> WidgetRegistry {
 }
 
 /// The built-in registry plus `test-fig/kpi`: an element whose `value` is a key figure
-/// (`plain(figure: true)`), with a plain `label`.
+/// (`plain(figure: true)`), with a plain `label`; and `test-fig/kpis`, whose `figures` list
+/// has the same two columns.
 pub fn kpi_registry() -> WidgetRegistry {
     let mut probe = probe();
-    let widget = serde_json::json!({
-        "name": "kpi",
-        "category": "element",
-        "params": [{ "name": "value", "type": "plain", "figure": true }, { "name": "label", "type": "plain" }]
-    });
+    let columns =
+        serde_json::json!([{ "name": "value", "type": "plain", "figure": true }, { "name": "label", "type": "plain" }]);
+    let widgets = serde_json::json!([
+        { "name": "kpi", "category": "element", "params": columns },
+        { "name": "kpis", "category": "element", "params": [{ "name": "figures", "type": "list", "item": columns }] }
+    ]);
     let Some(packs) = probe["packs"].as_array_mut() else { panic!("sonde : packs attendu") };
-    packs.push(serde_json::json!({ "namespace": "test-fig", "kind": "widgets", "widgets": [widget] }));
+    packs.push(serde_json::json!({ "namespace": "test-fig", "kind": "widgets", "widgets": widgets }));
     WidgetRegistry::from_probe(probe).unwrap_or_else(|e| panic!("sonde : {e}"))
 }
 

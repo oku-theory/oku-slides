@@ -5,6 +5,67 @@
       "kind": "widgets",
       "widgets": [
         {
+          "name": "bar",
+          "label": null,
+          "description": null,
+          "category": "element",
+          "grow": false,
+          "typography": false,
+          "params": [
+            {
+              "name": "mode",
+              "type": "choice",
+              "label": null,
+              "default": "parts",
+              "values": [
+                "parts",
+                "progress"
+              ]
+            },
+            {
+              "name": "segments",
+              "type": "list",
+              "label": null,
+              "default": null,
+              "item-label": null,
+              "item": [
+                {
+                  "name": "label",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "value",
+                  "type": "number",
+                  "label": null,
+                  "default": null,
+                  "min": null,
+                  "max": null
+                }
+              ],
+              "min": 1,
+              "max": 8
+            },
+            {
+              "name": "target",
+              "type": "number",
+              "label": null,
+              "default": null,
+              "min": null,
+              "max": null
+            },
+            {
+              "name": "unit",
+              "type": "plain",
+              "label": null,
+              "default": null,
+              "bind": null
+            }
+          ]
+        },
+        {
           "name": "before-after",
           "label": null,
           "description": null,
@@ -37,6 +98,50 @@
               "type": "rich",
               "label": null,
               "default": null
+            }
+          ]
+        },
+        {
+          "name": "callout",
+          "label": null,
+          "description": null,
+          "category": "element",
+          "grow": false,
+          "typography": false,
+          "params": [
+            {
+              "name": "text",
+              "type": "rich",
+              "label": null,
+              "default": null
+            },
+            {
+              "name": "tone",
+              "type": "choice",
+              "label": null,
+              "default": "accent",
+              "values": [
+                "accent",
+                "dark",
+                "soft"
+              ]
+            },
+            {
+              "name": "icon",
+              "type": "choice",
+              "label": null,
+              "default": "none",
+              "values": [
+                "none",
+                "info",
+                "check",
+                "lightbulb",
+                "target",
+                "flag",
+                "triangle-alert",
+                "arrow-right",
+                "star"
+              ]
             }
           ]
         },
@@ -90,6 +195,187 @@
               "label": null,
               "default": null,
               "host": "chart"
+            }
+          ]
+        },
+        {
+          "name": "compare",
+          "label": null,
+          "description": null,
+          "category": "element",
+          "grow": "fit",
+          "typography": false,
+          "params": [
+            {
+              "name": "options",
+              "type": "list",
+              "label": null,
+              "default": null,
+              "item-label": null,
+              "item": [
+                {
+                  "name": "name",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "recommended",
+                  "type": "flag",
+                  "label": null,
+                  "default": false
+                }
+              ],
+              "min": 2,
+              "max": 4
+            },
+            {
+              "name": "criteria",
+              "type": "list",
+              "label": null,
+              "default": null,
+              "item-label": null,
+              "item": [
+                {
+                  "name": "label",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "cells",
+                  "type": "list",
+                  "label": null,
+                  "default": null,
+                  "item-label": null,
+                  "item": [
+                    {
+                      "name": "value",
+                      "type": "plain",
+                      "label": null,
+                      "default": null,
+                      "bind": null
+                    }
+                  ],
+                  "min": 0,
+                  "max": null
+                }
+              ],
+              "min": 1,
+              "max": 8
+            }
+          ]
+        },
+        {
+          "name": "device",
+          "label": null,
+          "description": null,
+          "category": "element",
+          "grow": true,
+          "typography": false,
+          "params": [
+            {
+              "name": "frame",
+              "type": "choice",
+              "label": null,
+              "default": "phone",
+              "values": [
+                "phone",
+                "laptop",
+                "browser"
+              ]
+            },
+            {
+              "name": "asset",
+              "type": "asset",
+              "label": null,
+              "default": null
+            },
+            {
+              "name": "fit",
+              "type": "choice",
+              "label": null,
+              "default": "cover",
+              "values": [
+                "cover",
+                "contain"
+              ]
+            },
+            {
+              "name": "caption",
+              "type": "plain",
+              "label": null,
+              "default": null,
+              "bind": null
+            }
+          ]
+        },
+        {
+          "name": "flow",
+          "label": null,
+          "description": null,
+          "category": "element",
+          "grow": true,
+          "typography": false,
+          "params": [
+            {
+              "name": "nodes",
+              "type": "list",
+              "label": null,
+              "default": null,
+              "item-label": null,
+              "item": [
+                {
+                  "name": "key",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "title",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "detail",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                }
+              ],
+              "min": 1,
+              "max": 10
+            },
+            {
+              "name": "links",
+              "type": "list",
+              "label": null,
+              "default": null,
+              "item-label": null,
+              "item": [
+                {
+                  "name": "from",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "to",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                }
+              ],
+              "min": 0,
+              "max": 16
             }
           ]
         },
@@ -359,12 +645,109 @@
               ]
             },
             {
+              "name": "weights",
+              "type": "choice",
+              "label": null,
+              "default": "equal",
+              "values": [
+                "equal",
+                "2:1",
+                "1:2",
+                "3:1",
+                "1:3",
+                "1:2:1",
+                "2:1:1",
+                "1:1:2"
+              ]
+            },
+            {
+              "name": "align",
+              "type": "choice",
+              "label": null,
+              "default": "auto",
+              "values": [
+                "auto",
+                "stretch",
+                "start",
+                "center"
+              ]
+            },
+            {
+              "name": "hero",
+              "type": "choice",
+              "label": null,
+              "default": "none",
+              "values": [
+                "none",
+                "wide",
+                "tall",
+                "big"
+              ]
+            },
+            {
               "name": "children",
               "type": "slot",
               "label": null,
               "default": null,
               "mode": "flow",
               "accepts": null
+            }
+          ]
+        },
+        {
+          "name": "stat",
+          "label": null,
+          "description": null,
+          "category": "element",
+          "grow": true,
+          "typography": false,
+          "params": [
+            {
+              "name": "figures",
+              "type": "list",
+              "label": null,
+              "default": null,
+              "item-label": null,
+              "item": [
+                {
+                  "name": "value",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null,
+                  "figure": true
+                },
+                {
+                  "name": "unit",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "label",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "delta",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "context",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                }
+              ],
+              "min": 1,
+              "max": 4
             }
           ]
         },

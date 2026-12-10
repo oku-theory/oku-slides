@@ -103,15 +103,15 @@ impl Guard {
     pub(super) fn take(deck: &Deck, registry: &WidgetRegistry, slide: &str) -> Guard {
         let saved = deck.slide_index(slide).map(|i| (i, deck.slides[i].clone()));
         let before = saved.as_ref().map(|(_, s)| views(registry, s)).unwrap_or_default();
-        let figures = saved.as_ref().map(|(_, s)| Figures::take(registry, s)).unwrap_or_default();
+        let figures = Figures::take(deck, registry, &[slide.to_owned()]);
         Guard { slide: slide.to_owned(), saved, before, figures }
     }
 
     /// Checks the views and figures the op changed; on refusal, puts the slide back.
     pub(super) fn check(self, deck: &mut Deck, registry: &WidgetRegistry) -> Result<(), OpError> {
         let Some(i) = deck.slide_index(&self.slide) else { return Ok(()) };
-        let result =
-            check_slide(deck, registry, i, &self.before).and_then(|()| self.figures.check(registry, &deck.slides[i]));
+        let result = check_slide(deck, registry, i, &self.before)
+            .and_then(|()| self.figures.check(deck, registry, std::slice::from_ref(&self.slide)));
         if result.is_err() {
             match self.saved {
                 Some((at, slide)) => deck.slides[at] = slide,

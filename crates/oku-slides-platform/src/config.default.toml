@@ -65,7 +65,7 @@ max_widget_kib = 256
 # Nombre maximal de fichiers de widgets d'une version de pack, `_commun` compris.
 max_widgets = 64
 # Maximum length of an agent guide of a pack or theme, in characters.
-max_guide_chars = 4000
+max_guide_chars = 5500
 # Maximum duration of a data read, compaction or retype check in the data process (ms).
 data_timeout_ms = 120000
 # Maximum memory of the data process (MiB).

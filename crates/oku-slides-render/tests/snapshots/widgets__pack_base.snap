@@ -4,6 +4,68 @@ expression: registry
 ---
 {
   "widgets": {
+    "base/bar": {
+      "name": "base/bar",
+      "label": null,
+      "category": "element",
+      "params": [
+        {
+          "name": "mode",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "parts",
+            "progress"
+          ],
+          "default": "parts",
+          "bind": null
+        },
+        {
+          "name": "segments",
+          "label": null,
+          "type": "list",
+          "item": [
+            {
+              "name": "label",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "value",
+              "label": null,
+              "type": "number",
+              "min": null,
+              "max": null,
+              "default": null,
+              "bind": null
+            }
+          ],
+          "item-label": null,
+          "min": 1,
+          "max": 8,
+          "default": null,
+          "bind": null
+        },
+        {
+          "name": "target",
+          "label": null,
+          "type": "number",
+          "min": null,
+          "max": null,
+          "default": null,
+          "bind": null
+        },
+        {
+          "name": "unit",
+          "label": null,
+          "type": "plain",
+          "default": null,
+          "bind": null
+        }
+      ]
+    },
     "base/before-after": {
       "name": "base/before-after",
       "label": null,
@@ -36,6 +98,50 @@ expression: registry
           "label": null,
           "type": "rich",
           "default": null,
+          "bind": null
+        }
+      ]
+    },
+    "base/callout": {
+      "name": "base/callout",
+      "label": null,
+      "category": "element",
+      "params": [
+        {
+          "name": "text",
+          "label": null,
+          "type": "rich",
+          "default": null,
+          "bind": null
+        },
+        {
+          "name": "tone",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "accent",
+            "dark",
+            "soft"
+          ],
+          "default": "accent",
+          "bind": null
+        },
+        {
+          "name": "icon",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "none",
+            "info",
+            "check",
+            "lightbulb",
+            "target",
+            "flag",
+            "triangle-alert",
+            "arrow-right",
+            "star"
+          ],
+          "default": "none",
           "bind": null
         }
       ]
@@ -86,6 +192,190 @@ expression: registry
           "label": null,
           "type": "host",
           "host": "chart",
+          "default": null,
+          "bind": null
+        }
+      ]
+    },
+    "base/compare": {
+      "name": "base/compare",
+      "label": null,
+      "category": "element",
+      "grow": "fit",
+      "params": [
+        {
+          "name": "options",
+          "label": null,
+          "type": "list",
+          "item": [
+            {
+              "name": "name",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "recommended",
+              "label": null,
+              "type": "flag",
+              "default": false,
+              "bind": null
+            }
+          ],
+          "item-label": null,
+          "min": 2,
+          "max": 4,
+          "default": null,
+          "bind": null
+        },
+        {
+          "name": "criteria",
+          "label": null,
+          "type": "list",
+          "item": [
+            {
+              "name": "label",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "cells",
+              "label": null,
+              "type": "list",
+              "item": [
+                {
+                  "name": "value",
+                  "label": null,
+                  "type": "plain",
+                  "default": null,
+                  "bind": null
+                }
+              ],
+              "item-label": null,
+              "min": 0,
+              "max": null,
+              "default": null,
+              "bind": null
+            }
+          ],
+          "item-label": null,
+          "min": 1,
+          "max": 8,
+          "default": null,
+          "bind": null
+        }
+      ]
+    },
+    "base/device": {
+      "name": "base/device",
+      "label": null,
+      "category": "element",
+      "grow": true,
+      "params": [
+        {
+          "name": "frame",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "phone",
+            "laptop",
+            "browser"
+          ],
+          "default": "phone",
+          "bind": null
+        },
+        {
+          "name": "asset",
+          "label": null,
+          "type": "asset",
+          "default": null,
+          "bind": null
+        },
+        {
+          "name": "fit",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "cover",
+            "contain"
+          ],
+          "default": "cover",
+          "bind": null
+        },
+        {
+          "name": "caption",
+          "label": null,
+          "type": "plain",
+          "default": null,
+          "bind": null
+        }
+      ]
+    },
+    "base/flow": {
+      "name": "base/flow",
+      "label": null,
+      "category": "element",
+      "grow": true,
+      "params": [
+        {
+          "name": "nodes",
+          "label": null,
+          "type": "list",
+          "item": [
+            {
+              "name": "key",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "title",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "detail",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            }
+          ],
+          "item-label": null,
+          "min": 1,
+          "max": 10,
+          "default": null,
+          "bind": null
+        },
+        {
+          "name": "links",
+          "label": null,
+          "type": "list",
+          "item": [
+            {
+              "name": "from",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "to",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            }
+          ],
+          "item-label": null,
+          "min": 0,
+          "max": 16,
           "default": null,
           "bind": null
         }
@@ -354,11 +644,110 @@ expression: registry
           "bind": null
         },
         {
+          "name": "weights",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "equal",
+            "2:1",
+            "1:2",
+            "3:1",
+            "1:3",
+            "1:2:1",
+            "2:1:1",
+            "1:1:2"
+          ],
+          "default": "equal",
+          "bind": null
+        },
+        {
+          "name": "align",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "auto",
+            "stretch",
+            "start",
+            "center"
+          ],
+          "default": "auto",
+          "bind": null
+        },
+        {
+          "name": "hero",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "none",
+            "wide",
+            "tall",
+            "big"
+          ],
+          "default": "none",
+          "bind": null
+        },
+        {
           "name": "children",
           "label": null,
           "type": "slot",
           "mode": "flow",
           "accepts": null,
+          "default": null,
+          "bind": null
+        }
+      ]
+    },
+    "base/stat": {
+      "name": "base/stat",
+      "label": null,
+      "category": "element",
+      "grow": true,
+      "params": [
+        {
+          "name": "figures",
+          "label": null,
+          "type": "list",
+          "item": [
+            {
+              "name": "value",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null,
+              "figure": true
+            },
+            {
+              "name": "unit",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "label",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "delta",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "context",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            }
+          ],
+          "item-label": null,
+          "min": 1,
+          "max": 4,
           "default": null,
           "bind": null
         }

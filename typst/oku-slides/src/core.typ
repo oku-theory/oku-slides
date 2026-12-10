@@ -261,23 +261,90 @@
 // alignment alone (a text in a frame stays at the frame's top).
 #let sit(al, body) = if al == horizon { stack(1fr, body, 1fr) } else { body }
 
-// Blocks in a grid of `cols` columns, in a region of fixed height. When each row
-// fits an equal share of that height, the rows take those shares and each cell is
-// a stretched region (`filled`, its content aligned by `al`); otherwise the
-// blocks keep their height and the grid sits in the region by `al` (so does a region
-// of no definite height). Measure
-// sees the blocks at their own height: call it where `body-fill` is none.
-#let stretched-grid(cols, gap, al, bodies) = layout(size => {
+// Where the blocks of a grid of `n` columns go when the first spans `span`, a (columns,
+// rows) pair of at most `n` columns: each block's (x, y), the others flowing around the
+// first in reading order (as a grid places them), and the number of rows.
+#let _span-places(n, count, span) = {
+  let (w, h) = span
+  let at = ()
+  let slot = 0
+  for i in range(count) {
+    while i > 0 and calc.rem(slot, n) < w and calc.quo(slot, n) < h { slot += 1 }
+    at.push((calc.rem(slot, n), calc.quo(slot, n)))
+    slot += 1
+  }
+  let rows = if count == 0 { 0 } else { calc.max(h, at.last().at(1) + 1) }
+  (at, rows)
+}
+
+// `bodies` as the cells of a grid of `n` columns whose first spans `span` (`_span-places`),
+// each at its place; unchanged when it spans one cell. `row`: every cell on that row instead
+// (a row measured alone), the first one row high.
+#let spanned-cells(n, bodies, span, row: none) = if span == (1, 1) { bodies } else {
+  let (at, _) = _span-places(n, bodies.len(), span)
+  bodies.enumerate().map(((i, b)) => {
+    let (x, y) = at.at(i)
+    let (w, h) = if i == 0 { span } else { (1, 1) }
+    if row != none { grid.cell(x: x, y: 0, colspan: w, b) } else { grid.cell(x: x, y: y, colspan: w, rowspan: h, b) }
+  })
+}
+
+// Blocks in a grid of `cols` columns (their widths: `(2fr, 1fr)`), in a region of
+// fixed height. `row-align` says how a block shorter than its row sits in it:
+// - `"auto"`: when each row fits an equal share of that height, the rows take those
+//   shares and each cell is a stretched region (`filled`, its content aligned by
+//   `al`); otherwise the blocks keep their height and the grid sits in the region
+//   by `al` (so does a region of no definite height).
+// - `"stretch"`: as `"auto"`, and rows that do not fit keep the height of their
+//   tallest block, each cell still a stretched region.
+// - `"start"`, `"center"`: rows as `"auto"` sizes them (equal shares, else their
+//   tallest block), each block keeping its own height at the top or middle of its row.
+// Outside a region (`al` none), rows take their tallest block's height. `span`: the
+// first block's (columns, rows), at most `cols.len()` columns (`spanned-cells`); one
+// spanning rows fits when it fits their shares and gaps, else the last of them grows
+// to hold it. Measure sees the blocks at their own height: call it where `body-fill`
+// is none. A measured block reads the `body-fill` of its drawn cell, so a filling
+// widget measured with no height must keep its own (the card does).
+#let stretched-grid(cols, gap, al, bodies, row-align: "auto", span: (1, 1)) = layout(size => {
   let n = cols.len()
-  let rows = range(0, bodies.len(), step: n).map(i => bodies.slice(i, calc.min(i + n, bodies.len())))
+  let (at, count) = _span-places(n, bodies.len(), span)
+  let tall = span.at(1) > 1
+  // Each row's blocks by index; a first block spanning rows is checked on its own.
+  let rows = range(count).map(y => range(bodies.len()).filter(i => at.at(i).at(1) == y and not (tall and i == 0)))
   let share = (size.height - gap * (rows.len() - 1)) / calc.max(rows.len(), 1)
+  let alone = spanned-cells(n, bodies, span, row: true)
+  let height(r) = measure(grid(columns: cols, column-gutter: gap, ..r.map(i => alone.at(i))), width: size.width).height
+  let spanned = if tall { share * span.at(1) + gap * (span.at(1) - 1) }
   // A region without a definite height (a measure without one) has nothing to stretch to.
-  let fits = size.height < float.inf * 1pt and rows.all(r =>measure(grid(columns: cols, column-gutter: gap, ..r), width: size.width).height <= share)
-  if fits {
-    grid(columns: cols, rows: (1fr,) * rows.len(), column-gutter: gap, row-gutter: gap,
-      ..bodies.map(b => filled(al, block(width: 100%, height: 100%, sit(al, b)))))
+  let fits = (size.height < float.inf * 1pt and (al != none or row-align == "auto")
+    and rows.all(r => height(r) <= share) and (not tall or height((0,)) <= spanned))
+  if row-align == "auto" {
+    if fits {
+      grid(columns: cols, rows: (1fr,) * rows.len(), column-gutter: gap, row-gutter: gap,
+        ..spanned-cells(n, bodies.map(b => filled(al, block(width: 100%, height: 100%, sit(al, b)))), span))
+    } else {
+      sit(al, grid(columns: cols, column-gutter: gap, row-gutter: gap, ..spanned-cells(n, bodies, span)))
+    }
   } else {
-    sit(al, grid(columns: cols, column-gutter: gap, row-gutter: gap, ..bodies))
+    let region = if al == none { top } else { al }
+    let cell = if row-align == "stretch" {
+      b => filled(region, block(width: 100%, height: 100%, sit(region, b)))
+    } else if row-align == "center" {
+      b => block(width: 100%, height: 100%, sit(horizon, b))
+    } else {
+      b => block(width: 100%, height: 100%, b)
+    }
+    let heights = if fits { (1fr,) * rows.len() } else {
+      let hs = rows.map(height)
+      if tall {
+        let h = span.at(1)
+        let short = height((0,)) - hs.slice(0, h).sum() - gap * (h - 1)
+        if short > 0pt { hs.at(h - 1) += short }
+      }
+      hs
+    }
+    let g = grid(columns: cols, rows: heights, column-gutter: gap, row-gutter: gap, ..spanned-cells(n, bodies.map(cell), span))
+    if fits { g } else { sit(al, g) }
   }
 })
 

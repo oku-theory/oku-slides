@@ -237,7 +237,7 @@ fn received_to_review_lists_a_received_version_with_guides() {
 /// M1: the dialog shows what the agent would read: hidden controls dropped, cut at the limit.
 #[test]
 fn received_to_review_holds_the_text_the_agent_reads() {
-    let hostile = format!("  a\u{202E}b{}", "x".repeat(5000));
+    let hostile = format!("  a\u{202E}b{}", "x".repeat(10_000));
     let (_d, s) = opened_deck_bringing_pack_with_use_guide(&hostile);
     let review = s.snapshot().received_to_review;
     let shown = review.first().map(|r| r.guides.use_.clone()).unwrap_or_default();

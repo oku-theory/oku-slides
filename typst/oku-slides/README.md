@@ -280,7 +280,10 @@ Two packs are built in, and the app embeds and renders them like any pack:
 - **`base`** (`packs/base`, widgets) holds `base/text`, `base/card`,
   `base/image`, `base/shape`, `base/chart`, `base/table`, `base/stack`,
   `base/icon` (Lucide pictograms, ISC license in `packs/base/LICENSE-lucide.txt`) and the
-  structure widgets `base/timeline`, `base/process`, `base/team` and `base/before-after`;
+  structure widgets `base/timeline`, `base/process`, `base/team` and `base/before-after`,
+  the key figures `base/stat`, the closing band `base/callout`, the bar `base/bar`,
+  the flow `base/flow` (nodes joined by arrows), the comparison `base/compare` (options by criteria)
+  and the device frame `base/device` (an image in a phone, laptop or browser);
 - **`essentiel`** (`packs/essentiel`, layouts) holds the six slide layouts
   `essentiel/title`, `essentiel/toc`, `essentiel/chapter`, `essentiel/content`,
   `essentiel/end` and `essentiel/blank`. Its manifest also gives each layout's
@@ -364,7 +367,7 @@ Every descriptor takes `label:` and `help:` (one line under the field), each a t
 
 | Descriptor | Role |
 | --- | --- |
-| `p.plain(label:, help:, default:, bind:, figure:)` | Single-line text; `bind` ties the parameter to a `deck.params` key; `figure: true` makes it a key figure, whose value the core refuses unless it is a number (sign, currency, unit allowed; no word, ordinal or lone 0), only on a top-level, unbound parameter |
+| `p.plain(label:, help:, default:, bind:, figure:)` | Single-line text; `bind` ties the parameter to a `deck.params` key; `figure: true` makes it a key figure, whose value the core refuses unless it is a number (sign, currency, unit allowed; no word, ordinal or lone 0), only on an unbound parameter, top-level or a column of a flat list (each item's cell is then a key figure), never in a nested list |
 | `p.rich(label:, help:)` | Paragraphs made of runs |
 | `p.flag(label:, help:, default:)` | Boolean |
 | `p.number(label:, help:, default:, min:, max:)` | Bounded number |
@@ -401,8 +404,14 @@ column, a growing block's share) through `body-fill()` (in a context): `none`
 outside one, else the alignment (`top`, `horizon`) for content shorter than it.
 A card then fills that height; a widget that lays out children clears it
 (`clear-body-fill()`) and can stretch a grid of them with
-`stretched-grid(columns, gap, align, bodies)`, as `base/stack` does; `sit(align, body)`
-places content in such a region without changing its own alignment.
+`stretched-grid(columns, gap, align, bodies, row-align: "auto", span: (1, 1))`, as
+`base/stack` does (`columns` are the column widths, `(2fr, 1fr)`; `row-align` `"stretch"`
+gives each row its tallest block's height even when the rows do not fit equal shares,
+`"start"` and `"center"` keep each block's height at the top or middle of its row; `span`
+makes the first block span (columns, rows), the others flowing around it, as
+`spanned-cells(n, bodies, span)` places them in a plain grid); `sit(align, body)`
+places content in such a region without changing its own alignment. A filling widget
+measured with no height (as `stretched-grid` sizes its rows) keeps its own height.
 `typography: true` (element only) makes the element's box report the
 typography of its `style`, for the app's in-place editor. A slide widget
 declares neither: the probe refuses it.

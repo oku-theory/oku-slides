@@ -57,7 +57,7 @@ fn set_guide_with_empty_text_clears_it() {
 }
 
 #[rstest]
-#[case::too_long("x".repeat(4001))]
+#[case::too_long("x".repeat(5501))]
 #[case::nul("a\0b".to_owned())]
 fn set_guide_bad_text_is_refused(#[case] text: String) {
     let (_d, mut s) = essentiel_pack_tab();
@@ -68,7 +68,7 @@ fn set_guide_bad_text_is_refused(#[case] text: String) {
 #[test]
 fn set_guide_at_the_limit_is_accepted() {
     let (_d, mut s) = essentiel_pack_tab();
-    assert_that!(s.set_guide(GuideKind::Use, "é".repeat(4000)).is_ok()).is_true();
+    assert_that!(s.set_guide(GuideKind::Use, "é".repeat(5500)).is_ok()).is_true();
 }
 
 #[test]
@@ -100,7 +100,7 @@ fn snapshot_in_pack_tab_holds_the_guides_and_their_limit() {
     let (_d, mut s) = essentiel_pack_tab();
     s.set_guide(GuideKind::Edit, "e".into()).unwrap();
     let view = s.snapshot().guides.unwrap();
-    assert_that!((view.guides.edit, view.max_chars)).is_equal_to(("e".to_owned(), 4000));
+    assert_that!((view.guides.edit, view.max_chars)).is_equal_to(("e".to_owned(), 5500));
 }
 
 #[test]
@@ -113,8 +113,8 @@ fn snapshot_in_deck_tab_holds_no_guides() {
 #[test]
 fn guide_too_long_error_is_localized_in_french() {
     let (_d, mut s) = essentiel_pack_tab();
-    let e = s.set_guide(GuideKind::Use, "x".repeat(4001)).unwrap_err();
-    assert_that!(e.localize(&Localizer::new(Some("fr"))).as_str()).contains("4000");
+    let e = s.set_guide(GuideKind::Use, "x".repeat(5501)).unwrap_err();
+    assert_that!(e.localize(&Localizer::new(Some("fr"))).as_str()).contains("5500");
 }
 
 #[test]

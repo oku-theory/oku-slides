@@ -111,6 +111,31 @@ fn serve_render_lint_reads_title_counts_in_the_worker_language() {
     assert_that!(findings.iter().any(|f| f.slide == "s-count" && f.kind == count)).is_true();
 }
 
+/// A stack whose column ratio does not match its columns comes back as a param finding.
+#[test]
+fn serve_render_lint_reports_a_stack_ratio_of_the_wrong_length() {
+    let mut h = Harness::new();
+    assert!(matches!(h.call(&Request::OpenSlot { slot: 1, fonts: vec![] }, &[]).0, Response::Ok));
+    let mut deck = fixture_deck();
+    let cards: Vec<serde_json::Value> = (1..=3)
+        .map(|i| serde_json::json!({ "id": format!("wc{i}"), "kind": "base/card", "params": { "title": "x" } }))
+        .collect();
+    let stack = serde_json::json!({ "id": "st", "kind": "base/stack",
+        "params": { "layout": "columns", "weights": "2:1", "children": cards } });
+    let slide = serde_json::json!({ "id": "s-weights", "kind": "essentiel/content", "params": { "blocks": [stack] } });
+    deck.slides.push(serde_json::from_value(slide).unwrap());
+    let req =
+        Request::Render { slot: 1, deck: Box::new(deck), assets: vec![], data: vec![], results: vec![], lint: true };
+    let findings = match h.call(&req, &[]).0 {
+        Response::Compiled(header) => header.lint,
+        other => panic!("{other:?}"),
+    };
+    let fault = oku_slides_render::ParamFault::WeightsCount { parts: 2, columns: 3 };
+    let kind = oku_slides_render::FindingKind::Param { param: "weights".into(), fault };
+    let at = |f: &oku_slides_render::Finding| f.slide == "s-weights" && f.element.as_deref() == Some("st");
+    assert_that!(findings.iter().any(|f| at(f) && f.kind == kind)).is_true();
+}
+
 #[test]
 fn serve_render_without_lint_returns_no_findings() {
     assert_that!(lint_findings(false)).is_empty();
@@ -457,7 +482,7 @@ fn serve_hello_answers_the_worker_protocol_version() {
 fn protocol_version_matches_constant() {
     let mut h = Harness::new();
     let (resp, _) = h.call(&Request::Hello { version: PROTOCOL_VERSION, canary: None, bases: None }, &[]);
-    assert_that!(PROTOCOL_VERSION).is_equal_to(14);
+    assert_that!(PROTOCOL_VERSION).is_equal_to(15);
     assert_that!(matches!(resp, Response::Hello { version, .. } if version == PROTOCOL_VERSION)).is_true();
 }
 

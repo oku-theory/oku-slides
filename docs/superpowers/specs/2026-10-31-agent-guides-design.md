@@ -78,7 +78,7 @@ Today a deck's agent learns about packs only from the static instruction files
   `from_files` like the other fields.
 - Limits, checked on every write (`set_guide`), not on read: at most `max_guide_chars`
   characters per guide (a config key in the section that holds `max_widget_kib`, read into
-  the session like `widget_limits`, default 4000), no `\0`. Text is
+  the session like `widget_limits`, default 5500), no `\0`. Text is
   stored as written; trimming and sanitizing happen only when it is sent (see Sending). A
   version read with a longer guide (received, hand-edited) is kept as is and clipped when sent.
 - A guide edit makes a new version, like a description edit (core `AGENTS.md`).

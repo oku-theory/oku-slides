@@ -47,7 +47,7 @@ pub enum SchemaFault {
     /// A name, label, value, default or description too long, or too many choice values or
     /// accepted widgets (see `check_widget`).
     TooLong,
-    /// `figure` set on a parameter other than a top-level, unbound `plain` one.
+    /// `figure` set on a parameter other than an unbound `plain` one, top-level or a flat list column.
     FigureNotPlain,
     /// The default of a key figure is not a number (`is_figure`).
     FigureDefault,
@@ -75,7 +75,9 @@ impl std::fmt::Display for SchemaFault {
             SchemaFault::PackCategory => "widget category differs from its pack kind",
             SchemaFault::Unqualified => "registry widget without a namespace",
             SchemaFault::TooLong => "a name, label, value, description or list over its cap",
-            SchemaFault::FigureNotPlain => "figure set on a parameter that is not plain, top-level and unbound",
+            SchemaFault::FigureNotPlain => {
+                "figure set on a parameter that is not plain and unbound, top-level or a flat list column"
+            }
             SchemaFault::FigureDefault => "figure default is not a number",
         })
     }

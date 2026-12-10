@@ -59,7 +59,7 @@ pub use diagnostic::{Diagnostic, Severity, SourceAt};
 use error::{BaseRegistrySnafu, CompileSnafu, ImageSnafu, NoPageSnafu, PdfSnafu};
 pub use error::{RegistryError, RegistryErrorKind, RenderError, RenderErrorKind};
 pub use fonts::Fonts;
-pub use lint::{Finding, FindingKind, LintThresholds, OverflowSide, lint};
+pub use lint::{Finding, FindingKind, LintThresholds, OverflowSide, ParamFault, lint};
 pub use list_views::{BaseCells, ReadLists, read_lists};
 pub use palette::{chart_palette, resolve_color};
 pub use probe_cache::FileProbeCache;

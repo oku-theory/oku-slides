@@ -60,7 +60,7 @@ fn builtin_theme_has_both_guides(#[case] ns: &str) {
 #[case::neutre(builtin_theme_manifest(NEUTRE_NAMESPACE).guides)]
 fn builtin_guides_fit_the_default_limit(#[case] guides: oku_slides_core::Guides) {
     let longest = guides.edit.chars().count().max(guides.use_.chars().count());
-    assert_that!(longest).is_less_than(4000);
+    assert_that!(longest).is_less_than(5500);
 }
 
 /// The base use guide names every base widget; the essentiel one every layout and profile.
@@ -78,6 +78,25 @@ fn builtin_use_guides_name_every_widget_and_layout_of_their_pack() {
     assert_that!(missing).is_empty();
 }
 
+/// Every widget file base ships (`BASE_WIDGETS`) has its `## Which widget` line and a place in
+/// the `## Height in a slide's blocks` paragraph of the base use guide.
+#[test]
+fn base_use_guide_has_a_line_and_a_height_for_every_shipped_widget() {
+    let guide = builtin_manifest(BASE_PACK).guides.use_;
+    let height =
+        guide.split("## Height in a slide's blocks").nth(1).unwrap().split("\n## ").next().unwrap().to_lowercase();
+    let words: Vec<&str> = height.split(|c: char| !(c.is_alphanumeric() || c == '-')).collect();
+    let missing: Vec<String> = builtin(BASE_PACK)
+        .files
+        .widgets()
+        .keys()
+        .filter(|f| !f.is_common())
+        .map(|f| f.as_str().to_owned())
+        .filter(|n| !guide.contains(&format!("\n- `base/{n}`: ")) || !words.contains(&n.as_str()))
+        .collect();
+    assert_that!(missing).is_empty();
+}
+
 /// The shipped digest of built-in pack `pack` just before its current one.
 fn previous_hex(pack: BuiltinPack) -> String {
     let shipped: Vec<&str> = pack.shipped_versions().collect();
@@ -86,7 +105,7 @@ fn previous_hex(pack: BuiltinPack) -> String {
 
 /// The previous shipped base, as kept in `fixtures/packs` (t-1385 changed more than its guides).
 fn previous_base() -> PackFiles {
-    crate::deck_widgets::deck_widgets_tests::fixture_pack("packs/base-d0387861")
+    crate::deck_widgets::deck_widgets_tests::fixture_pack("packs/base-98f5fa83")
 }
 
 /// The previous shipped Papier, as kept in `fixtures/themes`.

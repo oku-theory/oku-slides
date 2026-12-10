@@ -10,7 +10,7 @@ use oku_slides_core::{Deck, Namespace, PackPin, Slide, ThemePin};
 use oku_slides_i18n::Localizer;
 use oku_slides_render_worker::RemoteCompiled;
 
-pub use oku_slides_render::{Finding, FindingKind, LintThresholds, OverflowSide};
+pub use oku_slides_render::{Finding, FindingKind, LintThresholds, OverflowSide, ParamFault};
 
 use crate::Session;
 use crate::agent::bounds::{label, quoted};
@@ -239,6 +239,51 @@ fn line(f: &Finding, number: usize, l: &Localizer) -> String {
         }
         FindingKind::TitleCount { said, shown } => {
             l.tr_with("lint-title-count", &[at, ("said", (*said).into()), ("shown", (*shown).into())])
+        }
+        FindingKind::Param { param, fault } => {
+            let param = ("param", label(param).into());
+            match fault {
+                ParamFault::WeightsCount { parts, columns } => l.tr_with(
+                    "lint-param-weights-count",
+                    &[at, param, ("parts", (*parts).into()), ("columns", (*columns).into())],
+                ),
+                ParamFault::ZeroTotal => l.tr_with("lint-param-zero-total", &[at, param]),
+                ParamFault::NegativeValue => l.tr_with("lint-param-negative-value", &[at, param]),
+                ParamFault::MissingTarget => l.tr_with("lint-param-missing-target", &[at, param]),
+                ParamFault::TargetNotPositive => l.tr_with("lint-param-target-not-positive", &[at, param]),
+                ParamFault::UnknownEndpoint { from, to } => l.tr_with(
+                    "lint-param-unknown-endpoint",
+                    &[at, param, ("from", label(from).into()), ("to", label(to).into())],
+                ),
+                ParamFault::SelfLink { key } => {
+                    l.tr_with("lint-param-self-link", &[at, param, ("key", label(key).into())])
+                }
+                ParamFault::DuplicateLink { from, to } => l.tr_with(
+                    "lint-param-duplicate-link",
+                    &[at, param, ("from", label(from).into()), ("to", label(to).into())],
+                ),
+                ParamFault::Cycle { from, to } => {
+                    l.tr_with("lint-param-cycle", &[at, param, ("from", label(from).into()), ("to", label(to).into())])
+                }
+                ParamFault::DuplicateKey { key } => {
+                    l.tr_with("lint-param-duplicate-key", &[at, param, ("key", label(key).into())])
+                }
+                ParamFault::MissingCells { found, expected } => l.tr_with(
+                    "lint-param-missing-cells",
+                    &[at, param, ("found", (*found).into()), ("expected", (*expected).into())],
+                ),
+                ParamFault::ExtraCells { found, expected } => l.tr_with(
+                    "lint-param-extra-cells",
+                    &[at, param, ("found", (*found).into()), ("expected", (*expected).into())],
+                ),
+                ParamFault::SeveralRecommended { count } => {
+                    l.tr_with("lint-param-several-recommended", &[at, param, ("count", (*count).into())])
+                }
+                ParamFault::SpanColumns { span, columns } => l.tr_with(
+                    "lint-param-span-columns",
+                    &[at, param, ("span", (*span).into()), ("columns", (*columns).into())],
+                ),
+            }
         }
     }
 }

@@ -6,8 +6,8 @@ use serde_json::json;
 use speculoos::prelude::*;
 
 use super::{
-    Finding, FindingKind, MAX_NUMBERED, MAX_NUMBERING_BYTES, OverflowSide, Unchanged, counts, fresh, lines, numbering,
-    unchanged_slides_line,
+    Finding, FindingKind, MAX_NUMBERED, MAX_NUMBERING_BYTES, OverflowSide, ParamFault, Unchanged, counts, fresh, lines,
+    numbering, unchanged_slides_line,
 };
 use crate::lib_tests_support::session_with_fixture;
 
@@ -85,6 +85,89 @@ fn lines_title_count_names_both_counts_in_french() {
 }
 
 #[test]
+fn lines_weights_count_names_parts_and_columns_in_french() {
+    let kind = FindingKind::Param { param: "weights".into(), fault: ParamFault::WeightsCount { parts: 2, columns: 3 } };
+    let finding = Finding { slide: "a".into(), element: Some("st".into()), kind };
+    let fr = Localizer::new(Some("fr"));
+    let out = lines(std::slice::from_ref(&finding), &deck(&["a"]), &fr);
+    assert_that!(out).has_length(1);
+    assert_that!(out[0]).starts_with("diapositive 1 (a), élément st");
+    assert_that!(out[0]).contains("weights");
+    assert_that!(out[0]).contains("2 parts pour 3 colonnes");
+    assert_that!(counts(&[finding]).get("param")).is_equal_to(Some(&1));
+}
+
+#[test]
+fn lines_bar_faults_are_worded_in_french_with_their_param() {
+    let fr = Localizer::new(Some("fr"));
+    for (param, fault, text) in [
+        ("segments", ParamFault::ZeroTotal, "total nul"),
+        ("segments", ParamFault::NegativeValue, "est négative"),
+        ("target", ParamFault::MissingTarget, "n’a pas de"),
+        ("target", ParamFault::TargetNotPositive, "supérieur à zéro"),
+    ] {
+        let kind = FindingKind::Param { param: param.into(), fault };
+        let finding = Finding { slide: "a".into(), element: Some("b".into()), kind };
+        let out = lines(std::slice::from_ref(&finding), &deck(&["a"]), &fr);
+        assert_that!(out).has_length(1);
+        assert_that!(out[0]).starts_with("diapositive 1 (a), élément b");
+        assert_that!(out[0]).contains(text);
+    }
+}
+
+#[test]
+fn lines_flow_faults_are_worded_in_french_with_their_keys() {
+    let fr = Localizer::new(Some("fr"));
+    let (a, b) = (String::from("idée"), String::from("lancement"));
+    for (param, fault, text) in [
+        ("links", ParamFault::UnknownEndpoint { from: a.clone(), to: b.clone() }, "n’appartient à aucun item"),
+        ("links", ParamFault::SelfLink { key: a.clone() }, "à lui-même"),
+        ("links", ParamFault::DuplicateLink { from: a.clone(), to: b.clone() }, "deux fois"),
+        ("links", ParamFault::Cycle { from: a.clone(), to: b.clone() }, "ferme une boucle"),
+        ("nodes", ParamFault::DuplicateKey { key: a.clone() }, "seul le premier"),
+    ] {
+        let kind = FindingKind::Param { param: param.into(), fault };
+        let finding = Finding { slide: "a".into(), element: Some("f".into()), kind };
+        let out = lines(std::slice::from_ref(&finding), &deck(&["a"]), &fr);
+        assert_that!(out).has_length(1);
+        assert_that!(out[0]).starts_with("diapositive 1 (a), élément f");
+        assert_that!(out[0]).contains(text);
+        assert_that!(out[0]).contains("« idée »");
+        assert_that!(out[0]).contains(param);
+    }
+}
+
+#[test]
+fn lines_compare_faults_are_worded_in_french_with_their_counts() {
+    let fr = Localizer::new(Some("fr"));
+    for (param, fault, text) in [
+        ("criteria", ParamFault::MissingCells { found: 1, expected: 3 }, "dessinées vides"),
+        ("criteria", ParamFault::ExtraCells { found: 5, expected: 3 }, "ne sont donc pas dessinées"),
+        ("options", ParamFault::SeveralRecommended { count: 2 }, "seul le premier"),
+    ] {
+        let kind = FindingKind::Param { param: param.into(), fault };
+        let finding = Finding { slide: "a".into(), element: Some("w".into()), kind };
+        let out = lines(std::slice::from_ref(&finding), &deck(&["a"]), &fr);
+        assert_that!(out).has_length(1);
+        assert_that!(out[0]).starts_with("diapositive 1 (a), élément w");
+        assert_that!(out[0]).contains(text);
+        assert_that!(out[0]).contains(param);
+    }
+}
+
+#[test]
+fn lines_span_columns_names_both_counts_in_french() {
+    let kind = FindingKind::Param { param: "hero".into(), fault: ParamFault::SpanColumns { span: 2, columns: 1 } };
+    let finding = Finding { slide: "a".into(), element: Some("st".into()), kind };
+    let fr = Localizer::new(Some("fr"));
+    let out = lines(std::slice::from_ref(&finding), &deck(&["a"]), &fr);
+    assert_that!(out).has_length(1);
+    assert_that!(out[0]).starts_with("diapositive 1 (a), élément st");
+    assert_that!(out[0]).contains("hero");
+    assert_that!(out[0]).contains("couvre 2 colonnes alors qu’il n’y en a que 1");
+}
+
+#[test]
 fn lines_every_rule_resolves_its_message() {
     let kinds = [
         FindingKind::Underfilled { fill_pct: 40 },
@@ -93,6 +176,26 @@ fn lines_every_rule_resolves_its_message() {
         FindingKind::Overlap { with: "e2".into(), pct: 30 },
         FindingKind::Placeholder { field: "title".into(), text: "[x]".into() },
         FindingKind::TitleCount { said: 5, shown: 3 },
+        FindingKind::Param { param: "weights".into(), fault: ParamFault::WeightsCount { parts: 2, columns: 3 } },
+        FindingKind::Param { param: "segments".into(), fault: ParamFault::ZeroTotal },
+        FindingKind::Param { param: "segments".into(), fault: ParamFault::NegativeValue },
+        FindingKind::Param { param: "target".into(), fault: ParamFault::MissingTarget },
+        FindingKind::Param { param: "target".into(), fault: ParamFault::TargetNotPositive },
+        FindingKind::Param {
+            param: "links".into(),
+            fault: ParamFault::UnknownEndpoint { from: "a".into(), to: "b".into() },
+        },
+        FindingKind::Param { param: "links".into(), fault: ParamFault::SelfLink { key: "a".into() } },
+        FindingKind::Param {
+            param: "links".into(),
+            fault: ParamFault::DuplicateLink { from: "a".into(), to: "b".into() },
+        },
+        FindingKind::Param { param: "links".into(), fault: ParamFault::Cycle { from: "a".into(), to: "b".into() } },
+        FindingKind::Param { param: "nodes".into(), fault: ParamFault::DuplicateKey { key: "a".into() } },
+        FindingKind::Param { param: "criteria".into(), fault: ParamFault::MissingCells { found: 1, expected: 3 } },
+        FindingKind::Param { param: "criteria".into(), fault: ParamFault::ExtraCells { found: 5, expected: 3 } },
+        FindingKind::Param { param: "options".into(), fault: ParamFault::SeveralRecommended { count: 2 } },
+        FindingKind::Param { param: "hero".into(), fault: ParamFault::SpanColumns { span: 2, columns: 1 } },
     ];
     let findings: Vec<Finding> =
         kinds.into_iter().map(|kind| Finding { slide: "a".into(), element: None, kind }).collect();
