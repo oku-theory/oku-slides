@@ -244,7 +244,24 @@ replay-report-train-unchanged = 최적 변형이 시작 변형입니다
 cli-replay-error-variant-layout = 변형 { $path } 거부됨: { $reason }
 cli-replay-error-bad-train-config = 잘못된 학습 옵션: { $reason }
 cli-replay-error-baseline-failed = 기준 재생에서 점수를 얻지 못했습니다: { $reason }
-cli-replay-error-train-not-resumable = 학습을 재개할 수 없습니다: { $reason }
+cli-replay-error-train-not-resumable = 학습을 재개할 수 없습니다: { $reason ->
+       [no-setup] train.json이 --resume보다 오래되어 설정이 기록되어 있지 않습니다
+       [scenario-differs] 시나리오가 학습 때와 다릅니다
+       [train-range-differs] 학습 범위가 기록된 것과 다릅니다
+       [holdout-range-differs] 검증 범위가 학습 때와 다릅니다
+       [start-variant-differs] 시작 변형이 학습 때와 다릅니다
+       [judge-differs] 평가자가 학습 때와 다릅니다
+       [judge-samples-differ] 평가자 샘플 수가 학습 때와 다릅니다
+       [rubric-differs] 루브릭이 학습 때와 다릅니다
+       [update-packs-differs] --update-packs가 학습 때와 다릅니다
+       [train-base-differs] 학습 범위가 시작하는 체크포인트가 기록된 것과 다릅니다
+       [holdout-base-differs] 검증 범위가 시작하는 체크포인트가 학습 때와 다릅니다
+       [agents-differ] 에이전트가 학습 때와 다릅니다
+       [baseline-scores-missing] 기준선 점수가 없습니다
+       [scores-mismatch] 점수가 에이전트와 맞지 않습니다
+       [note-missing] 메모 { $path }이(가) 없습니다
+      *[best-variant-changed] 최적 변형 { $path }이(가) 채택된 뒤 변경되었습니다
+    }
 cli-replay-error-unknown-cost = 턴 또는 호출 { $turns }개의 비용을 알 수 없습니다: 학습을 계속하려면 --allow-unknown-cost를 지정하세요
 cli-replay-error-optimizer-wrote-outside = 최적화기가 변형 폴더 밖의 { $path }을(를) 변경했습니다: 학습 중지
 cli-replay-error-optimizer-failed = 최적화기 실패: { $message }

@@ -258,7 +258,24 @@ replay-report-train-unchanged = सबसे अच्छा वैरिएं�
 cli-replay-error-variant-layout = वैरिएंट { $path } अस्वीकृत: { $reason }
 cli-replay-error-bad-train-config = अमान्य प्रशिक्षण विकल्प: { $reason }
 cli-replay-error-baseline-failed = आधार रीप्ले से कोई स्कोर नहीं मिला: { $reason }
-cli-replay-error-train-not-resumable = प्रशिक्षण फिर से शुरू नहीं किया जा सकता: { $reason }
+cli-replay-error-train-not-resumable = प्रशिक्षण फिर से शुरू नहीं किया जा सकता: { $reason ->
+       [no-setup] train.json फ़ाइल --resume से पुरानी है और उसमें कोई सेटअप दर्ज नहीं है
+       [scenario-differs] परिदृश्य प्रशिक्षण वाले से अलग है
+       [train-range-differs] प्रशिक्षण श्रेणी दर्ज श्रेणी से अलग है
+       [holdout-range-differs] जाँच श्रेणी प्रशिक्षण वाली से अलग है
+       [start-variant-differs] शुरुआती वैरिएंट प्रशिक्षण वाले से अलग है
+       [judge-differs] मूल्यांकनकर्ता प्रशिक्षण वाले से अलग है
+       [judge-samples-differ] मूल्यांकनकर्ता के नमूनों की संख्या प्रशिक्षण वाली से अलग है
+       [rubric-differs] रूब्रिक प्रशिक्षण वाले से अलग है
+       [update-packs-differs] --update-packs प्रशिक्षण वाली सेटिंग से अलग है
+       [train-base-differs] जिस चेकपॉइंट से प्रशिक्षण श्रेणी शुरू होती है, वह दर्ज चेकपॉइंट से अलग है
+       [holdout-base-differs] जिस चेकपॉइंट से जाँच श्रेणी शुरू होती है, वह प्रशिक्षण वाले से अलग है
+       [agents-differ] एजेंट प्रशिक्षण वालों से अलग हैं
+       [baseline-scores-missing] प्रशिक्षण के आधार अंक नहीं हैं
+       [scores-mismatch] प्रशिक्षण के अंक उसके एजेंटों से मेल नहीं खाते
+       [note-missing] नोट { $path } नहीं है
+      *[best-variant-changed] सबसे अच्छा वैरिएंट { $path } रखे जाने के बाद बदल गया है
+    }
 cli-replay-error-unknown-cost = { $turns } टर्न या कॉल की लागत अज्ञात है: प्रशिक्षण जारी रखने के लिए --allow-unknown-cost दें
 cli-replay-error-optimizer-wrote-outside = ऑप्टिमाइज़र ने अपने वैरिएंट फ़ोल्डर के बाहर { $path } बदला: प्रशिक्षण रोका गया
 cli-replay-error-optimizer-failed = ऑप्टिमाइज़र विफल रहा: { $message }

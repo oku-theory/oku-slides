@@ -267,7 +267,24 @@ replay-report-train-unchanged = Найкращий варіант збігаєт
 cli-replay-error-variant-layout = Варіант { $path } відхилено: { $reason }
 cli-replay-error-bad-train-config = Неприпустимий параметр навчання: { $reason }
 cli-replay-error-baseline-failed = Базовий повтор не дав оцінки: { $reason }
-cli-replay-error-train-not-resumable = Навчання не можна відновити: { $reason }
+cli-replay-error-train-not-resumable = Навчання не можна відновити: { $reason ->
+       [no-setup] файл train.json старший за --resume і не містить налаштувань
+       [scenario-differs] сценарій відрізняється від сценарію навчання
+       [train-range-differs] діапазон навчання відрізняється від записаного
+       [holdout-range-differs] контрольний діапазон відрізняється від діапазону навчання
+       [start-variant-differs] початковий варіант відрізняється від варіанта навчання
+       [judge-differs] суддя відрізняється від судді навчання
+       [judge-samples-differ] кількість вибірок судді відрізняється від кількості в навчанні
+       [rubric-differs] рубрика відрізняється від рубрики навчання
+       [update-packs-differs] --update-packs відрізняється від налаштування навчання
+       [train-base-differs] контрольна точка, з якої починається діапазон навчання, відрізняється від записаної
+       [holdout-base-differs] контрольна точка, з якої починається контрольний діапазон, відрізняється від точки навчання
+       [agents-differ] агенти відрізняються від агентів навчання
+       [baseline-scores-missing] бракує базових оцінок навчання
+       [scores-mismatch] оцінки навчання не відповідають його агентам
+       [note-missing] бракує нотатки { $path }
+      *[best-variant-changed] найкращий варіант { $path } змінився відтоді, як його збережено
+    }
 cli-replay-error-unknown-cost = { $turns } ходів або викликів мають невідому вартість: вкажіть --allow-unknown-cost, щоб продовжити навчання
 cli-replay-error-optimizer-wrote-outside = Оптимізатор змінив { $path } поза своєю текою варіанта: навчання зупинено
 cli-replay-error-optimizer-failed = Збій оптимізатора: { $message }

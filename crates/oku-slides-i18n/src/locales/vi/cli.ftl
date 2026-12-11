@@ -245,7 +245,24 @@ replay-report-train-unchanged = Biến thể tốt nhất là biến thể ban �
 cli-replay-error-variant-layout = Biến thể { $path } bị từ chối: { $reason }
 cli-replay-error-bad-train-config = Tùy chọn huấn luyện không hợp lệ: { $reason }
 cli-replay-error-baseline-failed = Lần phát lại cơ sở không cho điểm nào: { $reason }
-cli-replay-error-train-not-resumable = Không thể tiếp tục huấn luyện: { $reason }
+cli-replay-error-train-not-resumable = Không thể tiếp tục huấn luyện: { $reason ->
+       [no-setup] tệp train.json cũ hơn --resume và không ghi lại thiết lập nào
+       [scenario-differs] kịch bản khác với lúc huấn luyện
+       [train-range-differs] khoảng huấn luyện khác với khoảng đã ghi
+       [holdout-range-differs] khoảng kiểm tra khác với lúc huấn luyện
+       [start-variant-differs] biến thể khởi đầu khác với lúc huấn luyện
+       [judge-differs] giám khảo khác với lúc huấn luyện
+       [judge-samples-differ] số mẫu của giám khảo khác với lúc huấn luyện
+       [rubric-differs] tiêu chí khác với lúc huấn luyện
+       [update-packs-differs] --update-packs khác với lúc huấn luyện
+       [train-base-differs] điểm khôi phục mà khoảng huấn luyện bắt đầu khác với điểm đã ghi
+       [holdout-base-differs] điểm khôi phục mà khoảng kiểm tra bắt đầu khác với lúc huấn luyện
+       [agents-differ] các tác tử khác với lúc huấn luyện
+       [baseline-scores-missing] thiếu điểm cơ sở
+       [scores-mismatch] điểm số không khớp với các tác tử
+       [note-missing] thiếu ghi chú { $path }
+      *[best-variant-changed] biến thể tốt nhất { $path } đã thay đổi kể từ khi được giữ lại
+    }
 cli-replay-error-unknown-cost = { $turns } lượt hoặc lệnh gọi có chi phí không rõ: thêm --allow-unknown-cost để tiếp tục huấn luyện
 cli-replay-error-optimizer-wrote-outside = Bộ tối ưu đã sửa { $path } bên ngoài thư mục biến thể: đã dừng huấn luyện
 cli-replay-error-optimizer-failed = Bộ tối ưu thất bại: { $message }

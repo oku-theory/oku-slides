@@ -267,7 +267,24 @@ replay-report-train-unchanged = Лучший вариант совпадает �
 cli-replay-error-variant-layout = Вариант { $path } отклонён: { $reason }
 cli-replay-error-bad-train-config = Недопустимый параметр обучения: { $reason }
 cli-replay-error-baseline-failed = Базовый повтор не дал оценки: { $reason }
-cli-replay-error-train-not-resumable = Обучение нельзя возобновить: { $reason }
+cli-replay-error-train-not-resumable = Обучение нельзя возобновить: { $reason ->
+       [no-setup] файл train.json старше --resume и не содержит настроек
+       [scenario-differs] сценарий отличается от сценария обучения
+       [train-range-differs] диапазон обучения отличается от записанного
+       [holdout-range-differs] контрольный диапазон отличается от диапазона обучения
+       [start-variant-differs] начальный вариант отличается от варианта обучения
+       [judge-differs] судья отличается от судьи обучения
+       [judge-samples-differ] число выборок судьи отличается от числа в обучении
+       [rubric-differs] рубрика отличается от рубрики обучения
+       [update-packs-differs] --update-packs отличается от настройки обучения
+       [train-base-differs] контрольная точка, с которой начинается диапазон обучения, отличается от записанной
+       [holdout-base-differs] контрольная точка, с которой начинается контрольный диапазон, отличается от точки обучения
+       [agents-differ] агенты отличаются от агентов обучения
+       [baseline-scores-missing] нет базовых оценок обучения
+       [scores-mismatch] оценки обучения не соответствуют его агентам
+       [note-missing] нет заметки { $path }
+      *[best-variant-changed] лучший вариант { $path } изменился с тех пор, как был сохранён
+    }
 cli-replay-error-unknown-cost = У { $turns } ходов или вызовов неизвестная стоимость: укажите --allow-unknown-cost, чтобы продолжить обучение
 cli-replay-error-optimizer-wrote-outside = Оптимизатор изменил { $path } вне своей папки варианта: обучение остановлено
 cli-replay-error-optimizer-failed = Сбой оптимизатора: { $message }

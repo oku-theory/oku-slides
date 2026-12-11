@@ -257,7 +257,24 @@ replay-report-train-unchanged = En iyi varyant başlangıç varyantıdır
 cli-replay-error-variant-layout = { $path } varyantı reddedildi: { $reason }
 cli-replay-error-bad-train-config = Geçersiz eğitim seçeneği: { $reason }
 cli-replay-error-baseline-failed = Temel yeniden oynatma puan vermedi: { $reason }
-cli-replay-error-train-not-resumable = Eğitim sürdürülemiyor: { $reason }
+cli-replay-error-train-not-resumable = Eğitim sürdürülemiyor: { $reason ->
+       [no-setup] train.json dosyası --resume öncesinden kalma ve hiçbir kurulum kaydetmiyor
+       [scenario-differs] senaryo eğitimdekinden farklı
+       [train-range-differs] eğitim aralığı kaydedilenden farklı
+       [holdout-range-differs] denetim aralığı eğitimdekinden farklı
+       [start-variant-differs] başlangıç varyantı eğitimdekinden farklı
+       [judge-differs] hakem eğitimdekinden farklı
+       [judge-samples-differ] hakem örneği sayısı eğitimdekinden farklı
+       [rubric-differs] rubrik eğitimdekinden farklı
+       [update-packs-differs] --update-packs eğitimdekinden farklı
+       [train-base-differs] eğitim aralığının başladığı kontrol noktası kaydedilenden farklı
+       [holdout-base-differs] denetim aralığının başladığı kontrol noktası eğitimdekinden farklı
+       [agents-differ] ajanlar eğitimdekilerden farklı
+       [baseline-scores-missing] eğitimin temel puanları eksik
+       [scores-mismatch] eğitimin puanları ajanlarıyla uyuşmuyor
+       [note-missing] { $path } notu eksik
+      *[best-variant-changed] en iyi varyant { $path } tutulduğundan beri değişti
+    }
 cli-replay-error-unknown-cost = { $turns } tur veya çağrının maliyeti bilinmiyor: eğitime devam etmek için --allow-unknown-cost verin
 cli-replay-error-optimizer-wrote-outside = Optimize edici varyant klasörü dışında { $path } dosyasını değiştirdi: eğitim durduruldu
 cli-replay-error-optimizer-failed = Optimize edici başarısız oldu: { $message }

@@ -258,7 +258,24 @@ replay-report-train-unchanged = De beste variant is de startvariant
 cli-replay-error-variant-layout = Variant { $path } geweigerd: { $reason }
 cli-replay-error-bad-train-config = Ongeldige trainingsoptie: { $reason }
 cli-replay-error-baseline-failed = De referentieherhaling gaf geen score: { $reason }
-cli-replay-error-train-not-resumable = De training kan niet worden hervat: { $reason }
+cli-replay-error-train-not-resumable = De training kan niet worden hervat: { $reason ->
+       [no-setup] de train.json dateert van vóór --resume en legt geen opzet vast
+       [scenario-differs] het scenario wijkt af van dat van de training
+       [train-range-differs] het trainingsbereik wijkt af van het vastgelegde
+       [holdout-range-differs] het controlebereik wijkt af van dat van de training
+       [start-variant-differs] de startvariant wijkt af van die van de training
+       [judge-differs] de beoordelaar wijkt af van die van de training
+       [judge-samples-differ] het aantal beoordelaarssteekproeven wijkt af van dat van de training
+       [rubric-differs] de rubric wijkt af van die van de training
+       [update-packs-differs] --update-packs wijkt af van de training
+       [train-base-differs] het controlepunt waar het trainingsbereik begint wijkt af van het vastgelegde
+       [holdout-base-differs] het controlepunt waar het controlebereik begint wijkt af van dat van de training
+       [agents-differ] de agents wijken af van die van de training
+       [baseline-scores-missing] de basisscores ontbreken
+       [scores-mismatch] de scores passen niet bij de agents
+       [note-missing] de notitie { $path } ontbreekt
+      *[best-variant-changed] de beste variant { $path } is veranderd sinds hij werd behouden
+    }
 cli-replay-error-unknown-cost = { $turns } beurten of aanroepen hebben onbekende kosten: geef --allow-unknown-cost mee om door te trainen
 cli-replay-error-optimizer-wrote-outside = De optimalisator wijzigde { $path }, buiten zijn variantmap: training gestopt
 cli-replay-error-optimizer-failed = De optimalisator is mislukt: { $message }

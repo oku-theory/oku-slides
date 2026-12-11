@@ -244,7 +244,24 @@ replay-report-train-unchanged = 最良のバリアントは開始バリアント
 cli-replay-error-variant-layout = バリアント { $path } を拒否しました: { $reason }
 cli-replay-error-bad-train-config = トレーニングのオプションが無効です: { $reason }
 cli-replay-error-baseline-failed = ベースラインの再生でスコアが得られませんでした: { $reason }
-cli-replay-error-train-not-resumable = トレーニングを再開できません: { $reason }
+cli-replay-error-train-not-resumable = トレーニングを再開できません: { $reason ->
+       [no-setup] train.json は --resume より古く、設定が記録されていません
+       [scenario-differs] シナリオがトレーニング時と異なります
+       [train-range-differs] トレーニング範囲が記録と異なります
+       [holdout-range-differs] 検証範囲がトレーニング時と異なります
+       [start-variant-differs] 開始バリアントがトレーニング時と異なります
+       [judge-differs] 採点者がトレーニング時と異なります
+       [judge-samples-differ] 採点者のサンプル数がトレーニング時と異なります
+       [rubric-differs] ルーブリックがトレーニング時と異なります
+       [update-packs-differs] --update-packs がトレーニング時と異なります
+       [train-base-differs] トレーニング範囲の開始チェックポイントが記録と異なります
+       [holdout-base-differs] 検証範囲の開始チェックポイントがトレーニング時と異なります
+       [agents-differ] エージェントがトレーニング時と異なります
+       [baseline-scores-missing] ベースラインのスコアがありません
+       [scores-mismatch] スコアがエージェントと一致しません
+       [note-missing] メモ { $path } がありません
+      *[best-variant-changed] 最良のバリアント { $path } が採用後に変更されています
+    }
 cli-replay-error-unknown-cost = { $turns }件のターンまたは呼び出しのコストが不明です。続けるには --allow-unknown-cost を指定してください
 cli-replay-error-optimizer-wrote-outside = オプティマイザーがバリアントフォルダーの外の { $path } を変更しました。トレーニングを停止しました
 cli-replay-error-optimizer-failed = オプティマイザーが失敗しました: { $message }

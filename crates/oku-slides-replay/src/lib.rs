@@ -11,6 +11,7 @@ mod compare_report;
 mod error;
 mod html;
 mod judge;
+mod not_resumable;
 mod range;
 mod report;
 mod run;
@@ -29,6 +30,7 @@ pub use html::page;
 pub use judge::{
     JudgeInput, JudgeRunner, PageShot, judge, judge_prompt, parse_verdict, rubric_sha256, unwrap_envelope,
 };
+pub use not_resumable::{NotResumable, SetupField};
 pub use range::StepRange;
 pub use report::{References, StepReference, render_report};
 pub use run::{

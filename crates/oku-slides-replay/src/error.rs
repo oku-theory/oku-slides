@@ -4,6 +4,8 @@ use std::path::Path;
 
 use snafu::{Backtrace, Snafu};
 
+use crate::not_resumable::NotResumable;
+
 /// What went wrong, to pick the localized message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
@@ -170,8 +172,8 @@ impl ReplayError {
 
     /// A `TrainNotResumable` error: `reason` says what differs or is missing.
     #[must_use]
-    pub fn train_not_resumable(reason: impl Into<String>) -> Self {
-        TrainNotResumableSnafu { reason: reason.into() }.build().into()
+    pub fn train_not_resumable(reason: NotResumable) -> Self {
+        TrainNotResumableSnafu { reason }.build().into()
     }
 
     /// Its kind.
@@ -227,8 +229,11 @@ impl ReplayError {
             Inner::BadRange { text, .. } | Inner::BadAgent { text, .. } => vec![("text", text.clone())],
             Inner::BadWeights { reason, .. }
             | Inner::BadTrainConfig { reason, .. }
-            | Inner::BaselineFailed { reason, .. }
-            | Inner::TrainNotResumable { reason, .. } => vec![("reason", reason.clone())],
+            | Inner::BaselineFailed { reason, .. } => vec![("reason", reason.clone())],
+            Inner::TrainNotResumable { reason, .. } => {
+                let path = reason.path().map(|p| ("path", p.to_owned()));
+                [("reason", reason.id().to_owned())].into_iter().chain(path).collect()
+            }
             Inner::VariantLayout { path, reason, .. } => vec![("path", path.clone()), ("reason", reason.clone())],
             Inner::UnknownCost { turns, .. } => vec![("turns", turns.to_string())],
             Inner::UnansweredAsk { question, .. } => vec![("question", question.clone())],
@@ -321,6 +326,6 @@ pub(crate) enum Inner {
     OptimizerWroteOutside { path: String, backtrace: Backtrace },
     #[snafu(display("the optimizer failed: {message}"))]
     OptimizerFailed { message: String, backtrace: Backtrace },
-    #[snafu(display("the training cannot be resumed: {reason}"))]
-    TrainNotResumable { reason: String, backtrace: Backtrace },
+    #[snafu(display("the training cannot be resumed ({}{})", reason.id(), reason.path().map(|p| format!(": {p}")).unwrap_or_default()))]
+    TrainNotResumable { reason: NotResumable, backtrace: Backtrace },
 }

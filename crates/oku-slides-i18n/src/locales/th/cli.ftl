@@ -244,7 +244,24 @@ replay-report-train-unchanged = ตัวแปรที่ดีที่สุ
 cli-replay-error-variant-layout = ปฏิเสธตัวแปร { $path }: { $reason }
 cli-replay-error-bad-train-config = ตัวเลือกการฝึกไม่ถูกต้อง: { $reason }
 cli-replay-error-baseline-failed = การเล่นซ้ำพื้นฐานไม่ได้คะแนน: { $reason }
-cli-replay-error-train-not-resumable = ไม่สามารถฝึกต่อได้: { $reason }
+cli-replay-error-train-not-resumable = ไม่สามารถฝึกต่อได้: { $reason ->
+       [no-setup] train.json เก่ากว่า --resume และไม่ได้บันทึกการตั้งค่าใดไว้
+       [scenario-differs] สถานการณ์ต่างจากตอนฝึก
+       [train-range-differs] ช่วงฝึกต่างจากที่บันทึกไว้
+       [holdout-range-differs] ช่วงตรวจสอบต่างจากตอนฝึก
+       [start-variant-differs] ตัวแปรเริ่มต้นต่างจากตอนฝึก
+       [judge-differs] ผู้ประเมินต่างจากตอนฝึก
+       [judge-samples-differ] จำนวนตัวอย่างของผู้ประเมินต่างจากตอนฝึก
+       [rubric-differs] เกณฑ์ต่างจากตอนฝึก
+       [update-packs-differs] --update-packs ต่างจากตอนฝึก
+       [train-base-differs] จุดตรวจสอบที่ช่วงฝึกเริ่มต้นต่างจากที่บันทึกไว้
+       [holdout-base-differs] จุดตรวจสอบที่ช่วงตรวจสอบเริ่มต้นต่างจากตอนฝึก
+       [agents-differ] เอเจนต์ต่างจากตอนฝึก
+       [baseline-scores-missing] ไม่มีคะแนนพื้นฐาน
+       [scores-mismatch] คะแนนไม่ตรงกับเอเจนต์
+       [note-missing] ไม่มีบันทึก { $path }
+      *[best-variant-changed] ตัวแปรที่ดีที่สุด { $path } เปลี่ยนไปหลังจากถูกเก็บไว้
+    }
 cli-replay-error-unknown-cost = มี { $turns } เทิร์นหรือการเรียกที่ไม่ทราบค่าใช้จ่าย: ใส่ --allow-unknown-cost เพื่อฝึกต่อ
 cli-replay-error-optimizer-wrote-outside = ตัวปรับแต่งเปลี่ยน { $path } นอกโฟลเดอร์ตัวแปรของตน: หยุดการฝึกแล้ว
 cli-replay-error-optimizer-failed = ตัวปรับแต่งล้มเหลว: { $message }

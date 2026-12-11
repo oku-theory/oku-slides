@@ -7,6 +7,7 @@ use oku_slides_platform::storage::Storage;
 use serde::{Deserialize, Serialize};
 
 use crate::error::ReplayError;
+use crate::not_resumable::{NotResumable, SetupField};
 use crate::range::StepRange;
 use crate::run::{AgentSpec, RunRecord};
 use crate::scores::Judged;
@@ -39,22 +40,22 @@ pub struct TrainSetup {
 }
 
 impl TrainSetup {
-    /// The first field differing from `saved`, by name; `None` when they are the same.
+    /// The first field differing from `saved`; `None` when they are the same.
     #[must_use]
-    pub fn differs(&self, saved: &Self) -> Option<&'static str> {
+    pub fn differs(&self, saved: &Self) -> Option<SetupField> {
         let fields = [
-            ("scenario", self.scenario == saved.scenario),
-            ("train range", self.train == saved.train),
-            ("holdout range", self.holdout == saved.holdout),
-            ("start variant", self.variant_sha256 == saved.variant_sha256),
-            ("judge", self.judge_model == saved.judge_model),
-            ("judge samples", self.judge_samples == saved.judge_samples),
-            ("rubric", self.rubric_sha256 == saved.rubric_sha256),
-            ("--update-packs", self.packs_updated == saved.packs_updated),
-            ("train base checkpoint", self.train_base == saved.train_base),
-            ("holdout base checkpoint", self.holdout_base == saved.holdout_base),
+            (SetupField::Scenario, self.scenario == saved.scenario),
+            (SetupField::TrainRange, self.train == saved.train),
+            (SetupField::HoldoutRange, self.holdout == saved.holdout),
+            (SetupField::StartVariant, self.variant_sha256 == saved.variant_sha256),
+            (SetupField::Judge, self.judge_model == saved.judge_model),
+            (SetupField::JudgeSamples, self.judge_samples == saved.judge_samples),
+            (SetupField::Rubric, self.rubric_sha256 == saved.rubric_sha256),
+            (SetupField::UpdatePacks, self.packs_updated == saved.packs_updated),
+            (SetupField::TrainBase, self.train_base == saved.train_base),
+            (SetupField::HoldoutBase, self.holdout_base == saved.holdout_base),
         ];
-        fields.into_iter().find_map(|(name, same)| (!same).then_some(name))
+        fields.into_iter().find_map(|(field, same)| (!same).then_some(field))
     }
 
     /// Whether `record` is a finished, judged run of the start variant with `agent` over `range`,
@@ -142,13 +143,13 @@ pub(crate) fn take_reusable(
 pub(crate) fn restore(state: &mut State<'_>, resume: Resume) -> Result<Vec<(PathBuf, RunRecord)>, ReplayError> {
     let Resume { log, runs } = resume;
     let Some(saved) = &log.setup else {
-        return Err(ReplayError::train_not_resumable("its train.json predates --resume and records no setup"));
+        return Err(ReplayError::train_not_resumable(NotResumable::NoSetup));
     };
     if let Some(field) = state.cfg.setup.differs(saved) {
-        return Err(ReplayError::train_not_resumable(format!("the {field} differs from the training's")));
+        return Err(ReplayError::train_not_resumable(NotResumable::SetupDiffers(field)));
     }
     if log.agents != state.cfg.agents {
-        return Err(ReplayError::train_not_resumable("the agents differ from the training's"));
+        return Err(ReplayError::train_not_resumable(NotResumable::AgentsDiffer));
     }
     let mut resumption = Resumption::default();
     let k = log.resumes.len() + 1;
@@ -156,7 +157,7 @@ pub(crate) fn restore(state: &mut State<'_>, resume: Resume) -> Result<Vec<(Path
     state.log.resumes = log.resumes;
     let next = if log.iterations.first().is_some_and(|it| it.kept) {
         let Some(nums) = log.state else {
-            return Err(ReplayError::train_not_resumable("its baseline scores are missing"));
+            return Err(ReplayError::train_not_resumable(NotResumable::BaselineScoresMissing));
         };
         restore_iterations(state, log.iterations, nums, log.best)?;
         resumption.restored = u32::try_from(state.log.iterations.len()).unwrap_or(u32::MAX);
@@ -195,7 +196,7 @@ fn restore_iterations(
 ) -> Result<(), ReplayError> {
     let agents = state.cfg.agents.len();
     if nums.best_train.len() != agents || nums.holdout_floor.len() != agents {
-        return Err(ReplayError::train_not_resumable("its scores do not match its agents"));
+        return Err(ReplayError::train_not_resumable(NotResumable::ScoresMismatch));
     }
     for it in &iterations {
         if !it.variant_hash.is_empty() {
@@ -204,7 +205,7 @@ fn restore_iterations(
         if it.n > 0 {
             let note = state.out.join(format!("iteration-{:02}.md", it.n));
             if !exists(state.storage, &note)? {
-                return Err(ReplayError::train_not_resumable(format!("its note {} is missing", note.display())));
+                return Err(ReplayError::train_not_resumable(NotResumable::note_missing(&note)));
             }
             state.evidence.push(note);
         }
@@ -212,10 +213,7 @@ fn restore_iterations(
     let best_hash = iterations.iter().rev().find(|it| it.kept).map(|it| it.variant_hash.clone()).unwrap_or_default();
     let files = validate_variant(&best, state.storage)?;
     if variant_hash(&files) != best_hash {
-        return Err(ReplayError::train_not_resumable(format!(
-            "the best variant {} changed since it was kept",
-            best.display()
-        )));
+        return Err(ReplayError::train_not_resumable(NotResumable::best_variant_changed(&best)));
     }
     state.best = files;
     state.log.best = best;

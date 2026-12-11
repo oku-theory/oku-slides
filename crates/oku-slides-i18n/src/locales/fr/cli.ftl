@@ -258,7 +258,24 @@ replay-report-train-unchanged = La meilleure variante est la variante de départ
 cli-replay-error-variant-layout = Variante { $path } refusée : { $reason }
 cli-replay-error-bad-train-config = Option d'entraînement invalide : { $reason }
 cli-replay-error-baseline-failed = Le rejeu de référence n'a donné aucun score : { $reason }
-cli-replay-error-train-not-resumable = L'entraînement ne peut pas reprendre : { $reason }
+cli-replay-error-train-not-resumable = L'entraînement ne peut pas reprendre : { $reason ->
+       [no-setup] son train.json est antérieur à --resume et n'enregistre aucune configuration
+       [scenario-differs] le scénario diffère de celui de l'entraînement
+       [train-range-differs] la plage d'entraînement diffère de celle enregistrée
+       [holdout-range-differs] la plage de contrôle diffère de celle de l'entraînement
+       [start-variant-differs] la variante de départ diffère de celle de l'entraînement
+       [judge-differs] le juge diffère de celui de l'entraînement
+       [judge-samples-differ] le nombre d'échantillons du juge diffère de celui de l'entraînement
+       [rubric-differs] la grille diffère de celle de l'entraînement
+       [update-packs-differs] --update-packs diffère de celui de l'entraînement
+       [train-base-differs] le point de reprise de la plage d'entraînement diffère de celui enregistré
+       [holdout-base-differs] le point de reprise de la plage de contrôle diffère de celui de l'entraînement
+       [agents-differ] les agents diffèrent de ceux de l'entraînement
+       [baseline-scores-missing] ses scores de référence manquent
+       [scores-mismatch] ses scores ne correspondent pas à ses agents
+       [note-missing] sa note { $path } manque
+      *[best-variant-changed] la meilleure variante { $path } a changé depuis qu'elle a été retenue
+    }
 cli-replay-error-unknown-cost = { $turns } tours ou appels ont un coût inconnu : passez --allow-unknown-cost pour continuer l'entraînement
 cli-replay-error-optimizer-wrote-outside = L'optimiseur a modifié { $path }, hors de son dossier de variante : entraînement arrêté
 cli-replay-error-optimizer-failed = L'optimiseur a échoué : { $message }

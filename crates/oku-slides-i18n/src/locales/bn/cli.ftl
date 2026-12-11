@@ -258,7 +258,24 @@ replay-report-train-unchanged = সেরা ভ্যারিয়েন্�
 cli-replay-error-variant-layout = ভ্যারিয়েন্ট { $path } প্রত্যাখ্যাত: { $reason }
 cli-replay-error-bad-train-config = অবৈধ প্রশিক্ষণ বিকল্প: { $reason }
 cli-replay-error-baseline-failed = ভিত্তি রিপ্লে কোনো স্কোর দেয়নি: { $reason }
-cli-replay-error-train-not-resumable = প্রশিক্ষণ আবার শুরু করা যাচ্ছে না: { $reason }
+cli-replay-error-train-not-resumable = প্রশিক্ষণ আবার শুরু করা যাচ্ছে না: { $reason ->
+       [no-setup] train.json ফাইলটি --resume-এর আগের এবং এতে কোনো সেটআপ লেখা নেই
+       [scenario-differs] দৃশ্যপটটি প্রশিক্ষণেরটি থেকে আলাদা
+       [train-range-differs] প্রশিক্ষণ পরিসরটি লেখা পরিসর থেকে আলাদা
+       [holdout-range-differs] যাচাই পরিসরটি প্রশিক্ষণেরটি থেকে আলাদা
+       [start-variant-differs] শুরুর ভ্যারিয়েন্টটি প্রশিক্ষণেরটি থেকে আলাদা
+       [judge-differs] মূল্যায়নকারী প্রশিক্ষণেরটি থেকে আলাদা
+       [judge-samples-differ] মূল্যায়নকারীর নমুনার সংখ্যা প্রশিক্ষণেরটি থেকে আলাদা
+       [rubric-differs] রুব্রিকটি প্রশিক্ষণেরটি থেকে আলাদা
+       [update-packs-differs] --update-packs প্রশিক্ষণের সেটিং থেকে আলাদা
+       [train-base-differs] যে চেকপয়েন্ট থেকে প্রশিক্ষণ পরিসর শুরু হয় তা লেখা চেকপয়েন্ট থেকে আলাদা
+       [holdout-base-differs] যে চেকপয়েন্ট থেকে যাচাই পরিসর শুরু হয় তা প্রশিক্ষণেরটি থেকে আলাদা
+       [agents-differ] এজেন্টরা প্রশিক্ষণের এজেন্টদের থেকে আলাদা
+       [baseline-scores-missing] প্রশিক্ষণের ভিত্তি স্কোর নেই
+       [scores-mismatch] প্রশিক্ষণের স্কোর তার এজেন্টদের সঙ্গে মেলে না
+       [note-missing] নোট { $path } নেই
+      *[best-variant-changed] সেরা ভ্যারিয়েন্ট { $path } রাখার পর বদলে গেছে
+    }
 cli-replay-error-unknown-cost = { $turns }টি টার্ন বা কলের খরচ অজানা: প্রশিক্ষণ চালিয়ে যেতে --allow-unknown-cost দিন
 cli-replay-error-optimizer-wrote-outside = অপ্টিমাইজার তার ভ্যারিয়েন্ট ফোল্ডারের বাইরে { $path } বদলেছে: প্রশিক্ষণ থামানো হয়েছে
 cli-replay-error-optimizer-failed = অপ্টিমাইজার ব্যর্থ: { $message }

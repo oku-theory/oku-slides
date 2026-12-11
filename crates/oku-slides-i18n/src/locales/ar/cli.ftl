@@ -274,7 +274,24 @@ replay-report-train-unchanged = أفضل متغيّر هو متغيّر البد
 cli-replay-error-variant-layout = رُفض المتغيّر { $path }: { $reason }
 cli-replay-error-bad-train-config = خيار تدريب غير صالح: { $reason }
 cli-replay-error-baseline-failed = لم تُعطِ إعادة التشغيل المرجعية أي درجة: { $reason }
-cli-replay-error-train-not-resumable = لا يمكن استئناف التدريب: { $reason }
+cli-replay-error-train-not-resumable = لا يمكن استئناف التدريب: { $reason ->
+       [no-setup] ملف train.json أقدم من --resume ولا يسجّل أي إعداد
+       [scenario-differs] السيناريو يختلف عن سيناريو التدريب
+       [train-range-differs] نطاق التدريب يختلف عن النطاق المسجَّل
+       [holdout-range-differs] نطاق التحقّق يختلف عن نطاق التدريب
+       [start-variant-differs] المتغيّر الابتدائي يختلف عن متغيّر التدريب
+       [judge-differs] المُقيِّم يختلف عن مُقيِّم التدريب
+       [judge-samples-differ] عدد عيّنات المُقيِّم يختلف عن عددها في التدريب
+       [rubric-differs] المعيار يختلف عن معيار التدريب
+       [update-packs-differs] الخيار --update-packs يختلف عن إعداد التدريب
+       [train-base-differs] نقطة الاستئناف التي يبدأ منها نطاق التدريب تختلف عن النقطة المسجَّلة
+       [holdout-base-differs] نقطة الاستئناف التي يبدأ منها نطاق التحقّق تختلف عن نقطة التدريب
+       [agents-differ] الوكلاء يختلفون عن وكلاء التدريب
+       [baseline-scores-missing] درجات الأساس للتدريب مفقودة
+       [scores-mismatch] درجات التدريب لا تطابق وكلاءه
+       [note-missing] الملاحظة { $path } مفقودة
+      *[best-variant-changed] أفضل متغيّر { $path } تغيّر منذ الاحتفاظ به
+    }
 cli-replay-error-unknown-cost = لـ { $turns } دورات أو استدعاءات تكلفة غير معروفة: مرّر --allow-unknown-cost لمواصلة التدريب
 cli-replay-error-optimizer-wrote-outside = غيّر المُحسِّن { $path } خارج مجلد متغيّره: توقّف التدريب
 cli-replay-error-optimizer-failed = فشل المُحسِّن: { $message }

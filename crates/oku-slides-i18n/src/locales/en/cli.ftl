@@ -258,7 +258,24 @@ replay-report-train-unchanged = The best variant is the start variant
 cli-replay-error-variant-layout = Variant { $path } refused: { $reason }
 cli-replay-error-bad-train-config = Invalid training option: { $reason }
 cli-replay-error-baseline-failed = The baseline replay gave no score: { $reason }
-cli-replay-error-train-not-resumable = The training cannot be resumed: { $reason }
+cli-replay-error-train-not-resumable = The training cannot be resumed: { $reason ->
+       [no-setup] its train.json predates --resume and records no setup
+       [scenario-differs] the scenario differs from the training's
+       [train-range-differs] the train range differs from the training's
+       [holdout-range-differs] the holdout range differs from the training's
+       [start-variant-differs] the start variant differs from the training's
+       [judge-differs] the judge differs from the training's
+       [judge-samples-differ] the number of judge samples differs from the training's
+       [rubric-differs] the rubric differs from the training's
+       [update-packs-differs] --update-packs differs from the training's
+       [train-base-differs] the checkpoint the train range starts from differs from the training's
+       [holdout-base-differs] the checkpoint the holdout range starts from differs from the training's
+       [agents-differ] the agents differ from the training's
+       [baseline-scores-missing] its baseline scores are missing
+       [scores-mismatch] its scores do not match its agents
+       [note-missing] its note { $path } is missing
+      *[best-variant-changed] the best variant { $path } changed since it was kept
+    }
 cli-replay-error-unknown-cost = { $turns } turns or calls have an unknown cost: pass --allow-unknown-cost to keep training
 cli-replay-error-optimizer-wrote-outside = The optimizer changed { $path }, outside its variant folder: training stopped
 cli-replay-error-optimizer-failed = The optimizer failed: { $message }

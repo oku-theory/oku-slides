@@ -258,7 +258,24 @@ replay-report-train-unchanged = La variante migliore è la variante iniziale
 cli-replay-error-variant-layout = Variante { $path } rifiutata: { $reason }
 cli-replay-error-bad-train-config = Opzione di addestramento non valida: { $reason }
 cli-replay-error-baseline-failed = La riesecuzione di riferimento non ha dato alcun punteggio: { $reason }
-cli-replay-error-train-not-resumable = L'addestramento non può essere ripreso: { $reason }
+cli-replay-error-train-not-resumable = L'addestramento non può essere ripreso: { $reason ->
+       [no-setup] il suo train.json precede --resume e non registra alcuna configurazione
+       [scenario-differs] lo scenario è diverso da quello dell'addestramento
+       [train-range-differs] l'intervallo di addestramento è diverso da quello registrato
+       [holdout-range-differs] l'intervallo di verifica è diverso da quello dell'addestramento
+       [start-variant-differs] la variante iniziale è diversa da quella dell'addestramento
+       [judge-differs] il giudice è diverso da quello dell'addestramento
+       [judge-samples-differ] il numero di campioni del giudice è diverso da quello dell'addestramento
+       [rubric-differs] la griglia è diversa da quella dell'addestramento
+       [update-packs-differs] --update-packs è diverso da quello dell'addestramento
+       [train-base-differs] il punto di ripresa da cui parte l'intervallo di addestramento è diverso da quello registrato
+       [holdout-base-differs] il punto di ripresa da cui parte l'intervallo di verifica è diverso da quello dell'addestramento
+       [agents-differ] gli agenti sono diversi da quelli dell'addestramento
+       [baseline-scores-missing] mancano i suoi punteggi di riferimento
+       [scores-mismatch] i suoi punteggi non corrispondono ai suoi agenti
+       [note-missing] manca la sua nota { $path }
+      *[best-variant-changed] la variante migliore { $path } è cambiata da quando è stata mantenuta
+    }
 cli-replay-error-unknown-cost = { $turns } turni o chiamate hanno un costo sconosciuto: passa --allow-unknown-cost per continuare l'addestramento
 cli-replay-error-optimizer-wrote-outside = L'ottimizzatore ha modificato { $path }, fuori dalla sua cartella di variante: addestramento interrotto
 cli-replay-error-optimizer-failed = L'ottimizzatore non è riuscito: { $message }

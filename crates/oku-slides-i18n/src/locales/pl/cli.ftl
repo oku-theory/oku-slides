@@ -267,7 +267,24 @@ replay-report-train-unchanged = Najlepszy wariant to wariant startowy
 cli-replay-error-variant-layout = Wariant { $path } odrzucony: { $reason }
 cli-replay-error-bad-train-config = Nieprawidłowa opcja treningu: { $reason }
 cli-replay-error-baseline-failed = Odtworzenie bazowe nie dało żadnej oceny: { $reason }
-cli-replay-error-train-not-resumable = Nie można wznowić treningu: { $reason }
+cli-replay-error-train-not-resumable = Nie można wznowić treningu: { $reason ->
+       [no-setup] plik train.json pochodzi sprzed --resume i nie zawiera konfiguracji
+       [scenario-differs] scenariusz różni się od scenariusza treningu
+       [train-range-differs] zakres treningowy różni się od zapisanego
+       [holdout-range-differs] zakres kontrolny różni się od zakresu treningu
+       [start-variant-differs] wariant początkowy różni się od wariantu treningu
+       [judge-differs] sędzia różni się od sędziego treningu
+       [judge-samples-differ] liczba próbek sędziego różni się od liczby w treningu
+       [rubric-differs] rubryka różni się od rubryki treningu
+       [update-packs-differs] --update-packs różni się od ustawienia treningu
+       [train-base-differs] punkt kontrolny, od którego zaczyna się zakres treningowy, różni się od zapisanego
+       [holdout-base-differs] punkt kontrolny, od którego zaczyna się zakres kontrolny, różni się od punktu treningu
+       [agents-differ] agenci różnią się od agentów treningu
+       [baseline-scores-missing] brakuje wyników bazowych treningu
+       [scores-mismatch] wyniki treningu nie odpowiadają jego agentom
+       [note-missing] brakuje notatki { $path }
+      *[best-variant-changed] najlepszy wariant { $path } zmienił się, odkąd został zachowany
+    }
 cli-replay-error-unknown-cost = { $turns } tur lub wywołań ma nieznany koszt: podaj --allow-unknown-cost, aby kontynuować trening
 cli-replay-error-optimizer-wrote-outside = Optymalizator zmienił { $path } poza swoim folderem wariantu: trening zatrzymany
 cli-replay-error-optimizer-failed = Optymalizator zawiódł: { $message }

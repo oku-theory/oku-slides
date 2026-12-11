@@ -1,8 +1,9 @@
 use std::fs;
+use std::path::Path;
 
 use oku_slides_i18n::{Localize, Localizer, available};
 use oku_slides_platform::storage::Storage;
-use oku_slides_replay::{ReplayError, ReplayErrorKind, Scenario};
+use oku_slides_replay::{NotResumable, ReplayError, ReplayErrorKind, Scenario, SetupField};
 use speculoos::prelude::*;
 
 use super::*;
@@ -134,11 +135,13 @@ fn errors_agent_failed_line_exists_in_every_locale() {
 
 #[test]
 fn errors_train_not_resumable_renders_the_reason_in_fr() {
-    let err = ReplayError::train_not_resumable("the judge differs");
+    let err = ReplayError::train_not_resumable(NotResumable::SetupDiffers(SetupField::Judge));
     assert_that!(replay_key(err.kind()).as_str()).is_equal_to("cli-replay-error-train-not-resumable");
     let fr = localize_replay(&err, &Localizer::new(Some("fr")));
-    assert_that!(fr.as_str()).starts_with("L'entraînement ne peut pas reprendre");
-    assert_that!(fr.as_str()).contains("the judge differs");
+    assert_that!(fr.as_str())
+        .is_equal_to("L'entraînement ne peut pas reprendre : le juge diffère de celui de l'entraînement");
+    let note = ReplayError::train_not_resumable(NotResumable::note_missing(Path::new("/t/iteration-01.md")));
+    assert_that!(localize_replay(&note, &Localizer::new(Some("fr"))).as_str()).contains("/t/iteration-01.md");
 }
 
 #[test]

@@ -258,7 +258,24 @@ replay-report-train-unchanged = A melhor variante é a variante inicial
 cli-replay-error-variant-layout = Variante { $path } recusada: { $reason }
 cli-replay-error-bad-train-config = Opção de treino inválida: { $reason }
 cli-replay-error-baseline-failed = A repetição de referência não deu pontuação: { $reason }
-cli-replay-error-train-not-resumable = O treino não pode ser retomado: { $reason }
+cli-replay-error-train-not-resumable = O treino não pode ser retomado: { $reason ->
+       [no-setup] o train.json é anterior a --resume e não registra nenhuma configuração
+       [scenario-differs] o cenário difere do cenário do treino
+       [train-range-differs] o intervalo de treino difere do registrado
+       [holdout-range-differs] o intervalo de controle difere do intervalo do treino
+       [start-variant-differs] a variante inicial difere da variante do treino
+       [judge-differs] o juiz difere do juiz do treino
+       [judge-samples-differ] o número de amostras do juiz difere do número do treino
+       [rubric-differs] a rubrica difere da rubrica do treino
+       [update-packs-differs] --update-packs difere da configuração do treino
+       [train-base-differs] o ponto de retomada de onde parte o intervalo de treino difere do registrado
+       [holdout-base-differs] o ponto de retomada de onde parte o intervalo de controle difere do ponto do treino
+       [agents-differ] os agentes diferem dos agentes do treino
+       [baseline-scores-missing] faltam as pontuações de referência do treino
+       [scores-mismatch] as pontuações do treino não correspondem aos seus agentes
+       [note-missing] falta a nota { $path }
+      *[best-variant-changed] a melhor variante { $path } mudou desde que foi mantida
+    }
 cli-replay-error-unknown-cost = { $turns } turnos ou chamadas têm custo desconhecido: passe --allow-unknown-cost para continuar o treino
 cli-replay-error-optimizer-wrote-outside = O otimizador alterou { $path }, fora da sua pasta de variante: treino parado
 cli-replay-error-optimizer-failed = O otimizador falhou: { $message }

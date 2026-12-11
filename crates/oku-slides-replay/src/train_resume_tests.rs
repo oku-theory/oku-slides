@@ -33,6 +33,17 @@ fn resume(script: &mut Script, cfg: &TrainConfig, d: &Dirs, runs: Vec<RunRecord>
     train(script, cfg, &d.start, &d.out, &storage(), Some(r))
 }
 
+/// The kind and Fluent arguments of a refusal.
+fn refusal(e: &ReplayError) -> (ReplayErrorKind, Vec<(&'static str, String)>) {
+    (e.kind(), e.args())
+}
+
+/// A `TrainNotResumable` refusal for `reason`, naming `path` if given.
+fn not_resumable(reason: &str, path: Option<&Path>) -> (ReplayErrorKind, Vec<(&'static str, String)>) {
+    let path = path.map(|p| ("path", p.display().to_string()));
+    (ReplayErrorKind::TrainNotResumable, [("reason", reason.to_owned())].into_iter().chain(path).collect())
+}
+
 /// Trains once with a baseline whose holdout replay fails.
 fn failed_baseline(d: &Dirs) {
     let mut first = Script::new(vec![ok(3.0), ok(3.0), failed("judge died")], vec![]);
@@ -117,8 +128,8 @@ fn resume_with_a_different_setup_is_refused() {
     let mut cfg = config(&["a"], 0);
     cfg.setup.judge_model = "other".into();
     let mut script = Script::default();
-    let got = resume(&mut script, &cfg, &d, Vec::new()).map_err(|e| e.kind());
-    assert_that!(got).is_err_containing(ReplayErrorKind::TrainNotResumable);
+    let got = resume(&mut script, &cfg, &d, Vec::new()).map_err(|e| refusal(&e));
+    assert_that!(got).is_err_containing(not_resumable("judge-differs", None));
     assert_that!(script.calls.len()).is_equal_to(0);
 }
 
@@ -127,8 +138,8 @@ fn resume_with_other_agents_is_refused() {
     let d = dirs();
     failed_baseline(&d);
     let mut script = Script::default();
-    let got = resume(&mut script, &config(&["b"], 0), &d, Vec::new()).map_err(|e| e.kind());
-    assert_that!(got).is_err_containing(ReplayErrorKind::TrainNotResumable);
+    let got = resume(&mut script, &config(&["b"], 0), &d, Vec::new()).map_err(|e| refusal(&e));
+    assert_that!(got).is_err_containing(not_resumable("agents-differ", None));
 }
 
 #[test]
@@ -139,8 +150,8 @@ fn resume_of_a_log_without_setup_is_refused() {
     log.setup = None;
     let mut script = Script::default();
     let r = Resume { log, runs: Vec::new() };
-    let got = train(&mut script, &config(&["a"], 0), &d.start, &d.out, &storage(), Some(r)).map_err(|e| e.kind());
-    assert_that!(got).is_err_containing(ReplayErrorKind::TrainNotResumable);
+    let got = train(&mut script, &config(&["a"], 0), &d.start, &d.out, &storage(), Some(r)).map_err(|e| refusal(&e));
+    assert_that!(got).is_err_containing(not_resumable("no-setup", None));
 }
 
 #[test]
@@ -150,8 +161,31 @@ fn resume_with_a_changed_best_variant_is_refused() {
     train(&mut first, &config(&["a"], 0), &d.start, &d.out, &storage(), None).unwrap_or_else(|e| panic!("{e}"));
     fs::write(d.out.join("variant-00/instructions/design.md"), "Edited.\n").unwrap_or_else(|e| panic!("write: {e}"));
     let mut script = Script::default();
-    let got = resume(&mut script, &config(&["a"], 1), &d, Vec::new()).map_err(|e| e.kind());
-    assert_that!(got).is_err_containing(ReplayErrorKind::TrainNotResumable);
+    let got = resume(&mut script, &config(&["a"], 1), &d, Vec::new()).map_err(|e| refusal(&e));
+    assert_that!(got).is_err_containing(not_resumable("best-variant-changed", Some(&d.out.join("variant-00"))));
+}
+
+#[test]
+fn resume_with_a_missing_iteration_note_is_refused() {
+    let d = dirs();
+    let mut first =
+        Script::new(vec![ok(3.0), ok(3.0), ok(3.0), ok(4.0), ok(3.0)], vec![Plan::Write("One.\n", Some(0.5))]);
+    train(&mut first, &config(&["a"], 1), &d.start, &d.out, &storage(), None).unwrap_or_else(|e| panic!("{e}"));
+    let note = d.out.join("iteration-01.md");
+    fs::remove_file(&note).unwrap_or_else(|e| panic!("remove: {e}"));
+    let mut script = Script::default();
+    let got = resume(&mut script, &config(&["a"], 2), &d, Vec::new()).map_err(|e| refusal(&e));
+    assert_that!(got).is_err_containing(not_resumable("note-missing", Some(&note)));
+}
+
+#[test]
+fn setup_differs_names_the_first_differing_field() {
+    let saved = config(&["a"], 0).setup;
+    let mut other = saved.clone();
+    other.holdout_base = Some("b".into());
+    other.packs_updated = !saved.packs_updated;
+    assert_that!(other.differs(&saved)).is_equal_to(Some(SetupField::UpdatePacks));
+    assert_that!(saved.differs(&saved)).is_none();
 }
 
 /// A bench that reads the saved cost before each replay.

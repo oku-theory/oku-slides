@@ -244,7 +244,24 @@ replay-report-train-unchanged = 最佳變體就是起始變體
 cli-replay-error-variant-layout = 變體 { $path } 遭拒:{ $reason }
 cli-replay-error-bad-train-config = 訓練選項無效:{ $reason }
 cli-replay-error-baseline-failed = 基準重播沒有得到分數:{ $reason }
-cli-replay-error-train-not-resumable = 無法恢復訓練:{ $reason }
+cli-replay-error-train-not-resumable = 無法恢復訓練:{ $reason ->
+       [no-setup] train.json 早於 --resume，未記錄任何設定
+       [scenario-differs] 情境與訓練時不同
+       [train-range-differs] 訓練範圍與記錄的不同
+       [holdout-range-differs] 驗證範圍與訓練時不同
+       [start-variant-differs] 起始變體與訓練時不同
+       [judge-differs] 評判與訓練時不同
+       [judge-samples-differ] 評判樣本數與訓練時不同
+       [rubric-differs] 評分標準與訓練時不同
+       [update-packs-differs] --update-packs 與訓練時不同
+       [train-base-differs] 訓練範圍起始的檢查點與記錄的不同
+       [holdout-base-differs] 驗證範圍起始的檢查點與訓練時不同
+       [agents-differ] 代理程式與訓練時不同
+       [baseline-scores-missing] 缺少基準分數
+       [scores-mismatch] 分數與代理程式不符
+       [note-missing] 缺少筆記 { $path }
+      *[best-variant-changed] 最佳變體 { $path } 在保留後已被變更
+    }
 cli-replay-error-unknown-cost = 有 { $turns }個回合或呼叫的成本未知:傳入 --allow-unknown-cost 以繼續訓練
 cli-replay-error-optimizer-wrote-outside = 最佳化器修改了變體資料夾之外的 { $path }:訓練已停止
 cli-replay-error-optimizer-failed = 最佳化器失敗:{ $message }
