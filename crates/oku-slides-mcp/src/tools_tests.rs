@@ -7,7 +7,7 @@ use oku_slides_data::limits::MAX_NAME_CHARS;
 use oku_slides_session::DocumentKind;
 use rstest::rstest;
 
-use super::{kinds_of, list_all, list_for, nest_schema, tool_names_for};
+use super::{WRITE_CHECKS, kinds_of, list_all, list_for, nest_schema, tool_names_for};
 use crate::tool_kinds::Kinds;
 
 /// Every tool, whatever the kinds that list it.
@@ -589,4 +589,38 @@ fn show_variants_schema_and_description_point_to_apply_ops() {
     assert_that!(ops["items"]["type"].as_str()).is_equal_to(Some("object"));
     assert_that!(ops["description"].as_str().unwrap_or_default()).contains("`apply`");
     assert_that!(tool.description.unwrap_or_default()).contains("`apply`");
+}
+
+/// The tools whose reply goes through `lint_reply::with_checks`.
+const WRITE_TOOLS: [&str; 12] = [
+    "add_pack",
+    "apply",
+    "chart_kind",
+    "pack_update",
+    "redo",
+    "remove_pack",
+    "rename_theme",
+    "set_preview_theme",
+    "set_theme_extends",
+    "show_as",
+    "undo",
+    "undo_turn",
+];
+
+#[test]
+fn only_write_tools_describe_the_reply_checks() {
+    let mut described: Vec<String> = list_all()
+        .iter()
+        .filter(|(t, _)| t.description.as_deref().is_some_and(|d| d.ends_with(WRITE_CHECKS)))
+        .map(|(t, _)| t.name.clone())
+        .collect();
+    described.sort();
+    assert_that!(described).is_equal_to(WRITE_TOOLS.map(str::to_owned).to_vec());
+}
+
+#[test]
+fn write_checks_name_every_reply_field() {
+    for field in ["unchanged", "warnings", "more_warnings", "slides", "untrusted"] {
+        assert_that!(WRITE_CHECKS).contains(field);
+    }
 }
