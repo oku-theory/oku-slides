@@ -1,6 +1,6 @@
 use clap::Parser;
 use oku_slides_platform::config::Target;
-use oku_slides_replay::{AgentSpec, StepRange, TrainConfig};
+use oku_slides_replay::{AgentSpec, StepRange, TrainConfig, TrainSetup};
 use speculoos::prelude::*;
 
 use super::*;
@@ -19,8 +19,18 @@ fn parse(extra: &[&str]) -> TrainArgs {
 
 fn config(max_cost_usd: f64) -> TrainConfig {
     TrainConfig {
-        train: StepRange { first: 2, last: 3 },
-        holdout: StepRange { first: 4, last: 4 },
+        setup: TrainSetup {
+            scenario: "scn".into(),
+            train: StepRange { first: 2, last: 3 },
+            holdout: StepRange { first: 4, last: 4 },
+            variant_sha256: String::new(),
+            judge_model: "opus".into(),
+            judge_samples: 2,
+            rubric_sha256: String::new(),
+            packs_updated: false,
+            train_base: None,
+            holdout_base: None,
+        },
         agents: vec![AgentSpec::single(Target::new("claude", None))],
         iterations: 8,
         max_cost_usd,

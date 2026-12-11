@@ -12,25 +12,42 @@ use crate::scores::{Judged, Scores, Verdict};
 use crate::{ReplayError, ReplayErrorKind, StepRange};
 use oku_slides_platform::config::Target;
 
-const TRAIN: StepRange = StepRange { first: 2, last: 2 };
-const HOLDOUT: StepRange = StepRange { first: 3, last: 3 };
+pub(crate) const TRAIN: StepRange = StepRange { first: 2, last: 2 };
+pub(crate) const HOLDOUT: StepRange = StepRange { first: 3, last: 3 };
 
-fn tempdir() -> tempfile::TempDir {
+pub(crate) fn tempdir() -> tempfile::TempDir {
     tempfile::tempdir().unwrap_or_else(|e| panic!("tempdir: {e}"))
 }
 
-fn storage() -> Storage {
+pub(crate) fn storage() -> Storage {
     Storage::local().unwrap_or_else(|e| panic!("storage: {e}"))
 }
 
-fn agent(name: &str) -> AgentSpec {
+pub(crate) fn agent(name: &str) -> AgentSpec {
     AgentSpec::single(Target::new(name, None))
 }
 
-fn config(agents: &[&str], iterations: u32) -> TrainConfig {
-    TrainConfig {
+/// The setup of a training from the start variant of [`dirs`].
+pub(crate) fn setup() -> TrainSetup {
+    let d = dirs();
+    let files = validate_variant(&d.start, &storage()).unwrap_or_else(|e| panic!("{e}"));
+    TrainSetup {
+        scenario: "s".into(),
         train: TRAIN,
         holdout: HOLDOUT,
+        variant_sha256: variant_hash(&files),
+        judge_model: "judge".into(),
+        judge_samples: 1,
+        rubric_sha256: "rubric".into(),
+        packs_updated: false,
+        train_base: None,
+        holdout_base: Some("base".into()),
+    }
+}
+
+pub(crate) fn config(agents: &[&str], iterations: u32) -> TrainConfig {
+    TrainConfig {
+        setup: setup(),
         agents: agents.iter().map(|a| agent(a)).collect(),
         iterations,
         max_cost_usd: 100.0,
@@ -41,7 +58,7 @@ fn config(agents: &[&str], iterations: u32) -> TrainConfig {
 }
 
 /// A record whose one step cost 1 USD, judged for 0.25 USD, and whose final pass `final_judged`.
-fn record(final_judged: Option<Judged>) -> RunRecord {
+pub(crate) fn record(final_judged: Option<Judged>) -> RunRecord {
     let step_verdict = verdict(3.0, 0.0, Some(0.25));
     RunRecord {
         meta: RunMeta {
@@ -83,7 +100,7 @@ fn record(final_judged: Option<Judged>) -> RunRecord {
     }
 }
 
-fn verdict(headline: f32, spread: f32, cost_usd: Option<f64>) -> Judged {
+pub(crate) fn verdict(headline: f32, spread: f32, cost_usd: Option<f64>) -> Judged {
     let scores = Scores::from_values([3.0; 6]);
     Judged::Verdict {
         samples: vec![Verdict { scores, per_slide: Vec::new(), summary: String::new() }],
@@ -94,29 +111,29 @@ fn verdict(headline: f32, spread: f32, cost_usd: Option<f64>) -> Judged {
     }
 }
 
-fn range_of(record: RunRecord) -> RangeRun {
+pub(crate) fn range_of(record: RunRecord) -> RangeRun {
     RangeRun { cost: record.cost(), record: Some(record), error: None }
 }
 
 /// A run judged `headline` with no spread: costs 1.5 USD (turn, step judge, final judge).
-fn ok(headline: f32) -> RangeRun {
+pub(crate) fn ok(headline: f32) -> RangeRun {
     spread(headline, 0.0)
 }
 
-fn spread(headline: f32, spread: f32) -> RangeRun {
+pub(crate) fn spread(headline: f32, spread: f32) -> RangeRun {
     range_of(record(Some(verdict(headline, spread, Some(0.25)))))
 }
 
-fn unjudged(reason: &str) -> RangeRun {
+pub(crate) fn unjudged(reason: &str) -> RangeRun {
     range_of(record(Some(Judged::Unjudged { raw: String::new(), reason: reason.into() })))
 }
 
-fn failed(error: &str) -> RangeRun {
+pub(crate) fn failed(error: &str) -> RangeRun {
     RangeRun { record: None, cost: CostTotal { known_usd: 0.5, unknown_turns: 0 }, error: Some(error.into()) }
 }
 
 /// What the scripted optimizer does at one call.
-enum Plan {
+pub(crate) enum Plan {
     /// Writes `text` into `instructions/design.md` of the new variant, at `cost`.
     Write(&'static str, Option<f64>),
     /// Leaves a stray file in the new variant.
@@ -126,15 +143,15 @@ enum Plan {
 }
 
 #[derive(Default)]
-struct Script {
-    replays: VecDeque<RangeRun>,
-    plans: VecDeque<Plan>,
-    calls: Vec<(PathBuf, AgentSpec, StepRange)>,
-    evidence: Vec<Vec<PathBuf>>,
+pub(crate) struct Script {
+    pub(crate) replays: VecDeque<RangeRun>,
+    pub(crate) plans: VecDeque<Plan>,
+    pub(crate) calls: Vec<(PathBuf, AgentSpec, StepRange)>,
+    pub(crate) evidence: Vec<Vec<PathBuf>>,
 }
 
 impl Script {
-    fn new(replays: Vec<RangeRun>, plans: Vec<Plan>) -> Self {
+    pub(crate) fn new(replays: Vec<RangeRun>, plans: Vec<Plan>) -> Self {
         Self { replays: replays.into(), plans: plans.into(), ..Self::default() }
     }
 }
@@ -164,13 +181,13 @@ impl Bench for Script {
 }
 
 /// A start variant and an output folder.
-struct Dirs {
+pub(crate) struct Dirs {
     _root: tempfile::TempDir,
-    start: PathBuf,
-    out: PathBuf,
+    pub(crate) start: PathBuf,
+    pub(crate) out: PathBuf,
 }
 
-fn dirs() -> Dirs {
+pub(crate) fn dirs() -> Dirs {
     let root = tempdir();
     let start = root.path().join("start");
     fs::create_dir_all(start.join("instructions")).unwrap_or_else(|e| panic!("mkdir: {e}"));
@@ -180,19 +197,19 @@ fn dirs() -> Dirs {
     Dirs { start, out, _root: root }
 }
 
-fn run_train(script: &mut Script, cfg: &TrainConfig, d: &Dirs) -> Result<TrainLog, ReplayError> {
-    train(script, cfg, &d.start, &d.out, &storage())
+pub(crate) fn run_train(script: &mut Script, cfg: &TrainConfig, d: &Dirs) -> Result<TrainLog, ReplayError> {
+    train(script, cfg, &d.start, &d.out, &storage(), None)
 }
 
-fn trained(script: &mut Script, cfg: &TrainConfig, d: &Dirs) -> TrainLog {
+pub(crate) fn trained(script: &mut Script, cfg: &TrainConfig, d: &Dirs) -> TrainLog {
     run_train(script, cfg, d).unwrap_or_else(|e| panic!("{e}"))
 }
 
-fn saved(d: &Dirs) -> TrainLog {
+pub(crate) fn saved(d: &Dirs) -> TrainLog {
     TrainLog::load(&storage(), &d.out).unwrap_or_else(|e| panic!("{e}"))
 }
 
-fn kept(log: &TrainLog) -> Vec<bool> {
+pub(crate) fn kept(log: &TrainLog) -> Vec<bool> {
     log.iterations.iter().map(|i| i.kept).collect()
 }
 

@@ -451,6 +451,14 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
   margin with no holdout or agent regression. Training stops after three iterations without
   gain. The repository is never changed: promote a variant by hand (instructions into
   `crates/oku-slides-agent/src/instructions/`, packs into `typst/oku-slides/packs/`).
+  `--resume` goes on with the training already in `<out>` after an interruption, with the same
+  scenario, ranges, agents, judge, samples, start variant, `--update-packs` and `--base`
+  checkpoints, or it is refused. Completed iterations are kept as logged; a failed baseline is
+  redone, reusing each finished, judged run of the start variant made with the same options
+  (`train.json` lists them under `resumes`); a run that failed is replayed, never patched. An
+  interrupted iteration's `variant-NN/` and `evidence-NN/` are renamed `*-interrupted-K` and
+  the iteration is redone. `--iterations` and `--max-cost` count the whole training, spent
+  cost included.
 
 `just replay-smoke` runs the whole pipeline against the fake agent and a fake judge.
 
@@ -495,6 +503,8 @@ with `--base`) to iterate. Each judge sample is one call per judged step plus on
 final deck, so `--judge-samples` multiplies the judge cost. `train` costs at least three
 range replays for the baseline plus one or two per iteration, all judged with two samples or
 more; `--max-cost` caps it, and an unknown cost stops it unless `--allow-unknown-cost`.
+`train.json` holds the cost spent after every replay and optimizer call, so an interrupted
+training's cost is known and `--resume` counts it against `--max-cost`.
 
 ### Privacy
 

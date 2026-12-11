@@ -782,8 +782,14 @@ fn train(s: &Setup, optimizer: &str, args: &[&str]) -> Output {
 
 /// `replay train` in `locale`, as [`train`].
 fn train_in(s: &Setup, locale: &str, optimizer: &str, args: &[&str]) -> Output {
+    train_env(s, locale, &[], optimizer, args)
+}
+
+/// `replay train` in `locale` with `envs` set, as [`train`].
+fn train_env(s: &Setup, locale: &str, envs: &[(&str, &str)], optimizer: &str, args: &[&str]) -> Output {
     let mut cmd = oku_slides(&s.dir, locale);
-    cmd.current_dir(&*s.dir)
+    cmd.envs(envs.iter().copied())
+        .current_dir(&*s.dir)
         .env("OKU_SLIDES_PATHS__DECKS", s.dir.join("decks"))
         .arg("--fonts")
         .arg(fonts())
@@ -823,6 +829,46 @@ fn replay_train_two_iterations_with_fakes() {
     assert_that!(dir.join("evidence-01").is_dir()).is_true();
     assert_that!(dir.join("report.html").is_file()).is_true();
     assert_that!(git_status()).is_equal_to(status);
+}
+
+#[test]
+#[ignore = "needs OKU_FAKE_AGENT, run by just replay-smoke"]
+fn replay_train_resume_reuses_the_finished_baseline_runs() {
+    let s = setup("replay-train-resume", "fake-agent.json");
+    let body =
+        "name = \"two\"\n\n[[steps]]\nid = 1\nprompt = \"first\"\n\n[[steps]]\nid = 2\nprompt = \"zebra holdout\"\n";
+    let scn = scenario(&s.dir, Some(body));
+    let first_out = s.dir.join("base");
+    assert_success("base run", &replay(&s, &[arg(&scn), "--steps", "1", "--out", arg(&first_out)]), &[]);
+    let base = agent_dir(&first_out);
+    let args = [arg(&scn), "--base", arg(&base), "--train", "1", "--holdout", "2", "--iterations", "1"];
+    // The judge fails on the holdout step: the baseline stops after its two train runs.
+    let out = train_env(&s, "en", &[("OKU_TEST_JUDGE_FAIL_ON", "zebra holdout")], "fake-optimizer.sh", &args);
+    assert!(!out.status.success(), "{}", describe("replay train", &out));
+    let dir = s.dir.join("scn/train");
+    let spent = json(&dir.join("train.json"))["cost"]["known_usd"].as_f64().unwrap_or_default();
+    let out = train(&s, "fake-optimizer.sh", &[&args[..], &["--resume"]].concat());
+    assert_success("replay train --resume", &out, &[]);
+    let log = json(&dir.join("train.json"));
+    let reused = log["resumes"][0]["reused"].as_array().map(Vec::len);
+    assert_that!(reused).is_equal_to(Some(2));
+    let numbers: Vec<u64> =
+        log["iterations"].as_array().into_iter().flatten().filter_map(|it| it["n"].as_u64()).collect();
+    assert_that!(numbers).is_equal_to(vec![0, 1]);
+    assert_that!(log["cost"]["known_usd"].as_f64().unwrap_or_default()).is_greater_than(spent);
+    // Three runs before, then the holdout and one iteration's two: numbered on.
+    let runs = fs::read_dir(dir.join("runs")).map(Iterator::count).unwrap_or_default();
+    assert_that!(runs).is_equal_to(6);
+}
+
+#[test]
+#[ignore = "needs OKU_FAKE_AGENT, run by just replay-smoke"]
+fn replay_train_resume_without_a_training_is_refused() {
+    let (s, scn, base) = train_setup("replay-train-resume-none");
+    let args = [arg(&scn), "--base", arg(&base), "--train", "1", "--holdout", "2", "--resume"];
+    let out = train(&s, "fake-optimizer.sh", &args);
+    assert!(!out.status.success(), "{}", describe("replay train", &out));
+    assert_that!(s.dir.join("scn/train/runs").exists()).is_false();
 }
 
 #[test]

@@ -174,7 +174,8 @@ fn listed(kind: ReplayErrorKind) -> ReplayErrorKind {
         | ReplayErrorKind::BaselineFailed
         | ReplayErrorKind::UnknownCost
         | ReplayErrorKind::OptimizerWroteOutside
-        | ReplayErrorKind::OptimizerFailed => kind,
+        | ReplayErrorKind::OptimizerFailed
+        | ReplayErrorKind::TrainNotResumable => kind,
     }
 }
 
@@ -206,6 +207,7 @@ fn error_kinds_all_lists_every_kind_once() {
         ReplayErrorKind::UnknownCost,
         ReplayErrorKind::OptimizerWroteOutside,
         ReplayErrorKind::OptimizerFailed,
+        ReplayErrorKind::TrainNotResumable,
     ];
     for kind in every {
         let count = ReplayErrorKind::ALL.iter().filter(|k| **k == listed(kind)).count();

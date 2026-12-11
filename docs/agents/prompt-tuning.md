@@ -76,6 +76,11 @@ end to end. User-facing reference: `docs/usage.md` ("Replay and judge"); design:
    - Several `--agent` train one variant for all of them: it is kept only when no agent regresses.
    - Stops at `--iterations`, at `--max-cost`, after three iterations without a kept variant, or
      when the write guard sees the optimizer write outside its variant folder.
+   - Interrupted (a crash, a killed process, a failed baseline replay)? Rerun the same command
+     with `--resume`: completed iterations and finished, judged baseline runs are reused, only
+     what is missing is replayed, and the cost already spent counts against `--max-cost`
+     (raise `--iterations` or `--max-cost` to go further). Any other option changed is refused:
+     start a new `--out` instead. Ask the user before resuming past the agreed budget.
 5. **Read the result** in the training folder (default `train/` beside the scenario):
    - The last line of the log names the best variant folder, the iteration count and the cost.
    - `train.json`: per iteration the variant hash, the optimizer's rationale, the train and holdout

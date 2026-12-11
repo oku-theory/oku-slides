@@ -1,0 +1,183 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use speculoos::prelude::*;
+
+use super::*;
+use crate::ReplayErrorKind;
+use crate::run::{BaseRef, CostTotal};
+use crate::train::train_tests::{
+    Dirs, HOLDOUT, Plan, Script, TRAIN, config, dirs, failed, ok, record, saved, setup, storage, verdict,
+};
+use crate::train::{Bench, Proposal, RangeRun, TrainConfig, train};
+
+/// A finished run of the start variant over `range`, judged `headline`, made with [`setup`].
+fn finished(range: StepRange, headline: f32) -> RunRecord {
+    let s = setup();
+    let mut r = record(Some(verdict(headline, 0.0, Some(0.25))));
+    r.meta.range = range;
+    r.meta.judge_model = Some(s.judge_model);
+    r.meta.rubric_sha256 = Some(s.rubric_sha256);
+    r.meta.variant_sha256 = Some(s.variant_sha256);
+    let base = if range == HOLDOUT { s.holdout_base } else { s.train_base };
+    r.meta.base = base.map(|checkpoint_sha256| BaseRef { run: PathBuf::from("base"), checkpoint_sha256 });
+    r
+}
+
+fn pool(records: Vec<RunRecord>) -> Vec<(PathBuf, RunRecord)> {
+    records.into_iter().enumerate().map(|(i, r)| (PathBuf::from(format!("runs/{:03}/a", i + 1)), r)).collect()
+}
+
+fn resume(script: &mut Script, cfg: &TrainConfig, d: &Dirs, runs: Vec<RunRecord>) -> Result<TrainLog, ReplayError> {
+    let r = Resume { log: saved(d), runs: pool(runs) };
+    train(script, cfg, &d.start, &d.out, &storage(), Some(r))
+}
+
+/// Trains once with a baseline whose holdout replay fails.
+fn failed_baseline(d: &Dirs) {
+    let mut first = Script::new(vec![ok(3.0), ok(3.0), failed("judge died")], vec![]);
+    let got = train(&mut first, &config(&["a"], 0), &d.start, &d.out, &storage(), None).map_err(|e| e.kind());
+    assert_that!(got).is_err_containing(ReplayErrorKind::BaselineFailed);
+}
+
+#[test]
+fn resume_after_failed_baseline_reuses_finished_runs_and_replays_the_rest() {
+    let d = dirs();
+    failed_baseline(&d);
+    let mut script = Script::new(vec![ok(3.0)], vec![]);
+    let runs = vec![finished(TRAIN, 3.0), finished(TRAIN, 3.5)];
+    let log = resume(&mut script, &config(&["a"], 0), &d, runs).unwrap_or_else(|e| panic!("{e}"));
+    let ranges: Vec<_> = script.calls.iter().map(|c| c.2).collect();
+    assert_that!(ranges).is_equal_to(vec![HOLDOUT]);
+    assert_that!(log.resumes.len()).is_equal_to(1);
+    assert_that!(log.resumes[0].reused).is_equal_to(vec![PathBuf::from("runs/001/a"), PathBuf::from("runs/002/a")]);
+    assert_that!(log.resumes[0].dropped.len()).is_equal_to(1);
+    assert_that!(log.resumes[0].restored).is_equal_to(0);
+    assert_that!(log.iterations[0].kept).is_true();
+    assert_that!(log.iterations[0].train[0]).is_equal_to(Some(3.25));
+}
+
+#[test]
+fn resume_cost_counts_what_was_already_spent() {
+    let d = dirs();
+    failed_baseline(&d);
+    let mut script = Script::new(vec![ok(3.0)], vec![]);
+    let runs = vec![finished(TRAIN, 3.0), finished(TRAIN, 3.0)];
+    let log = resume(&mut script, &config(&["a"], 0), &d, runs).unwrap_or_else(|e| panic!("{e}"));
+    // 1.5 + 1.5 + 0.5 before; the holdout replay adds 1.5; reused runs add nothing.
+    assert_that!(log.cost.known_usd).is_close_to(5.0, 1e-9);
+    assert_that!(saved(&d).cost.known_usd).is_close_to(5.0, 1e-9);
+}
+
+#[test]
+fn resume_replays_failed_unjudged_and_mismatched_runs() {
+    let d = dirs();
+    failed_baseline(&d);
+    let mut step_failed = finished(TRAIN, 3.0);
+    step_failed.steps[0].error = Some("agent died".into());
+    let mut unjudged = finished(TRAIN, 3.0);
+    unjudged.final_judged = None;
+    let mut other_judge = finished(TRAIN, 3.0);
+    other_judge.meta.judge_model = Some("other".into());
+    let mut other_base = finished(HOLDOUT, 3.0);
+    other_base.meta.base = None;
+    let mut other_variant = finished(HOLDOUT, 3.0);
+    other_variant.meta.variant_sha256 = Some("other".into());
+    let runs = vec![step_failed, unjudged, other_judge, other_base, other_variant];
+    let mut script = Script::new(vec![ok(3.0), ok(3.0), ok(3.0)], vec![]);
+    let log = resume(&mut script, &config(&["a"], 0), &d, runs).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(script.calls.len()).is_equal_to(3);
+    assert_that!(log.resumes[0].reused.is_empty()).is_true();
+}
+
+#[test]
+fn resume_restores_iterations_and_sets_aside_the_interrupted_one() {
+    let d = dirs();
+    let mut first =
+        Script::new(vec![ok(3.0), ok(3.0), ok(3.0), ok(4.0), ok(3.0)], vec![Plan::Write("One.\n", Some(0.5))]);
+    let cfg = config(&["a"], 1);
+    train(&mut first, &cfg, &d.start, &d.out, &storage(), None).unwrap_or_else(|e| panic!("{e}"));
+    // An iteration 2 that was interrupted after its optimizer wrote a variant.
+    fs::create_dir_all(d.out.join("variant-02/instructions")).unwrap_or_else(|e| panic!("mkdir: {e}"));
+    let mut script = Script::new(vec![ok(5.0), ok(3.0)], vec![Plan::Write("Two.\n", Some(0.5))]);
+    let log = resume(&mut script, &config(&["a"], 2), &d, Vec::new()).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(log.iterations.iter().map(|i| i.kept).collect::<Vec<_>>()).is_equal_to(vec![true, true, true]);
+    assert_that!(script.calls.len()).is_equal_to(2);
+    assert_that!(script.evidence[0]).is_equal_to(vec![d.out.join("iteration-01.md")]);
+    assert_that!(log.resumes[0].restored).is_equal_to(2);
+    assert_that!(log.resumes[0].set_aside).is_equal_to(vec![d.out.join("variant-02-interrupted-1")]);
+    assert_that!(log.best).is_equal_to(d.out.join("variant-02"));
+    assert_that!(d.out.join("variant-02-interrupted-1").is_dir()).is_true();
+}
+
+#[test]
+fn resume_with_a_different_setup_is_refused() {
+    let d = dirs();
+    failed_baseline(&d);
+    let mut cfg = config(&["a"], 0);
+    cfg.setup.judge_model = "other".into();
+    let mut script = Script::default();
+    let got = resume(&mut script, &cfg, &d, Vec::new()).map_err(|e| e.kind());
+    assert_that!(got).is_err_containing(ReplayErrorKind::TrainNotResumable);
+    assert_that!(script.calls.len()).is_equal_to(0);
+}
+
+#[test]
+fn resume_with_other_agents_is_refused() {
+    let d = dirs();
+    failed_baseline(&d);
+    let mut script = Script::default();
+    let got = resume(&mut script, &config(&["b"], 0), &d, Vec::new()).map_err(|e| e.kind());
+    assert_that!(got).is_err_containing(ReplayErrorKind::TrainNotResumable);
+}
+
+#[test]
+fn resume_of_a_log_without_setup_is_refused() {
+    let d = dirs();
+    failed_baseline(&d);
+    let mut log = saved(&d);
+    log.setup = None;
+    let mut script = Script::default();
+    let r = Resume { log, runs: Vec::new() };
+    let got = train(&mut script, &config(&["a"], 0), &d.start, &d.out, &storage(), Some(r)).map_err(|e| e.kind());
+    assert_that!(got).is_err_containing(ReplayErrorKind::TrainNotResumable);
+}
+
+#[test]
+fn resume_with_a_changed_best_variant_is_refused() {
+    let d = dirs();
+    let mut first = Script::new(vec![ok(3.0), ok(3.0), ok(3.0)], vec![]);
+    train(&mut first, &config(&["a"], 0), &d.start, &d.out, &storage(), None).unwrap_or_else(|e| panic!("{e}"));
+    fs::write(d.out.join("variant-00/instructions/design.md"), "Edited.\n").unwrap_or_else(|e| panic!("write: {e}"));
+    let mut script = Script::default();
+    let got = resume(&mut script, &config(&["a"], 1), &d, Vec::new()).map_err(|e| e.kind());
+    assert_that!(got).is_err_containing(ReplayErrorKind::TrainNotResumable);
+}
+
+/// A bench that reads the saved cost before each replay.
+struct Spy<'a> {
+    inner: Script,
+    out: &'a Path,
+    costs: Vec<f64>,
+}
+
+impl Bench for Spy<'_> {
+    fn replay(&mut self, variant: &Path, agent: &crate::run::AgentSpec, range: &StepRange) -> RangeRun {
+        let log = TrainLog::load(&storage(), self.out).unwrap_or_else(|e| panic!("{e}"));
+        self.costs.push(log.cost.known_usd);
+        self.inner.replay(variant, agent, range)
+    }
+
+    fn propose(&mut self, best: &Path, evidence: &[PathBuf], out: &Path) -> Result<Proposal, ReplayError> {
+        self.inner.propose(best, evidence, out)
+    }
+}
+
+#[test]
+fn train_saves_its_cost_after_every_replay() {
+    let d = dirs();
+    let mut spy = Spy { inner: Script::new(vec![ok(3.0), ok(3.0), ok(3.0)], vec![]), out: &d.out, costs: Vec::new() };
+    train(&mut spy, &config(&["a"], 0), &d.start, &d.out, &storage(), None).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(spy.costs).is_equal_to(vec![0.0, 1.5, 3.0]);
+    assert_that!(saved(&d).cost).is_equal_to(CostTotal { known_usd: 4.5, unknown_turns: 0 });
+}

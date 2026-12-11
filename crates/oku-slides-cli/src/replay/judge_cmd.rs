@@ -96,6 +96,11 @@ impl JudgeCommand {
         })
     }
 
+    /// What `run.json` records as the judge.
+    pub(crate) fn label(&self) -> &str {
+        &self.label
+    }
+
     /// The command line judging the run in `run_dir` (absolute, canonical).
     fn argv(&self, run_dir: &Path) -> Vec<String> {
         match &self.args {

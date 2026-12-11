@@ -15,6 +15,7 @@ use crate::error::{BadTrainConfigSnafu, BaselineFailedSnafu, ReplayError, Replay
 use crate::range::StepRange;
 use crate::run::{AgentSpec, CostTotal, RunRecord, write_bytes, write_json};
 use crate::scores::Judged;
+use crate::train_resume::{Resume, Resumption, TrainSetup, TrainState, restore, take_reusable};
 use crate::variant::{VariantFiles, copy_variant, validate_variant, variant_hash};
 
 /// The training log, in the output folder.
@@ -27,10 +28,8 @@ const OPTIMIZER_PROMPT: &str = include_str!("optimizer.md");
 /// What `replay train` was asked for.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TrainConfig {
-    /// The range a variant is trained on.
-    pub train: StepRange,
-    /// The range a variant must not regress on.
-    pub holdout: StepRange,
+    /// What every replay is made with: a resume must find the same.
+    pub setup: TrainSetup,
     /// Every agent a variant is replayed with.
     pub agents: Vec<AgentSpec>,
     /// Most iterations after the baseline.
@@ -126,8 +125,17 @@ pub struct TrainLog {
     pub iterations: Vec<Iteration>,
     /// The best variant's folder.
     pub best: PathBuf,
-    /// Agent turns, judge calls and optimizer calls.
+    /// Agent turns, judge calls and optimizer calls, saved after each; a resume starts from it.
     pub cost: CostTotal,
+    /// What the replays were made with; `None` in a log older than `--resume`, which cannot resume.
+    #[serde(default)]
+    pub setup: Option<TrainSetup>,
+    /// The loop's scores once the baseline is done.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<TrainState>,
+    /// Every resume of this training, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub resumes: Vec<Resumption>,
 }
 
 impl TrainLog {
@@ -173,27 +181,32 @@ fn mean(values: &[f32]) -> f32 {
 }
 
 /// The loop's state between iterations.
-struct State<'a> {
-    cfg: &'a TrainConfig,
-    out: &'a Path,
-    storage: &'a Storage,
-    log: TrainLog,
-    best: VariantFiles,
-    best_train: Vec<f32>,
-    holdout_floor: Vec<f32>,
-    /// Largest |train₁ − train₂| of the baseline.
-    noise: f32,
-    /// Largest judge spread of the baseline holdout runs, which set the floor.
-    floor_spread: f32,
-    /// Largest judge spread of the train runs the best train scores come from.
-    best_spread: f32,
-    seen: BTreeSet<String>,
-    evidence: Vec<PathBuf>,
+pub(crate) struct State<'a> {
+    pub(crate) cfg: &'a TrainConfig,
+    pub(crate) out: &'a Path,
+    pub(crate) storage: &'a Storage,
+    pub(crate) log: TrainLog,
+    pub(crate) best: VariantFiles,
+    pub(crate) nums: TrainState,
+    /// Whether the baseline is done: `nums` holds its scores.
+    pub(crate) baselined: bool,
+    pub(crate) seen: BTreeSet<String>,
+    pub(crate) evidence: Vec<PathBuf>,
 }
 
 impl State<'_> {
-    fn save(&self) -> Result<(), ReplayError> {
+    /// Writes `train.json`, the scores too once the baseline is done.
+    pub(crate) fn save(&mut self) -> Result<(), ReplayError> {
+        if self.baselined {
+            self.log.state = Some(self.nums.clone());
+        }
         write_json(self.storage, &self.out.join(TRAIN_FILE), &self.log)
+    }
+
+    /// Adds `cost` to the log and saves it, so `train.json` always holds what was spent.
+    fn spend(&mut self, cost: CostTotal) -> Result<(), ReplayError> {
+        add(&mut self.log.cost, cost);
+        self.save()
     }
 
     /// Logs an iteration, writes its note for the next proposals and saves the log.
@@ -208,7 +221,8 @@ impl State<'_> {
     }
 
     fn margin(&self, spread: f32) -> f32 {
-        self.cfg.min_margin.max(self.noise).max(self.floor_spread).max(self.best_spread).max(spread)
+        let n = &self.nums;
+        self.cfg.min_margin.max(n.noise).max(n.floor_spread).max(n.best_spread).max(spread)
     }
 }
 
@@ -229,25 +243,31 @@ fn note_text(it: &Iteration, agents: &[AgentSpec]) -> String {
 /// Trains from the variant in `start`, writing `variant-NN/`, notes and `train.json` into `out`.
 ///
 /// Stops at `iterations`, when the known cost reaches the cap before an iteration, or after
-/// `patience` iterations without a kept variant: the log is returned. `train.json` is saved
-/// after every iteration, so it is there even when training stops with an error.
+/// `patience` iterations without a kept variant: the log is returned. `train.json` is saved at
+/// the start and after every replay, proposal and iteration, so it is there, its cost current,
+/// even when training stops with an error. With `resume`, the training already in `out` goes on
+/// (see [`restore`]): `iterations` and the cost cap count the whole training.
 ///
 /// # Errors
-/// `BadTrainConfig`; `VariantLayout` for a refused start variant; `BaselineFailed`;
-/// `UnknownCost` before an iteration when a cost is unknown without `allow_unknown_cost`;
-/// `OptimizerWroteOutside`; `Write` when a file cannot be written.
+/// `BadTrainConfig`; `VariantLayout` for a refused start variant; `TrainNotResumable`;
+/// `BaselineFailed`; `UnknownCost` before an iteration when a cost is unknown without
+/// `allow_unknown_cost`; `OptimizerWroteOutside`; `Write` when a file cannot be written.
 pub fn train(
     bench: &mut dyn Bench,
     cfg: &TrainConfig,
     start: &Path,
     out: &Path,
     storage: &Storage,
+    resume: Option<Resume>,
 ) -> Result<TrainLog, ReplayError> {
     cfg.validate()?;
     let start_files = validate_variant(start, storage)?;
-    let base_dir = out.join("variant-00");
-    copy_variant(&start_files, &base_dir, storage)?;
     let start_hash = variant_hash(&start_files);
+    if start_hash != cfg.setup.variant_sha256 {
+        let reason = "the setup's variant hash is not the start variant's";
+        return BadTrainConfigSnafu { reason }.fail().map_err(ReplayError::from);
+    }
+    let base_dir = out.join("variant-00");
     let mut state = State {
         cfg,
         out,
@@ -257,19 +277,30 @@ pub fn train(
             iterations: Vec::new(),
             best: base_dir.clone(),
             cost: CostTotal::default(),
+            setup: Some(cfg.setup.clone()),
+            state: None,
+            resumes: Vec::new(),
         },
         best: start_files,
-        best_train: Vec::new(),
-        holdout_floor: Vec::new(),
-        noise: 0.0,
-        floor_spread: 0.0,
-        best_spread: 0.0,
+        nums: TrainState::default(),
+        baselined: false,
         seen: BTreeSet::from([start_hash.clone()]),
         evidence: Vec::new(),
     };
-    baseline(bench, &mut state, &base_dir, start_hash)?;
-    let mut since_kept = 0;
-    for n in 1..=cfg.iterations {
+    let mut reusable = Vec::new();
+    match resume {
+        Some(resume) => reusable = restore(&mut state, resume)?,
+        None => copy_variant(&state.best, &base_dir, storage)?,
+    }
+    state.save()?;
+    if !state.baselined {
+        baseline(bench, &mut state, &base_dir, start_hash, &mut reusable)?;
+    }
+    // The baseline counts as kept: patience counts the iterations after the last kept one.
+    let mut since_kept =
+        u32::try_from(state.log.iterations.iter().rev().take_while(|i| !i.kept).count()).unwrap_or(u32::MAX);
+    let next = u32::try_from(state.log.iterations.len()).unwrap_or(u32::MAX);
+    for n in next..=cfg.iterations {
         if state.log.cost.known_usd >= cfg.max_cost_usd || since_kept >= cfg.patience {
             break;
         }
@@ -283,7 +314,16 @@ pub fn train(
 }
 
 /// Iteration 0: the train range twice and the holdout once per agent, with the start variant.
-fn baseline(bench: &mut dyn Bench, state: &mut State<'_>, dir: &Path, hash: String) -> Result<(), ReplayError> {
+///
+/// A run of `reusable` (a resumed training's finished, judged runs) that fits is taken instead of
+/// a replay: its cost is in the log already.
+fn baseline(
+    bench: &mut dyn Bench,
+    state: &mut State<'_>,
+    dir: &Path,
+    hash: String,
+    reusable: &mut Vec<(PathBuf, RunRecord)>,
+) -> Result<(), ReplayError> {
     let mut it = Iteration {
         n: 0,
         variant_hash: hash,
@@ -296,9 +336,18 @@ fn baseline(bench: &mut dyn Bench, state: &mut State<'_>, dir: &Path, hash: Stri
     let cfg = state.cfg;
     for agent in &cfg.agents {
         let mut runs = Vec::new();
-        for range in [&cfg.train, &cfg.train, &cfg.holdout] {
-            let run = bench.replay(dir, agent, range);
-            add(&mut state.log.cost, run.cost);
+        for range in [&cfg.setup.train, &cfg.setup.train, &cfg.setup.holdout] {
+            let run = if let Some((path, record)) = take_reusable(reusable, &cfg.setup, agent, *range) {
+                if let Some(resumption) = state.log.resumes.last_mut() {
+                    resumption.reused.push(path);
+                }
+                state.save()?;
+                RangeRun { record: Some(record), cost: CostTotal::default(), error: None }
+            } else {
+                let run = bench.replay(dir, agent, range);
+                state.spend(run.cost)?;
+                run
+            };
             match score(&run) {
                 Ok(s) => runs.push(s),
                 Err(reason) => {
@@ -311,14 +360,16 @@ fn baseline(bench: &mut dyn Bench, state: &mut State<'_>, dir: &Path, hash: Stri
             }
         }
         let [t1, t2, h] = [&runs[0], &runs[1], &runs[2]];
-        state.best_train.push(f32::midpoint(t1.headline, t2.headline));
-        state.holdout_floor.push(h.headline);
-        state.noise = state.noise.max((t1.headline - t2.headline).abs());
-        state.best_spread = state.best_spread.max(t1.spread).max(t2.spread);
-        state.floor_spread = state.floor_spread.max(h.spread);
+        let n = &mut state.nums;
+        n.best_train.push(f32::midpoint(t1.headline, t2.headline));
+        n.holdout_floor.push(h.headline);
+        n.noise = n.noise.max((t1.headline - t2.headline).abs());
+        n.best_spread = n.best_spread.max(t1.spread).max(t2.spread);
+        n.floor_spread = n.floor_spread.max(h.spread);
         it.train.push(Some(f32::midpoint(t1.headline, t2.headline)));
         it.holdout.push(Some(h.headline));
     }
+    state.baselined = true;
     state.record(it)
 }
 
@@ -348,10 +399,8 @@ fn iteration(bench: &mut dyn Bench, state: &mut State<'_>, n: u32) -> Result<boo
             return if e.kind() == ReplayErrorKind::OptimizerWroteOutside { Err(e) } else { Ok(false) };
         }
     };
-    add(&mut state.log.cost, CostTotal { known_usd: proposal.cost_usd.unwrap_or(0.0), unknown_turns: 0 });
-    if proposal.cost_usd.is_none() {
-        state.log.cost.unknown_turns += 1;
-    }
+    let unknown_turns = usize::from(proposal.cost_usd.is_none());
+    state.spend(CostTotal { known_usd: proposal.cost_usd.unwrap_or(0.0), unknown_turns })?;
     it.rationale.clone_from(&proposal.rationale);
     let files = match validate_variant(&proposal.variant, state.storage) {
         Ok(files) => files,
@@ -372,9 +421,9 @@ fn iteration(bench: &mut dyn Bench, state: &mut State<'_>, n: u32) -> Result<boo
     let mut holdouts = Vec::new();
     let cfg = state.cfg;
     'agents: for (i, agent) in cfg.agents.iter().enumerate() {
-        for (range, holdout) in [(&cfg.train, false), (&cfg.holdout, true)] {
+        for (range, holdout) in [(&cfg.setup.train, false), (&cfg.setup.holdout, true)] {
             let run = bench.replay(&proposal.variant, agent, range);
-            add(&mut state.log.cost, run.cost);
+            state.spend(run.cost)?;
             match score(&run) {
                 Ok(s) => {
                     spread = spread.max(s.spread);
@@ -396,13 +445,14 @@ fn iteration(bench: &mut dyn Bench, state: &mut State<'_>, n: u32) -> Result<boo
     }
     let margin = state.margin(spread);
     let train: Vec<f32> = trains.iter().map(|s| s.headline).collect();
-    let gain = mean(&train) - mean(&state.best_train);
+    let gain = mean(&train) - mean(&state.nums.best_train);
     let regressed = cfg.agents.iter().enumerate().find_map(|(i, agent)| {
         let name = agent.dir_name();
-        if train[i] < state.best_train[i] - margin {
-            Some(format!("{name} regresses on train ({:.3} < {:.3})", train[i], state.best_train[i] - margin))
-        } else if holdouts[i].headline < state.holdout_floor[i] - margin {
-            let floor = state.holdout_floor[i] - margin;
+        let n = &state.nums;
+        if train[i] < n.best_train[i] - margin {
+            Some(format!("{name} regresses on train ({:.3} < {:.3})", train[i], n.best_train[i] - margin))
+        } else if holdouts[i].headline < n.holdout_floor[i] - margin {
+            let floor = n.holdout_floor[i] - margin;
             Some(format!("{name} regresses on holdout ({:.3} < {floor:.3})", holdouts[i].headline))
         } else {
             None
@@ -415,8 +465,8 @@ fn iteration(bench: &mut dyn Bench, state: &mut State<'_>, n: u32) -> Result<boo
         None => format!("gain {gain:.3} not over margin {margin:.3}"),
     };
     if it.kept {
-        state.best_train = train;
-        state.best_spread = trains.iter().map(|s| s.spread).fold(0.0, f32::max);
+        state.nums.best_train = train;
+        state.nums.best_spread = trains.iter().map(|s| s.spread).fold(0.0, f32::max);
         state.best = files;
         state.log.best = proposal.variant;
     }
@@ -447,4 +497,4 @@ pub fn optimizer_prompt(variant: &Path, evidence: &Path, files: &[String], evide
 
 #[cfg(test)]
 #[path = "train_tests.rs"]
-mod train_tests;
+pub(crate) mod train_tests;

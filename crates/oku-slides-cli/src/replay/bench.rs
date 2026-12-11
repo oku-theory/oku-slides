@@ -133,6 +133,19 @@ impl<'a> CliBench<'a> {
         Self { platform, scenario, opts, out, train, optimizer, watched, rt, runs: 0, last_train: Vec::new() }
     }
 
+    /// Goes on from a resumed training: new replays are numbered after `last` (its highest
+    /// `runs/NNN`), and each agent's last train run of `runs` feeds the optimizer.
+    pub(crate) fn resumed(&mut self, runs: &[(PathBuf, RunRecord)], last: u32) {
+        self.runs = last;
+        for (dir, record) in runs {
+            if record.meta.range == self.train {
+                let agent = record.meta.agent.dir_name();
+                self.last_train.retain(|(name, _)| *name != agent);
+                self.last_train.push((agent, dir.clone()));
+            }
+        }
+    }
+
     /// Copies the notes, the last train records and their worst step's renders into `dir`.
     ///
     /// Returns the copied files' names, in copy order, for the optimizer's prompt.

@@ -113,6 +113,8 @@ pub(crate) struct TrainArgs {
     pub step_timeout_ms: u64,
     #[arg(long)]
     pub allow_unknown_cost: bool,
+    #[arg(long)]
+    pub resume: bool,
     #[command(flatten)]
     pub judge: JudgeArgs,
 }
@@ -166,6 +168,7 @@ pub(crate) fn help(c: clap::Command, l: &Localizer) -> clap::Command {
                 .mut_arg("optimizer_timeout", |a| a.help(help("cli-arg-replay-train-optimizer-timeout")))
                 .mut_arg("step_timeout_ms", |a| a.help(help("cli-arg-replay-step-timeout")))
                 .mut_arg("allow_unknown_cost", |a| a.help(help("cli-arg-replay-train-allow-unknown-cost")))
+                .mut_arg("resume", |a| a.help(help("cli-arg-replay-train-resume")))
         })
         .mut_subcommand("compare", |c| {
             c.about(help("cli-cmd-replay-compare"))

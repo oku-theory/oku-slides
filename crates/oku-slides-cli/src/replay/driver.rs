@@ -148,6 +148,11 @@ impl Start {
     pub(crate) fn run_dir(&self, out: &Path, agent: &AgentSpec) -> PathBuf {
         out.join(stamp(self.stamped_at)).join(agent.dir_name())
     }
+
+    /// SHA-256 of the checkpoint the run resumes from; `None`: a fresh deck.
+    pub(crate) fn base_sha256(&self) -> Option<String> {
+        self.base.as_ref().map(|(_, b)| b.checkpoint_sha256.clone())
+    }
 }
 
 /// The checks every agent would repeat, done once before any folder is made or agent started: the

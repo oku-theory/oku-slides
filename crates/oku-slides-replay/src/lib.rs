@@ -18,6 +18,7 @@ mod scenario;
 mod scores;
 mod train;
 mod train_report;
+mod train_resume;
 mod variant;
 
 pub use ask::{Answerer, Ask, AskKind, AskOption, Decision};
@@ -38,4 +39,5 @@ pub use scenario::{AnswerRule, ChoiceDefault, Defaults, Scenario, Step, Substitu
 pub use scores::{Judged, Scores, SlideComment, Verdict, Weights};
 pub use train::{Bench, Iteration, Proposal, RangeRun, TRAIN_FILE, TrainConfig, TrainLog, optimizer_prompt, train};
 pub use train_report::render_train_report;
+pub use train_resume::{Resume, Resumption, TrainSetup, TrainState};
 pub use variant::{VariantFiles, copy_variant, validate_variant, variant_hash};

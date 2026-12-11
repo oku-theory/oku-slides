@@ -58,6 +58,8 @@ pub enum ReplayErrorKind {
     OptimizerWroteOutside,
     /// The optimizer command failed or gave no usable answer.
     OptimizerFailed,
+    /// `--resume` found no training it can continue with these options.
+    TrainNotResumable,
 }
 
 impl ReplayErrorKind {
@@ -88,6 +90,7 @@ impl ReplayErrorKind {
         Self::UnknownCost,
         Self::OptimizerWroteOutside,
         Self::OptimizerFailed,
+        Self::TrainNotResumable,
     ];
 }
 
@@ -165,6 +168,12 @@ impl ReplayError {
         OptimizerFailedSnafu { message: message.to_string() }.build().into()
     }
 
+    /// A `TrainNotResumable` error: `reason` says what differs or is missing.
+    #[must_use]
+    pub fn train_not_resumable(reason: impl Into<String>) -> Self {
+        TrainNotResumableSnafu { reason: reason.into() }.build().into()
+    }
+
     /// Its kind.
     #[must_use]
     pub fn kind(&self) -> ReplayErrorKind {
@@ -194,6 +203,7 @@ impl ReplayError {
             Inner::UnknownCost { .. } => ReplayErrorKind::UnknownCost,
             Inner::OptimizerWroteOutside { .. } => ReplayErrorKind::OptimizerWroteOutside,
             Inner::OptimizerFailed { .. } => ReplayErrorKind::OptimizerFailed,
+            Inner::TrainNotResumable { .. } => ReplayErrorKind::TrainNotResumable,
         }
     }
 
@@ -217,7 +227,8 @@ impl ReplayError {
             Inner::BadRange { text, .. } | Inner::BadAgent { text, .. } => vec![("text", text.clone())],
             Inner::BadWeights { reason, .. }
             | Inner::BadTrainConfig { reason, .. }
-            | Inner::BaselineFailed { reason, .. } => vec![("reason", reason.clone())],
+            | Inner::BaselineFailed { reason, .. }
+            | Inner::TrainNotResumable { reason, .. } => vec![("reason", reason.clone())],
             Inner::VariantLayout { path, reason, .. } => vec![("path", path.clone()), ("reason", reason.clone())],
             Inner::UnknownCost { turns, .. } => vec![("turns", turns.to_string())],
             Inner::UnansweredAsk { question, .. } => vec![("question", question.clone())],
@@ -310,4 +321,6 @@ pub(crate) enum Inner {
     OptimizerWroteOutside { path: String, backtrace: Backtrace },
     #[snafu(display("the optimizer failed: {message}"))]
     OptimizerFailed { message: String, backtrace: Backtrace },
+    #[snafu(display("the training cannot be resumed: {reason}"))]
+    TrainNotResumable { reason: String, backtrace: Backtrace },
 }

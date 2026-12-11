@@ -44,6 +44,9 @@ fn log() -> TrainLog {
         ],
         best: PathBuf::from("variant-01"),
         cost: CostTotal { known_usd: 2.5, unknown_turns: 0 },
+        setup: None,
+        state: None,
+        resumes: Vec::new(),
     }
 }
 

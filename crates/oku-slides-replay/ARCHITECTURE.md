@@ -33,12 +33,9 @@ Spec: `docs/superpowers/specs/2026-11-30-replay-eval-design.md`.
   (steps, answers, judge tables, deck beside its reference; `References` from the CLI). `compare`/`compare_report`:
   `compare` (`Comparison` serializes to the CLI's `matrix.json`) refuses fewer than two runs or runs differing in scenario, start step, checkpoint, judge, rubric or `packs_updated`;
   `RunSummary::fallbacks` and `CompareRow::fallbacks` count each run's fallback steps, so a routed run whose router fell back is not read as complex-only; `Comparison::rows`, `render_comparison` (deltas against the first run, the last step's lint total and the cache read share too). Labels go through Fluent (`replay-report-*`), `<html lang>` follows the locale.
-- `variant`: `validate_variant` (lstat walk of an untrusted folder: regular files only, capped in count and bytes, each instruction at the agent's cap,
-  read once; `VariantFiles`), `copy_variant`, `variant_hash`. `train`: `train(bench, cfg, start, out)` over a `Bench`
-  (the CLI's replays and optimizer): baseline, then per iteration a proposal into `variant-NN`, train then holdout
-  replays, kept only above the noise margin (judge spread, at least `min_margin`) with no agent regressing; stops at
-  `iterations`, `max_cost_usd`, `patience`, or `OptimizerWroteOutside`. `TrainLog` (`train.json`), `optimizer_prompt`
-  (synthetic `optimizer.md`, then both folders' file lists). `train_report`: `render_train_report` (curve, iterations, best variant's diff).
+- `variant`: `validate_variant` (lstat walk of an untrusted folder: regular files only, capped in count and bytes, each instruction at the agent's cap, read once; `VariantFiles`), `copy_variant`, `variant_hash`.
+- `train`: `train(bench, cfg, start, out, resume)` over a `Bench` (the CLI's replays and optimizer): baseline, then per iteration a proposal into `variant-NN`, train then holdout replays, kept only above the noise margin (judge spread, at least `min_margin`) with no agent regressing; stops at `iterations`, `max_cost_usd`, `patience`, or `OptimizerWroteOutside`. `TrainLog` (`train.json`, saved after every replay and proposal), `optimizer_prompt` (synthetic `optimizer.md`, then both folders' file lists). `train_report`: `render_train_report` (curve, iterations, best variant's diff).
+- `train_resume`: `TrainSetup` (what replays are made with; a resume needs the same), `TrainState` (the loop's scores), `Resume` → `restore` (kept iterations as logged; a failed baseline redone from reusable runs: finished, judged, same setup; an interrupted iteration's folders renamed `*-interrupted-K`), `Resumption`.
 - `error`: `ReplayError` (opaque), `ReplayErrorKind` (`ALL`), `args()` for the Fluent message.
 
 ## Rules of the crate

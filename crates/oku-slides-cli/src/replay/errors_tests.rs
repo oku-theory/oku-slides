@@ -2,7 +2,7 @@ use std::fs;
 
 use oku_slides_i18n::{Localize, Localizer, available};
 use oku_slides_platform::storage::Storage;
-use oku_slides_replay::{ReplayErrorKind, Scenario};
+use oku_slides_replay::{ReplayError, ReplayErrorKind, Scenario};
 use speculoos::prelude::*;
 
 use super::*;
@@ -130,6 +130,15 @@ fn errors_agent_failed_line_exists_in_every_locale() {
         let l = Localizer::new(Some(locale));
         assert_that!(l.has("cli-replay-agent-failed")).named(locale).is_true();
     }
+}
+
+#[test]
+fn errors_train_not_resumable_renders_the_reason_in_fr() {
+    let err = ReplayError::train_not_resumable("the judge differs");
+    assert_that!(replay_key(err.kind()).as_str()).is_equal_to("cli-replay-error-train-not-resumable");
+    let fr = localize_replay(&err, &Localizer::new(Some("fr")));
+    assert_that!(fr.as_str()).starts_with("L'entraînement ne peut pas reprendre");
+    assert_that!(fr.as_str()).contains("the judge differs");
 }
 
 #[test]
