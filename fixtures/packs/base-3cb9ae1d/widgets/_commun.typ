@@ -1,13 +1,18 @@
-// Icon: a pictogram of a curated Lucide subset, in a theme color, with an optional label under it.
-// The SVG sources live here, in this file, as a widget file is the only kind a pack serves besides
-// `_commun`. Lucide (https://lucide.dev), package lucide-static 1.86.0, under the notices at the
-// end of this file (also in LICENSE-lucide.txt next to widgets.json), which ship with the icons.
-// Each value is an icon's SVG, 24 x 24, stroked with
-// `currentColor`, which the widget replaces by the theme color. To add an icon, copy
-// icons/<name>.svg of the same package version, minified to one line, and append its name.
+// Code partagé des widgets du pack `base`.
 
-#import "/oku-slides/lib.typ": widget, field, fields-stack, color-of, size-of, space-of, params as p
+#import "/oku-slides/lib.typ": color-of, radius-of, size-of, page-tone
 
+// The ink of a slide painted dark or on the accent (Essentiel's `tone`): the text color the page
+// sets, which a mark drawn straight on the page takes, as the theme's ink or accent can be the
+// page's own color; none on a light page. Call in a context.
+#let page-ink() = if page-tone() != none { text.fill }
+
+// Lucide (https://lucide.dev), package lucide-static 1.86.0, under the notices at the end of this
+// file (also in LICENSE-lucide.txt next to widgets.json), which ship with the icons. The SVG
+// sources live here, as a widget file is the only kind a pack serves besides `_commun`; `icon`
+// and `callout` share them. Each value is an icon's SVG, 24 x 24, stroked with `currentColor`,
+// which the widget replaces by the theme color. To add an icon, copy icons/<name>.svg of the
+// same package version, minified to one line, and append its name.
 #let _icons = (
   "user": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></svg>",
   "users": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/></svg>",
@@ -105,34 +110,12 @@
   "arrow-down": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14\"/><path d=\"m19 12-7 7-7-7\"/></svg>",
 )
 
-#let _colors = ("accent", "ink", "ink-muted", "on-accent", "surface", "rule")
-
-#let widget = widget("icon",
-  params: (
-    name: p.choice(.._icons.keys(), default: "star"),
-    color: p.choice(.._colors, default: "accent"),
-    label: p.plain(),
-  ),
-  (args, ctx) => {
-    let t = ctx.tokens
-    // A name outside the list never gets here: the host reports it and the choice falls back to
-    // its default; a missing key would stop the compilation.
-    let svg = _icons.at(args.name).replace("currentColor", color-of(t, args.color).to-hex())
-    let label-style = (size: size-of(t, "small"), fill: color-of(t, "ink-muted"))
-    let gap = space-of(t, "sm")
-    let empty = args.label == none or args.label == ""
-    let label = field(ctx, "label", if not empty { align(center, text(..label-style, args.label)) }, style: label-style)
-    // Square icon of side `s`, centered.
-    let picture(s) = align(center, box(width: s, height: s, image(bytes(svg), format: "svg", width: s, height: s)))
-    if not ctx.framed {
-      fields-stack(spacing: gap, picture(size-of(t, "title")), label)
-    } else if empty {
-      fields-stack(block(width: 100%, height: 100%, layout(sz => align(center + horizon, picture(calc.min(sz.width, sz.height))))), label)
-    } else {
-      grid(columns: 1fr, rows: (1fr, auto), row-gutter: gap,
-        layout(sz => align(center + horizon, picture(calc.min(sz.width, sz.height)))), label)
-    }
-  })
+// Cadre de substitution : un fond discret et un libellé (image absente,
+// graphique non dessiné, tableau sans données).
+#let placeholder(t, label, height: 100%) = rect(
+  width: 100%, height: height, fill: color-of(t, "surface"), radius: radius-of(t, "sm"),
+  align(center + horizon, text(size: size-of(t, "caption"), fill: color-of(t, "ink-muted"), label)),
+)
 
 // Lucide license notices, shipped with the icons above:
 // ISC License

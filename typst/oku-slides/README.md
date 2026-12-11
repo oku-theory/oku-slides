@@ -402,8 +402,9 @@ share. A widget that grows is measured in that height for its box.
 A layout tells a widget it sits in a region of fixed height (a stretched
 column, a growing block's share) through `body-fill()` (in a context): `none`
 outside one, else the alignment (`top`, `horizon`) for content shorter than it.
-A card then fills that height; a widget that lays out children clears it
-(`clear-body-fill()`) and can stretch a grid of them with
+A card then fills that height. The fill reaches only the widget directly in the region, so a
+widget that lays out children sees them at their own height (`clear-body-fill()` is a no-op
+kept for older pack versions that call it); it can stretch a grid of them with
 `stretched-grid(columns, gap, align, bodies, row-align: "auto", span: (1, 1))`, as
 `base/stack` does (`columns` are the column widths, `(2fr, 1fr)`; `row-align` `"stretch"`
 gives each row its tallest block's height even when the rows do not fit equal shares,

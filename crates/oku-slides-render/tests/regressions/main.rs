@@ -37,4 +37,5 @@ mod issue_2049_compare;
 mod issue_2050_stack_hero;
 mod issue_2051_device;
 mod issue_2090_stretched_cards_converge;
+mod issue_2091_stack_without_clear_body_fill;
 mod issue_2129_params_lint_bound_lists;

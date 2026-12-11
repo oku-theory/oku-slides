@@ -1,6 +1,6 @@
 // Pile d'éléments du flux, en lignes, en colonnes ou en grille.
 
-#import "/oku-slides/lib.typ": widget, space-of, body-fill, clear-body-fill, stretched-grid, spanned-cells, sit, params as p
+#import "/oku-slides/lib.typ": widget, space-of, body-fill, stretched-grid, spanned-cells, sit, params as p
 
 // Grows (`grow: true`): in a slide's body it takes a share of the height left. Its
 // columns or grid then stretch their rows to that height when every row fits an
@@ -27,8 +27,6 @@
     let gap = space-of(t, args.gap)
     let bodies = args.children.map(c => c.body)
     let al = body-fill()
-    // Children keep their own height, and `measure` below sees them at it.
-    clear-body-fill()
     let n = if args.count == none { bodies.len() } else { args.count }
     // The ratio's parts, when there is one per column; the lint rule reports the others.
     let parts = if args.weights == "equal" { () } else { args.weights.split(":").map(int) }
