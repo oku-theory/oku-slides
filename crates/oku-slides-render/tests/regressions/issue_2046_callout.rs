@@ -10,7 +10,9 @@ use rstest::rstest;
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
-use crate::common::{box_of, compile_with_packs, pixels, render_with_packs};
+use base64::Engine;
+
+use crate::common::{box_of, color_token, compile_with_packs, fills, pixels, render_with_packs, stroke_token};
 
 const ICONS: [&str; 8] = ["info", "check", "lightbulb", "target", "flag", "triangle-alert", "arrow-right", "star"];
 
@@ -40,6 +42,57 @@ fn band_pixels(params: &Value) -> ([u8; 4], [u8; 4], [u8; 4]) {
     };
     let y = b.y + b.h / 2.0;
     (at(b.x + b.w - 6.0, y), at(b.x + 1.0, y), px[0])
+}
+
+/// The SVG of the callout with `params` (case kept: it embeds base64).
+fn svg_of(params: &Value) -> String {
+    let blocks = json!([{ "id": "w", "kind": base::CALLOUT, "params": params }]);
+    compile_with_packs(&[], &blocks).svg(0).unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// The icon images of the SVG, each decoded from its data URL.
+fn icons_in(svg: &str) -> Vec<String> {
+    const PREFIX: &str = "data:image/svg+xml;base64,";
+    svg.match_indices(PREFIX)
+        .map(|(i, _)| {
+            let rest = &svg[i + PREFIX.len()..];
+            let data = rest.split('"').next().unwrap_or_default();
+            let bytes = base64::engine::general_purpose::STANDARD.decode(data).unwrap_or_else(|e| panic!("{e}"));
+            String::from_utf8(bytes).unwrap_or_else(|e| panic!("{e}")).to_lowercase()
+        })
+        .collect()
+}
+
+/// The `d` of every path the SVG fills with `color`.
+fn paths_filled(svg: &str, color: &str) -> Vec<String> {
+    let key = format!("<path fill=\"{color}\"");
+    svg.match_indices(&key)
+        .filter_map(|(i, _)| svg[i..].split(" d=\"").nth(1).and_then(|r| r.split('"').next()).map(str::to_owned))
+        .collect()
+}
+
+/// The (min x, max x, min y, max y) of the points a path of `m`, `M`, `c`, `l`, `h`, `v` commands passes through.
+fn extent(d: &str) -> (f64, f64, f64, f64) {
+    let (mut x, mut y) = (0.0_f64, 0.0_f64);
+    let (mut lo_x, mut hi_x, mut lo_y, mut hi_y) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
+    let mut rest = d.trim();
+    while let Some(cmd) = rest.chars().next() {
+        let end = rest[1..].find(|c: char| c.is_ascii_alphabetic()).map_or(rest.len(), |i| i + 1);
+        let nums: Vec<f64> =
+            rest[1..end].split_whitespace().map(|n| n.parse().unwrap_or_else(|e| panic!("{n}: {e}"))).collect();
+        match cmd {
+            'M' => (x, y) = (nums[0], nums[1]),
+            'm' | 'l' => (x, y) = (x + nums[0], y + nums[1]),
+            'c' => (x, y) = (x + nums[4], y + nums[5]),
+            'h' => x += nums[0],
+            'v' => y += nums[0],
+            'Z' => {}
+            other => panic!("unexpected path command {other}"),
+        }
+        (lo_x, hi_x, lo_y, hi_y) = (lo_x.min(x), hi_x.max(x), lo_y.min(y), hi_y.max(y));
+        rest = rest[end..].trim_start();
+    }
+    (lo_x, hi_x, lo_y, hi_y)
 }
 
 #[test]
@@ -92,6 +145,22 @@ fn icon_none_is_the_default_and_draws_nothing() {
     let default = render_callout(&json!({ "text": rich("Ship it.") }));
     let none = render_callout(&json!({ "text": rich("Ship it."), "icon": "none" }));
     assert_that!(text_field(&none).x).is_equal_to(text_field(&default).x);
+    for params in [json!({ "text": rich("Ship it.") }), json!({ "text": rich("Ship it."), "icon": "none" })] {
+        assert_that!(icons_in(&svg_of(&params))).is_empty();
+    }
+    // The same message with an icon does draw exactly one pictogram.
+    assert_that!(icons_in(&svg_of(&json!({ "text": rich("Ship it."), "icon": "star" }))).len()).is_equal_to(1);
+}
+
+#[rstest]
+#[case::accent("accent", "on-accent")]
+#[case::dark("dark", "surface")]
+#[case::soft("soft", "accent")]
+fn the_icon_takes_the_ink_its_tone_gives_marks(#[case] tone: &str, #[case] token: &str) {
+    let icons = icons_in(&svg_of(&json!({ "text": rich("Ship it."), "tone": tone, "icon": "star" })));
+    assert_that!(icons.len()).is_equal_to(1);
+    assert_that!(icons[0].contains(&format!("stroke=\"{}\"", color_token(token)))).is_true();
+    assert_that!(icons[0].contains("currentcolor")).is_false();
 }
 
 #[test]
@@ -114,9 +183,49 @@ fn tone_paints_the_band() {
 }
 
 #[test]
-fn typst_special_characters_render_as_text() {
-    let layout = render_callout(&json!({ "text": rich("#x ] $y `z` \\") }));
-    assert_that!(text_field(&layout).w).is_greater_than(1.0);
+fn soft_tone_draws_one_accent_rule_along_the_left_edge_only() {
+    let blocks = json!([{ "id": "w", "kind": base::CALLOUT, "params": { "text": rich("Ship it."), "tone": "soft" } }]);
+    let compiled = compile_with_packs(&[], &blocks);
+    let band = box_of(compiled.layout(), "w").clone();
+    let svg = compiled.svg(0).unwrap_or_else(|e| panic!("{e}"));
+    // Typst paints a one-sided stroke as a filled path of its own: exactly one, in the accent.
+    let rules = paths_filled(&svg, &color_token("accent"));
+    assert_that!(rules.len()).is_equal_to(1);
+    let (lo_x, hi_x, lo_y, hi_y) = extent(&rules[0]);
+    // Its outer side is the accent stroke's half-thickness left of the band's edge; its corners follow
+    // the band's rounding, so it stays under twice the thickness, and it runs the band's height.
+    let stroke = stroke_token("accent");
+    assert_that!(lo_x).is_close_to(-stroke / 2.0, 0.5);
+    assert_that!(hi_x - lo_x).is_greater_than(stroke - 0.5);
+    assert_that!(hi_x - lo_x).is_less_than(2.0 * stroke);
+    assert_that!(hi_y - lo_y).is_close_to(band.h, 1.0);
+    // No stroke is painted anywhere else, and the band's own fill is the surface.
+    assert_that!(svg.contains("stroke=\"#")).is_false();
+    assert_that!(fills(&svg).contains(&color_token("surface"))).is_true();
+    // The other tones draw no rule: their band is the only path of its fill.
+    for (tone, token) in [("accent", "accent"), ("dark", "ink")] {
+        let svg = svg_of(&json!({ "text": rich("Ship it."), "tone": tone }));
+        assert_that!(paths_filled(&svg, &color_token(token)).len()).is_equal_to(1);
+        assert_that!(svg.contains("stroke=\"#")).is_false();
+    }
+}
+
+/// The width of the text field once `suffix` follows `plain`.
+fn width_with(plain: &str, suffix: &str) -> f64 {
+    text_field(&render_callout(&json!({ "text": rich(&format!("{plain}{suffix}")) }))).w
+}
+
+/// Each special character is drawn as text: it widens the field past the plain text's.
+#[rstest]
+#[case::hash("#")]
+#[case::bracket("]")]
+#[case::dollar("$")]
+#[case::backtick("`")]
+#[case::backslash("\\")]
+#[case::asterisk("*")]
+fn typst_special_characters_render_as_text(#[case] special: &str) {
+    let (plain, odd) = (width_with("Ship it", ""), width_with("Ship it", special));
+    asserting(&format!("{special:?}: {odd} past {plain}")).that(&odd).is_greater_than(plain + 1.0);
 }
 
 #[test]

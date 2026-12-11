@@ -562,6 +562,7 @@ fn shipped_history_repeats_no_digest(#[case] pack: oku_slides_render::BuiltinPac
 #[case("base-fe1495fc")]
 #[case("base-100fe5ab")]
 #[case("base-3cb9ae1d")]
+#[case("base-f3aab06c")]
 fn shipped_base_fixture_has_the_previous_shipped_line_as_parent(#[case] fixture: &str) {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/packs").join(fixture);
     let files = crate::read_pack_dir(&Storage::local().unwrap(), &dir, 1 << 20).unwrap().unwrap();

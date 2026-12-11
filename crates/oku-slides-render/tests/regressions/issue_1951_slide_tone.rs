@@ -9,16 +9,7 @@ use rstest::rstest;
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
-use crate::common::{theme_pins, theme_tokens};
-
-/// The hex of the theme color `name`, lowercased; a theme without its own colors takes the defaults.
-fn color(theme: &str, name: &str) -> String {
-    let tokens = theme_tokens(Some(theme));
-    let defaults: Value = serde_json::from_str(include_str!("../../../../typst/oku-slides/src/default-tokens.json"))
-        .unwrap_or_else(|e| panic!("{e}"));
-    let colors = tokens.get("color").unwrap_or(&defaults["color"]);
-    colors[name].as_str().unwrap_or_else(|| panic!("color {name}")).to_lowercase()
-}
+use crate::common::{theme_color, theme_pins, theme_tokens};
 
 /// The hex of the color a component token names, lowercased.
 fn hex(theme: &str, path: &[&str]) -> String {
@@ -27,7 +18,7 @@ fn hex(theme: &str, path: &[&str]) -> String {
     for k in path {
         v = &v[*k];
     }
-    color(theme, v.as_str().unwrap_or_else(|| panic!("{path:?} is not a color name")))
+    theme_color(Some(theme), v.as_str().unwrap_or_else(|| panic!("{path:?} is not a color name")))
 }
 
 const PAGE: &str = "fill-rule=\"nonzero\" d=\"m 0 0v 1080h 1920v -1080z";
@@ -100,10 +91,10 @@ fn accent_tone_paints_the_page_on_accent_and_sets_on_accent_text(
     #[values(essentiel::CONTENT, essentiel::CHAPTER)] kind: &str,
 ) {
     let out = svg(theme, kind, Some("accent"));
-    assert_that!(out.contains(&page_rect(&color(theme, "accent")))).is_true();
-    assert_that!(out.contains(&fill(&color(theme, "on-accent")))).is_true();
+    assert_that!(out.contains(&page_rect(&theme_color(Some(theme), "accent")))).is_true();
+    assert_that!(out.contains(&fill(&theme_color(Some(theme), "on-accent")))).is_true();
     if kind == essentiel::CONTENT {
-        assert_that!(svg(theme, kind, None).contains(&page_rect(&color(theme, "accent")))).is_false();
+        assert_that!(svg(theme, kind, None).contains(&page_rect(&theme_color(Some(theme), "accent")))).is_false();
     }
 }
 
@@ -134,7 +125,7 @@ fn card_ink_is_set_on_a_painted_slide() {
 #[test]
 fn page_chrome_takes_the_muted_color_on_a_painted_slide_only() {
     let muted = hex("neutre", &["essentiel", "tone", "dark", "muted"]);
-    let normal = color("neutre", "ink-muted");
+    let normal = theme_color(Some("neutre"), "ink-muted");
     let out = render(
         "neutre",
         &json!([slide(essentiel::CONTENT, Some("dark"), card()), slide(essentiel::CONTENT, None, card())]),
@@ -143,7 +134,7 @@ fn page_chrome_takes_the_muted_color_on_a_painted_slide_only() {
     assert_that!(out[0].contains(&fill(&normal))).is_false();
     assert_that!(out[1].contains(&fill(&normal))).is_true();
     assert_that!(out[1].contains(&fill(&muted))).is_false();
-    assert_that!(out[1].contains(&page_rect(&color("neutre", "bg")))).is_true();
+    assert_that!(out[1].contains(&page_rect(&theme_color(Some("neutre"), "bg")))).is_true();
 }
 
 #[test]

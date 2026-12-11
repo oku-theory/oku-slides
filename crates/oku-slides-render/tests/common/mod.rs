@@ -173,12 +173,72 @@ pub fn box_of<'a>(layout: &'a Layout, id: &str) -> &'a ElementBox {
     layout.boxes_on(1).iter().find(|b| b.id == id).unwrap_or_else(|| panic!("pas de boîte {id} en page 1"))
 }
 
+/// The default tokens file, parsed.
+pub fn default_tokens() -> Value {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../typst/oku-slides/src/default-tokens.json");
+    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path} unreadable: {e}"));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path} invalid: {e}"))
+}
+
+/// The `<group>.<name>` token of the default theme layer; the default tokens when the layer holds no `<group>`.
+fn layer_token(group: &str, name: &str) -> Value {
+    theme_layer_token(None, group, name)
+}
+
+/// The `<group>.<name>` token of the layer of `theme` (the default layer for `None`); the default tokens when
+/// the layer holds no `<group>`.
+fn theme_layer_token(theme: Option<&str>, group: &str, name: &str) -> Value {
+    let defaults = default_tokens();
+    let tokens = theme_tokens(theme);
+    tokens.get(group).unwrap_or(&defaults[group])[name].clone()
+}
+
 /// La taille `size.<name>` des jetons par défaut, en pt.
 pub fn token_size(name: &str) -> f64 {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../typst/oku-slides/src/default-tokens.json");
-    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path} illisible : {e}"));
-    let tokens: serde_json::Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path} invalide : {e}"));
-    tokens["size"][name].as_f64().unwrap_or_else(|| panic!("size.{name} absent"))
+    default_tokens()["size"][name].as_f64().unwrap_or_else(|| panic!("size.{name} absent"))
+}
+
+/// The `space.<name>` token of the default theme layer, in the unit of the element boxes.
+pub fn space_token(name: &str) -> f64 {
+    layer_token("space", name).as_f64().unwrap_or_else(|| panic!("no space.{name} token"))
+}
+
+/// The `stroke.<name>` token (a thickness) of the default theme layer, in the unit of the element boxes.
+pub fn stroke_token(name: &str) -> f64 {
+    layer_token("stroke", name).as_f64().unwrap_or_else(|| panic!("no stroke.{name} token"))
+}
+
+/// The `color.<name>` token of the default theme layer as a lowercase `#rrggbb`.
+pub fn color_token(name: &str) -> String {
+    theme_color(None, name)
+}
+
+/// The `color.<name>` token of the layer of `theme` (the default layer for `None`) as a lowercase `#rrggbb`; a
+/// theme without its own colors takes the default tokens.
+pub fn theme_color(theme: Option<&str>, name: &str) -> String {
+    theme_layer_token(theme, "color", name).as_str().unwrap_or_else(|| panic!("no color.{name} token")).to_lowercase()
+}
+
+/// The `#rrggbb` color as RGB bytes.
+pub fn rgb(hex: &str) -> [u8; 3] {
+    let byte = |i: usize| {
+        u8::from_str_radix(hex.get(i..i + 2).unwrap_or_else(|| panic!("not #rrggbb: {hex}")), 16)
+            .unwrap_or_else(|e| panic!("{hex}: {e}"))
+    };
+    [byte(1), byte(3), byte(5)]
+}
+
+/// The fill colors of the SVG, lowercase, each once.
+pub fn fills(svg: &str) -> Vec<String> {
+    let mut out: Vec<String> = svg
+        .to_lowercase()
+        .split("fill=\"#")
+        .skip(1)
+        .filter_map(|rest| rest.get(..6).map(|hex| format!("#{hex}")))
+        .collect();
+    out.sort();
+    out.dedup();
+    out
 }
 
 /// Les thèmes intégrés, par espace de noms (fichiers `typst/oku-slides/themes/<nom>.json`).
@@ -249,6 +309,26 @@ pub fn pixels_of(c: &Compiled, page: usize) -> (Vec<[u8; 4]>, usize) {
 /// Page 1 as RGBA, 1 px per pt: (pixels, width).
 pub fn pixels(c: &Compiled) -> (Vec<[u8; 4]>, usize) {
     pixels_of(c, 0)
+}
+
+/// Columns of page 1 holding `color` (`#rrggbb`) inside the page rectangle `x` × `y`, in pt.
+///
+/// At 1 px per pt, a pixel holds the color when no channel is more than 40 away. Runs are
+/// `(first, last)` pixel columns, inclusive, from the page's left edge.
+pub fn color_columns(c: &Compiled, color: &str, x: (f64, f64), y: (f64, f64)) -> Vec<(usize, usize)> {
+    let want = rgb(color);
+    let px_of = |v: f64| oku_slides_core::num::trunc_usize(v.round());
+    let (px, width) = pixels(c);
+    let holds = |p: [u8; 4]| p.iter().zip(want).all(|(have, want)| have.abs_diff(want) <= 40);
+    let mut runs: Vec<(usize, usize)> = Vec::new();
+    let hit = |col: usize| (px_of(y.0)..px_of(y.1)).any(|row| holds(px[row * width + col]));
+    for col in (px_of(x.0)..px_of(x.1)).filter(|&col| hit(col)) {
+        match runs.last_mut() {
+            Some(last) if last.1 + 1 == col => last.1 = col,
+            _ => runs.push((col, col)),
+        }
+    }
+    runs
 }
 
 /// The pixel is a clear red.

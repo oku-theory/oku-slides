@@ -16,7 +16,9 @@ use oku_slides_render::{
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
-use crate::common::{box_of, deck_with_data, pixels, renderer};
+use crate::common::{
+    blank_with_element, box_of, color_columns, color_token, deck_with_data, pixels, renderer, space_token, token_size,
+};
 
 /// A content slide `s` whose only block is the flow `w` with `params`.
 fn deck(params: &Value) -> Deck {
@@ -194,6 +196,113 @@ fn routed_skip_links_from_one_source_and_across_rows_render() {
     assert_that!(items(&c).len()).is_equal_to(5);
     assert_that!(pixels(&c).0).is_not_equal_to(pixels(&compile(&flow(&keys, &base))).0);
     assert_that!(param_findings(&params)).is_empty();
+}
+
+/// The middles, in pt from the page's left edge, of the accent lines crossing the rectangle
+/// `x` × `y` of the page.
+fn accent_lines(c: &Compiled, x: (f64, f64), y: (f64, f64)) -> Vec<f64> {
+    let middle = |(first, last): (usize, usize)| oku_slides_core::num::count_f64(first + last + 1) / 2.0;
+    color_columns(c, &color_token("accent"), x, y).into_iter().map(middle).collect()
+}
+
+/// Half the height of an arrowhead (0.6 × the `small` size), in pt.
+fn half_head() -> f64 {
+    0.3 * token_size("small")
+}
+
+/// The accent lines in the column gap left of `right`, along the top half of the row of `top`
+/// (above its middle and the arrowheads there, where only routed links climb or drop).
+fn gap_lines(c: &Compiled, right: &ItemBox, top: &ItemBox) -> Vec<f64> {
+    let gx = space_token("lg");
+    accent_lines(c, (right.x - gx, right.x), (top.y + 2.0, top.y + top.h / 2.0 - half_head() - 2.0))
+}
+
+/// The lines lie strictly inside the column gap left of `right`, one at its middle and the
+/// others, shifted by their slot, left of it.
+fn inside_gap_one_at_middle(lines: &[f64], right: &ItemBox) -> bool {
+    let (gx, mid) = (space_token("lg"), right.x - space_token("lg") / 2.0);
+    let at_mid = |l: f64| (l - mid).abs() <= 1.5;
+    lines.iter().all(|&l| l > right.x - gx + 1.0 && (at_mid(l) || l < mid - 1.5))
+        && lines.iter().filter(|&&l| at_mid(l)).count() == 1
+}
+
+#[test]
+fn a_routed_link_to_a_lower_row_leaves_its_source_top_and_drops_in_the_gap_before_its_target() {
+    // a→t skips b's column and lands a row lower: up from two thirds of a's top edge, across
+    // the lane above row 0, down the middle of the gap before t's column to t's middle, and
+    // into t's left edge (where u→t arrives too), never onto its top edge.
+    let keys = ["a", "b", "c", "u", "t"];
+    let pairs = [("a", "b"), ("b", "c"), ("a", "u"), ("u", "t"), ("a", "t")];
+    let c = compile(&flow(&keys, &pairs));
+    let it = items(&c);
+    let (a, b, cc, t) = (&it["n0"], &it["n1"], &it["n2"], &it["n4"]);
+    assert_that!(same(t.x, cc.x) && t.y > cc.y && same(it["n3"].y, t.y)).is_true();
+    let (gx, stem) = (space_token("lg"), space_token("md") / 2.0);
+    // Below its track, above a: one climb, at two thirds of a's width.
+    let climb = accent_lines(&c, (a.x, a.x + a.w), (a.y - stem, a.y - 2.0));
+    assert_that!(climb.len()).is_equal_to(1);
+    assert_that!((climb[0] - (a.x + 2.0 * a.w / 3.0)).abs()).is_less_than_or_equal_to(1.5);
+    // In the gap before t's column, beside row 0 and on down to the arrowheads at t's middle:
+    // one drop, at the gap's middle.
+    let drop = gap_lines(&c, t, b);
+    assert_that!(drop.len()).is_equal_to(1);
+    assert_that!(inside_gap_one_at_middle(&drop, t)).is_true();
+    let lower = accent_lines(&c, (t.x - gx, t.x), (b.y + b.h + 2.0, t.y + t.h / 2.0 - half_head() - 2.0));
+    assert_that!(lower).is_equal_to(drop);
+    // Nothing comes down onto t's top edge.
+    assert_that!(accent_lines(&c, (t.x, t.x + t.w), (cc.y + cc.h + 2.0, t.y - 2.0))).is_empty();
+    assert_that!(param_findings(&flow(&keys, &pairs))).is_empty();
+}
+
+#[test]
+fn two_routed_links_dropping_in_one_gap_on_different_slots_keep_apart() {
+    // a→t and a→u share lane 0 over overlapping spans, so they take slots 0 and 1, and both
+    // drop in the gap before column 2: their drops must not merge into one line.
+    let keys = ["a", "b", "c", "t", "u"];
+    let pairs = [("a", "b"), ("b", "c"), ("b", "t"), ("b", "u"), ("a", "t"), ("a", "u")];
+    let c = compile(&flow(&keys, &pairs));
+    let it = items(&c);
+    let (b, t, u) = (&it["n1"], &it["n3"], &it["n4"]);
+    assert_that!(same(t.x, u.x) && u.y > t.y).is_true();
+    let drops = gap_lines(&c, t, b);
+    assert_that!(drops.len()).is_equal_to(2);
+    assert_that!(inside_gap_one_at_middle(&drops, t)).is_true();
+}
+
+#[test]
+fn routed_links_touching_in_one_gap_take_different_slots_and_keep_apart() {
+    // a→t drops in the gap before column 2 where u→d climbs: their lane-0 spans touch there.
+    // They take different slots, and their vertical lines stay apart, inside the gap.
+    let keys = ["a", "b", "c", "d", "u", "t"];
+    let base = [("a", "b"), ("b", "c"), ("c", "d"), ("a", "u"), ("b", "t")];
+    let both = [base.as_slice(), &[("a", "t"), ("u", "d")]].concat();
+    let c = compile(&flow(&keys, &both));
+    let it = items(&c);
+    let (b, cc, u, t) = (&it["n1"], &it["n2"], &it["n4"], &it["n5"]);
+    assert_that!(same(u.x, b.x) && u.y > b.y && same(t.x, cc.x) && t.y > cc.y).is_true();
+    let lines = gap_lines(&c, cc, b);
+    assert_that!(lines.len()).is_equal_to(2);
+    assert_that!(inside_gap_one_at_middle(&lines, cc)).is_true();
+    assert_that!(param_findings(&flow(&keys, &both))).is_empty();
+}
+
+#[test]
+fn touching_spans_whose_gap_middles_round_apart_still_take_different_slots() {
+    // b→t drops before column 3 where u→e climbs out of column 2. At 1683 pt wide, computing the
+    // drop's end as `x(t) - gx/2` and the climb's as `x(u) + w + gx/2` rounds the climb's one ulp
+    // past the drop's in Typst: the spans must still count as touching, so the lines stay apart.
+    let keys = ["a", "b", "c", "d", "e", "u", "t"];
+    let pairs = [("a", "b"), ("b", "c"), ("c", "d"), ("d", "e"), ("b", "u"), ("c", "t"), ("b", "t"), ("u", "e")];
+    let element = json!({ "id": "w", "kind": base::FLOW, "frame": { "x": 0, "y": 0, "w": 1683, "h": 900 },
+        "params": flow(&keys, &pairs) });
+    let page = renderer().render(&blank_with_element(&element), &BTreeMap::new()).unwrap_or_else(|e| panic!("{e}"));
+    let it = items(&page);
+    let (b, cc, d, u, t) = (&it["n1"], &it["n2"], &it["n3"], &it["n5"], &it["n6"]);
+    assert_that!(same(u.x, cc.x) && u.y > cc.y && same(t.x, d.x) && t.y > d.y).is_true();
+    assert_that!(same(box_of(page.layout(), "w").w, 1683.0)).is_true();
+    let lines = gap_lines(&page, d, b);
+    assert_that!(lines.len()).is_equal_to(2);
+    assert_that!(inside_gap_one_at_middle(&lines, d)).is_true();
 }
 
 #[test]

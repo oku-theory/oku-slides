@@ -9,7 +9,7 @@ use rstest::rstest;
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
-use crate::common::{theme_pins, theme_tokens};
+use crate::common::{default_tokens, rgb, theme_color, theme_pins, theme_tokens};
 
 /// Contrast below which a mark is lost on the page (WCAG's minimum for large text and graphics).
 const MIN_CONTRAST: f64 = 3.0;
@@ -21,11 +21,7 @@ fn color(theme: &str, name: &str) -> String {
     if name.starts_with('#') {
         return name.to_lowercase();
     }
-    let tokens = theme_tokens(Some(theme));
-    let defaults: Value = serde_json::from_str(include_str!("../../../../typst/oku-slides/src/default-tokens.json"))
-        .unwrap_or_else(|e| panic!("{e}"));
-    let colors = tokens.get("color").unwrap_or(&defaults["color"]);
-    colors[name].as_str().unwrap_or_else(|| panic!("color {name}")).to_lowercase()
+    theme_color(Some(theme), name)
 }
 
 /// The hex of the color a component token names, lowercased.
@@ -50,18 +46,18 @@ fn page_colors(theme: &str, tone: &str) -> (String, String) {
 /// The chart palette of `theme`, as hexes: the colors a bar draws inside its own track.
 fn palette(theme: &str) -> Vec<String> {
     let tokens = theme_tokens(Some(theme));
-    let defaults: Value = serde_json::from_str(include_str!("../../../../typst/oku-slides/src/default-tokens.json"))
-        .unwrap_or_else(|e| panic!("{e}"));
+    let defaults = default_tokens();
     let p = tokens.get("chart").map_or(&defaults["chart"]["palette"], |c| &c["palette"]);
     let p = if p.is_array() { p } else { &defaults["chart"]["palette"] };
     p.as_array().unwrap_or_else(|| panic!("palette")).iter().map(|c| color(theme, c.as_str().unwrap_or(""))).collect()
 }
 
-/// SVG of a content slide of `theme` painted `tone` whose only block is `kind` with `params`,
-/// lowercased, its page background rect removed.
-fn painted(theme: &str, tone: &str, kind: &str, params: &Value) -> String {
-    let slide = json!({ "id": "s", "kind": essentiel::CONTENT, "params": { "title": "Titre", "kicker": "Surtitre",
-        "tone": tone, "blocks": [{ "id": "w", "kind": kind, "params": params }] } });
+/// SVG of a content slide of `theme` painted `tone` with no title, its page background rect removed, whose
+/// only block is `widget` (a kind and its params) or, with `None`, none: the slide's bare chrome.
+fn painted(theme: &str, tone: &str, widget: Option<(&str, &Value)>) -> String {
+    let blocks: Vec<Value> =
+        widget.map(|(kind, params)| json!({ "id": "w", "kind": kind, "params": params })).into_iter().collect();
+    let slide = json!({ "id": "s", "kind": essentiel::CONTENT, "params": { "tone": tone, "blocks": blocks } });
     let deck = json!({ "theme": theme, "themes": theme_pins(theme), "slides": [slide] });
     let deck = crate::common::deck_with_data(deck);
     let mut r = crate::common::renderer();
@@ -74,25 +70,37 @@ fn painted(theme: &str, tone: &str, kind: &str, params: &Value) -> String {
     svg.replacen(&rect, "", 1)
 }
 
-/// Every `#rrggbb` color the SVG gives to `attr` (fill or stroke), once each.
-fn paints(svg: &str, attr: &str) -> Vec<String> {
+/// How many times each `#rrggbb` color is given to `attr` (fill or stroke) in the SVG.
+fn counts(svg: &str, attr: &str) -> BTreeMap<String, usize> {
     let key = format!("{attr}=\"#");
-    let mut out: Vec<String> = svg
-        .match_indices(&key)
-        .filter_map(|(i, _)| svg.get(i + key.len()..i + key.len() + 6))
-        .map(|h| format!("#{h}"))
-        .collect();
-    out.sort();
-    out.dedup();
+    let mut out = BTreeMap::new();
+    for (i, _) in svg.match_indices(&key) {
+        if let Some(h) = svg.get(i + key.len()..i + key.len() + 6) {
+            *out.entry(format!("#{h}")).or_insert(0) += 1;
+        }
+    }
     out
 }
 
+/// The colors of `attr` the widget draws on a slide of `theme` painted `tone`: those the slide paints more
+/// often with the widget than without it. What the slide's own chrome (kicker, rules, header, footer) paints
+/// is left out by its count, not by its color, so a widget mark in a color the chrome also uses still counts.
+fn drawn(theme: &str, tone: &str, widget: (&str, &Value), attr: &str) -> Vec<String> {
+    let without = counts(&painted(theme, tone, None), attr);
+    counts(&painted(theme, tone, Some(widget)), attr)
+        .into_iter()
+        .filter(|(c, n)| *n > without.get(c).copied().unwrap_or(0))
+        .map(|(c, _)| c)
+        .collect()
+}
+
 fn luminance(hex: &str) -> f64 {
-    let channel = |i: usize| {
-        let c = f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap_or_else(|e| panic!("{hex}: {e}"))) / 255.0;
+    let channel = |byte: u8| {
+        let c = f64::from(byte) / 255.0;
         if c <= 0.039_28 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
     };
-    0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5)
+    let [r, g, b] = rgb(hex);
+    0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
 }
 
 fn contrast(a: &str, b: &str) -> f64 {
@@ -100,22 +108,11 @@ fn contrast(a: &str, b: &str) -> f64 {
     (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
 }
 
-/// The colors of `attr` that the slide's own chrome (kicker, title rule, header, footer) paints on a
-/// slide of `theme` painted `tone`: Essentiel's, not the widget's, left out of [`faint`].
-fn chrome(theme: &str, tone: &str, attr: &str) -> Vec<String> {
-    let body = json!({ "body": [{ "runs": [{ "t": "Texte" }] }] });
-    paints(&painted(theme, tone, base::TEXT, &body), attr)
-}
-
-/// The colors of `attr` the widget in `svg` paints that are lost on a slide of `theme` painted `tone`,
-/// the slide's chrome and `inside` (colors drawn on the widget's own surface) left out.
-fn faint(svg: &str, attr: &str, theme: &str, tone: &str, inside: &[String]) -> Vec<String> {
+/// The colors among `drawn` that are lost on a slide of `theme` painted `tone`, those in `inside` (colors drawn
+/// on the widget's own surface) left out.
+fn faint(drawn: &[String], theme: &str, tone: &str, inside: &[String]) -> Vec<String> {
     let (bg, _) = page_colors(theme, tone);
-    let chrome = chrome(theme, tone, attr);
-    paints(svg, attr)
-        .into_iter()
-        .filter(|c| !inside.contains(c) && !chrome.contains(c) && contrast(c, &bg) < MIN_CONTRAST)
-        .collect()
+    drawn.iter().filter(|c| !inside.contains(c) && contrast(c, &bg) < MIN_CONTRAST).cloned().collect()
 }
 
 fn stat() -> Value {
@@ -145,9 +142,10 @@ fn stat_figures_take_the_page_ink(
     #[values("dark", "accent")] tone: &str,
 ) {
     let (_, ink) = page_colors(theme, tone);
-    let svg = painted(theme, tone, base::STAT, &stat());
-    assert_that!(faint(&svg, "fill", theme, tone, &[]).join(" ")).is_empty();
-    assert_that!(paints(&svg, "fill")).contains(ink);
+    let params = stat();
+    let fills = drawn(theme, tone, (base::STAT, &params), "fill");
+    assert_that!(faint(&fills, theme, tone, &[]).join(" ")).is_empty();
+    assert_that!(fills).contains(ink);
 }
 
 #[rstest]
@@ -157,14 +155,21 @@ fn bar_labels_and_outline_take_the_page_ink(
     #[values("parts", "progress")] mode: &str,
 ) {
     let (_, ink) = page_colors(theme, tone);
-    let svg = painted(theme, tone, base::BAR, &bar(mode));
-    // The segments, swatches and the progress fill sit in the bar's light track or by an outlined swatch;
-    // the track is the bar's own surface, like a card's.
-    let mut inside = palette(theme);
-    inside.extend([color(theme, "accent"), color(theme, "surface")]);
-    assert_that!(faint(&svg, "fill", theme, tone, &inside).join(" ")).is_empty();
-    assert_that!(faint(&svg, "stroke", theme, tone, &[]).join(" ")).is_empty();
-    assert_that!(paints(&svg, "stroke")).contains(ink);
+    let params = bar(mode);
+    let fills = drawn(theme, tone, (base::BAR, &params), "fill");
+    let (track, accent) = (color(theme, "surface"), color(theme, "accent"));
+    // The segments, swatches and the progress fill sit in the bar's own track, like a card's surface, and are
+    // outlined in the page ink (checked below): each is drawn, the accent fill included, and none else is lost.
+    let filled = if mode == "parts" { palette(theme)[..2].to_vec() } else { vec![accent] };
+    for c in &filled {
+        asserting(&format!("{c} is drawn")).that(&fills.contains(c)).is_true();
+    }
+    let mut inside = filled;
+    inside.push(track);
+    assert_that!(faint(&fills, theme, tone, &inside).join(" ")).is_empty();
+    let strokes = drawn(theme, tone, (base::BAR, &params), "stroke");
+    assert_that!(faint(&strokes, theme, tone, &[]).join(" ")).is_empty();
+    assert_that!(strokes).contains(ink);
 }
 
 #[rstest]
@@ -173,12 +178,14 @@ fn flow_arrows_take_the_page_ink(
     #[values("dark", "accent")] tone: &str,
 ) {
     let (_, ink) = page_colors(theme, tone);
-    let svg = painted(theme, tone, base::FLOW, &flow());
+    let params = flow();
     // Node titles and details sit on the node's own surface panel.
     let inside = [color(theme, "surface"), color(theme, "ink"), color(theme, "ink-muted")];
-    assert_that!(faint(&svg, "fill", theme, tone, &inside).join(" ")).is_empty();
-    assert_that!(faint(&svg, "stroke", theme, tone, &[]).join(" ")).is_empty();
-    assert_that!(paints(&svg, "stroke")).contains(ink);
+    let fills = drawn(theme, tone, (base::FLOW, &params), "fill");
+    assert_that!(faint(&fills, theme, tone, &inside).join(" ")).is_empty();
+    let strokes = drawn(theme, tone, (base::FLOW, &params), "stroke");
+    assert_that!(faint(&strokes, theme, tone, &[]).join(" ")).is_empty();
+    assert_that!(strokes).contains(ink);
 }
 
 #[rstest]
@@ -187,9 +194,10 @@ fn compare_texts_marks_and_edge_take_the_page_ink(
     #[values("dark", "accent")] tone: &str,
 ) {
     let (_, ink) = page_colors(theme, tone);
-    let svg = painted(theme, tone, base::COMPARE, &compare());
-    assert_that!(faint(&svg, "fill", theme, tone, &[]).join(" ")).is_empty();
-    assert_that!(paints(&svg, "fill")).contains(ink);
+    let params = compare();
+    let fills = drawn(theme, tone, (base::COMPARE, &params), "fill");
+    assert_that!(faint(&fills, theme, tone, &[]).join(" ")).is_empty();
+    assert_that!(fills).contains(ink);
 }
 
 #[rstest]
@@ -199,11 +207,12 @@ fn device_frame_and_caption_take_the_page_ink(
     #[values("phone", "laptop", "browser")] frame: &str,
 ) {
     let (_, ink) = page_colors(theme, tone);
-    let svg = painted(theme, tone, base::DEVICE, &json!({ "frame": frame, "caption": "App" }));
+    let params = json!({ "frame": frame, "caption": "App" });
     // The screen placeholder and the browser dots sit on the frame's own surface.
     let inside = [color(theme, "surface")];
-    assert_that!(faint(&svg, "fill", theme, tone, &inside).join(" ")).is_empty();
-    assert_that!(paints(&svg, "fill")).contains(ink);
+    let fills = drawn(theme, tone, (base::DEVICE, &params), "fill");
+    assert_that!(faint(&fills, theme, tone, &inside).join(" ")).is_empty();
+    assert_that!(fills).contains(ink);
 }
 
 #[rstest]
@@ -217,13 +226,9 @@ fn callout_text_stays_readable_on_its_band(
         "soft" => (color(theme, "surface"), color(theme, "ink")),
         _ => (color(theme, "accent"), color(theme, "on-accent")),
     };
-    let svg = painted(
-        theme,
-        tone,
-        base::CALLOUT,
-        &json!({ "tone": band, "icon": "none", "text": [{ "runs": [{ "t": "Note" }] }] }),
-    );
-    assert_that!(paints(&svg, "fill")).contains(fill.clone());
-    assert_that!(paints(&svg, "fill")).contains(ink.clone());
+    let params = json!({ "tone": band, "icon": "none", "text": [{ "runs": [{ "t": "Note" }] }] });
+    let fills = drawn(theme, tone, (base::CALLOUT, &params), "fill");
+    assert_that!(fills).contains(fill.clone());
+    assert_that!(fills).contains(ink.clone());
     assert_that!(contrast(&fill, &ink)).is_greater_than_or_equal_to(MIN_CONTRAST);
 }

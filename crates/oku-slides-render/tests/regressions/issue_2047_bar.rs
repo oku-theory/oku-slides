@@ -231,14 +231,45 @@ fn empty_labels_and_an_empty_list_keep_the_layout() {
     assert_that!(height(&json!({}))).is_greater_than(10.0);
 }
 
-#[test]
-fn typst_special_characters_render_as_text() {
-    let params = json!({ "segments": segments(&[("#x ] $y `z` \\", 2.0), ("a*b_c", 1.0)]) });
-    assert_that!(top_runs(&compile(&deck(&params))).len()).is_equal_to(2);
-    let progress =
-        json!({ "mode": "progress", "target": 10, "unit": "#€ ] $ `", "segments": segments(&[("#x $", 4.0)]) });
-    let c = compile(&deck(&progress));
-    assert_that!(has_field(&c, "unit")).is_true();
+/// The width of the field `path` of the bar `w` in `c`.
+fn width_of(c: &Compiled, path: &str) -> f64 {
+    c.layout().fields.iter().find(|f| f.owner == "w" && f.field == path).map_or_else(|| panic!("no {path}"), |f| f.w)
+}
+
+/// The width of the label or unit field `name` of a progress bar labelled `label` with unit `unit`.
+fn field_width(name: &str, label: &str, unit: &str) -> f64 {
+    let c = compile(&deck(
+        &json!({ "mode": "progress", "target": 10, "unit": unit, "segments": segments(&[(label, 4.0)]) }),
+    ));
+    width_of(&c, if name == "unit" { "unit" } else { "segments/s0/label" })
+}
+
+/// Each special character is drawn as text in every plain field: it widens its field past the plain text's.
+#[rstest]
+#[case::hash("#")]
+#[case::bracket("]")]
+#[case::dollar("$")]
+#[case::backtick("`")]
+#[case::backslash("\\")]
+#[case::asterisk("*")]
+fn typst_special_characters_render_as_text(#[case] special: &str) {
+    for name in ["label", "unit"] {
+        let with =
+            |text: &str| if name == "unit" { field_width(name, "Sold", text) } else { field_width(name, text, "k") };
+        let plain = if name == "unit" { "pts" } else { "Sold" };
+        let (plain_w, odd_w) = (with(plain), with(&format!("{plain}{special}")));
+        asserting(&format!("{name} + {special:?}: {odd_w} past {plain_w}")).that(&odd_w).is_greater_than(plain_w + 1.0);
+    }
+    // In parts mode the label is a field of its own, widened the same way, and both segments still draw.
+    let parts = |label: &str| {
+        let c = compile(&deck(&json!({ "segments": segments(&[(label, 2.0), ("B", 1.0)]) })));
+        assert_that!(top_runs(&c).len()).is_equal_to(2);
+        width_of(&c, "segments/s0/label")
+    };
+    let (plain_w, odd_w) = (parts("Alpha"), parts(&format!("Alpha{special}")));
+    asserting(&format!("parts label + {special:?}: {odd_w} past {plain_w}"))
+        .that(&odd_w)
+        .is_greater_than(plain_w + 1.0);
 }
 
 #[test]

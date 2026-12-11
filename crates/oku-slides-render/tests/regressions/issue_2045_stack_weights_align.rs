@@ -13,7 +13,7 @@ use oku_slides_render::{Compiled, ElementBox, Finding, FindingKind, LintThreshol
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
-use crate::common::{box_of, deck_with_data, pixels, renderer};
+use crate::common::{box_of, deck_with_data, pixels, renderer, space_token};
 
 const LOREM: &str = "Teams ship weekly, measure adoption per feature and retire what nobody uses within a quarter.";
 
@@ -196,8 +196,64 @@ fn stretch_evens_rows_that_do_not_fit_an_equal_share() {
     assert_that!(stretch[3].h).is_close_to(auto[3].h, 0.5);
 }
 
+/// A `weights: "1:3"` grid of two columns outside a region of fixed height, rows of unequal
+/// cards: `a`/`b` on the first row (1 and 0 paragraphs), `c`/`d` on the second (0 and 1), all fitting the body.
+fn weighted_grid(align: &str) -> Vec<ElementBox> {
+    let params = json!({ "layout": "grid", "count": 2, "weights": "1:3", "align": align });
+    let mut inner = stack(&params, vec![card("a", 1), card("b", 0), card("c", 0), card("d", 1)]);
+    inner["id"] = json!("in");
+    let outer = stack(&json!({ "layout": "rows" }), vec![inner]);
+    let c = compile(&deck(&json!([outer])));
+    let mut out = vec![box_of(c.layout(), "in").clone()];
+    out.extend(["a", "b", "c", "d"].iter().map(|id| box_of(c.layout(), id).clone()));
+    out
+}
+
+/// The grid's column widths follow `weights` under every `align`, and each card sits in its
+/// row as the alignment says: stretched to the row's height, or at its own height at the top
+/// (`start`) or middle (`center`) of the row. The `auto` render gives the row heights.
+#[test]
+fn weighted_grid_sizes_columns_by_weights_and_places_cards_by_align() {
+    let auto = weighted_grid("auto");
+    let gap = space_token("lg");
+    for align in ["auto", "stretch", "start", "center"] {
+        let b = weighted_grid(align);
+        let whole = &b[0];
+        let (a, bb, c, d) = (&b[1], &b[2], &b[3], &b[4]);
+        let at = format!("{align}: {:?}", b.iter().map(|b| (b.x, b.y, b.w, b.h)).collect::<Vec<_>>());
+        let usable = whole.w - gap;
+        for (narrow, wide) in [(a, bb), (c, d)] {
+            asserting(&at).that(&narrow.w).is_close_to(usable / 4.0, 0.5);
+            asserting(&at).that(&wide.w).is_close_to(3.0 * usable / 4.0, 0.5);
+            asserting(&at).that(&narrow.x).is_close_to(whole.x, 0.5);
+            asserting(&at).that(&wide.x).is_close_to(whole.x + usable / 4.0 + gap, 0.5);
+        }
+        // Card heights the auto render gives: the row height is its tallest card's.
+        asserting(&at).that(&auto[1].h).is_greater_than(auto[2].h + 20.0);
+        asserting(&at).that(&auto[4].h).is_greater_than(auto[3].h + 20.0);
+        let rows = [(1usize, 2usize), (3, 4)];
+        let mut row_y = whole.y;
+        for (i, j) in rows {
+            let row_h = auto[i].h.max(auto[j].h);
+            for k in [i, j] {
+                let (want_h, want_y) = match align {
+                    "stretch" => (row_h, row_y),
+                    "center" => (auto[k].h, row_y + (row_h - auto[k].h) / 2.0),
+                    _ => (auto[k].h, row_y),
+                };
+                asserting(&format!("{at} card {k} height")).that(&b[k].h).is_close_to(want_h, 0.5);
+                asserting(&format!("{at} card {k} y")).that(&b[k].y).is_close_to(want_y, 0.5);
+            }
+            row_y += row_h + gap;
+        }
+    }
+}
+
 /// A deck saved before `weights` and `align` existed draws the same pixels as one setting
-/// their defaults.
+/// their defaults. This only pins that the defaults are inert; the test that proves the
+/// stack widget still renders as before on real decks is the golden render test
+/// `render_reference_decks_keeps_every_page_pixel_identical` in `tests/golden.rs`, whose
+/// snapshot hashes the reference pages (they hold base/stack) and is never re-recorded.
 #[test]
 fn deck_without_the_new_params_renders_as_before() {
     let children = || vec![card("a", 1), card("b", 2), card("c", 4), card("d", 1)];

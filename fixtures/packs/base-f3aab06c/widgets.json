@@ -1,0 +1,174 @@
+{
+  "id": "3b1f6c2e-5a4d-4e8b-9c71-0d2e4f6a8b13",
+  "name": "Base",
+  "namespace": "base",
+  "requires": [],
+  "description": "Les widgets de base : texte, carte, image, forme, graphique, tableau, pile, icône, frise, processus, équipe, avant/après, chiffres clés, encadré, barre, flux, comparatif, appareil.",
+  "parent": "sha256:3cb9ae1dd7f85c5a886dc5a83606c846bef945bddad8737f41ac0dbc6a337ca3",
+  "created": "2026-10-23T00:00:00Z",
+  "guides": {
+    "edit": "# Editing Base\n\nBase is the widget pack every deck pins, and Essentiel requires it. Its eighteen widgets are text, card, image, shape, chart, table, stack, icon, timeline, process, team, before-after, stat, callout, bar, flow, compare and device: keep their names and params, or the elements of existing decks stop rendering.\n\n- One widget per file, `widgets/<name>.typ`, whose declared name is the file name. Shared code lives in `_commun.typ` (`placeholder`, the frame of a missing image, chart or table; the `_icons` dictionary).\n- Params: text `body` (rich); card `kicker`, `title` (plain), `body` (rich), `highlight` (flag); image `asset`, `fit` (cover, contain, stretch); shape `shape` (rect, ellipse, line, path), `path` (host); chart `option` (host); table `data` (host); stack `layout` (rows, columns, grid), `count`, `gap`, `weights` (column ratio 2:1…; equal columns if parts are missing), `align` (auto, stretch, start, center), `hero` (none, wide, tall, big: first grid child over 2 columns, 2 rows or both; 1x1 for wide or big in one column), `children` (flow slot); icon `name` (a closed list of Lucide pictograms), `color` (a theme color name), `label` (plain); timeline and process `steps` (lists of `date` (timeline only), `title`, `detail`); team `members` (list of `name`, `role`, `photo`, `lead`); before-after `before-label`, `after-label`, `before`, `after` (rich); stat `figures` (`value`, `figure` (key figure), `unit`, `label`, `delta`, `context`); callout `text` (rich), `tone` (accent, dark, soft), `icon` (none or a Lucide name); flow `nodes` (list of `key`, `title`, `detail`), `links` (list of `from`, `to` keys); compare `options` (`name`, `recommended`), `criteria` (`label`, `cells`); device `frame` (phone, laptop, browser), `asset`, `fit` (cover, contain), `caption` (plain). Do not rename or retype a param; add new ones as optional.\n- Sizing is declared in the schema, never by testing a kind: only text declares `typography: true`; image, chart, stack, before-after, stat, flow and device `grow: true`; table and compare `grow: \"fit\"`; the others keep their height. A region of fixed height (a stretched column, a growing block's share) is told through `body-fill()`: a card then fills it, its content aligned as the region says; it reaches only the widget directly in the region, so a stack sees its children at their own height and stretches its columns or grid with `stretched-grid`.\n- Wrap every plain and rich param in `field()` (the card does it through its `wrap` callback) and stack fields with `fields-stack`; an empty field must never change the layout.\n- Timeline, process, team, stat, bar, flow and compare render items with `list-item`, keep one hidden item's height when empty, and give an empty field a one-line editable box.\n- Colors and sizes come from tokens through `color-of`, `size-of`, `space-of`, `radius-of`, `stroke-of` and `weight-of`, never literals. Pass `lenient: true` to `color-of` only for colors from the element's style.\n- Card and table read `ctx.component.card` and `ctx.component.table`. A new component token goes in this manifest's `tokens`, with a default that names a theme token (bg, ink, accent, md…); themes override it under component.base.\n- A slide may be painted dark or on the accent (Essentiel's `tone`) and text inherits its ink: a card sets its own ink (`card.ink`), a table its cell ink (`table.body-color`, on striped and body-bg cells only) and a chart sits on `chart.panel-bg`; stat, bar (labels, outline), flow arrows, compare and device draw straight on the page in `page-ink()` (`_commun.typ`), and no compare tint; keep each pair readable.\n- Contrast to keep with the defaults: card text on `bg`; highlight-ink, highlight-title and highlight-kicker on highlight-bg (ink); table header-color on header-bg (on-accent on accent).\n- Table cell texts are plain strings, never Typst markup or eval. Keep the guards (100 rows, 20 columns), and scale a table down only if it still overflows after wrapping.\n- Icon SVG sources live in `widgets/_commun.typ`, shared by icon and callout, from Lucide (ISC, `LICENSE-lucide.txt`), one line each with `stroke=\"currentColor\"`, which the widget replaces by the theme color. Keep the license file and the package version noted at the top of its icon block; add an icon by appending its name and SVG; keep the choice list equal to the dictionary keys. The icon fills its frame as a square (label under it); in the flow it is a `title` size token high.\n- Bar `mode` (parts; progress: first segment vs `target`), `segments` (`label`, `value`), `target`, `unit`; drawn empty for a zero total, a negative value or a `target` missing or ≤ 0.\n- Flow skips bad links (unknown end, self, copy, cycle) and later nodes of a repeated key. `lint/params.rs` reports these and the bar and stack fallbacks.\n- Device loads its image as image does (`ctx.load`, `flow: false`); an empty asset leaves the screen empty.\n- Shape paths take `M`, `L`, `C`, `Q` and `Z` only, relative to the frame, as the host parses them.\n- Example texts are `ftl:session-example-base-…` markers whose keys exist in all 20 locales, column names and text cells of the example data too.\n- The chart and table examples name data of this manifest's `data` map (at most 16, no base); adding an example copies its data into the deck. Never put inline `dataset` or series `data` in an example: it is dropped.",
+    "use": "# Using Base\n\nBase holds the element widgets every deck pins. Put them in a slide's blocks (laid out by the slide) or its elements (placed freely).\n\n## Which widget\n\n- `base/text`: prose, lists, headings; the only widget with typography (size, color, weight, font, align, leading, spacing, indent, inset, valign in the element's style).\n- `base/card`: one point in a box: `kicker`, `title`, a rich `body`, and `highlight` for the theme's dark colors. 2 to 4 cards side by side for parallel points; highlight one at most.\n- `base/image`: a deck `asset`, `fit` cover (crops, the default), contain or stretch.\n- `base/shape`: rect, ellipse, line or path (fill, stroke, stroke-width, radius; default `surface` fill, `md` radius). A path is `{\"d\": \"M x y L x y C … Q … Z\"}`, coordinates 0 to 1 in the frame.\n- `base/chart`: an ECharts-style `option` (bar, line, pie, scatter, radar, waterfall), colored by chart.palette; `data` names a deck data, first column the categories.\n- `base/table`: `data` names a deck data (`{\"data\": \"<id>\"}`, optional `columns`), or inline cells in `dataset.source`, one array per row (stored as a data); the first row is the header unless `header-row` is false; `header-column`, `striped` and a per-column `align` are optional. Numbers in the deck language; true shows ✓; cells are plain text.\n- `base/stack`: flow children in rows, columns or a grid of `count` columns, `gap` xs to xxl (default lg). `weights` a column ratio, one part per column (2:1, 1:2:1); `align: stretch` sizes a row's children to its tallest; grid `hero` wide|tall|big spans the first child over 2 columns, 2 rows or both (a bento).\n- `base/icon`: one Lucide pictogram (`name`, about 90) in a theme `color` (default accent), optional short `label`; one per category, step or value, never decoration. A square filling its frame; title-size in the flow.\n- `base/timeline`: dated milestones on a rule (`steps`: `date`, `title`, `detail`; at most 8).\n- `base/process`: undated ordered steps, numbered boxes joined by arrows (`steps`: `title`, `detail`; at most 6).\n- `base/team`: people, photo or initials (`members`: `name`, `role`, `photo` asset, `lead`; at most 12); leads on a top row make a two-level org chart.\n- `base/before-after`: two panels and an arrow (`before-label`, `before`, `after-label`, `after`): old vs new, problem vs fix.\n- `base/stat`: 1 to 4 key figures side by side (`figures`: `value` a number, `unit`, `label`, `delta` (+/− draws an arrow), `context`).\n- `base/callout`: a full-width band closing a slide with its message (`text`, `tone` accent|dark|soft, `icon`); at most one per slide.\n- `base/bar`: one bar: `mode` parts (shares of a whole) or progress (first segment against `target`); 1 to 8 `segments`, `unit`.\n- `base/flow`: nodes joined by arrows that branch or merge (`nodes` ≤10: `key`, `title`, `detail`; `links` ≤16: `from`, `to` keys).\n- `base/compare`: options by criteria, ✓/✗ icons, one `recommended`; before-after is 2 states, table is data.\n- `base/device`: a screenshot in a `frame` phone, laptop or browser (`asset`, `fit`, `caption`).\n\n## Chart options\n\nRows go inline in `dataset.source` or come from bind_data; column 1 the categories, each next one a series (pie: one; scatter: x then y). Bar, labeled, no value axis:\n```json\n{\"dataset\": {\"source\": [[\"Year\", \"Sales\"], [\"2024\", 120], [\"2025\", 150]]}, \"xAxis\": {\"type\": \"category\"}, \"yAxis\": {\"show\": false}, \"series\": [{\"type\": \"bar\", \"itemStyle\": {\"color\": \"#bdbdbd\"}, \"label\": {\"show\": true}}]}\n```\nThen set the bar series' `rowColors` (row id: hex, ids from `data_read`) to accent the key bar. A shown value axis names its unit (`\"name\": \"k€\"`).\nA waterfall: one `waterfall` series, each step's change then true for a total; it takes `waterfall.colors` (`increase`, `decrease`, `total`) and `rowColors`:\n```json\n{\"dataset\": {\"source\": [[\"Step\", \"Change\", \"Total\"], [\"Start\", 100, false], [\"Churn\", -20, false], [\"End\", 0, true]]}, \"xAxis\": {\"type\": \"category\"}, \"yAxis\": {\"type\": \"value\"}, \"series\": [{\"type\": \"waterfall\"}]}\n```\n\n## Height in a slide's blocks\n\nText, card, shape, icon, callout, bar, timeline, process and team keep their height; image, chart, stack, before-after, stat, flow and device share the height left; a table keeps its height if it fits its share, else takes it and shrinks; compare likewise, without shrinking.\n\n## Avoid\n\n- A paragraph or cards for key figures, dates, steps, a team or a before/after.\n- Literal colors where a theme color name fits (ink, ink-muted, accent, on-accent, surface, rule).\n- Long paragraphs in cards, more than 4 cards in a row, a table for two or three numbers.\n\n## Theme tokens\n\nComponent tokens restyle every card, table or chart at once:\n\n- component.base.card: bg, ink, border-color/width, radius, top-rule-color/width, padding-x/y, title-size/weight/color, gap, height (auto or fill), highlight-bg/ink/title/kicker.\n- component.base.table: size, header-bg/color/weight, body-bg/color, stripe-bg, rule-color/width, padding-x/y.\n- component.base.chart: panel-bg."
+  },
+  "tokens": [
+    {"path": ["card", "bg"], "default": "bg", "control": "color"},
+    {"path": ["card", "border-color"], "default": "rule", "control": "color"},
+    {"path": ["card", "border-width"], "default": "hairline", "control": "pt", "min": 0, "max": 400, "refs": "stroke"},
+    {"path": ["card", "radius"], "default": "md", "control": "pt", "min": 0, "max": 400, "refs": "radius"},
+    {"path": ["card", "top-rule-color"], "default": "accent", "control": "color"},
+    {"path": ["card", "top-rule-width"], "default": 4, "control": "pt", "min": 0, "max": 400},
+    {"path": ["card", "padding-x"], "default": "lg", "control": "pt", "min": 0, "max": 400, "refs": "space"},
+    {"path": ["card", "padding-y"], "default": "lg", "control": "pt", "min": 0, "max": 400, "refs": "space"},
+    {"path": ["card", "title-size"], "default": "lead", "control": "pt", "min": 0, "max": 400, "refs": "size"},
+    {"path": ["card", "title-weight"], "default": "strong", "control": "weight"},
+    {"path": ["card", "title-color"], "default": "ink", "control": "color"},
+    {"path": ["card", "gap"], "default": "sm", "control": "pt", "min": 0, "max": 400, "refs": "space"},
+    {"path": ["card", "height"], "default": "auto", "control": "choice", "options": ["auto", "fill"]},
+    {"path": ["card", "ink"], "default": "ink", "control": "color"},
+    {"path": ["card", "highlight-bg"], "default": "ink", "control": "color"},
+    {"path": ["card", "highlight-ink"], "default": "bg", "control": "color"},
+    {"path": ["card", "highlight-title"], "default": "bg", "control": "color"},
+    {"path": ["card", "highlight-kicker"], "default": "bg", "control": "color"},
+    {"path": ["table", "size"], "default": "small", "control": "pt", "min": 0, "max": 400, "refs": "size"},
+    {"path": ["table", "header-bg"], "default": "accent", "control": "color"},
+    {"path": ["table", "header-color"], "default": "on-accent", "control": "color"},
+    {"path": ["table", "header-weight"], "default": "strong", "control": "weight"},
+    {"path": ["table", "body-bg"], "default": null, "control": "color", "nullable": true},
+    {"path": ["table", "body-color"], "default": "ink", "control": "color"},
+    {"path": ["table", "stripe-bg"], "default": "surface", "control": "color"},
+    {"path": ["table", "rule-color"], "default": "rule", "control": "color"},
+    {"path": ["table", "rule-width"], "default": "hairline", "control": "pt", "min": 0, "max": 400, "refs": "stroke"},
+    {"path": ["table", "padding-x"], "default": "sm", "control": "pt", "min": 0, "max": 400, "refs": "space"},
+    {"path": ["table", "padding-y"], "default": "xs", "control": "pt", "min": 0, "max": 400, "refs": "space"},
+    {"path": ["chart", "panel-bg"], "default": "surface", "control": "color"}
+  ],
+  "examples": {
+    "text": {
+      "body": [{"runs": [{"t": "ftl:session-example-base-text-body"}]}]
+    },
+    "card": {
+      "title": "ftl:session-example-base-card-title",
+      "body": [{"runs": [{"t": "ftl:session-example-base-card-body"}]}]
+    },
+    "chart": {
+      "option": {"data": "base-example-chart", "xAxis": {"type": "category"}, "series": [{"type": "bar"}]}
+    },
+    "table": {
+      "data": {"data": "base-example-table"}
+    },
+    "timeline": {
+      "steps": [
+        {"date": "ftl:session-example-base-timeline-date-1", "title": "ftl:session-example-base-step-1"},
+        {"date": "ftl:session-example-base-timeline-date-2", "title": "ftl:session-example-base-step-2"},
+        {"date": "ftl:session-example-base-timeline-date-3", "title": "ftl:session-example-base-step-3"}
+      ]
+    },
+    "process": {
+      "steps": [
+        {"title": "ftl:session-example-base-step-1"},
+        {"title": "ftl:session-example-base-step-2"},
+        {"title": "ftl:session-example-base-step-3"}
+      ]
+    },
+    "team": {
+      "members": [
+        {"name": "ftl:session-example-base-team-name-1", "role": "ftl:session-example-base-team-role-1", "lead": true},
+        {"name": "ftl:session-example-base-team-name-2", "role": "ftl:session-example-base-team-role-2"},
+        {"name": "ftl:session-example-base-team-name-3", "role": "ftl:session-example-base-team-role-3"}
+      ]
+    },
+    "before-after": {
+      "before-label": "ftl:session-example-base-before-label",
+      "before": [{"runs": [{"t": "ftl:session-example-base-before-body"}]}],
+      "after-label": "ftl:session-example-base-after-label",
+      "after": [{"runs": [{"t": "ftl:session-example-base-after-body"}]}]
+    },
+    "stat": {
+      "figures": [
+        {"value": "ftl:session-example-base-stat-value-1", "unit": "ftl:session-example-base-stat-unit-1", "label": "ftl:session-example-base-stat-label-1", "delta": "ftl:session-example-base-stat-delta-1"},
+        {"value": "ftl:session-example-base-stat-value-2", "unit": "ftl:session-example-base-stat-unit-2", "label": "ftl:session-example-base-stat-label-2", "delta": "ftl:session-example-base-stat-delta-2"},
+        {"value": "ftl:session-example-base-stat-value-3", "unit": "ftl:session-example-base-stat-unit-3", "label": "ftl:session-example-base-stat-label-3", "delta": "ftl:session-example-base-stat-delta-3"}
+      ]
+    },
+    "callout": {
+      "text": [{"runs": [{"t": "ftl:session-example-base-callout-text"}]}],
+      "tone": "accent",
+      "icon": "lightbulb"
+    },
+    "bar": {
+      "mode": "parts",
+      "segments": [
+        {"label": "ftl:session-example-base-bar-label-1", "value": 52},
+        {"label": "ftl:session-example-base-bar-label-2", "value": 31},
+        {"label": "ftl:session-example-base-bar-label-3", "value": 17}
+      ]
+    },
+    "flow": {
+      "nodes": [
+        {"key": "a", "title": "ftl:session-example-base-flow-title-1", "detail": "ftl:session-example-base-flow-detail-1"},
+        {"key": "b", "title": "ftl:session-example-base-flow-title-2", "detail": "ftl:session-example-base-flow-detail-2"},
+        {"key": "c", "title": "ftl:session-example-base-flow-title-3", "detail": "ftl:session-example-base-flow-detail-3"},
+        {"key": "d", "title": "ftl:session-example-base-flow-title-4", "detail": "ftl:session-example-base-flow-detail-4"}
+      ],
+      "links": [
+        {"from": "a", "to": "b"},
+        {"from": "a", "to": "c"},
+        {"from": "b", "to": "d"},
+        {"from": "c", "to": "d"}
+      ]
+    },
+    "compare": {
+      "options": [
+        {"name": "ftl:session-example-base-compare-name-1"},
+        {"name": "ftl:session-example-base-compare-name-2", "recommended": true},
+        {"name": "ftl:session-example-base-compare-name-3"}
+      ],
+      "criteria": [
+        {"label": "ftl:session-example-base-compare-label-1", "cells": [
+          {"value": "ftl:session-example-base-compare-cell-1-1"},
+          {"value": "ftl:session-example-base-compare-cell-1-2"},
+          {"value": "ftl:session-example-base-compare-cell-1-3"}
+        ]},
+        {"label": "ftl:session-example-base-compare-label-2", "cells": [
+          {"value": "✗"}, {"value": "✓"}, {"value": "✓"}
+        ]},
+        {"label": "ftl:session-example-base-compare-label-3", "cells": [
+          {"value": "✓"}, {"value": "✓"}, {"value": "✗"}
+        ]}
+      ]
+    },
+    "device": {"frame": "phone", "caption": "ftl:session-example-base-device-caption"}
+  },
+  "data": {
+    "base-example-chart": {
+      "name": "chart",
+      "kind": "manual",
+      "table": {
+        "generation": "g1",
+        "columns": [
+          {"id": "category", "name": "ftl:session-example-base-chart-category", "type": "text"},
+          {"id": "value", "name": "ftl:session-example-base-chart-value", "type": "number"}
+        ],
+        "rows": ["r1", "r2", "r3"],
+        "cells": {"r1/category": "1", "r1/value": 3, "r2/category": "2", "r2/value": 5, "r3/category": "3", "r3/value": 2}
+      }
+    },
+    "base-example-table": {
+      "name": "table",
+      "kind": "manual",
+      "table": {
+        "generation": "g1",
+        "columns": [
+          {"id": "c1", "name": "ftl:session-example-base-table-column-1", "type": "text"},
+          {"id": "c2", "name": "ftl:session-example-base-table-column-2", "type": "number"},
+          {"id": "c3", "name": "ftl:session-example-base-table-column-3", "type": "number"}
+        ],
+        "rows": ["r1", "r2"],
+        "cells": {"r1/c2": 0, "r1/c3": 0, "r2/c2": 0, "r2/c3": 0}
+      }
+    }
+  },
+  "styles": {
+    "shape": {"fill": "surface", "radius": "md"}
+  }
+}

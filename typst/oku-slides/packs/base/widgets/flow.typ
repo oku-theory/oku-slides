@@ -116,8 +116,8 @@
     // around it: up from its source's top edge into the lane above the higher of its two rows,
     // across, and down onto its target's top edge. An end in a lower row climbs the column gap
     // beside its box instead (entering the target by its left edge), so no stem runs behind a
-    // box. Routed links whose spans overlap in one lane take separate slots. Without a routed
-    // link the lanes are the plain row gaps.
+    // box. Routed links whose spans overlap or touch in one lane take separate slots. Without
+    // a routed link the lanes are the plain row gaps.
     let (step, stem) = (gy / 4, gy / 2)
     let lane((a, b)) = calc.min(row.at(a), row.at(b))
 
@@ -127,10 +127,13 @@
       let w = calc.max(0pt, (size.width - (cols - 1) * gx) / cols)
       let h = calc.max(..shown.map(e => measure(panel(w, auto, content(ctx + (id: none), e))).height))
       let x(i) = depth.at(i) * (w + gx)
+      // The middle of the gap before column `c`: one expression for both ends, so a climb and a
+      // drop in the same gap get the same length and the slot clash sees them touch.
+      let gap(c) = c * (w + gx) - gx / 2
       // Where a routed link leaves its source and reaches its target, across: at two thirds of
       // the source and a third of the target in the lane's row, else in the column gap beside.
-      let out-x((a, b)) = if row.at(a) == lane((a, b)) { x(a) + 2 * w / 3 } else { x(a) + w + gx / 2 }
-      let in-x((a, b)) = if row.at(b) == lane((a, b)) { x(b) + w / 3 } else { x(b) - gx / 2 }
+      let out-x((a, b)) = if row.at(a) == lane((a, b)) { x(a) + 2 * w / 3 } else { gap(depth.at(a) + 1) }
+      let in-x((a, b)) = if row.at(b) == lane((a, b)) { x(b) + w / 3 } else { gap(depth.at(b)) }
       // The slot of each routed link, the band above each row, and each row's top.
       let geometry(routed) = {
         let slot = kept.map(_ => 0)
@@ -141,7 +144,7 @@
           let k = 0
           for _ in range(kept.len()) {
             let clash = range(j).any(i => routed.at(i) and lane(kept.at(i)) == lane(l) and slot.at(i) == k
-              and out-x(kept.at(i)) < hi and lo < in-x(kept.at(i)))
+              and out-x(kept.at(i)) <= hi and lo <= in-x(kept.at(i)))
             if not clash { break }
             k += 1
           }
@@ -157,7 +160,7 @@
           extra += band.at(r) - gap(r)
           tops.push(r * (h + gy) + extra)
         }
-        (slot, band, tops, extra)
+        (slot, used, band, tops, extra)
       }
       // Whether the straight line of a link spanning more than one column crosses a box.
       let crosses((a, b), tops) = {
@@ -172,12 +175,12 @@
       }
       // Routing a link only moves rows down, so the set grows until no straight line crosses.
       let routed = kept.map(_ => false)
-      let (slot, band, tops, extra) = geometry(routed)
+      let (slot, used, band, tops, extra) = geometry(routed)
       for _ in range(kept.len() + 1) {
         let more = range(kept.len()).filter(j => not routed.at(j) and crosses(kept.at(j), tops))
         if more.len() == 0 { break }
         for j in more { routed.at(j) = true }
-        (slot, band, tops, extra) = geometry(routed)
+        (slot, used, band, tops, extra) = geometry(routed)
       }
       let y(i) = tops.at(row.at(i))
       let arrow((a, b)) = {
@@ -194,7 +197,13 @@
         let (a, b) = kept.at(j)
         let l = lane((a, b))
         let ly = tops.at(l) - band.at(l) + (slot.at(j) + 1) * step
-        let (xs, xt) = (out-x((a, b)), in-x((a, b)))
+        // An end in the column gap climbs or drops `slot × d` left of the gap's middle, with
+        // d = min(step, gx / (2 × u)) for the u slots of its lane: slot 0 keeps the middle, ends
+        // of different slots never share a line, and the last (u - 1 < u) stays inside the gap;
+        // with many slots d shrinks toward a hairline.
+        let shift = slot.at(j) * calc.min(step, gx / (2 * used.at(l)))
+        let xs = if row.at(a) == l { out-x((a, b)) } else { out-x((a, b)) - shift }
+        let xt = if row.at(b) == l { in-x((a, b)) } else { in-x((a, b)) - shift }
         let start = if row.at(a) == l { (curve.move((xs, y(a))),) }
           else { (curve.move((x(a) + w, y(a) + h / 2)), curve.line((xs, y(a) + h / 2))) }
         let (tip, end, wing) = if row.at(b) == l { ((xt, y(b)), (xt, y(b) - head), (head / 2, 0pt)) }

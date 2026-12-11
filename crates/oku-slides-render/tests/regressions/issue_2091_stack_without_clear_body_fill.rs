@@ -1,6 +1,6 @@
 //! Since t-2090 the body fill reaches only the element directly in a region, so
 //! `clear-body-fill()` is a library no-op. `base/stack` stopped calling it in a new
-//! base version; its stacks must fill their region exactly as the previous version,
+//! base version; its stacks must fill their region exactly as the last version calling it,
 //! still shipped and trusted for the decks that pin it.
 
 use std::collections::BTreeMap;
@@ -14,13 +14,14 @@ use speculoos::prelude::*;
 
 use crate::common::{deck_with_data, pixels_of, theme_tokens};
 
-/// The previous shipped base, as kept in `fixtures/packs`.
-const PREVIOUS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/packs/base-3cb9ae1d");
+/// The last shipped base whose stack calls `clear-body-fill()`, as kept in `fixtures/packs`.
+const PREVIOUS: &str = "base-3cb9ae1d";
 
-/// The previous shipped base, read from its fixture.
-fn previous_base() -> PackWidgets {
-    let read = |rel: &str| std::fs::read(format!("{PREVIOUS_DIR}/{rel}")).unwrap_or_else(|e| panic!("{rel}: {e}"));
-    let dir = std::fs::read_dir(format!("{PREVIOUS_DIR}/widgets")).unwrap_or_else(|e| panic!("{e}"));
+/// The shipped base kept in `fixtures/packs/<name>`.
+fn fixture_base(name: &str) -> PackWidgets {
+    let root = format!("{}/../../fixtures/packs/{name}", env!("CARGO_MANIFEST_DIR"));
+    let read = |rel: &str| std::fs::read(format!("{root}/{rel}")).unwrap_or_else(|e| panic!("{rel}: {e}"));
+    let dir = std::fs::read_dir(format!("{root}/widgets")).unwrap_or_else(|e| panic!("{e}"));
     let sources: Vec<(WidgetFile, Vec<u8>)> = dir
         .map(|e| e.unwrap_or_else(|e| panic!("{e}")).file_name().to_string_lossy().into_owned())
         .map(|n| {
@@ -31,9 +32,15 @@ fn previous_base() -> PackWidgets {
     let widgets = sources.iter().map(|(f, b)| (f.clone(), b.as_slice()));
     let files = PackFiles::from_bytes(PackKind::Widgets, &read("widgets.json"), widgets)
         .unwrap_or_else(|| panic!("unreadable fixture"));
-    assert_that!(files.widgets()[&WidgetFile::parse("stack").unwrap_or_else(|| panic!("stack"))].as_str())
-        .contains("clear-body-fill()");
     PackWidgets::from_files(base::namespace(), &files).unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// The last shipped base calling `clear-body-fill()`, read from its fixture.
+fn previous_base() -> PackWidgets {
+    let base = fixture_base(PREVIOUS);
+    assert_that!(base.files()[&WidgetFile::parse("stack").unwrap_or_else(|| panic!("stack"))].as_str())
+        .contains("clear-body-fill()");
+    base
 }
 
 /// A renderer over `base` and the built-in essentiel, on the built-in defaults layer.
@@ -81,14 +88,21 @@ fn deck() -> Deck {
 }
 
 #[test]
-fn previous_base_is_the_version_before_the_current_one_and_stays_trusted() {
+fn the_base_calling_clear_body_fill_is_shipped_before_the_current_one_and_stays_trusted() {
     let previous = previous_base();
     let shipped: Vec<&str> = BuiltinPack::Base.shipped_versions().collect();
     let current = BuiltinPack::Base.widgets().unwrap_or_else(|e| panic!("{e}"));
-    assert_that!((previous.id(), current.id())).is_equal_to((shipped[shipped.len() - 2], shipped[shipped.len() - 1]));
+    let at = |id: &str| shipped.iter().position(|v| *v == id);
+    assert_that!(at(previous.id()).zip(at(current.id())).is_some_and(|(p, c)| p < c)).is_true();
     assert_that!(is_trusted_pack(&previous)).is_true();
     let stack = WidgetFile::parse("stack").unwrap_or_else(|| panic!("stack"));
     assert_that!(current.files()[&stack].contains("clear-body-fill")).is_false();
+    // The version shipped right after the previous one is the first that no longer calls it.
+    let next =
+        at(previous.id()).and_then(|p| shipped.get(p + 1)).unwrap_or_else(|| panic!("no base after the previous"));
+    let after = fixture_base(&format!("base-{}", &next[..8]));
+    assert_that!(after.id()).is_equal_to(*next);
+    assert_that!(after.files()[&stack].contains("clear-body-fill")).is_false();
 }
 
 #[test]

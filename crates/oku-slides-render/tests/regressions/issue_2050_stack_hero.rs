@@ -2,17 +2,19 @@
 //! drew only equal cells. In grid mode, `hero` now makes the first child span two columns
 //! (`wide`), two rows (`tall`) or both (`big`), the other children flowing around it; `wide`
 //! and `big` on a single column draw it one cell large and raise a lint finding. A deck
-//! without `hero` renders as before.
+//! without `hero` keeps the equal-cell grid
+//! (`deck_without_hero_keeps_the_equal_cell_grid`).
 
 use std::collections::BTreeMap;
 
 use oku_slides_core::kinds::{base, essentiel};
+use oku_slides_core::num::count_f64;
 use oku_slides_core::{DECK_VERSION, Deck};
 use oku_slides_render::{Compiled, ElementBox, Finding, FindingKind, LintThresholds, ParamFault, lint};
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
-use crate::common::{box_of, deck_with_data, pixels, renderer};
+use crate::common::{box_of, deck_with_data, renderer, space_token};
 
 const LOREM: &str = "Teams ship weekly, measure adoption per feature and retire what nobody uses within a quarter.";
 
@@ -210,23 +212,61 @@ fn hero_outside_grid_mode_is_ignored_without_a_finding() {
     }
 }
 
-/// A deck saved before `hero` existed draws the same pixels as one setting `none`, in a
-/// region of fixed height and outside one, for every row alignment.
+/// The own height of each card of `paragraphs`: a columns row of `count` of them, outside a
+/// region of fixed height, laid out one row at a time.
+fn own_heights(paragraphs: &[usize], count: usize) -> Vec<f64> {
+    let mut out = Vec::new();
+    for row in paragraphs.chunks(count) {
+        // A short last row is padded so its cards keep the width of a grid column.
+        let mut padded = row.to_vec();
+        padded.resize(count, 0);
+        let inner = stack(&json!({ "layout": "columns" }), cards(&padded));
+        out.extend(boxes(&json!([nested(&inner)]), row.len()).iter().map(|b| b.h));
+    }
+    out
+}
+
+/// A deck saved before `hero` existed draws the equal-cell grid, with `hero` absent and set
+/// to `none`, for cards of unequal heights: each sits at the column `count` equal widths and
+/// the stack's gap give it. Where every row fits an equal share of a region of fixed height,
+/// the rows take those shares; otherwise (and outside such a region) each row is its
+/// tallest card's height, the next one a gap under it, and cards keep their own height.
 #[test]
-fn deck_without_hero_renders_as_before() {
-    let children = || cards(&[1, 2, 4, 1]);
-    for layout in [json!({ "layout": "columns" }), json!({ "layout": "grid", "count": 2 }), json!({ "layout": "rows" })]
-    {
-        for align in ["auto", "stretch", "center"] {
+fn deck_without_hero_keeps_the_equal_cell_grid() {
+    let gap = space_token("lg");
+    // Paragraphs per card: the first case overflows an equal row share, the second fits it.
+    for (count, paragraphs) in [(2usize, vec![1, 2, 4, 1]), (3, vec![0, 1, 0, 1, 0])] {
+        let n = paragraphs.len();
+        let own = own_heights(&paragraphs[..n], count);
+        let row_h: Vec<f64> = own.chunks(count).map(|r| r.iter().fold(0.0, |m: f64, h| m.max(*h))).collect();
+        asserting(&format!("{own:?}")).that(&(row_h[0] > own[0] + 20.0)).is_true();
+        for hero in [None, Some("none")] {
             for wrap in [false, true] {
-                let mut params = layout.clone();
-                params["align"] = json!(align);
-                let mut defaults = params.clone();
-                defaults["hero"] = json!("none");
-                let block = |p: &Value| if wrap { nested(&stack(p, children())) } else { stack(p, children()) };
-                let before = pixels(&compile(&deck(&json!([block(&params)]))));
-                let now = pixels(&compile(&deck(&json!([block(&defaults)]))));
-                asserting(&format!("{params} nested {wrap}")).that(&(before == now)).is_true();
+                let mut params = json!({ "layout": "grid", "count": count });
+                if let Some(h) = hero {
+                    params["hero"] = json!(h);
+                }
+                let st = stack(&params, cards(&paragraphs[..n]));
+                let blocks = if wrap { json!([nested(&st)]) } else { json!([st]) };
+                let c = compile(&deck(&blocks));
+                let whole = box_of(c.layout(), "st").clone();
+                let b: Vec<ElementBox> = ids(n).iter().map(|id| box_of(c.layout(), id).clone()).collect();
+                let at = format!("count {count} hero {hero:?} nested {wrap}: {}", describe(&b));
+                let cell = (whole.w - gap * count_f64(count - 1)) / count_f64(count);
+                let rows = n.div_ceil(count);
+                let share = (whole.h - gap * count_f64(rows - 1)) / count_f64(rows);
+                let fits = !wrap && row_h.iter().all(|h| *h <= share);
+                let mut top = whole.y;
+                for (r, row) in b.chunks(count).enumerate() {
+                    for (k, bx) in row.iter().enumerate() {
+                        let i = r * count + k;
+                        asserting(&at).that(&bx.w).is_close_to(cell, 0.5);
+                        asserting(&at).that(&bx.x).is_close_to(whole.x + count_f64(k) * (cell + gap), 0.5);
+                        asserting(&at).that(&bx.y).is_close_to(top, 0.5);
+                        asserting(&at).that(&bx.h).is_close_to(if fits { share } else { own[i] }, 0.5);
+                    }
+                    top += if fits { share } else { row_h[r] } + gap;
+                }
             }
         }
     }

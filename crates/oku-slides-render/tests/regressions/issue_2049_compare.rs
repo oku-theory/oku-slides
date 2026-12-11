@@ -16,7 +16,7 @@ use rstest::rstest;
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
-use crate::common::{box_of, deck_with_data, pixels, renderer};
+use crate::common::{box_of, color_token, deck_with_data, pixels, renderer, rgb, stroke_token};
 
 /// A content slide `s` whose only block is the compare `w` with `params`.
 fn deck(params: &Value) -> Deck {
@@ -193,6 +193,40 @@ fn a_check_and_a_cross_cell_draw_different_pixels() {
     let ticks = compile(&json!({ "options": options(&["A", "B"], &[]), "criteria": criteria(&[("P", &["✓", "✓"])]) }));
     let mixed = compile(&json!({ "options": options(&["A", "B"], &[]), "criteria": criteria(&[("P", &["✓", "✗"])]) }));
     assert_that!(pixels(&ticks).0 == pixels(&mixed).0).is_false();
+}
+
+#[test]
+fn a_rule_under_the_header_and_each_criterion_row_in_the_rule_color() {
+    let c = compile(&small());
+    let (color, thickness) = (color_token("rule"), stroke_token("rule"));
+    // One rule path per row, the header's included, and none else on the slide: the widget draws them all.
+    let svg = c.svg(0).unwrap_or_else(|e| panic!("{e}")).to_lowercase();
+    assert_that!(svg.matches(&format!("stroke=\"{color}\"")).count()).is_equal_to(3);
+    assert_that!(svg.contains(&format!("stroke-width=\"{thickness}\""))).is_true();
+    // A rule is centered on the bottom of its row: the header's on the first criterion's top, the next on the
+    // second's, each fully covering the pixel rows it spans and nothing drawn between two rules.
+    let b = box_of(c.layout(), "w");
+    let (px, width) = pixels(&c);
+    let at = |y: usize| px[y * width + oku_slides_core::num::trunc_usize(b.x.round()) + 3];
+    let ruled = |p: [u8; 4]| p[..3].iter().zip(rgb(&color)).all(|(a, b)| a.abs_diff(b) < 4);
+    let rows = items(&c, "criteria");
+    let bottoms: Vec<f64> = rows.iter().map(|r| r.y).collect();
+    assert_that!(bottoms.len()).is_equal_to(2);
+    for y in &bottoms {
+        let (first, last) = (
+            oku_slides_core::num::trunc_usize((y - thickness / 2.0).ceil()),
+            oku_slides_core::num::trunc_usize((y + thickness / 2.0).floor()),
+        );
+        assert_that!(last).is_greater_than(first);
+        for row in first..last {
+            asserting(&format!("row {row} of the rule at {y} is in the rule color")).that(&ruled(at(row))).is_true();
+        }
+    }
+    let inside = oku_slides_core::num::trunc_usize(bottoms[0].ceil()) + 4
+        ..oku_slides_core::num::trunc_usize(bottoms[1].floor()) - 3;
+    for row in inside {
+        asserting(&format!("row {row} between two rules is not ruled")).that(&ruled(at(row))).is_false();
+    }
 }
 
 #[test]
