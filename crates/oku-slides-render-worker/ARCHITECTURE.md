@@ -19,7 +19,7 @@ too much memory is killed without taking the app down.
 - `extract_document` (`extract.rs`, t-1755): `oku_slides_extract` in its own worker, no blame. `Extracted`:
   Markdown then images (past frame or `max_image_bytes`: dropped, in the `Images` cut); the host checks
   lengths, bounds, sniffed `RASTERS`. Or `ExtractRefused`. Debug-only `OKU_SLIDES_TEST_EXTRACT_*` hooks.
-- `Link` (`link.rs`, internal): transport (child process or thread), timeout, memory sampled
+- `Link` (`link.rs`, internal): transport (child process or thread), timeout (wall and CPU time, `cpu.rs`, t-2122), memory sampled
   every 100 ms (`rss.rs`: `phys_footprint` on macOS, `footprint.rs`, resident memory elsewhere),
   restart and replay of `ReplayState` (slots' last assets forgotten). The child gets
   `--timeout-ms`, `--memory-bytes`, `OKU_SLIDES_RENDER_WORKER=1` (then `InProcess`: no respawn chain).
@@ -27,7 +27,7 @@ too much memory is killed without taking the app down.
   in a fresh work dir (`TMPDIR`, `--work-dir`), no IP, execs itself and `with_soffice`'s program
   only. `Hello`'s canary outside that dir must be denied, or the worker is refused (`WorkerLost`).
 - `serve` (`serve.rs`): the worker loop, run by `exit_if_worker` on `--render-worker`, under the
-  watchdog (`watchdog.rs`): request > 2 × timeout, memory over the limit for 1 s, parent gone (Windows:
+  watchdog (`watchdog.rs`): request > 2 × timeout (wall and CPU), memory over the limit for 1 s, parent gone (Windows:
   pid free or reused, by start time) → exit 3. Frames go to a copy of stdout; stdout points to stderr.
 - `Hello` starts each connection: another `PROTOCOL_VERSION` (15) is refused (`Protocol`). Before each
   request, unused fonts are dropped (`DropFonts`); `registry_of`: a set's registry; `trial_slot` blames none.

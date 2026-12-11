@@ -23,6 +23,7 @@ mod base_files;
 mod client;
 mod compiled;
 mod confine;
+mod cpu;
 mod data_worker;
 mod error;
 mod extract;

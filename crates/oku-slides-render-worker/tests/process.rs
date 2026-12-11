@@ -155,8 +155,8 @@ fn process_probe_pack_with_a_file_that_allocates_gives_a_diagnostic_and_accuses_
 #[path = "../src/test_documents.rs"]
 mod test_documents;
 
-/// The test's own sleeping hook, read by a debug worker only (t-1755).
-const SLEEP_HOOK: &str = "OKU_SLIDES_TEST_EXTRACT_SLEEP_MS";
+/// The test's own spinning hook, read by a debug worker only (t-1755).
+const SPIN_HOOK: &str = "OKU_SLIDES_TEST_EXTRACT_SPIN_MS";
 /// The test's own allocating hook, read by a debug worker only (t-1755).
 const ALLOC_HOOK: &str = "OKU_SLIDES_TEST_EXTRACT_ALLOC_MIB";
 
@@ -208,11 +208,11 @@ fn extract_after_worker_restart_works() {
     assert_that!(extract_docx(&w).unwrap()).is_equal_to(first);
 }
 
-/// The worker sleeps 5 s before extracting; the 2 s timeout kills it.
+/// The worker spins 60 s before extracting; the 2 s timeout kills it.
 #[test]
 fn extract_timeout_kills_and_reports() {
-    if std::env::var_os(SLEEP_HOOK).is_none() {
-        return rerun_with("extract_timeout_kills_and_reports", SLEEP_HOOK, "5000");
+    if std::env::var_os(SPIN_HOOK).is_none() {
+        return rerun_with("extract_timeout_kills_and_reports", SPIN_HOOK, "60000");
     }
     let w = worker(2_000, 4096);
     // Start the worker first: the timeout also bounds its launch.
@@ -221,7 +221,8 @@ fn extract_timeout_kills_and_reports() {
     assert_that!(pids.is_empty()).is_false();
     let started = std::time::Instant::now();
     let err = extract_docx(&w).unwrap_err();
-    assert_that!(started.elapsed()).is_less_than(std::time::Duration::from_secs(4));
+    // 2 s of CPU time; the wall time grows with the machine's load (t-2122), far below 60 s.
+    assert_that!(started.elapsed()).is_less_than(std::time::Duration::from_secs(30));
     assert_that!(err.kind()).is_equal_to(RenderErrorKind::Timeout);
     let left = children();
     assert_that!(pids.iter().any(|p| left.contains(p))).is_false();

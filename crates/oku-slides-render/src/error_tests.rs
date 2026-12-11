@@ -32,11 +32,8 @@ fn pack_disabled_localizes_with_its_pack() {
 }
 
 #[rstest]
-#[case(RenderError::worker_lost("exit 9"), "render-worker-lost")]
-#[case(RenderError::frame("too large"), "render-frame")]
 #[case(RenderError::stale(), "render-stale")]
 #[case(RenderError::protocol(2, Some(1)), "render-protocol")]
-#[case(RemoteSnafu { message: "x".to_owned() }.build().into(), "render-remote")]
 #[case(NoPageSnafu { index: 3usize }.build().into(), "render-no-page")]
 #[case(ImageSnafu { message: "x".to_owned() }.build().into(), "render-image")]
 fn worker_and_export_errors_localize_to_their_key(#[case] e: RenderError, #[case] key: &str) {
@@ -72,8 +69,20 @@ fn remote_failure_has_its_own_message_not_the_setup_one(#[case] locale: &str) {
     let l = Localizer::new(Some(locale));
     let e: RenderError = RemoteSnafu { message: "unknown slot 3".to_owned() }.build().into();
     assert_that!(e.kind()).is_equal_to(RenderErrorKind::Setup);
-    assert_that!(e.localize(&l)).is_equal_to(l.tr("render-remote"));
+    assert_that!(e.localize(&l)).is_equal_to(l.tr_with("render-remote", &[("reason", "unknown slot 3".into())]));
     assert_that!(e.localize(&l)).is_not_equal_to(l.tr("render-setup"));
+}
+
+#[rstest]
+#[case("en", RenderError::worker_lost("signal: 9 (SIGKILL)"), "render-worker-lost")]
+#[case("fr", RenderError::worker_lost("signal: 9 (SIGKILL)"), "render-worker-lost")]
+#[case("en", RenderError::frame("signal: 9 (SIGKILL)"), "render-frame")]
+#[case("fr", RenderError::frame("signal: 9 (SIGKILL)"), "render-frame")]
+fn worker_failures_localize_with_their_cause(#[case] locale: &str, #[case] e: RenderError, #[case] key: &str) {
+    let l = Localizer::new(Some(locale));
+    let text = e.localize(&l);
+    assert_that!(text).is_equal_to(l.tr_with(key, &[("reason", "signal: 9 (SIGKILL)".into())]));
+    assert_that!(text).contains("signal: 9 (SIGKILL)");
 }
 
 #[rstest]

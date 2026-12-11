@@ -4,8 +4,9 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use color_eyre::eyre::Result;
+use color_eyre::eyre::{Result, eyre};
 use oku_slides_agent::{Stack, Voices};
+use oku_slides_i18n::Localize;
 use oku_slides_platform::Platform;
 use oku_slides_render::Fonts;
 use oku_slides_session::Workspace;
@@ -47,10 +48,12 @@ impl Host {
     /// the data bases lease itself.
     pub(crate) fn start(platform: &Platform, opts: HostOptions<'_>) -> Result<Self> {
         let HostOptions { fonts, input, dir, speaker } = opts;
-        let workspace = match dir {
-            Some(dir) => Workspace::new_in(fonts, platform, input, dir)?,
-            None => Workspace::new(fonts, platform, input)?,
+        let opened = match dir {
+            Some(dir) => Workspace::new_in(fonts, platform, input, dir),
+            None => Workspace::new(fonts, platform, input),
         };
+        // The localized message says the cause (a render's timeout, memory, crash or diagnostics).
+        let workspace = opened.map_err(|e| eyre!(e.localize(&platform.localizer)))?;
         let workspace = Arc::new(Mutex::new(workspace));
         let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
         let stt = Stt::new(platform);

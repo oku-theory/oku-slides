@@ -32,6 +32,7 @@ use oku_slides_platform::{RENDER_WORKER_ENV, RenderLaunch};
 use oku_slides_render::RenderError;
 use sha2::{Digest, Sha256};
 
+use crate::cpu::{cpu_time, over_limit};
 use crate::error::FrameError;
 use crate::frame::{Frame, FrameLimits, read_frame_with, write_frame};
 use crate::protocol::{Canary, PROTOCOL_VERSION, Request, Response, SlotId, WirePack};
@@ -463,9 +464,13 @@ impl Link {
         let (timeout, memory) = (self.settings.timeout(), self.settings.memory_bytes());
         let conn = self.conn.as_mut().ok_or_else(|| RenderError::worker_lost("not connected"))?;
         let started = Instant::now();
+        // The timeout counts the worker's CPU time too: a load-starved render lives on (t-2122).
+        let cpu_at_start = conn.child.as_ref().and_then(|child| cpu_time(&mut self.sys, child.id()));
         loop {
             let left = timeout.saturating_sub(started.elapsed());
-            match conn.output.recv_timeout(left.min(TICK)) {
+            // Past the wall time, waiting on the CPU time: sample at the usual pace.
+            let wait = if left.is_zero() { TICK } else { left.min(TICK) };
+            match conn.output.recv_timeout(wait) {
                 Ok(Ok(frame)) => {
                     let resp: Response =
                         serde_json::from_slice(&frame.header).map_err(|e| RenderError::frame(e.to_string()))?;
@@ -483,12 +488,22 @@ impl Link {
                     {
                         return Err(RenderError::out_of_memory(self.settings.memory_mib));
                     }
-                    if started.elapsed() >= timeout {
-                        return Err(RenderError::timeout(self.settings.timeout_ms));
+                    let wall = started.elapsed();
+                    if wall >= timeout {
+                        let cpu = conn.child.as_ref().and_then(|child| cpu_time(&mut self.sys, child.id()));
+                        let used = cpu.zip(cpu_at_start).map(|(now, then)| now.saturating_sub(then));
+                        if over_limit(wall, used, timeout) {
+                            return Err(RenderError::timeout(self.settings.timeout_ms));
+                        }
                     }
                 }
             }
         }
+    }
+
+    /// The connected worker's process id; `None` in process or unconnected.
+    pub(crate) fn pid(&self) -> Option<u32> {
+        self.conn.as_ref()?.child.as_ref().map(Child::id)
     }
 
     /// Tue le travailleur sans toucher à l'état (tests de relance).

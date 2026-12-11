@@ -363,6 +363,13 @@ impl RenderWorker {
     pub fn kill_for_test(&self) {
         self.link().kill();
     }
+
+    /// The worker process's id, once started as a subprocess (tests that pause it).
+    #[doc(hidden)]
+    #[must_use]
+    pub fn worker_pid_for_test(&self) -> Option<u32> {
+        self.link().pid()
+    }
 }
 
 /// Envoie au travailleur celles de `fonts` qu'il n'a pas ; leurs identifiants (empreintes).

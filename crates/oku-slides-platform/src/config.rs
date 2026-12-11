@@ -166,7 +166,9 @@ pub struct SourcesSettings {
 /// Bornes du processus de rendu.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct RenderSettings {
-    /// Durée maximale d'une compilation ou d'un export Typst (ms).
+    /// Maximum duration of a Typst compilation or export (ms), in wall time and in the worker's
+    /// CPU time both: a render starved of CPU by a loaded machine is not stopped, up to six times
+    /// this in wall time (t-2122).
     pub timeout_ms: u64,
     /// Durée totale des sondes de widgets d'un appel (ms) ; le premier fichier
     /// exécuté passe toujours, les restants sont sondés à l'appel suivant.

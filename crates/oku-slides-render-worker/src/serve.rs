@@ -57,10 +57,12 @@ use oku_slides_reference::{
 use oku_slides_render::{Compiled, Fonts, PackSet, PackWidgets, Registries, RenderError, Renderer, Results, WireError};
 use serde_json::{Map, Value};
 use snafu::Snafu;
+use sysinfo::System;
 
 use crate::ReferenceWitness;
 use crate::base_files::{BasePaths, check_base_path, check_out_path, open_base};
 use crate::confine;
+use crate::cpu::cpu_time;
 use crate::error::FrameError;
 use crate::frame::{FrameLimits, read_frame, write_frame};
 use crate::protocol::{CompiledHeader, PROTOCOL_VERSION, Request, Response, SlotId, WirePack};
@@ -125,8 +127,9 @@ fn serve_watched(
     work: Option<PathBuf>,
 ) -> Result<(), ServeError> {
     let mut worker = Worker { work, max_frame, ..Worker::default() };
+    let (mut sys, me) = (System::new(), std::process::id());
     while let Some(frame) = read_frame(&mut input, FrameLimits::requests(max_frame)).map_err(ServeError)? {
-        busy.start(Instant::now());
+        busy.start(Instant::now(), cpu_time(&mut sys, me));
         let (reply, payload) = match serde_json::from_slice::<Request>(&frame.header) {
             Ok(request) => worker.handle(request, frame.payload),
             Err(e) => error_reply(WireError::from_render(&RenderError::frame(e.to_string()))),

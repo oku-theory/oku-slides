@@ -187,15 +187,21 @@ impl Localize for RenderError {
             RenderInner::PageTooLarge { mib, .. } => {
                 return l.tr_with("render-page-too-large", &[("mib", (*mib).into())]);
             }
-            RenderInner::WorkerLost { .. } => "render-worker-lost",
-            RenderInner::Frame { .. } => "render-frame",
+            RenderInner::WorkerLost { message, .. } => {
+                return l.tr_with("render-worker-lost", &[("reason", message.as_str().into())]);
+            }
+            RenderInner::Frame { message, .. } => {
+                return l.tr_with("render-frame", &[("reason", message.as_str().into())]);
+            }
+            RenderInner::Remote { message, .. } => {
+                return l.tr_with("render-remote", &[("reason", message.as_str().into())]);
+            }
             RenderInner::Stale { .. } => "render-stale",
             RenderInner::Protocol { .. } => "render-protocol",
             RenderInner::Compile { .. } => "render-compile",
             RenderInner::Pdf { .. } => "render-pdf",
             RenderInner::NoPage { .. } => "render-no-page",
             RenderInner::Image { .. } => "render-image",
-            RenderInner::Remote { .. } => "render-remote",
             RenderInner::Path { .. } | RenderInner::DeckJson { .. } => "render-setup",
         };
         let mut out = l.tr(key);

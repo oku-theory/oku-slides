@@ -9,6 +9,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Refuse to render a slot whose pack is faulty with pack_disabled; never silently render with core widgets only. (plan:2026-09-29-compilation-bornee)
 - Never blame a pack for failures during widget editing or preview; turn a probe timeout into a file diagnostic. (plan:2026-10-02-creation-widgets)
 - Do not retry a faulty pack in the same session until its source fingerprint changes. (spec:2026-09-29-compilation-bornee-design)
+- Count a request over its timeout only once it has used it in both wall time and the worker's CPU time (`cpu::over_limit`), in the host and the watchdog; wall time alone kills renders for the machine's load; `STALL_FACTOR` times the limit in wall time still ends a blocked one. (t-2122)
 - Apply the watchdog memory limit only during a request; detect parent loss by a PPID change, not PPID 1, on Windows by pid and start time. (t-340, t-1471)
 - Bump PROTOCOL_VERSION on any change to Request, Response or frames; the host refuses a worker of another version. (t-341)
 - Refuse a Render that lists an asset the worker lacks with MissingAssets; the host resends once, never draws its missing frame. (t-1295)
@@ -32,7 +33,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 - Keep render worker stdout free of anything but protocol frames; the worker redirects stdout to stderr. (t-341)
 - Keep allow default (LibreOffice needs the launchservicesd lookup) and the /tmp OSL_PIPE socket rule in worker.sb. (spec:2026-10-17-render-worker-sandbox-design, t-912)
 - Keep (deny network*) in worker.sb: the received dialog's offline line relies on it, and sandbox tests pin it. (t-1499)
-- Expect the extraction test hooks (OKU_SLIDES_TEST_EXTRACT_SLEEP_MS, OKU_SLIDES_TEST_EXTRACT_ALLOC_MIB) in every debug worker; they compile out of release builds, so never rely on them outside tests. (t-1760)
+- Expect the extraction test hooks (OKU_SLIDES_TEST_EXTRACT_SPIN_MS, OKU_SLIDES_TEST_EXTRACT_ALLOC_MIB) in every debug worker; they compile out of release builds, so never rely on them outside tests. (t-1760)
 - Read a Windows process identity with a fresh sysinfo System; a cached entry keeps the handle and a stale start time. (t-1471)
 - Pass every Seatbelt path parameter through storage::canonical; Seatbelt matches real paths, so /var never matches /private/var. (spec:2026-10-17-render-worker-sandbox-design, t-912)
 

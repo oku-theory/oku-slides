@@ -9,10 +9,15 @@ use oku_slides_session::{Settings, Workspace};
 use super::{Host, HostOptions};
 
 fn platform_on(data: &Path) -> Platform {
+    platform_with(data, |_| {})
+}
+
+fn platform_with(data: &Path, tweak: impl FnOnce(&mut Settings)) -> Platform {
     let mut settings = Settings::defaults().unwrap_or_else(|e| panic!("settings: {e}"));
     settings.paths.data = Some(data.to_owned());
     settings.paths.decks = Some(data.join("decks"));
     settings.i18n.locale = Some("fr".into());
+    tweak(&mut settings);
     Platform::with_settings(settings).unwrap_or_else(|e| panic!("platform: {e}"))
 }
 
@@ -36,6 +41,18 @@ fn host_start_in_a_folder_opens_one_deck_tab() {
     let h = Host::start(&platform_on(data.path()), opts).unwrap_or_else(|e| panic!("{e}"));
     assert_that!(Workspace::lock(&h.workspace).tab_ids().len()).is_equal_to(1);
     h.shutdown();
+}
+
+#[test]
+fn host_start_failed_render_reports_its_localized_cause() {
+    let data = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    // Too short for any compile: the open render times out.
+    let platform = platform_with(data.path(), |s| s.render.timeout_ms = 1);
+    let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/roadmap.json");
+    let opts = HostOptions { input: Some(&input), ..options() };
+    let Err(e) = Host::start(&platform, opts) else { panic!("the open render should time out") };
+    let timeout = platform.localizer.tr_with("render-timeout", &[("seconds", 1u64.into())]);
+    assert_that!(e.to_string()).is_equal_to(timeout);
 }
 
 #[test]

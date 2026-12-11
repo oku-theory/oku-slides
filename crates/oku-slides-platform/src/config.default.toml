@@ -50,8 +50,10 @@ max_store_mib = 8192
 compact_after_days = 30
 
 [render]
-# Durée maximale d'une compilation ou d'un export Typst (ms) ; au-delà, le
-# processus de rendu est relancé et le deck se rend avec les widgets de base.
+# Maximum duration of a Typst compilation or export (ms), counted in wall time and
+# in the worker's CPU time both (a loaded machine does not stop a render, up to six
+# times this in wall time); past it,
+# the render process restarts and the deck renders with the base widgets.
 timeout_ms = 10000
 # Durée totale des sondes de widgets d'un pack par appel (ms) ; le premier
 # fichier exécuté passe toujours, les restants sont sondés au rendu suivant.

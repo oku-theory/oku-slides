@@ -3,7 +3,8 @@
 //! The host kills the worker on timeout and memory; but if the host dies
 //! during a request, nobody will. A worker thread therefore ends the process
 //! (code [`EXIT_CODE`], reason on stderr) when:
-//! - the current request runs for more than twice the host's timeout;
+//! - the current request runs for more than twice the host's timeout, in wall time and in CPU
+//!   time (`cpu::over_limit`: a load-starved request lives on, t-2122);
 //! - during a request, its resident memory stays over the host's limit for
 //!   more than [`MEMORY_GRACE`] (the host, sampling every 100 ms, stops it
 //!   first as `OutOfMemory` while it lives);
@@ -19,6 +20,7 @@ use std::time::{Duration, Instant};
 
 use sysinfo::System;
 
+use crate::cpu::{cpu_time, over_limit};
 use crate::rss::memory_bytes;
 
 /// Code de sortie d'un travailleur arrêté par son chien de garde.
@@ -31,14 +33,14 @@ const TICK: Duration = Duration::from_millis(200);
 /// de tuer le travailleur lui-même, et d'en dire la cause.
 pub(crate) const MEMORY_GRACE: Duration = Duration::from_secs(1);
 
-/// Début de la requête en cours, s'il y en a une.
+/// Start of the current request, if any: its instant and the process's CPU time then.
 #[derive(Debug, Default)]
-pub(crate) struct Busy(Mutex<Option<Instant>>);
+pub(crate) struct Busy(Mutex<Option<(Instant, Option<Duration>)>>);
 
 impl Busy {
-    /// Une requête commence à `at`.
-    pub(crate) fn start(&self, at: Instant) {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(at);
+    /// A request starts at `at`, the process having used `cpu`.
+    pub(crate) fn start(&self, at: Instant, cpu: Option<Duration>) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some((at, cpu));
     }
 
     /// La requête en cours a répondu.
@@ -46,9 +48,13 @@ impl Busy {
         *self.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 
-    /// Durée de la requête en cours à `now` ; `None` au repos.
-    pub(crate) fn busy_for(&self, now: Instant) -> Option<Duration> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).map(|at| now.saturating_duration_since(at))
+    /// The current request's wall time at `now`, and the CPU time it has used if `cpu` is the
+    /// process's now; `None` at rest.
+    pub(crate) fn busy_for(&self, now: Instant, cpu: Option<Duration>) -> Option<(Duration, Option<Duration>)> {
+        let start = *self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        start.map(|(at, then)| {
+            (now.saturating_duration_since(at), cpu.zip(then).map(|(now, then)| now.saturating_sub(then)))
+        })
     }
 }
 
@@ -75,6 +81,8 @@ pub(crate) struct Sample {
     pub(crate) at: Instant,
     /// Durée de la requête en cours ; `None` au repos.
     pub(crate) busy_for: Option<Duration>,
+    /// CPU time the current request has used, if it reads.
+    pub(crate) cpu_for: Option<Duration>,
     /// Mémoire résidente du travailleur, si elle se lit.
     pub(crate) rss: Option<u64>,
     /// Le processus parent a disparu.
@@ -100,9 +108,14 @@ impl Guard {
             return Some("parent process is gone".to_owned());
         }
         if let (Some(busy), Some(max)) = (sample.busy_for, self.limits.request)
-            && busy > max
+            && over_limit(busy, sample.cpu_for, max)
         {
-            return Some(format!("request running for {} ms, over {} ms", busy.as_millis(), max.as_millis()));
+            let cpu = sample.cpu_for.map_or_else(|| "unread".to_owned(), |c| format!("{} ms", c.as_millis()));
+            return Some(format!(
+                "request running for {} ms (CPU time {cpu}), over {} ms",
+                busy.as_millis(),
+                max.as_millis()
+            ));
         }
         // Au repos, la mémoire ne compte pas : l'allocateur garde les pages
         // d'une grosse requête, et rien ne tourne (t-340).
@@ -228,7 +241,14 @@ pub(crate) fn spawn(limits: Limits, busy: Arc<Busy>) {
         let parent = Parent::current();
         let reason = watch(limits, TICK, || {
             let at = Instant::now();
-            Sample { at, busy_for: busy.busy_for(at), rss: memory_bytes(&mut sys, me), parent_gone: parent.gone() }
+            let (busy_for, cpu_for) = busy.busy_for(at, cpu_time(&mut sys, me)).unzip();
+            Sample {
+                at,
+                busy_for,
+                cpu_for: cpu_for.flatten(),
+                rss: memory_bytes(&mut sys, me),
+                parent_gone: parent.gone(),
+            }
         });
         eprintln!("oku-slides render worker stopped by its watchdog: {reason}");
         std::process::exit(EXIT_CODE);

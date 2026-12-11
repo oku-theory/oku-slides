@@ -10,7 +10,7 @@ fn limits() -> Limits {
 
 /// Un relevé au repos, sans mesure, à `at`.
 fn sample(at: Instant) -> Sample {
-    Sample { at, busy_for: None, rss: None, parent_gone: false }
+    Sample { at, busy_for: None, cpu_for: None, rss: None, parent_gone: false }
 }
 
 /// Un relevé pendant une requête courte, sans mesure, à `at`.
@@ -112,11 +112,28 @@ fn guard_without_limits_only_watches_the_parent() {
 fn busy_tracks_the_request_in_progress() {
     let busy = Busy::default();
     let t0 = Instant::now();
-    assert_that!(busy.busy_for(t0)).is_none();
-    busy.start(t0);
-    assert_that!(busy.busy_for(t0 + Duration::from_millis(500))).is_equal_to(Some(Duration::from_millis(500)));
+    let ms = Duration::from_millis;
+    assert_that!(busy.busy_for(t0, Some(ms(40)))).is_none();
+    busy.start(t0, Some(ms(40)));
+    assert_that!(busy.busy_for(t0 + ms(500), Some(ms(140)))).is_equal_to(Some((ms(500), Some(ms(100)))));
+    assert_that!(busy.busy_for(t0 + ms(500), None)).is_equal_to(Some((ms(500), None)));
     busy.end();
-    assert_that!(busy.busy_for(t0 + Duration::from_secs(10))).is_none();
+    assert_that!(busy.busy_for(t0 + Duration::from_secs(10), Some(ms(200)))).is_none();
+}
+
+#[test]
+fn guard_request_starved_of_cpu_is_not_stopped() {
+    // Past twice the timeout in wall time, but the machine gave it little CPU (t-2122).
+    let t0 = Instant::now();
+    let starved = Sample {
+        busy_for: Some(Duration::from_millis(5_000)),
+        cpu_for: Some(Duration::from_millis(300)),
+        ..sample(t0)
+    };
+    let looping = Sample { cpu_for: Some(Duration::from_millis(2_001)), ..starved };
+    let mut guard = Guard::new(limits());
+    assert_that!(guard.check(&starved)).is_none();
+    assert_that!(guard.check(&looping).unwrap_or_default().as_str()).contains("CPU time 2001 ms");
 }
 
 #[test]
@@ -124,14 +141,15 @@ fn watch_returns_the_reason_once_a_sample_is_over() {
     // Horloge injectée : chaque relevé avance d'une seconde, la requête reste en cours.
     let busy = Busy::default();
     let t0 = Instant::now();
-    busy.start(t0);
+    busy.start(t0, None);
     let mut tick = 0u64;
     let reason = watch(limits(), Duration::ZERO, || {
         tick += 1;
         let at = t0 + Duration::from_secs(tick);
-        Sample { busy_for: busy.busy_for(at), ..sample(at) }
+        Sample { busy_for: busy.busy_for(at, None).map(|(wall, _)| wall), ..sample(at) }
     });
-    assert_that!(tick).is_equal_to(3);
+    // Twice the 1 s timeout reached at the second sample: `over_limit` counts the limit itself.
+    assert_that!(tick).is_equal_to(2);
     assert_that!(reason.as_str()).contains("request");
 }
 

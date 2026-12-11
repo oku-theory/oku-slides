@@ -267,7 +267,9 @@ fn svg_payload_over_its_limit_says_the_slide_is_too_large_to_preview() {
     assert_that!(e.kind()).is_equal_to(RenderErrorKind::Frame);
     assert_that!(e.localize(&l)).is_equal_to(l.tr_with("render-page-too-large", &[("mib", 128u64.into())]));
     // Un en-tête trop grand reste un message illisible.
-    assert_that!(frame_failure(&too_large(false), &svg).localize(&l)).is_equal_to(l.tr("render-frame"));
+    let header = too_large(false);
+    let reason = [("reason", header.to_string().into())];
+    assert_that!(frame_failure(&header, &svg).localize(&l)).is_equal_to(l.tr_with("render-frame", &reason));
 }
 
 #[test]

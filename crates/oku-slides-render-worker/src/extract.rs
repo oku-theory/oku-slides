@@ -15,7 +15,8 @@
 //!   readable size within `max_image_pixels`; otherwise `Frame`. Each part is copied out alone.
 //! - No pack is blamed and nothing is kept: the session runs each import in a child worker
 //!   built for it, under the `[knowledge]` bounds.
-//! - Debug builds only: `OKU_SLIDES_TEST_EXTRACT_SLEEP_MS` sleeps and
+//! - Debug builds only: `OKU_SLIDES_TEST_EXTRACT_SPIN_MS` spins (CPU time, as a looping
+//!   extraction would: the timeout counts it, t-2122) and
 //!   `OKU_SLIDES_TEST_EXTRACT_ALLOC_MIB` allocates gradually before extracting, the tests'
 //!   timeout and memory hooks; release builds never read them.
 
@@ -206,12 +207,15 @@ impl RenderWorker {
 /// What the tests' hooks hold until the extraction ends.
 type Held = Vec<Vec<u8>>;
 
-/// The tests' timeout and memory hooks (debug builds only): sleep, then allocate 1 MiB every 5 ms.
+/// The tests' timeout and memory hooks (debug builds only): spin, then allocate 1 MiB every 5 ms.
 #[cfg(debug_assertions)]
 fn test_hooks() -> Held {
     let hook = |name: &str| std::env::var(name).ok().and_then(|v| v.parse::<u64>().ok());
-    if let Some(ms) = hook("OKU_SLIDES_TEST_EXTRACT_SLEEP_MS") {
-        std::thread::sleep(std::time::Duration::from_millis(ms));
+    if let Some(ms) = hook("OKU_SLIDES_TEST_EXTRACT_SPIN_MS") {
+        let until = std::time::Instant::now() + std::time::Duration::from_millis(ms);
+        while std::time::Instant::now() < until {
+            std::hint::spin_loop();
+        }
     }
     let mut held = Held::new();
     for _ in 0..hook("OKU_SLIDES_TEST_EXTRACT_ALLOC_MIB").unwrap_or(0) {
