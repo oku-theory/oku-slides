@@ -5,12 +5,13 @@ use std::time::{Duration, Instant};
 use serde_json::json;
 use speculoos::prelude::*;
 
-use super::workspace_packs_fixtures::{Packs, outcome, packs, within};
+use super::workspace_packs_fixtures::{Packs, outcome, packs};
 use super::{Opener, opening_entry, opening_waiters};
 use crate::agent::TabGate;
 use crate::pack_lease::PackLease;
 use crate::test_support::{apply_ws, fresh_dir, settings_on};
 use crate::test_support_packs::assert_unleased;
+use crate::test_support_within::within;
 use crate::workspace::{Created, Opening, Pending, TabPlace};
 use crate::{BASE_PACK, Fonts, Platform, Session, SessionErrorKind, TabDocument, Workspace};
 

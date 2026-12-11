@@ -163,6 +163,8 @@ mod tag_rows;
 pub(crate) mod test_support;
 #[cfg(test)]
 pub(crate) mod test_support_packs;
+#[cfg(test)]
+pub(crate) mod test_support_within;
 mod theme;
 mod theme_closure;
 mod theme_composed;

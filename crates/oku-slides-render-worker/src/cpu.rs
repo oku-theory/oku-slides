@@ -1,5 +1,7 @@
 //! CPU time of a process, and the time bound of a request that counts it (t-2122).
 //!
+//! The session's scenario tests bound their deadlock detector the same way (t-2134).
+//!
 //! A request's timeout bounds the work it does, not the machine's load: a request is over it
 //! once it has run that long **and** used that much CPU time. A looping pack uses CPU at the
 //! wall-clock rate and is stopped at the same moment on an idle machine; a render starved of
@@ -18,12 +20,13 @@ pub(crate) fn cpu_time(sys: &mut System, pid: u32) -> Option<Duration> {
 }
 
 /// Wall time, in limits, past which a request is over whatever CPU time it used.
-pub(crate) const STALL_FACTOR: u32 = 6;
+pub const STALL_FACTOR: u32 = 6;
 
 /// A request that ran `wall` and used `cpu` is over `limit`.
 ///
 /// Without a CPU reading (an in-process worker, which nothing kills), wall time alone counts.
-pub(crate) fn over_limit(wall: Duration, cpu: Option<Duration>, limit: Duration) -> bool {
+#[must_use]
+pub fn over_limit(wall: Duration, cpu: Option<Duration>, limit: Duration) -> bool {
     wall >= limit && (cpu.is_none_or(|cpu| cpu >= limit) || wall >= limit.saturating_mul(STALL_FACTOR))
 }
 

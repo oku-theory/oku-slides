@@ -6,11 +6,11 @@ use speculoos::prelude::*;
 use uuid::Uuid;
 
 use super::super::opening::{opening_waiters, with_opening};
-use super::super::packs::workspace_packs_fixtures::within;
 use crate::agent::{TabGate, TabOpen};
 use crate::pack_lease::pack_leased;
 use crate::test_support::{add_user_theme, apply_ws, fresh_dir, resumed_on, workspace_on};
 use crate::test_support_packs::{assert_unleased, theme_scope_of};
+use crate::test_support_within::within;
 use crate::theme::PAPIER_THEME;
 use crate::theme_tab::theme_tab_tests::pro_tokens;
 use crate::{BASE_PACK, Result, SessionErrorKind, TabDocument, Workspace, WorkspaceOutcome};

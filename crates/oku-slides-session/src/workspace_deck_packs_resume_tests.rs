@@ -7,16 +7,12 @@ use serde_json::{Value, json};
 use speculoos::prelude::*;
 use uuid::Uuid;
 
-use super::super::packs::workspace_packs_fixtures::{Packs, deck_packs_resumed, duplicate_tab, within_secs};
+use super::super::packs::workspace_packs_fixtures::{Packs, deck_packs_resumed, duplicate_tab};
 use crate::deck_pack_tab::SendBase;
 use crate::test_support::session_on;
 use crate::test_support_packs::{CARD_SRC, ok};
+use crate::test_support_within::within_restarts;
 use crate::{Request, Session, SessionErrorKind, TabDocument, Workspace};
-
-/// Runs a restart scenario on another thread, at most a minute.
-fn within<R: Send + 'static>(f: impl FnOnce() -> R + Send + 'static) -> R {
-    within_secs(60, f)
-}
 
 /// The `state.json` of tab `tab` under `resume`.
 fn state_of(resume: &Path, tab: &str) -> Value {
@@ -77,7 +73,7 @@ fn park_a_save(f: &Packs, p: &str, as_new: bool) {
 
 #[test]
 fn resume_restores_a_linked_deck_pack_tab() {
-    within(|| {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         f.save_in(&p, "Importé 2");
@@ -90,7 +86,7 @@ fn resume_restores_a_linked_deck_pack_tab() {
 
 #[test]
 fn resume_unforwarded_deck_pack_tab_forwards_on_flush() {
-    within(|| {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         f.new_tab();
         let p = f.deck_pack_tab(pin.id);
@@ -105,7 +101,7 @@ fn resume_unforwarded_deck_pack_tab_forwards_on_flush() {
 
 #[test]
 fn resume_unforwarded_copy_is_restored_and_applied() {
-    within(|| {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         f.new_tab();
         let p = f.deck_pack_tab(pin.id);
@@ -123,7 +119,7 @@ fn resume_unforwarded_copy_is_restored_and_applied() {
 
 #[test]
 fn unacknowledged_copy_then_save_is_applied() {
-    within(|| {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         park_a_save(&f, &p, true);
@@ -136,7 +132,7 @@ fn unacknowledged_copy_then_save_is_applied() {
 
 #[test]
 fn resume_unforwarded_whose_pin_is_not_its_base_notices() {
-    within(|| {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         park_a_save(&f, &p, false);
@@ -156,7 +152,7 @@ fn resume_unforwarded_whose_pin_is_not_its_base_notices() {
 
 #[test]
 fn resume_unforwarded_undo_to_the_parent_is_forwarded() {
-    within(|| {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         f.with(&p, |s| s.set_widget(None, "card", CARD_SRC.into())).unwrap_or_else(|e| panic!("{}", e.one_line()));
@@ -178,7 +174,7 @@ fn resume_unforwarded_undo_to_the_parent_is_forwarded() {
 
 #[test]
 fn resume_owner_closes_a_tab_whose_link_it_refused() {
-    within(|| {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         f.new_tab();
         let p = f.deck_pack_tab(pin.id);
@@ -200,7 +196,7 @@ fn resume_owner_closes_a_tab_whose_link_it_refused() {
 /// host learns it through `changed` and `closed_by`, to stop that tab's agent.
 #[test]
 fn request_to_an_owner_refusing_a_link_reports_the_tab_set_aside() {
-    within(|| {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         f.new_tab();
         let p = f.deck_pack_tab(pin.id);
@@ -240,7 +236,7 @@ enum Bad {
 #[case::cached_pack_not_the_states(Bad::CachedPackDiffers)]
 #[case::not_a_deck_only_state(Bad::NotDeckOnly)]
 fn resume_sets_aside_a_bad_deck_pack_entry(#[case] bad: Bad) {
-    within(move || {
+    within_restarts(move || {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         let pack_tab = matches!(bad, Bad::OwnerAPackTab).then(|| f.pack_tab());
@@ -294,7 +290,7 @@ struct PreviousEntry {
 
 #[test]
 fn legacy_reader_drops_only_the_deck_pack_entry() {
-    within(|| {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         let mut info = Value::Null;
@@ -311,7 +307,7 @@ fn legacy_reader_drops_only_the_deck_pack_entry() {
 
 #[test]
 fn pack_state_unforwarded_round_trips() {
-    within(|| {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         park_a_save(&f, &p, false);

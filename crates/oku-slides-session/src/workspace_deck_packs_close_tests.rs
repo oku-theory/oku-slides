@@ -5,8 +5,9 @@ use serde_json::{Value, json};
 use speculoos::prelude::*;
 
 use super::super::deck_packs::BEFORE_OWNER_LOCK;
-use super::super::packs::workspace_packs_fixtures::{Packs, deck_packs, deck_packs_resumed, within, within_secs};
+use super::super::packs::workspace_packs_fixtures::{Packs, deck_packs, deck_packs_resumed};
 use super::FLUSH_ALL_SCANS;
+use crate::test_support_within::{within, within_restarts};
 use crate::{Result, Session, SessionErrorKind, Workspace, WorkspaceOutcome};
 
 /// `apply` on a JSON request.
@@ -179,7 +180,7 @@ fn closing_a_just_opened_deck_pack_tab_drops_its_pending_link() {
 
 #[test]
 fn settle_flushes_deck_pack_tabs_before_closing() {
-    within_secs(60, || {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         f.edit_in(&p, "Importé 2");
@@ -206,7 +207,7 @@ fn second_settle_forwards_nothing() {
 
 #[test]
 fn discarded_close_that_is_last_window_is_not_flushed_at_quit() {
-    within_secs(60, || {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         f.edit_in(&p, "Importé 2");
@@ -218,7 +219,7 @@ fn discarded_close_that_is_last_window_is_not_flushed_at_quit() {
 
 #[test]
 fn discarded_last_close_drops_an_unforwarded_save() {
-    within_secs(60, || {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         f.with("t-1", |s| s.begin_turn(1, "mise en page"));
@@ -287,7 +288,7 @@ fn dormant(f: &Packs, tab: &str) -> bool {
 
 #[test]
 fn closing_a_deck_pack_tab_leaves_a_dormant_owner_asleep() {
-    within_secs(60, || {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         let f = f.restart(|_, _| {});

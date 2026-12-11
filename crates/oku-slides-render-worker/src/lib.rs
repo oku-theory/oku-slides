@@ -48,6 +48,7 @@ mod watchdog;
 
 pub use client::RenderWorker;
 pub use compiled::RemoteCompiled;
+pub use cpu::{STALL_FACTOR, over_limit};
 pub use data_worker::{DataRead, DataResult, DataWorker, engine_version};
 pub use oku_slides_data::engine::QueryOut;
 pub use pack_probe::PackProbe;

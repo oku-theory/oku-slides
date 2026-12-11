@@ -7,15 +7,14 @@ use serde_json::{Value, json};
 use speculoos::prelude::*;
 use uuid::Uuid;
 
-use super::super::packs::workspace_packs_fixtures::{
-    Packs, assert_outcome, deck_packs, deck_packs_resumed, within, within_secs,
-};
+use super::super::packs::workspace_packs_fixtures::{Packs, assert_outcome, deck_packs, deck_packs_resumed};
 use super::super::{Slot, relock};
 use super::BEFORE_OWNER_LOCK;
 use crate::agent::TabGate;
 use crate::deck_pack_receive::Received;
 use crate::test_support::session_on;
 use crate::test_support_packs::{CARD_SRC, ok};
+use crate::test_support_within::{within, within_restarts};
 use crate::{Mode, Request, Session, TabDocument, Workspace};
 
 /// The answer a test waits for: ten seconds, then a deadlock.
@@ -157,7 +156,7 @@ fn deck_pack_save_reaches_owner_through_the_workspace() {
 
 #[test]
 fn deck_pack_forward_wakes_a_dormant_owner() {
-    within_secs(60, || {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         let f = f.restart(|_, _| {});
@@ -170,7 +169,7 @@ fn deck_pack_forward_wakes_a_dormant_owner() {
 
 #[test]
 fn resumed_deck_pack_tab_save_reaches_owner() {
-    within_secs(60, || {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         f.save_in(&p, "Importé 2");
@@ -385,7 +384,7 @@ fn has_key(v: &Value, key: &str) -> bool {
 
 #[test]
 fn forward_is_persisted_on_both_sides() {
-    within_secs(60, || {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         f.save_in(&p, "Importé 2");
@@ -401,7 +400,7 @@ fn forward_is_persisted_on_both_sides() {
 
 #[test]
 fn links_reach_the_owner_through_paste_and_notices() {
-    within_secs(60, || {
+    within_restarts(|| {
         let (f, pin) = deck_packs_resumed();
         let p = f.deck_pack_tab(pin.id);
         let other = f.new_tab();

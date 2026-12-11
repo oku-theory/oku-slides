@@ -19,10 +19,10 @@ too much memory is killed without taking the app down.
 - `extract_document` (`extract.rs`, t-1755): `oku_slides_extract` in its own worker, no blame. `Extracted`:
   Markdown then images (past frame or `max_image_bytes`: dropped, in the `Images` cut); the host checks
   lengths, bounds, sniffed `RASTERS`. Or `ExtractRefused`. Debug-only `OKU_SLIDES_TEST_EXTRACT_*` hooks.
-- `Link` (`link.rs`, internal): transport (child process or thread), timeout (wall and CPU time, `cpu.rs`, t-2122), memory sampled
-  every 100 ms (`rss.rs`: `phys_footprint` on macOS, `footprint.rs`, resident memory elsewhere),
-  restart and replay of `ReplayState` (slots' last assets forgotten). The child gets
-  `--timeout-ms`, `--memory-bytes`, `OKU_SLIDES_RENDER_WORKER=1` (then `InProcess`: no respawn chain).
+- `Link` (`link.rs`, internal): transport (child process or thread), timeout (wall and CPU time, `cpu.rs`,
+  t-2122; public `over_limit` also bounds session test scenarios, t-2134), memory every 100 ms (`rss.rs`:
+  `phys_footprint` on macOS, `footprint.rs`, resident elsewhere), restart and replay of `ReplayState` (slots'
+  last assets forgotten). Child gets `--timeout-ms`, `--memory-bytes`, `OKU_SLIDES_RENDER_WORKER=1` (`InProcess`).
 - `Sandbox` (`sandbox.rs`, macOS, t-912): `sandbox-exec -p worker.sb` around the worker: writes only
   in a fresh work dir (`TMPDIR`, `--work-dir`), no IP, execs itself and `with_soffice`'s program
   only. `Hello`'s canary outside that dir must be denied, or the worker is refused (`WorkerLost`).

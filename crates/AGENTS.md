@@ -28,6 +28,7 @@
 - Make probe budget tests deterministic: use probe_budget_ms = 0 and assert behaviour, never measured elapsed time. (t-571, t-576)
 - Start an integration test crate that panics in helpers with #![expect(clippy::panic, reason)]; allow-panic-in-tests skips them. (t-1186)
 - Under heavy machine load, re-run timed-out render-worker or CLI import tests with nextest --retries 2 before blaming a change. (t-1154)
+- Bound a session scenario test's deadlock wait with test_support_within's within or within_restarts, which count CPU time (render workers included) as well as wall time, never a wall-clock-only timeout. (t-2134)
 
 ## Settled decisions
 

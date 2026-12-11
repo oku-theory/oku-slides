@@ -6,7 +6,7 @@ use serde_json::json;
 use speculoos::prelude::*;
 
 use super::workspace_packs_fixtures::{
-    Packs, assert_outcome, copy_dir, duplicate_tab, forge_pack_entry, outcome, packs, packs_resumed, within,
+    Packs, assert_outcome, copy_dir, duplicate_tab, forge_pack_entry, outcome, packs, packs_resumed,
 };
 use super::{Opener, PackOpened, opening_entry};
 use crate::agent::TabGate;
@@ -14,6 +14,7 @@ use crate::library::DraftWrite;
 use crate::pack_lease::{PackLease, pack_leased};
 use crate::test_support::{adopt_deck_only_pack, fresh_dir, rename_title, workspace_on};
 use crate::test_support_packs::{CARD_V2, as_workshop, assert_unleased, draft_of, editing, pack_tab_of};
+use crate::test_support_within::within;
 use crate::workspace::{Created, Opening, TABS_DIR, TabPlace};
 use crate::{BASE_PACK, Request, SessionErrorKind, TabDocument, Workspace, WorkspaceOutcome};
 

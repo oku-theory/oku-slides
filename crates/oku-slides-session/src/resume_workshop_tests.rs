@@ -1,6 +1,4 @@
 use std::path::Path;
-use std::sync::mpsc::RecvTimeoutError;
-use std::time::Duration;
 
 use rstest::rstest;
 use serde_json::{Value, json};
@@ -15,20 +13,8 @@ use crate::test_support_packs::{
     acme_of, as_workshop, assert_unleased, deck_pack_tab_of, dormant_editor, live_workshop, ok, opener_deck, opener_on,
     pack_tab_from, pack_tab_of, park, scope_of,
 };
+use crate::test_support_within::within_restarts;
 use crate::{Mode, Session, TabDocument, Workspace};
-
-/// Runs `f` on another thread; panics if it takes more than a minute (a deadlock).
-fn within<R: Send + 'static>(f: impl FnOnce() -> R + Send + 'static) -> R {
-    let (done, finished) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let _ = done.send(f());
-    });
-    match finished.recv_timeout(Duration::from_secs(60)) {
-        Ok(r) => r,
-        Err(RecvTimeoutError::Timeout) => panic!("deadlock: no answer within 60 s"),
-        Err(RecvTimeoutError::Disconnected) => panic!("the scenario panicked"),
-    }
-}
 
 /// A new session on `data` resuming `dir`, and what it gave.
 fn resumed(data: &Path, dir: &Path) -> (Session, Resumed) {
@@ -68,7 +54,7 @@ fn classify_pack_state_by_version_and_host_resumes_as(
 
 #[test]
 fn resume_v3_workshop_reopens_on_deck() {
-    within(|| {
+    within_restarts(|| {
         let data = fresh_dir("oku-slides-workshop-");
         let dormant = park(live_workshop(data.path()));
         let (back, result) = resumed(data.path(), dormant.dir.path());
@@ -80,7 +66,7 @@ fn resume_v3_workshop_reopens_on_deck() {
 
 #[test]
 fn resume_v5_deck_host_workshop_reopens_on_deck() {
-    within(|| {
+    within_restarts(|| {
         let data = fresh_dir("oku-slides-workshop-");
         let dormant = park(live_workshop(data.path()));
         edit_state(dormant.dir.path(), |state| {
@@ -95,7 +81,7 @@ fn resume_v5_deck_host_workshop_reopens_on_deck() {
 
 #[test]
 fn resume_workshop_with_a_changed_pack_notices_the_dropped_edits() {
-    within(|| {
+    within_restarts(|| {
         let data = fresh_dir("oku-slides-workshop-");
         // An edit of the working deck, never saved with SavePack: `pack/` is dirty.
         let mut live = live_workshop(data.path());
@@ -110,7 +96,7 @@ fn resume_workshop_with_a_changed_pack_notices_the_dropped_edits() {
 
 #[test]
 fn resume_workshop_with_an_unchanged_pack_says_nothing() {
-    within(|| {
+    within_restarts(|| {
         let data = fresh_dir("oku-slides-workshop-");
         let dormant = park(live_workshop(data.path()));
         let (back, result) = resumed(data.path(), dormant.dir.path());
@@ -120,7 +106,7 @@ fn resume_workshop_with_an_unchanged_pack_says_nothing() {
 
 #[test]
 fn resume_v5_pack_tab_without_host_is_a_pack_tab() {
-    within(|| {
+    within_restarts(|| {
         let data = fresh_dir("oku-slides-workshop-");
         let dormant = dormant_editor(data.path());
         edit_state(dormant.dir.path(), |state| assert_that!(state["version"]).is_equal_to(json!(5)));
@@ -131,7 +117,7 @@ fn resume_v5_pack_tab_without_host_is_a_pack_tab() {
 
 #[test]
 fn resume_v4_deck_host_state_is_set_aside_as_unreadable() {
-    within(|| {
+    within_restarts(|| {
         let data = fresh_dir("oku-slides-workshop-");
         let resume = data.path().join("resume");
         let ws = resumed_on(data.path(), &resume);
@@ -198,7 +184,7 @@ fn pack_doc_clean(dir: &Path) {
 
 #[test]
 fn resume_workshop_of_a_library_pack_the_deck_pins_older_says_nothing() {
-    within(|| {
+    within_restarts(|| {
         let data = fresh_dir("oku-slides-workshop-");
         let (s, _deck, acme) = opener_on(data.path());
         let mut other = pack_tab_of(data.path(), acme);
@@ -217,7 +203,7 @@ fn resume_workshop_of_a_library_pack_the_deck_pins_older_says_nothing() {
 #[case::without_host(false)]
 #[case::host_deck(true)]
 fn resume_workshop_of_a_library_pack_the_deck_does_not_pin_says_nothing(#[case] host_deck: bool) {
-    within(move || {
+    within_restarts(move || {
         let data = fresh_dir("oku-slides-workshop-");
         let (s, _deck, _) = opener_on(data.path());
         let other = uuid::Uuid::new_v4();
@@ -233,7 +219,7 @@ fn resume_workshop_of_a_library_pack_the_deck_does_not_pin_says_nothing(#[case] 
 
 #[test]
 fn resume_deck_only_workshop_with_an_unpinned_version_notices_the_dropped_edits() {
-    within(|| {
+    within_restarts(|| {
         let data = fresh_dir("oku-slides-workshop-");
         let (mut s, _deck, _) = opener_on(data.path());
         let d = adopt_deck_only_pack(&mut s);
@@ -249,7 +235,7 @@ fn resume_deck_only_workshop_with_an_unpinned_version_notices_the_dropped_edits(
 
 #[test]
 fn resume_workshop_with_a_pack_tab_document_is_set_aside() {
-    within(|| {
+    within_restarts(|| {
         let data = fresh_dir("oku-slides-workshop-");
         let dormant = park(live_workshop(data.path()));
         let cached = TabDocument::Pack { pack: dormant.pack };
@@ -262,7 +248,7 @@ fn resume_workshop_with_a_pack_tab_document_is_set_aside() {
 /// t-145: an older workshop whose `pack/` is unreadable reopens on its deck, losing nothing of it.
 #[test]
 fn resume_with_unreadable_pack_returns_to_the_deck_without_loss() {
-    within(|| {
+    within_restarts(|| {
         let data = fresh_dir("oku-slides-workshop-");
         let dormant = park(live_workshop(data.path()));
         std::fs::write(dormant.dir.path().join("pack").join("document.json"), b"pas du json").unwrap();
@@ -277,7 +263,7 @@ fn resume_with_unreadable_pack_returns_to_the_deck_without_loss() {
 /// t-394: an older workshop whose `pack/` is unreadable reopens on its deck without a selected item.
 #[test]
 fn resume_with_unreadable_pack_returns_no_selected_item() {
-    within(|| {
+    within_restarts(|| {
         let data = fresh_dir("oku-slides-workshop-");
         let mut live = live_workshop(data.path());
         let ui = crate::views::UiState { widget: Some("_commun".into()), ..crate::views::UiState::default() };

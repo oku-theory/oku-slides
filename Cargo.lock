@@ -7053,6 +7053,7 @@ dependencies = [
  "similar 3.2.0",
  "snafu",
  "speculoos",
+ "sysinfo",
  "tempfile",
  "time",
  "tokio",

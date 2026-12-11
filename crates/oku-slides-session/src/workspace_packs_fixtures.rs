@@ -2,7 +2,6 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use oku_slides_core::{Namespace, PackKind, PackPin, PackVersion};
 use serde_json::{Value, json};
@@ -194,22 +193,6 @@ pub(in crate::workspace) fn copy_dir(from: &Path, to: &Path) {
 /// Marks `tab`'s saved entry in `layout` as a pack tab of `pack`.
 pub(in crate::workspace) fn forge_pack_entry(layout: &mut Value, tab: &str, pack: Uuid) {
     layout["info"][tab]["document"] = json!({"kind": "pack", "pack": pack});
-}
-
-/// Runs `f` on another thread; panics if it takes more than 10 s (a deadlock).
-pub(in crate::workspace) fn within<R: Send + 'static>(f: impl FnOnce() -> R + Send + 'static) -> R {
-    within_secs(10, f)
-}
-
-/// Runs `f` on another thread; panics if it takes more than `secs` (a deadlock).
-///
-/// For scenarios that restart a workspace: each restart renders every woken tab again.
-pub(in crate::workspace) fn within_secs<R: Send + 'static>(secs: u64, f: impl FnOnce() -> R + Send + 'static) -> R {
-    let (done, finished) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let _ = done.send(f());
-    });
-    finished.recv_timeout(Duration::from_secs(secs)).unwrap_or_else(|_| panic!("deadlock: no answer within {secs} s"))
 }
 
 /// The kind of `r`'s error, or its outcome as a [`TabOpen`]: `Focused("t-2")`, `Opened("t-2", hidden)`.

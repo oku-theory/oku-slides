@@ -6,9 +6,10 @@ use serde_json::json;
 use speculoos::prelude::*;
 
 use super::PackOpened;
-use super::workspace_packs_fixtures::{Packs, forge_pack_entry, packs, packs_resumed, within};
+use super::workspace_packs_fixtures::{Packs, forge_pack_entry, packs, packs_resumed};
 use crate::test_support::{add_pack, apply_ws, library_of, rename_title};
 use crate::test_support_packs::CARD_V2;
+use crate::test_support_within::within;
 use crate::workspace::relock;
 use crate::{BASE_PACK, Request, SessionErrorKind, Workspace};
 
