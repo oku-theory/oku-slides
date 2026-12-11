@@ -16,7 +16,7 @@ fn content(title: &Value, blocks: &[Value]) -> Value {
 
 /// The `(said, shown)` pairs of the title count findings of `slides`, linted in `lang`.
 fn counts_of(slides: Value, lang: Option<&str>) -> Vec<(u32, u32)> {
-    lint(&deck(slides), &Layout::default(), &LintThresholds::DEFAULT, lang)
+    lint(&deck(slides), &oku_slides_core::ResolvedLists::new(), &Layout::default(), &LintThresholds::DEFAULT, lang)
         .into_iter()
         .filter_map(|f| match f.kind {
             FindingKind::TitleCount { said, shown } => Some((said, shown)),
@@ -115,6 +115,7 @@ fn title_count_cases(#[case] lang: &str, #[case] title: &str, #[case] expected: 
 fn title_count_finding_is_on_the_slide() {
     let found = lint(
         &deck(json!([content(&json!("Five problems"), &cards(3))])),
+        &oku_slides_core::ResolvedLists::new(),
         &Layout::default(),
         &LintThresholds::DEFAULT,
         Some("en"),
@@ -178,7 +179,7 @@ fn title_count_language_is_the_decks_then_the_callers() {
         |lang: &str| json!({ "params": { "lang": lang }, "slides": [content(&json!("Cinq problèmes"), &cards(3))] });
     let run = |d: Value, lang: Option<&str>| {
         let d: oku_slides_core::Deck = serde_json::from_value(d).unwrap();
-        lint(&d, &Layout::default(), &LintThresholds::DEFAULT, lang).len()
+        lint(&d, &oku_slides_core::ResolvedLists::new(), &Layout::default(), &LintThresholds::DEFAULT, lang).len()
     };
     // The deck's language wins over the caller's, regional tags included.
     assert_that!(run(with_lang("fr"), Some("en"))).is_equal_to(1);
@@ -196,7 +197,13 @@ fn title_count_reads_only_the_start_of_a_long_title() {
     let long = format!("{} five problems", "a ".repeat(150));
     assert_that!(over_three("en", &long)).is_empty();
     let thresholds = LintThresholds { max_title_chars: 400, ..LintThresholds::DEFAULT };
-    let found = lint(&deck(json!([content(&json!(long), &cards(3))])), &Layout::default(), &thresholds, Some("en"));
+    let found = lint(
+        &deck(json!([content(&json!(long), &cards(3))])),
+        &oku_slides_core::ResolvedLists::new(),
+        &Layout::default(),
+        &thresholds,
+        Some("en"),
+    );
     assert_that!(found).has_length(1);
 }
 

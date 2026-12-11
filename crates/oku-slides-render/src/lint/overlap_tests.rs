@@ -16,7 +16,7 @@ fn run(fields: Vec<crate::FieldBox>) -> Vec<Finding> {
     let d = deck(json!([slide("s1", &["a", "b"], json!({}))]));
     let mut l = layout(&[("s1", 1)]);
     l.fields = fields;
-    lint(&d, &l, &LintThresholds::DEFAULT, None)
+    lint(&d, &oku_slides_core::ResolvedLists::new(), &l, &LintThresholds::DEFAULT, None)
 }
 
 #[test]
@@ -60,7 +60,7 @@ fn overlap_nested_elements_report_nothing() {
         field("card", "title", 1, (100.0, 100.0, 300.0, 100.0)),
         field("inner", "text", 1, (100.0, 120.0, 300.0, 40.0)),
     ];
-    assert_that!(lint(&d, &l, &LintThresholds::DEFAULT, None)).is_empty();
+    assert_that!(lint(&d, &oku_slides_core::ResolvedLists::new(), &l, &LintThresholds::DEFAULT, None)).is_empty();
 }
 
 #[test]
@@ -86,5 +86,5 @@ fn overlap_beyond_the_per_page_cap_is_not_compared() {
     let mut l = layout(&[("s1", 1)]);
     l.fields =
         vec![field("a", "text", 1, (100.0, 100.0, 100.0, 20.0)), field("b", "text", 1, (100.0, 100.0, 100.0, 20.0))];
-    assert_that!(lint(&d, &l, &t, None)).is_empty();
+    assert_that!(lint(&d, &oku_slides_core::ResolvedLists::new(), &l, &t, None)).is_empty();
 }

@@ -51,7 +51,7 @@ use typst::introspection::Introspector;
 use typst::utils::PicoStr;
 use typst_layout::PagedDocument;
 
-use oku_slides_core::{Deck, WidgetRegistry};
+use oku_slides_core::{Deck, ResolvedLists, WidgetRegistry};
 
 pub use builtin_packs::{BuiltinPack, builtin_component_defaults, builtin_pack_set, is_never_blamed, is_trusted_pack};
 pub use charts::UndrawnChart;
@@ -245,6 +245,8 @@ pub struct Renderer {
     results: Results,
     /// The base cells the current deck's lists read ([`Renderer::base_cells`]).
     base_cells: Vec<BaseCells>,
+    /// The current deck's bound lists as its render read them ([`Renderer::lists`]).
+    lists: ResolvedLists,
 }
 
 impl std::fmt::Debug for Renderer {
@@ -266,6 +268,7 @@ impl Renderer {
             bases: None,
             results: Results::new(),
             base_cells: Vec::new(),
+            lists: ResolvedLists::new(),
         })
     }
 
@@ -329,15 +332,23 @@ impl Renderer {
         assets: &BTreeMap<String, Vec<u8>>,
         has_asset: &dyn Fn(&str) -> bool,
     ) -> Result<(), RenderError> {
-        let (resolved, base_cells) =
+        let (resolved, lists, base_cells) =
             views::resolve(deck, &self.registry, self.bases.as_deref(), &self.results, has_asset);
         self.base_cells = base_cells;
+        self.lists = lists;
         self.world.set_deck(&resolved, assets, &self.registry)
     }
 
     /// The base cells the current deck's list views read, by base.
     pub fn base_cells(&self) -> &[BaseCells] {
         &self.base_cells
+    }
+
+    /// The current deck's bound lists as its render read them, items or pending: the slide lint
+    /// reads them ([`lint`]) so it checks the items Typst drew.
+    #[must_use]
+    pub fn lists(&self) -> &ResolvedLists {
+        &self.lists
     }
 
     /// The current deck's charts that could not be drawn: placeholder frames show instead.

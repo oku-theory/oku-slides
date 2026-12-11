@@ -461,7 +461,9 @@ impl Worker {
             undrawn_charts: s.renderer.undrawn_charts().to_vec(),
             lint: if lint {
                 let thresholds = &oku_slides_render::LintThresholds::DEFAULT;
-                oku_slides_render::lint(&deck, compiled.layout(), thresholds, self.lang.as_deref())
+                // The lists this render read: a stored flat list is a binding, linted on its items.
+                let lists = s.renderer.lists();
+                oku_slides_render::lint(&deck, lists, compiled.layout(), thresholds, self.lang.as_deref())
             } else {
                 Vec::new()
             },

@@ -63,17 +63,24 @@ fn lint_findings_come_in_deck_order_and_are_capped() {
     let mut l = layout(&[("s2", 1), ("s1", 2)]);
     l.zones = vec![zone(1), zone(2)];
     l.boxes = vec![elem("a", 1, (40.0, 100.0, 100.0, 20.0)), elem("a", 2, (40.0, 100.0, 100.0, 20.0))];
-    let all = lint(&d, &l, &LintThresholds::DEFAULT, None);
+    let all = lint(&d, &oku_slides_core::ResolvedLists::new(), &l, &LintThresholds::DEFAULT, None);
     let slides: Vec<&str> = all.iter().map(|f| f.slide.as_str()).collect();
     assert_that!(slides).is_equal_to(vec!["s2", "s2", "s1", "s1"]);
-    let capped = lint(&d, &l, &LintThresholds { max_findings: 3, ..LintThresholds::DEFAULT }, None);
+    let capped = lint(
+        &d,
+        &oku_slides_core::ResolvedLists::new(),
+        &l,
+        &LintThresholds { max_findings: 3, ..LintThresholds::DEFAULT },
+        None,
+    );
     assert_that!(capped).has_length(3);
 }
 
 #[test]
 fn lint_empty_layout_reports_only_placeholders() {
     let d = deck(json!([slide("s1", &["a"], json!({ "title": "[A]" }))]));
-    let found = lint(&d, &crate::Layout::default(), &LintThresholds::DEFAULT, None);
+    let found =
+        lint(&d, &oku_slides_core::ResolvedLists::new(), &crate::Layout::default(), &LintThresholds::DEFAULT, None);
     assert_that!(found.iter().map(|f| f.kind.key()).collect::<Vec<_>>()).is_equal_to(vec!["placeholder"]);
 }
 

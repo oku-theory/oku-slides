@@ -18,7 +18,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use oku_slides_chart::{MAX_TABLE_CELL_CHARS, colors_rows};
-use oku_slides_core::{Deck, PlanOutcome, ViewKind, ViewPlan, WidgetRegistry, fill_lists, plan_views};
+use oku_slides_core::{Deck, PlanOutcome, ResolvedLists, ViewKind, ViewPlan, WidgetRegistry, fill_lists, plan_views};
 use oku_slides_core::{ParamValue, Params};
 use oku_slides_data::{Data, DataError, DataId, Dataset, Source, Table};
 use serde_json::Value as Json;
@@ -85,14 +85,14 @@ pub fn resolve_views(
     resolve(deck, registry, bases, results, has_asset).0
 }
 
-/// [`resolve_views`], and the base cells its lists read.
+/// [`resolve_views`], the lists it filled (pending ones included) and the base cells they read.
 pub(crate) fn resolve(
     deck: &Deck,
     registry: &WidgetRegistry,
     bases: Option<&dyn BaseRead>,
     results: &Results,
     has_asset: &dyn Fn(&str) -> bool,
-) -> (Deck, Vec<BaseCells>) {
+) -> (Deck, ResolvedLists, Vec<BaseCells>) {
     let derived = with_results(deck, results);
     let (plans, _) = plan_views(&derived, registry);
     let mut datasets: HashMap<(&str, &str, &str), Option<Json>> = HashMap::new();
@@ -108,7 +108,7 @@ pub(crate) fn resolve(
         let id = slide.id.clone();
         visit(&id, &id, &slide.kind, &mut slide.params, registry, &datasets);
     }
-    (out, lists.base_cells)
+    (out, lists.lists, lists.base_cells)
 }
 
 /// The dataset a resolving plan reads, as JSON; none for any other outcome.

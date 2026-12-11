@@ -15,7 +15,7 @@ use rstest::rstest;
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
-use crate::common::{box_of, deck_with_data, is_red, pixels, renderer};
+use crate::common::{box_of, deck_with_data, is_red, pixels, renderer, theme_pins, theme_tokens};
 
 /// The asset id the tests give the device.
 const ASSET: &str = "sha256:2051";
@@ -321,4 +321,44 @@ fn params_are_frame_asset_fit_and_caption_and_the_widget_fills() {
     assert_that!(matches!(param("asset").ty, ParamType::Asset)).is_true();
     assert_that!(matches!(param("caption").ty, ParamType::Plain)).is_true();
     assert_that!(device.grow).is_equal_to(Grow::Fill);
+}
+
+/// Luminance of a pixel, 0 to 255.
+fn luma(p: [u8; 4]) -> i32 {
+    (299 * i32::from(p[0]) + 587 * i32::from(p[1]) + 114 * i32::from(p[2])) / 1000
+}
+
+// Guard: Papier and Neutre paint a dark slide in their ink, the device body's own color. The
+// body and the caption must still stand out from the page there.
+#[rstest]
+fn on_a_dark_slide_the_body_and_caption_stand_out_from_the_page(
+    #[values("papier", "neutre", "pro")] theme: &str,
+    #[values("phone", "laptop", "browser")] frame: &str,
+) {
+    let slide = json!({ "id": "s", "kind": essentiel::CONTENT, "params": { "title": "T", "tone": "dark",
+        "blocks": [{ "id": "w", "kind": base::DEVICE, "params": { "frame": frame, "asset": ASSET, "caption": "App" } }] } });
+    let deck = deck_with_data(json!({ "version": DECK_VERSION, "theme": theme, "themes": theme_pins(theme),
+        "params": { "title": "T" }, "slides": [slide] }));
+    let mut r = renderer();
+    r.set_theme(Some(theme_tokens(Some(theme)))).unwrap_or_else(|e| panic!("{e}"));
+    let c =
+        r.render(&deck, &BTreeMap::from([(ASSET.to_owned(), RED_SQUARE.to_vec())])).unwrap_or_else(|e| panic!("{e}"));
+    let page = Page::of(&c);
+    let s = red_box(&page, box_of(c.layout(), "w")).unwrap_or_else(|| panic!("{theme} {frame}: no screen"));
+    let bg = luma(page.bg());
+    // Just left of the screen, on its middle row: the body's bezel.
+    let body = luma(page.at(s.0 - 2.0, f64::midpoint(s.1, s.3)));
+    asserting(&format!("{theme} {frame}: body against the page")).that(&(body - bg).abs()).is_greater_than(60);
+    let f = c.layout().fields.iter().find(|f| f.owner == "w" && f.field == "caption").unwrap();
+    let mut caption = 0;
+    let mut y = f.y.ceil();
+    while y < f.y + f.h {
+        let mut x = f.x.ceil();
+        while x < f.x + f.w {
+            caption = caption.max((luma(page.at(x, y)) - bg).abs());
+            x += 1.0;
+        }
+        y += 1.0;
+    }
+    asserting(&format!("{theme} {frame}: caption against the page")).that(&caption).is_greater_than(120);
 }

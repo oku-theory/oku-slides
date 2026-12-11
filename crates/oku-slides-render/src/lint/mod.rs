@@ -16,7 +16,7 @@ mod thresholds;
 mod title_count;
 mod underfilled;
 
-use oku_slides_core::Deck;
+use oku_slides_core::{Deck, ResolvedLists};
 use serde::{Deserialize, Serialize};
 
 use crate::Layout;
@@ -203,10 +203,17 @@ impl OverflowSide {
 }
 
 /// The findings of `deck` as rendered into `layout`, in deck order, at most
-/// [`LintThresholds::max_findings`]. `lang`, the interface language, reads title counts when
-/// the deck sets no language of its own.
+/// [`LintThresholds::max_findings`]. `lists` are the bound lists that render read
+/// ([`crate::Renderer::lists`]): widget params are checked on those items, as Typst drew them.
+/// `lang`, the interface language, reads title counts when the deck sets no language of its own.
 #[must_use]
-pub fn lint(deck: &Deck, layout: &Layout, thresholds: &LintThresholds, lang: Option<&str>) -> Vec<Finding> {
+pub fn lint(
+    deck: &Deck,
+    lists: &ResolvedLists,
+    layout: &Layout,
+    thresholds: &LintThresholds,
+    lang: Option<&str>,
+) -> Vec<Finding> {
     let scope = Scope::new(deck, layout);
     let mut out = Vec::new();
     underfilled::check(&scope, thresholds, &mut out);
@@ -214,7 +221,7 @@ pub fn lint(deck: &Deck, layout: &Layout, thresholds: &LintThresholds, lang: Opt
     overlap::check(&scope, thresholds, &mut out);
     placeholder::check(deck, thresholds, &mut out);
     title_count::check(deck, lang, thresholds, &mut out);
-    params::check(deck, &mut out);
+    params::check(deck, lists, &mut out);
     out.sort_by(|a, b| scope.order(&a.slide).cmp(&scope.order(&b.slide)).then_with(|| a.cmp(b)));
     out.dedup();
     if out.len() > thresholds.max_findings {

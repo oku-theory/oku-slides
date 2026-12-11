@@ -64,8 +64,9 @@ fn boxes(blocks: &Value, n: usize) -> Vec<ElementBox> {
 /// The param findings of `blocks`.
 fn param_findings(blocks: &Value) -> Vec<Finding> {
     let d = deck(blocks);
-    let c = compile(&d);
-    lint(&d, c.layout(), &LintThresholds::DEFAULT, None)
+    let mut r = renderer();
+    let c = r.render(&d, &BTreeMap::new()).unwrap_or_else(|e| panic!("{e}"));
+    lint(&d, r.lists(), c.layout(), &LintThresholds::DEFAULT, None)
         .into_iter()
         .filter(|f| matches!(f.kind, FindingKind::Param { .. }))
         .collect()

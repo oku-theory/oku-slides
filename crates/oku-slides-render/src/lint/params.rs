@@ -4,26 +4,43 @@
 //! undrawn, a comparison cell with no column).
 //! The rule reads the deck model and applies the same test as the widget's Typst code,
 //! so the finding names what the slide shows.
+//!
+//! A stored deck holds a flat list as a binding to a deck data: the rules read the items the
+//! render filled in its place ([`fill_lists`] over the render's lists). A list still pending
+//! (its base not read yet) stays a binding, and its element is not checked: Typst draws no
+//! items for it either, and the session reports it pending (`issue-list-pending`).
 
 use std::collections::{HashMap, HashSet};
 
-use oku_slides_core::Deck;
 use oku_slides_core::kinds::base;
-use oku_slides_core::params::{ParamValue, Params};
+use oku_slides_core::params::{ListItem, ParamValue, Params};
+use oku_slides_core::{Deck, ListBinding, ResolvedList, ResolvedLists, ViewKey, fill_lists};
 use serde_json::Value;
 
 use super::{Finding, FindingKind, ParamFault};
 
-/// One finding per element param its widget draws a fallback for, in each slide.
-pub(super) fn check(deck: &Deck, out: &mut Vec<Finding>) {
+/// One finding per element param its widget draws a fallback for, in each slide, its bound
+/// lists read from `lists`, the render's.
+pub(super) fn check(deck: &Deck, lists: &ResolvedLists, out: &mut Vec<Finding>) {
+    // Only read items replace a binding: a pending list keeps it, so it is never read as empty.
+    let read: ResolvedLists = lists
+        .iter()
+        .filter(|(_, l)| matches!(l, ResolvedList::Items(_)))
+        .map(|(k, l)| (k.clone(), l.clone()))
+        .collect();
+    let deck = fill_lists(deck, &read);
     for slide in &deck.slides {
         for located in slide.walk() {
             let e = located.element;
+            let pending = |param: &str| {
+                let key = ViewKey { slide: slide.id.clone(), element: e.id.clone(), param: param.to_owned() };
+                matches!(lists.get(&key), Some(ResolvedList::Pending))
+            };
             let faults = match e.kind.as_str() {
                 base::STACK => stack(&e.params),
-                base::BAR => bar(&e.params),
-                base::FLOW => flow(&e.params),
-                base::COMPARE => compare(&e.params),
+                base::BAR => bar(&e.params, &pending),
+                base::FLOW => flow(&e.params, &pending),
+                base::COMPARE => compare(&e.params, &pending),
                 _ => continue,
             };
             out.extend(faults.into_iter().map(|(param, fault)| Finding {
@@ -83,14 +100,10 @@ fn number(params: &Params, name: &str) -> Option<f64> {
 /// value, else a total of zero, leaves nothing to share. In `progress` mode only the first
 /// segment counts: a negative value, and a `target` that is unset or not above zero, each
 /// leave nothing to fill. The widget then draws an empty bar.
-fn bar(params: &Params) -> Vec<(&'static str, ParamFault)> {
+fn bar(params: &Params, pending: &Pending<'_>) -> Vec<(&'static str, ParamFault)> {
     let progress = params.text("mode") == Some("progress");
-    let values: Vec<f64> = params
-        .list("segments")
-        .unwrap_or_default()
-        .iter()
-        .map(|item| number(&item.values, "value").unwrap_or(0.0))
-        .collect();
+    let Some(segments) = items(params, "segments", pending) else { return Vec::new() };
+    let values: Vec<f64> = segments.iter().map(|item| number(&item.values, "value").unwrap_or(0.0)).collect();
     let counted = if progress { &values[..values.len().min(1)] } else { &values[..] };
     let mut out = Vec::new();
     if counted.iter().any(|v| *v < 0.0) {
@@ -113,12 +126,15 @@ fn bar(params: &Params) -> Vec<(&'static str, ParamFault)> {
 /// endpoint is unset, empty or names no node, when it links a node to itself, or when it
 /// repeats an earlier such link; then, over the links left, when its target already reaches
 /// its source through the links kept before it (it would close a cycle).
-fn flow(params: &Params) -> Vec<(&'static str, ParamFault)> {
+fn flow(params: &Params, pending: &Pending<'_>) -> Vec<(&'static str, ParamFault)> {
     let key = |p: &Params, name: &str| p.text(name).filter(|k| !k.is_empty()).map(str::to_owned);
     let mut out = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
     let mut shown = 0;
-    for node in params.list("nodes").unwrap_or_default() {
+    let (Some(nodes), Some(links)) = (items(params, "nodes", pending), items(params, "links", pending)) else {
+        return Vec::new();
+    };
+    for node in nodes {
         match key(&node.values, "key") {
             Some(k) if index.contains_key(&k) => out.push(("nodes", ParamFault::DuplicateKey { key: k })),
             Some(k) => {
@@ -132,7 +148,7 @@ fn flow(params: &Params) -> Vec<(&'static str, ParamFault)> {
     let mut faults: Vec<(usize, ParamFault)> = Vec::new();
     let mut seen = HashSet::new();
     let mut edges = Vec::new();
-    for (at, link) in params.list("links").unwrap_or_default().iter().enumerate() {
+    for (at, link) in links.iter().enumerate() {
         let (from, to) = (key(&link.values, "from"), key(&link.values, "to"));
         let (Some(a), Some(b)) = (from.as_ref().and_then(|k| index.get(k)), to.as_ref().and_then(|k| index.get(k)))
         else {
@@ -165,16 +181,19 @@ fn flow(params: &Params) -> Vec<(&'static str, ParamFault)> {
 /// `base/compare` (`compare.typ`): each criterion holds one cell per option, in order. A
 /// criterion with fewer cells leaves the last columns empty, one with more does not draw the
 /// extra ones. When several options are marked `recommended`, only the first is highlighted.
-fn compare(params: &Params) -> Vec<(&'static str, ParamFault)> {
+fn compare(params: &Params, pending: &Pending<'_>) -> Vec<(&'static str, ParamFault)> {
+    let (Some(options), Some(criteria)) = (items(params, "options", pending), items(params, "criteria", pending))
+    else {
+        return Vec::new();
+    };
     let mut out = Vec::new();
-    let options = params.list("options").unwrap_or_default();
     let recommended =
         options.iter().filter(|o| matches!(o.values.value("recommended"), Some(Value::Bool(true)))).count();
     if recommended > 1 {
         out.push(("options", ParamFault::SeveralRecommended { count: recommended }));
     }
     let expected = options.len();
-    for criterion in params.list("criteria").unwrap_or_default() {
+    for criterion in criteria {
         let found = criterion.values.list("cells").unwrap_or_default().len();
         match found.cmp(&expected) {
             std::cmp::Ordering::Less => out.push(("criteria", ParamFault::MissingCells { found, expected })),
@@ -183,6 +202,25 @@ fn compare(params: &Params) -> Vec<(&'static str, ParamFault)> {
         }
     }
     out
+}
+
+/// Whether list param `name` of the element being checked is pending in the render's lists.
+type Pending<'a> = dyn Fn(&str) -> bool + 'a;
+
+/// The items of list param `name`, after filling: none when it is unset or not a list, as
+/// Typst reads it. `None` for a binding left in place, whose items are not known: a pending
+/// list, or a binding the render's lists miss (a caller bug, warned about).
+fn items<'a>(params: &'a Params, name: &str, pending: &Pending<'_>) -> Option<&'a [ListItem]> {
+    match params.get(name) {
+        Some(ParamValue::Value(v)) if ListBinding::from_value(v).is_some() => {
+            if !pending(name) {
+                debug_assert!(false, "list param {name} is bound but the render's lists miss it");
+                tracing::warn!(param = name, "bound list param missing from the render's lists: not checked");
+            }
+            None
+        }
+        _ => Some(params.list(name).unwrap_or_default()),
+    }
 }
 
 /// Whether `target` is reachable from `start` over the arcs `next`, in at most `next.len()`

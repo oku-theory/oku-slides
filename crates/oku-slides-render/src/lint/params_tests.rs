@@ -16,7 +16,7 @@ fn findings(children: usize, params: Value) -> Vec<Finding> {
     let stack = json!({ "id": "st", "kind": "base/stack", "params": p });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [stack] } }]));
     let mut out = Vec::new();
-    check(&d, &mut out);
+    check(&d, &oku_slides_core::ResolvedLists::new(), &mut out);
     out
 }
 
@@ -70,7 +70,7 @@ fn nested_stack_is_checked() {
     let outer = json!({ "id": "out", "kind": "base/stack", "params": { "layout": "rows", "children": [inner] } });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [outer] } }]));
     let mut out = Vec::new();
-    check(&d, &mut out);
+    check(&d, &oku_slides_core::ResolvedLists::new(), &mut out);
     let expected = Finding {
         slide: "s".into(),
         element: Some("in".into()),
@@ -84,7 +84,7 @@ fn other_kinds_are_not_read() {
     let card = json!({ "id": "k", "kind": "base/card", "params": { "layout": "columns", "weights": "2:1" } });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [card] } }]));
     let mut out = Vec::new();
-    check(&d, &mut out);
+    check(&d, &oku_slides_core::ResolvedLists::new(), &mut out);
     assert_that!(out).is_empty();
 }
 
@@ -104,7 +104,7 @@ fn bar_findings(params: Value, values: &[Option<f64>]) -> Vec<Finding> {
     let bar = json!({ "id": "b", "kind": "base/bar", "params": p });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [bar] } }]));
     let mut out = Vec::new();
-    check(&d, &mut out);
+    check(&d, &oku_slides_core::ResolvedLists::new(), &mut out);
     out
 }
 
@@ -195,7 +195,7 @@ fn flow_findings(keys: &[Option<&str>], pairs: &[(&str, &str)]) -> Vec<Finding> 
     let flow = json!({ "id": "f", "kind": "base/flow", "params": { "nodes": nodes, "links": links } });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [flow] } }]));
     let mut out = Vec::new();
-    check(&d, &mut out);
+    check(&d, &oku_slides_core::ResolvedLists::new(), &mut out);
     out
 }
 
@@ -303,11 +303,12 @@ fn compare_findings(options: &[bool], cells: &[usize]) -> Vec<Finding> {
     let compare = json!({ "id": "w", "kind": "base/compare", "params": { "options": options, "criteria": criteria } });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [compare] } }]));
     let mut out = Vec::new();
-    check(&d, &mut out);
+    check(&d, &oku_slides_core::ResolvedLists::new(), &mut out);
     out
 }
 
-fn compare_fault(param: &str, fault: ParamFault) -> Finding {
+/// The finding of `fault` on param `param` of element `w` in slide `s`, as the fixtures name them.
+fn w_finding(param: &str, fault: ParamFault) -> Finding {
     Finding {
         slide: "s".into(),
         element: Some("w".into()),
@@ -325,22 +326,22 @@ fn a_compare_with_one_cell_per_option_and_at_most_one_recommended_is_fine() {
 fn a_criterion_with_fewer_or_more_cells_than_options_is_a_finding() {
     let out = compare_findings(&[false, false, false], &[3, 1, 0, 5]);
     assert_that!(out).is_equal_to(vec![
-        compare_fault("criteria", ParamFault::MissingCells { found: 1, expected: 3 }),
-        compare_fault("criteria", ParamFault::MissingCells { found: 0, expected: 3 }),
-        compare_fault("criteria", ParamFault::ExtraCells { found: 5, expected: 3 }),
+        w_finding("criteria", ParamFault::MissingCells { found: 1, expected: 3 }),
+        w_finding("criteria", ParamFault::MissingCells { found: 0, expected: 3 }),
+        w_finding("criteria", ParamFault::ExtraCells { found: 5, expected: 3 }),
     ]);
 }
 
 #[test]
 fn several_recommended_options_are_one_finding_with_their_count() {
     let out = compare_findings(&[true, true, false, true], &[4]);
-    assert_that!(out).is_equal_to(vec![compare_fault("options", ParamFault::SeveralRecommended { count: 3 })]);
+    assert_that!(out).is_equal_to(vec![w_finding("options", ParamFault::SeveralRecommended { count: 3 })]);
 }
 
 #[test]
 fn a_compare_without_options_counts_every_cell_as_extra() {
     let out = compare_findings(&[], &[2]);
-    assert_that!(out).is_equal_to(vec![compare_fault("criteria", ParamFault::ExtraCells { found: 2, expected: 0 })]);
+    assert_that!(out).is_equal_to(vec![w_finding("criteria", ParamFault::ExtraCells { found: 2, expected: 0 })]);
 }
 
 fn span(columns: usize) -> Finding {
@@ -390,4 +391,45 @@ fn hero_outside_grid_mode_or_without_a_child_is_ignored() {
 fn weights_and_hero_faults_are_both_reported() {
     let out = findings(2, json!({ "layout": "grid", "count": 1, "weights": "2:1", "hero": "wide" }));
     assert_that!(out).is_equal_to(vec![weights(2, 1), span(1)]);
+}
+
+/// The findings of a parts bar `w` whose `segments` are bound to a deck data, read through
+/// `list`, the render's resolution of that binding.
+fn bound_bar_findings(list: oku_slides_core::ResolvedList) -> Vec<Finding> {
+    let binding = json!({ "data": "segments", "fields": { "label": "label", "value": "value" } });
+    let bar = json!({ "id": "w", "kind": "base/bar", "params": { "mode": "parts", "segments": binding } });
+    let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [bar] } }]));
+    let key = oku_slides_core::ViewKey { slide: "s".into(), element: "w".into(), param: "segments".into() };
+    let mut out = Vec::new();
+    check(&d, &oku_slides_core::ResolvedLists::from([(key, list)]), &mut out);
+    out
+}
+
+fn segment(id: &str, value: f64) -> oku_slides_core::params::ListItem {
+    serde_json::from_value(json!({ "id": id, "label": id, "value": value })).unwrap()
+}
+
+#[test]
+fn a_bound_list_is_checked_on_the_items_the_render_read() {
+    let valid = bound_bar_findings(oku_slides_core::ResolvedList::Items(vec![segment("a", 60.0), segment("b", 40.0)]));
+    assert_that!(valid).is_empty();
+    let zero = bound_bar_findings(oku_slides_core::ResolvedList::Items(vec![segment("a", 0.0)]));
+    assert_that!(zero).is_equal_to(vec![w_finding("segments", ParamFault::ZeroTotal)]);
+}
+
+// A pending list draws no items yet and is reported pending elsewhere: no fault from it.
+#[test]
+fn a_pending_bound_list_is_not_checked() {
+    assert_that!(bound_bar_findings(oku_slides_core::ResolvedList::Pending)).is_empty();
+}
+
+// A binding the render's lists do not name is a caller bug: it is not silently skipped.
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "the render's lists miss it")]
+fn a_bound_list_missing_from_the_lists_is_a_caller_bug() {
+    let binding = json!({ "data": "segments", "fields": { "label": "label", "value": "value" } });
+    let bar = json!({ "id": "w", "kind": "base/bar", "params": { "mode": "parts", "segments": binding } });
+    let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [bar] } }]));
+    check(&d, &oku_slides_core::ResolvedLists::new(), &mut Vec::new());
 }
