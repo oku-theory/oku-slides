@@ -109,9 +109,11 @@ cli-arg-replay-out = Dossier des exécutions ; défaut : runs/ à côté du scé
 cli-arg-replay-step-timeout = Temps accordé à chaque étape, en millisecondes
 cli-cmd-replay-judge = Juger de nouveau un dossier d'exécution, sur place, selon la grille
 cli-arg-replay-run-dir = Dossier d'agent de l'exécution à juger
+cli-arg-replay-judge-final-only = Ne juger que la présentation finale ; les anciens verdicts des étapes sont supprimés
 cli-arg-replay-judge = Commande du juge, découpée comme une ligne de shell mais jamais lancée par un shell ; par défaut : claude -p
 cli-arg-replay-judge-model = Modèle de la commande du juge par défaut
 cli-arg-replay-judge-samples = Appels du juge par passe, moyennés (au moins 1)
+cli-arg-replay-final-judge-samples = Appels au juge sur la présentation finale, moyennés (par défaut : --judge-samples)
 cli-arg-replay-judge-timeout = Temps accordé au juge pour chaque étape, en secondes
 cli-arg-replay-final-judge-timeout = Temps accordé au juge pour le deck final, en secondes
 cli-arg-replay-no-judge = Ne pas juger l'exécution
@@ -260,12 +262,14 @@ cli-replay-error-bad-train-config = Option d'entraînement invalide : { $reason 
 cli-replay-error-baseline-failed = Le rejeu de référence n'a donné aucun score : { $reason }
 cli-replay-error-train-not-resumable = L'entraînement ne peut pas reprendre : { $reason ->
        [no-setup] son train.json est antérieur à --resume et n'enregistre aucune configuration
+       [older-format] son train.json a été écrit par une version plus ancienne, dont celle-ci ne peut pas lire les scores
        [scenario-differs] le scénario diffère de celui de l'entraînement
        [train-range-differs] la plage d'entraînement diffère de celle enregistrée
        [holdout-range-differs] la plage de contrôle diffère de celle de l'entraînement
        [start-variant-differs] la variante de départ diffère de celle de l'entraînement
        [judge-differs] le juge diffère de celui de l'entraînement
        [judge-samples-differ] le nombre d'échantillons du juge diffère de celui de l'entraînement
+       [final-judge-samples-differ] le nombre d'échantillons du juge sur le deck final diffère de celui de l'entraînement
        [rubric-differs] la grille diffère de celle de l'entraînement
        [update-packs-differs] --update-packs diffère de celui de l'entraînement
        [train-base-differs] le point de reprise de la plage d'entraînement diffère de celui enregistré
@@ -281,7 +285,7 @@ cli-replay-error-optimizer-wrote-outside = L'optimiseur a modifié { $path }, ho
 cli-replay-error-optimizer-failed = L'optimiseur a échoué : { $message }
 cli-replay-error-child-io = Impossible de lire la sortie de { $program } : { $message }
 cli-replay-error-guard-too-many-files = { $root } contient plus de { $limit } entrées à surveiller pendant l'entraînement
-cli-replay-error-judge-samples-too-few = L'entraînement demande au moins 2 échantillons du juge, pas { $samples }
+cli-replay-error-judge-samples-too-few = L’entraînement demande au moins 2 échantillons du juge sur la présentation finale, pas { $samples }
 cli-replay-error-base-step-failed = L'étape { $step } de l'exécution de base { $path } a échoué : impossible d'en repartir
 cli-cmd-replay-train = Entraîner des variantes d'instructions et de packs : un optimiseur les propose, les rejeux et le juge les notent
 cli-arg-replay-train-base = Dossier d'agent d'une exécution antérieure dont les points de reprise servent aux deux plages
@@ -293,7 +297,7 @@ cli-arg-replay-train-out = Dossier de l'entraînement ; par défaut : train/ à 
 cli-arg-replay-train-variant = Dossier de la variante de départ (instructions/ et packs/) ; par défaut : les instructions intégrées
 cli-arg-replay-train-optimizer = Commande de l'optimiseur, découpée comme une ligne de shell mais jamais lancée par un shell ; par défaut : claude -p
 cli-arg-replay-train-optimizer-timeout = Temps accordé à l'optimiseur pour chaque proposition, en secondes
-cli-arg-replay-train-judge-samples = Appels au juge par passe, moyennés (au moins 2)
+cli-arg-replay-train-final-judge-samples = Appels au juge sur la présentation finale de chaque plage, moyennés (au moins 2)
 cli-arg-replay-train-allow-unknown-cost = Continuer l'entraînement quand des appels n'indiquent pas leur coût
 cli-arg-replay-train-resume = Reprendre l'entraînement déjà présent dans le dossier de sortie, en réutilisant ses rejeux terminés et jugés
 cli-replay-train-done = Entraînement écrit dans { $dir }. Itérations : { $iterations }, meilleure variante : { $best }, coût connu : { $cost } USD, appels de coût inconnu : { $unknown }

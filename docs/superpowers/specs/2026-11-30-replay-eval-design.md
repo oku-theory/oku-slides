@@ -197,12 +197,16 @@ oku-slides replay train <scenario> --base <run> --train 23..60 --holdout 61..80 
    comments, worst slides' PNGs, the variant's files) and edits the variant: instruction
    text, and new or changed widgets and layouts in its packs. It writes a short rationale.
 3. Replay the train range with the new variant, judge. Keep it as the new best only if its
-   headline beats the best by more than a noise margin (the spread of `--judge-samples`, at
-   least 2 samples in training) **and** the holdout range does not regress past that margin.
+   headline beats the best by more than a noise margin **and** the holdout range does not
+   regress past its margin. A margin is `z` (1.645) standard errors of the difference of mean
+   headlines, at least 0.1; a range headline's variance is the judge's (the final deck's
+   `--final-judge-samples`, at least 2, pooled over every judged range) or the replay's (the
+   baseline's two train replays), whichever is larger. (t-2135: the largest single spread kept
+   real gains out.)
    A variant whose packs fail to compile is rejected with its diagnostics shown to the next
    iteration.
    With several `--agent`, a variant is replayed with each agent; its headline is the mean
-   over agents, and it is kept only if no agent regresses past the margin, so a variant
+   over agents, and it is kept only if no agent regresses past its own, one-agent margin, so a variant
    tuned to one agent cannot hurt the others.
 4. Stop at `--iterations`, at `--max-cost` (agent + judge + optimizer usage, summed from
    usage records), or after three iterations without gain.

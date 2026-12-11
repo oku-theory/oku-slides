@@ -95,9 +95,11 @@ cli-arg-replay-out = 运行结果文件夹；默认：场景旁的 runs/
 cli-arg-replay-step-timeout = 每一步的时限，单位为毫秒
 cli-cmd-replay-judge = 按评分标准就地重新评判一个运行文件夹
 cli-arg-replay-run-dir = 要评判的运行的代理文件夹
+cli-arg-replay-judge-final-only = 只评审最终演示文稿；各步骤的旧评审结果会被删除
 cli-arg-replay-judge = 评判命令，按 shell 行拆分，但绝不通过 shell 运行；默认：claude -p
 cli-arg-replay-judge-model = 默认评判命令的模型
 cli-arg-replay-judge-samples = 每轮评判的调用次数，取平均（至少 1）
+cli-arg-replay-final-judge-samples = 对最终演示文稿调用评审的次数，取平均（默认：--judge-samples）
 cli-arg-replay-judge-timeout = 每个步骤给评判的时间，单位为秒
 cli-arg-replay-final-judge-timeout = 最终演示文稿给评判的时间，单位为秒
 cli-arg-replay-no-judge = 不评判本次运行
@@ -246,12 +248,14 @@ cli-replay-error-bad-train-config = 训练选项无效:{ $reason }
 cli-replay-error-baseline-failed = 基线重放没有得到分数:{ $reason }
 cli-replay-error-train-not-resumable = 无法恢复训练:{ $reason ->
        [no-setup] train.json 早于 --resume，未记录任何设置
+       [older-format] train.json 由旧版本写入，此版本无法读取其分数
        [scenario-differs] 场景与训练时不同
        [train-range-differs] 训练范围与记录的不同
        [holdout-range-differs] 验证范围与训练时不同
        [start-variant-differs] 起始变体与训练时不同
        [judge-differs] 评判与训练时不同
        [judge-samples-differ] 评判样本数与训练时不同
+       [final-judge-samples-differ] 最终演示文稿的评判样本数与训练时不同
        [rubric-differs] 评分标准与训练时不同
        [update-packs-differs] --update-packs 与训练时不同
        [train-base-differs] 训练范围起始的检查点与记录的不同
@@ -267,7 +271,7 @@ cli-replay-error-optimizer-wrote-outside = 优化器修改了变体文件夹之�
 cli-replay-error-optimizer-failed = 优化器失败:{ $message }
 cli-replay-error-child-io = 无法读取 { $program } 的输出:{ $message }
 cli-replay-error-guard-too-many-files = { $root } 中需要在训练期间监视的条目超过 { $limit }个
-cli-replay-error-judge-samples-too-few = 训练至少需要 2个评审样本,而不是 { $samples }
+cli-replay-error-judge-samples-too-few = 训练至少需要2个最终演示文稿的评审样本，而不是{ $samples }个
 cli-replay-error-base-step-failed = 基础运行 { $path } 的第 { $step } 步失败:无法从那里继续
 cli-cmd-replay-train = 训练指令和包的变体:优化器提出变体,重放和评审为其打分
 cli-arg-replay-train-base = 先前运行的智能体文件夹,两个范围都从它的检查点继续
@@ -279,7 +283,7 @@ cli-arg-replay-train-out = 训练文件夹;默认:场景旁的 train/
 cli-arg-replay-train-variant = 起始变体文件夹(instructions/ 和 packs/);默认:内置指令
 cli-arg-replay-train-optimizer = 优化器命令,按 shell 行拆分但从不经由 shell 运行;默认:claude -p
 cli-arg-replay-train-optimizer-timeout = 每次提议给优化器的时间,单位为秒
-cli-arg-replay-train-judge-samples = 每轮评审调用次数,取平均(至少 2)
+cli-arg-replay-train-final-judge-samples = 对每个范围的最终演示文稿调用评审的次数，取平均（至少2次）
 cli-arg-replay-train-allow-unknown-cost = 某些调用未报告成本时继续训练
 cli-arg-replay-train-resume = 恢复输出文件夹中已有的训练,复用其已完成并已评审的运行
 cli-replay-train-done = 训练已写入 { $dir }。迭代:{ $iterations },最佳变体:{ $best },已知成本:{ $cost } 美元,成本未知的调用:{ $unknown }

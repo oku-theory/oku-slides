@@ -9,8 +9,8 @@ use oku_slides_platform::Platform;
 use oku_slides_platform::storage::{self, StorageErrorKind};
 use oku_slides_render::Fonts;
 use oku_slides_replay::{
-    ReplayError, Resume, RunRecord, Scenario, StepRange, TrainConfig, TrainLog, TrainSetup, render_train_report,
-    rubric_sha256, train, validate_variant, variant_hash, write_bytes,
+    AgentSpec, ReplayError, Resume, RunRecord, Scenario, StepRange, TrainConfig, TrainLog, TrainSetup,
+    render_train_report, rubric_sha256, train, validate_variant, variant_hash, write_bytes,
 };
 
 use crate::out::Out;
@@ -26,22 +26,58 @@ use crate::replay::{absolute, agents_of, judge_command};
 const PATIENCE: u32 = 3;
 /// Smallest noise margin, on the 1..=5 headline scale.
 const MIN_MARGIN: f32 = 0.1;
+/// Standard errors a gain must pass: about 5% of noise alone passes it, one-sided.
+const MARGIN_Z: f32 = 1.645;
 /// Most entries the write guard fingerprints.
 const GUARD_MAX_FILES: usize = 100_000;
 /// The training page, in the training folder.
 const REPORT_FILE: &str = "report.html";
 
-/// The checks done before anything runs: judge samples, then the configuration.
+/// The checks done before anything runs: final judge samples, then the configuration.
 ///
 /// # Errors
-/// `JudgeSamplesTooFew` under two samples; `BadTrainConfig` (as `Replay`) from the config.
+/// `JudgeSamplesTooFew` under two final samples; `BadTrainConfig` (as `Replay`) from the config.
 pub(crate) fn check_train(args: &TrainArgs, cfg: &TrainConfig) -> Result<(), ReplayCliError> {
-    let samples = args.judge.judge_samples.get();
+    let samples = args.judge.final_samples().get();
     if samples < 2 {
         return Err(JudgeSamplesTooFewSnafu { samples }.build().into());
     }
     cfg.validate()?;
     Ok(())
+}
+
+/// The training's config from `args`; the judge, start variant and bases are filled in later.
+fn train_config(
+    args: &TrainArgs,
+    scenario: &Scenario,
+    agents: &[AgentSpec],
+    train: StepRange,
+    holdout: StepRange,
+) -> TrainConfig {
+    TrainConfig {
+        // Completed once the judge, the start variant and the bases are known.
+        setup: TrainSetup {
+            scenario: scenario.name.clone(),
+            train,
+            holdout,
+            variant_sha256: String::new(),
+            judge_model: String::new(),
+            judge_samples: u32::from(args.judge.judge_samples.get()),
+            final_judge_samples: u32::from(args.judge.final_samples().get()),
+            rubric_sha256: rubric_sha256(),
+            packs_updated: args.update_packs,
+            train_base: None,
+            holdout_base: None,
+        },
+        agents: agents.to_vec(),
+        iterations: args.iterations,
+        max_cost_usd: args.max_cost,
+        patience: PATIENCE,
+        min_margin: MIN_MARGIN,
+        z: MARGIN_Z,
+        weights: scenario.weights,
+        allow_unknown_cost: args.allow_unknown_cost,
+    }
 }
 
 /// `replay train`: checks everything, trains, then writes `report.html` even when training stopped.
@@ -55,34 +91,14 @@ pub(crate) fn train_variants(args: &TrainArgs, platform: &Platform, out: &mut Ou
     let agents = agents_of(&args.agent, platform, out)?;
     let (train_range, holdout) =
         (StepRange::parse(&args.train).map_err(rep)?, StepRange::parse(&args.holdout).map_err(rep)?);
-    let mut cfg = TrainConfig {
-        // Completed once the judge, the start variant and the bases are known.
-        setup: TrainSetup {
-            scenario: scenario.name.clone(),
-            train: train_range,
-            holdout,
-            variant_sha256: String::new(),
-            judge_model: String::new(),
-            judge_samples: u32::from(args.judge.judge_samples.get()),
-            rubric_sha256: rubric_sha256(),
-            packs_updated: args.update_packs,
-            train_base: None,
-            holdout_base: None,
-        },
-        agents: agents.clone(),
-        iterations: args.iterations,
-        max_cost_usd: args.max_cost,
-        patience: PATIENCE,
-        min_margin: MIN_MARGIN,
-        allow_unknown_cost: args.allow_unknown_cost,
-    };
+    let mut cfg = train_config(args, &scenario, &agents, train_range, holdout);
     check_train(args, &cfg).map_err(|e| cli(e, l))?;
     let dir = match &args.out {
         Some(dir) => absolute(dir).map_err(rep)?,
         None => scenario.dir.join("train"),
     };
     check_out_dir(&dir).map_err(|e| cli(e, l))?;
-    let judge = judge_command(&args.judge, platform, out)?;
+    let judge = judge_command(&args.judge, false, platform, out)?;
     judge.label().clone_into(&mut cfg.setup.judge_model);
     let timeout = Duration::from_secs(args.optimizer_timeout);
     let optimizer = OptimizerCommand::resolve(platform, args.optimizer.as_deref(), timeout).map_err(|e| cli(e, l))?;

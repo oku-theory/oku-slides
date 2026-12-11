@@ -540,6 +540,32 @@ fn replay_judge_other_scenario_is_refused() {
 
 #[test]
 #[ignore = "needs OKU_FAKE_AGENT, run by just replay-smoke"]
+fn replay_judge_final_only_judges_the_final_deck_with_its_samples_and_drops_step_verdicts() {
+    let s = setup("replay-rejudge-final-only", "fake-agent.json");
+    let scn = judged_scenario(&s.dir);
+    let judge = fixture("fake-judge.sh");
+    assert_success("replay run", &replay_judged(&s, &[arg(&scn), "--judge", arg(&judge)]), &[]);
+    let run = agent_dir(&s.dir.join("scn/runs"));
+    let out = oku_slides(&s.dir, "en")
+        .env("OKU_SLIDES_PATHS__DECKS", s.dir.join("decks"))
+        .args(["replay", "judge", arg(&run), "--scenario", arg(&scn), "--judge", arg(&judge)])
+        .args(["--final-only", "--final-judge-samples", "3"])
+        .output()
+        .unwrap_or_else(|e| panic!("replay judge: {e}"));
+    assert_success("replay judge --final-only", &out, &[]);
+    let record = json(&run.join("run.json"));
+    assert_that!(record["final_judged"]["samples"].as_array().map(Vec::len)).is_equal_to(Some(3));
+    assert_that!(record["meta"]["judge_model"]).is_equal_to(Value::from(arg(&judge)));
+    let steps = record["steps"].as_array().unwrap_or_else(|| panic!("steps in {record}"));
+    for step in steps {
+        assert_that!(step["judged"]).is_equal_to(Value::Null);
+        let file = run.join(format!("step-{:03}/judge.json", step["id"].as_u64().unwrap_or(0)));
+        assert_that!(file.is_file()).is_false();
+    }
+}
+
+#[test]
+#[ignore = "needs OKU_FAKE_AGENT, run by just replay-smoke"]
 fn replay_no_judge_still_writes_the_report() {
     let s = setup("replay-report", "fake-agent.json");
     let scn = judged_scenario(&s.dir);

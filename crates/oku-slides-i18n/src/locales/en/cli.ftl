@@ -109,9 +109,11 @@ cli-arg-replay-out = Folder of the runs; default: runs/ next to the scenario
 cli-arg-replay-step-timeout = Time given to each step, in milliseconds
 cli-cmd-replay-judge = Judge a run folder again, in place, against the rubric
 cli-arg-replay-run-dir = Agent folder of the run to judge
+cli-arg-replay-judge-final-only = Judge only the final deck; the steps' old verdicts are dropped
 cli-arg-replay-judge = Judge command, split like a shell line but never run through a shell; default: claude -p
 cli-arg-replay-judge-model = Model of the default judge command
 cli-arg-replay-judge-samples = Judge calls per pass, averaged (at least 1)
+cli-arg-replay-final-judge-samples = Judge calls on the final deck, averaged (default: --judge-samples)
 cli-arg-replay-judge-timeout = Time given to the judge for each step, in seconds
 cli-arg-replay-final-judge-timeout = Time given to the judge for the final deck, in seconds
 cli-arg-replay-no-judge = Do not judge the run
@@ -260,12 +262,14 @@ cli-replay-error-bad-train-config = Invalid training option: { $reason }
 cli-replay-error-baseline-failed = The baseline replay gave no score: { $reason }
 cli-replay-error-train-not-resumable = The training cannot be resumed: { $reason ->
        [no-setup] its train.json predates --resume and records no setup
+       [older-format] its train.json was written by an older version, whose scores this one cannot read
        [scenario-differs] the scenario differs from the training's
        [train-range-differs] the train range differs from the training's
        [holdout-range-differs] the holdout range differs from the training's
        [start-variant-differs] the start variant differs from the training's
        [judge-differs] the judge differs from the training's
        [judge-samples-differ] the number of judge samples differs from the training's
+       [final-judge-samples-differ] the number of judge samples on the final deck differs from the training's
        [rubric-differs] the rubric differs from the training's
        [update-packs-differs] --update-packs differs from the training's
        [train-base-differs] the checkpoint the train range starts from differs from the training's
@@ -281,7 +285,7 @@ cli-replay-error-optimizer-wrote-outside = The optimizer changed { $path }, outs
 cli-replay-error-optimizer-failed = The optimizer failed: { $message }
 cli-replay-error-child-io = Cannot read the output of { $program }: { $message }
 cli-replay-error-guard-too-many-files = { $root } holds more than { $limit } entries to watch during training
-cli-replay-error-judge-samples-too-few = Training needs at least 2 judge samples, not { $samples }
+cli-replay-error-judge-samples-too-few = Training needs at least 2 final judge samples, not { $samples }
 cli-replay-error-base-step-failed = Step { $step } of the base run { $path } failed: it cannot be resumed from
 cli-cmd-replay-train = Train instruction and pack variants: an optimizer proposes them, replays and the judge score them
 cli-arg-replay-train-base = Agent folder of an earlier run whose checkpoints both ranges resume on
@@ -293,7 +297,7 @@ cli-arg-replay-train-out = Folder of the training; default: train/ next to the s
 cli-arg-replay-train-variant = Start variant folder (instructions/ and packs/); default: the built-in instructions
 cli-arg-replay-train-optimizer = Optimizer command, split like a shell line but never run through a shell; default: claude -p
 cli-arg-replay-train-optimizer-timeout = Time given to the optimizer for each proposal, in seconds
-cli-arg-replay-train-judge-samples = Judge calls per pass, averaged (at least 2)
+cli-arg-replay-train-final-judge-samples = Judge calls on each range's final deck, averaged (at least 2)
 cli-arg-replay-train-allow-unknown-cost = Keep training when some calls report no cost
 cli-arg-replay-train-resume = Resume the training already in the output folder, reusing its finished, judged runs
 cli-replay-train-done = Training written to { $dir }. Iterations: { $iterations }, best variant: { $best }, known cost: { $cost } USD, calls of unknown cost: { $unknown }

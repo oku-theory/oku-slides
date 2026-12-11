@@ -118,9 +118,11 @@ cli-arg-replay-out = Папка прогонов; по умолчанию: runs/
 cli-arg-replay-step-timeout = Время на каждый шаг, в миллисекундах
 cli-cmd-replay-judge = Заново оценить папку прогона на месте по критериям
 cli-arg-replay-run-dir = Папка агента оцениваемого прогона
+cli-arg-replay-judge-final-only = Оценить только итоговую презентацию; прежние оценки шагов удаляются
 cli-arg-replay-judge = Команда судьи, разбирается как строка оболочки, но никогда не запускается через оболочку; по умолчанию: claude -p
 cli-arg-replay-judge-model = Модель команды судьи по умолчанию
 cli-arg-replay-judge-samples = Вызовов судьи за проход, с усреднением (не меньше 1)
+cli-arg-replay-final-judge-samples = Вызовов судьи для итоговой презентации, с усреднением (по умолчанию: --judge-samples)
 cli-arg-replay-judge-timeout = Время судьи на каждый шаг, в секундах
 cli-arg-replay-final-judge-timeout = Время судьи на итоговую презентацию, в секундах
 cli-arg-replay-no-judge = Не оценивать прогон
@@ -269,12 +271,14 @@ cli-replay-error-bad-train-config = Недопустимый параметр о
 cli-replay-error-baseline-failed = Базовый повтор не дал оценки: { $reason }
 cli-replay-error-train-not-resumable = Обучение нельзя возобновить: { $reason ->
        [no-setup] файл train.json старше --resume и не содержит настроек
+       [older-format] файл train.json записан более старой версией, чьи оценки эта версия не может прочитать
        [scenario-differs] сценарий отличается от сценария обучения
        [train-range-differs] диапазон обучения отличается от записанного
        [holdout-range-differs] контрольный диапазон отличается от диапазона обучения
        [start-variant-differs] начальный вариант отличается от варианта обучения
        [judge-differs] судья отличается от судьи обучения
        [judge-samples-differ] число выборок судьи отличается от числа в обучении
+       [final-judge-samples-differ] число выборок судьи для итоговой презентации отличается от числа в обучении
        [rubric-differs] рубрика отличается от рубрики обучения
        [update-packs-differs] --update-packs отличается от настройки обучения
        [train-base-differs] контрольная точка, с которой начинается диапазон обучения, отличается от записанной
@@ -290,7 +294,7 @@ cli-replay-error-optimizer-wrote-outside = Оптимизатор изменил
 cli-replay-error-optimizer-failed = Сбой оптимизатора: { $message }
 cli-replay-error-child-io = Не удаётся прочитать вывод { $program }: { $message }
 cli-replay-error-guard-too-many-files = В { $root } больше { $limit } записей для наблюдения во время обучения
-cli-replay-error-judge-samples-too-few = Для обучения нужно не меньше 2 выборок судьи, а не { $samples }
+cli-replay-error-judge-samples-too-few = Для обучения нужно не меньше 2 выборок судьи по итоговой презентации, а не { $samples }
 cli-replay-error-base-step-failed = Шаг { $step } базового прогона { $path } завершился ошибкой: с него нельзя продолжить
 cli-cmd-replay-train = Обучить варианты инструкций и пакетов: оптимизатор их предлагает, повторы и судья их оценивают
 cli-arg-replay-train-base = Папка агента прежнего прогона, с контрольных точек которого продолжаются оба диапазона
@@ -302,7 +306,7 @@ cli-arg-replay-train-out = Папка обучения; по умолчанию:
 cli-arg-replay-train-variant = Папка начального варианта (instructions/ и packs/); по умолчанию: встроенные инструкции
 cli-arg-replay-train-optimizer = Команда оптимизатора, разбирается как строка оболочки, но никогда не запускается через оболочку; по умолчанию: claude -p
 cli-arg-replay-train-optimizer-timeout = Время оптимизатора на каждое предложение, в секундах
-cli-arg-replay-train-judge-samples = Вызовов судьи за проход, усредняются (не меньше 2)
+cli-arg-replay-train-final-judge-samples = Вызовов судьи для итоговой презентации каждого диапазона, с усреднением (не меньше 2)
 cli-arg-replay-train-allow-unknown-cost = Продолжать обучение, если некоторые вызовы не сообщают стоимость
 cli-arg-replay-train-resume = Возобновить обучение из выходной папки, повторно используя завершённые и оценённые прогоны
 cli-replay-train-done = Обучение записано в { $dir }. Итераций: { $iterations }, лучший вариант: { $best }, известная стоимость: { $cost } USD, вызовов неизвестной стоимости: { $unknown }

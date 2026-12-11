@@ -125,9 +125,11 @@ cli-arg-replay-out = مجلد عمليات التشغيل؛ الافتراضي: 
 cli-arg-replay-step-timeout = الوقت الممنوح لكل خطوة، بالمللي ثانية
 cli-cmd-replay-judge = إعادة تقييم مجلد تشغيل في مكانه وفق معايير التقييم
 cli-arg-replay-run-dir = مجلد الوكيل للتشغيل المراد تقييمه
+cli-arg-replay-judge-final-only = تقييم العرض النهائي فقط؛ تُحذف الأحكام القديمة للخطوات
 cli-arg-replay-judge = أمر المُقيِّم، يُقسَّم كسطر صدفة لكنه لا يُشغَّل أبدًا عبر الصدفة؛ الافتراضي: claude -p
 cli-arg-replay-judge-model = نموذج أمر المُقيِّم الافتراضي
 cli-arg-replay-judge-samples = عدد استدعاءات المُقيِّم لكل جولة، بمتوسطها (1 على الأقل)
+cli-arg-replay-final-judge-samples = استدعاءات المُقيّم للعرض النهائي، بالمتوسط (الافتراضي: --judge-samples)
 cli-arg-replay-judge-timeout = الوقت الممنوح للمُقيِّم لكل خطوة، بالثواني
 cli-arg-replay-final-judge-timeout = الوقت الممنوح للمُقيِّم للعرض النهائي، بالثواني
 cli-arg-replay-no-judge = عدم تقييم التشغيل
@@ -276,12 +278,14 @@ cli-replay-error-bad-train-config = خيار تدريب غير صالح: { $reas
 cli-replay-error-baseline-failed = لم تُعطِ إعادة التشغيل المرجعية أي درجة: { $reason }
 cli-replay-error-train-not-resumable = لا يمكن استئناف التدريب: { $reason ->
        [no-setup] ملف train.json أقدم من --resume ولا يسجّل أي إعداد
+       [older-format] كتب ملفَّ train.json إصدارٌ أقدم لا يستطيع هذا الإصدار قراءة درجاته
        [scenario-differs] السيناريو يختلف عن سيناريو التدريب
        [train-range-differs] نطاق التدريب يختلف عن النطاق المسجَّل
        [holdout-range-differs] نطاق التحقّق يختلف عن نطاق التدريب
        [start-variant-differs] المتغيّر الابتدائي يختلف عن متغيّر التدريب
        [judge-differs] المُقيِّم يختلف عن مُقيِّم التدريب
        [judge-samples-differ] عدد عيّنات المُقيِّم يختلف عن عددها في التدريب
+       [final-judge-samples-differ] عدد عيّنات المُقيِّم على العرض النهائي يختلف عن عددها في التدريب
        [rubric-differs] المعيار يختلف عن معيار التدريب
        [update-packs-differs] الخيار --update-packs يختلف عن إعداد التدريب
        [train-base-differs] نقطة الاستئناف التي يبدأ منها نطاق التدريب تختلف عن النقطة المسجَّلة
@@ -297,7 +301,7 @@ cli-replay-error-optimizer-wrote-outside = غيّر المُحسِّن { $path }
 cli-replay-error-optimizer-failed = فشل المُحسِّن: { $message }
 cli-replay-error-child-io = تعذّرت قراءة مخرجات { $program }: { $message }
 cli-replay-error-guard-too-many-files = يحوي { $root } أكثر من { $limit } عنصرًا للمراقبة أثناء التدريب
-cli-replay-error-judge-samples-too-few = يحتاج التدريب إلى عيّنتين على الأقل من الحَكَم، لا { $samples }
+cli-replay-error-judge-samples-too-few = يحتاج التدريب إلى 2 على الأقل من عينات المُقيّم للعرض النهائي، لا { $samples }
 cli-replay-error-base-step-failed = فشلت الخطوة { $step } من التشغيل الأساسي { $path }: لا يمكن الاستئناف منها
 cli-cmd-replay-train = درّب متغيّرات التعليمات والحزم: يقترحها مُحسِّن، وتقيّمها إعادات التشغيل والحَكَم
 cli-arg-replay-train-base = مجلد الوكيل لتشغيل سابق يستأنف النطاقان من نقاط حفظه
@@ -309,7 +313,7 @@ cli-arg-replay-train-out = مجلد التدريب؛ الافتراضي: train/ 
 cli-arg-replay-train-variant = مجلد متغيّر البداية (instructions/ وpacks/)؛ الافتراضي: التعليمات المدمجة
 cli-arg-replay-train-optimizer = أمر المُحسِّن، يُقسَّم كسطر صدفة لكنه لا يُشغَّل عبر صدفة أبدًا؛ الافتراضي: claude -p
 cli-arg-replay-train-optimizer-timeout = الوقت الممنوح للمُحسِّن لكل اقتراح، بالثواني
-cli-arg-replay-train-judge-samples = استدعاءات الحَكَم في كل مرور، بمتوسطها (اثنان على الأقل)
+cli-arg-replay-train-final-judge-samples = استدعاءات المُقيّم للعرض النهائي لكل نطاق، بالمتوسط (2 على الأقل)
 cli-arg-replay-train-allow-unknown-cost = واصل التدريب حين لا تُبلغ بعض الاستدعاءات عن تكلفتها
 cli-arg-replay-train-resume = استئناف التدريب الموجود في مجلد الإخراج، مع إعادة استخدام عمليات التشغيل المكتملة والمقيَّمة
 cli-replay-train-done = كُتب التدريب في { $dir }. التكرارات: { $iterations }، أفضل متغيّر: { $best }، التكلفة المعروفة: { $cost } دولار، استدعاءات مجهولة التكلفة: { $unknown }

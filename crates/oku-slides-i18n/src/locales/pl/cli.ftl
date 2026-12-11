@@ -118,9 +118,11 @@ cli-arg-replay-out = Folder przebiegów; domyślnie: runs/ obok scenariusza
 cli-arg-replay-step-timeout = Czas na każdy krok, w milisekundach
 cli-cmd-replay-judge = Ponownie ocenić folder przebiegu, na miejscu, według kryteriów
 cli-arg-replay-run-dir = Folder agenta przebiegu do oceny
+cli-arg-replay-judge-final-only = Oceń tylko końcową prezentację; dawne oceny kroków zostaną usunięte
 cli-arg-replay-judge = Polecenie oceniającego, dzielone jak wiersz powłoki, ale nigdy nie uruchamiane przez powłokę; domyślnie: claude -p
 cli-arg-replay-judge-model = Model domyślnego polecenia oceniającego
 cli-arg-replay-judge-samples = Wywołania oceniającego na przebieg oceny, uśrednione (co najmniej 1)
+cli-arg-replay-final-judge-samples = Wywołania oceniającego dla końcowej prezentacji, uśrednione (domyślnie: --judge-samples)
 cli-arg-replay-judge-timeout = Czas dla oceniającego na każdy krok, w sekundach
 cli-arg-replay-final-judge-timeout = Czas dla oceniającego na końcową prezentację, w sekundach
 cli-arg-replay-no-judge = Nie oceniać przebiegu
@@ -269,12 +271,14 @@ cli-replay-error-bad-train-config = Nieprawidłowa opcja treningu: { $reason }
 cli-replay-error-baseline-failed = Odtworzenie bazowe nie dało żadnej oceny: { $reason }
 cli-replay-error-train-not-resumable = Nie można wznowić treningu: { $reason ->
        [no-setup] plik train.json pochodzi sprzed --resume i nie zawiera konfiguracji
+       [older-format] plik train.json zapisała starsza wersja, której wyników ta nie potrafi odczytać
        [scenario-differs] scenariusz różni się od scenariusza treningu
        [train-range-differs] zakres treningowy różni się od zapisanego
        [holdout-range-differs] zakres kontrolny różni się od zakresu treningu
        [start-variant-differs] wariant początkowy różni się od wariantu treningu
        [judge-differs] sędzia różni się od sędziego treningu
        [judge-samples-differ] liczba próbek sędziego różni się od liczby w treningu
+       [final-judge-samples-differ] liczba próbek sędziego dla końcowej prezentacji różni się od liczby w treningu
        [rubric-differs] rubryka różni się od rubryki treningu
        [update-packs-differs] --update-packs różni się od ustawienia treningu
        [train-base-differs] punkt kontrolny, od którego zaczyna się zakres treningowy, różni się od zapisanego
@@ -290,7 +294,7 @@ cli-replay-error-optimizer-wrote-outside = Optymalizator zmienił { $path } poza
 cli-replay-error-optimizer-failed = Optymalizator zawiódł: { $message }
 cli-replay-error-child-io = Nie można odczytać wyjścia { $program }: { $message }
 cli-replay-error-guard-too-many-files = { $root } zawiera ponad { $limit } wpisów do pilnowania podczas treningu
-cli-replay-error-judge-samples-too-few = Trening wymaga co najmniej 2 próbek sędziego, nie { $samples }
+cli-replay-error-judge-samples-too-few = Trening wymaga co najmniej 2 próbek sędziego dla końcowej prezentacji, nie { $samples }
 cli-replay-error-base-step-failed = Krok { $step } przebiegu bazowego { $path } nie powiódł się: nie można od niego wznowić
 cli-cmd-replay-train = Trenuj warianty instrukcji i pakietów: optymalizator je proponuje, odtworzenia i sędzia je oceniają
 cli-arg-replay-train-base = Folder agenta wcześniejszego przebiegu, z którego punktów kontrolnych wznawiają oba zakresy
@@ -302,7 +306,7 @@ cli-arg-replay-train-out = Folder treningu; domyślnie: train/ obok scenariusza
 cli-arg-replay-train-variant = Folder wariantu startowego (instructions/ i packs/); domyślnie: wbudowane instrukcje
 cli-arg-replay-train-optimizer = Polecenie optymalizatora, dzielone jak wiersz powłoki, ale nigdy nie uruchamiane przez powłokę; domyślnie: claude -p
 cli-arg-replay-train-optimizer-timeout = Czas dla optymalizatora na każdą propozycję, w sekundach
-cli-arg-replay-train-judge-samples = Wywołania sędziego na przebieg, uśrednione (co najmniej 2)
+cli-arg-replay-train-final-judge-samples = Wywołania sędziego dla końcowej prezentacji każdego zakresu, uśrednione (co najmniej 2)
 cli-arg-replay-train-allow-unknown-cost = Kontynuuj trening, gdy niektóre wywołania nie podają kosztu
 cli-arg-replay-train-resume = Wznów trening z folderu wyjściowego, używając ponownie jego ukończonych i ocenionych przebiegów
 cli-replay-train-done = Trening zapisano w { $dir }. Iteracje: { $iterations }, najlepszy wariant: { $best }, znany koszt: { $cost } USD, wywołania o nieznanym koszcie: { $unknown }

@@ -95,9 +95,11 @@ cli-arg-replay-out = 執行結果資料夾；預設值：情境旁的 runs/
 cli-arg-replay-step-timeout = 每一步的時限，單位為毫秒
 cli-cmd-replay-judge = 依評分標準就地重新評判一個執行資料夾
 cli-arg-replay-run-dir = 要評判的執行的代理資料夾
+cli-arg-replay-judge-final-only = 只評審最終簡報；各步驟的舊評審結果會被刪除
 cli-arg-replay-judge = 評判命令，依 shell 行拆分，但絕不透過 shell 執行；預設：claude -p
 cli-arg-replay-judge-model = 預設評判命令的模型
 cli-arg-replay-judge-samples = 每輪評判的呼叫次數，取平均（至少 1）
+cli-arg-replay-final-judge-samples = 對最終簡報呼叫評審的次數，取平均（預設：--judge-samples）
 cli-arg-replay-judge-timeout = 每個步驟給評判的時間，單位為秒
 cli-arg-replay-final-judge-timeout = 最終簡報給評判的時間，單位為秒
 cli-arg-replay-no-judge = 不評判此次執行
@@ -246,12 +248,14 @@ cli-replay-error-bad-train-config = 訓練選項無效:{ $reason }
 cli-replay-error-baseline-failed = 基準重播沒有得到分數:{ $reason }
 cli-replay-error-train-not-resumable = 無法恢復訓練:{ $reason ->
        [no-setup] train.json 早於 --resume，未記錄任何設定
+       [older-format] train.json 由舊版本寫入，此版本無法讀取其分數
        [scenario-differs] 情境與訓練時不同
        [train-range-differs] 訓練範圍與記錄的不同
        [holdout-range-differs] 驗證範圍與訓練時不同
        [start-variant-differs] 起始變體與訓練時不同
        [judge-differs] 評判與訓練時不同
        [judge-samples-differ] 評判樣本數與訓練時不同
+       [final-judge-samples-differ] 最終簡報的評判樣本數與訓練時不同
        [rubric-differs] 評分標準與訓練時不同
        [update-packs-differs] --update-packs 與訓練時不同
        [train-base-differs] 訓練範圍起始的檢查點與記錄的不同
@@ -267,7 +271,7 @@ cli-replay-error-optimizer-wrote-outside = 最佳化器修改了變體資料夾�
 cli-replay-error-optimizer-failed = 最佳化器失敗:{ $message }
 cli-replay-error-child-io = 無法讀取 { $program } 的輸出:{ $message }
 cli-replay-error-guard-too-many-files = { $root } 中需在訓練期間監看的項目超過 { $limit }個
-cli-replay-error-judge-samples-too-few = 訓練至少需要 2個評審樣本,而非 { $samples }
+cli-replay-error-judge-samples-too-few = 訓練至少需要2個最終簡報的評審樣本，而不是{ $samples }個
 cli-replay-error-base-step-failed = 基礎執行 { $path } 的第 { $step } 步失敗:無法從那裡繼續
 cli-cmd-replay-train = 訓練指示與套件的變體:最佳化器提出變體,重播與評審為其評分
 cli-arg-replay-train-base = 先前執行的代理程式資料夾,兩個範圍都從它的檢查點繼續
@@ -279,7 +283,7 @@ cli-arg-replay-train-out = 訓練資料夾;預設:情境旁的 train/
 cli-arg-replay-train-variant = 起始變體資料夾(instructions/ 與 packs/);預設:內建指示
 cli-arg-replay-train-optimizer = 最佳化器命令,依 shell 行拆分但絕不經由 shell 執行;預設:claude -p
 cli-arg-replay-train-optimizer-timeout = 每次提議給最佳化器的時間,單位為秒
-cli-arg-replay-train-judge-samples = 每輪評審呼叫次數,取平均(至少 2)
+cli-arg-replay-train-final-judge-samples = 對每個範圍的最終簡報呼叫評審的次數，取平均（至少2次）
 cli-arg-replay-train-allow-unknown-cost = 部分呼叫未回報成本時繼續訓練
 cli-arg-replay-train-resume = 恢復輸出資料夾中已有的訓練,重用其已完成並已評審的執行
 cli-replay-train-done = 訓練已寫入 { $dir }。迭代:{ $iterations },最佳變體:{ $best },已知成本:{ $cost } 美元,成本未知的呼叫:{ $unknown }

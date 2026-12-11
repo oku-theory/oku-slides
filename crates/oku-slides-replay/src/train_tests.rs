@@ -8,7 +8,7 @@ use time::OffsetDateTime;
 
 use super::*;
 use crate::run::{AgentSpec, RunMeta, StepRecord, StopReason};
-use crate::scores::{Judged, Scores, Verdict};
+use crate::scores::{Judged, Scores, Verdict, Weights};
 use crate::{ReplayError, ReplayErrorKind, StepRange};
 use oku_slides_platform::config::Target;
 
@@ -38,6 +38,7 @@ pub(crate) fn setup() -> TrainSetup {
         variant_sha256: variant_hash(&files),
         judge_model: "judge".into(),
         judge_samples: 1,
+        final_judge_samples: 2,
         rubric_sha256: "rubric".into(),
         packs_updated: false,
         train_base: None,
@@ -53,6 +54,8 @@ pub(crate) fn config(agents: &[&str], iterations: u32) -> TrainConfig {
         max_cost_usd: 100.0,
         patience: 3,
         min_margin: 0.1,
+        z: 1.645,
+        weights: Weights::default(),
         allow_unknown_cost: false,
     }
 }
@@ -100,11 +103,13 @@ pub(crate) fn record(final_judged: Option<Judged>) -> RunRecord {
     }
 }
 
+/// Two samples scoring `headline ∓ spread / 2` on every criterion, whatever the weights.
 pub(crate) fn verdict(headline: f32, spread: f32, cost_usd: Option<f64>) -> Judged {
-    let scores = Scores::from_values([3.0; 6]);
+    let sample =
+        |v: f32| Verdict { scores: Scores::from_values([v; 6]), per_slide: Vec::new(), summary: String::new() };
     Judged::Verdict {
-        samples: vec![Verdict { scores, per_slide: Vec::new(), summary: String::new() }],
-        mean: scores,
+        samples: vec![sample(headline - spread / 2.0), sample(headline + spread / 2.0)],
+        mean: Scores::from_values([headline; 6]),
         headline,
         spread,
         cost_usd,
@@ -229,9 +234,9 @@ fn train_baseline_sets_bests() {
 }
 
 #[test]
-fn train_margin_uses_baseline_noise_when_larger() {
+fn train_margin_uses_baseline_replay_noise() {
     let d = dirs();
-    // Baseline 3.0 and 3.4: best 3.2, noise 0.4; a gain of 0.3 is noise.
+    // Baseline 3.0 and 3.4: best 3.2, replay variance 0.08, margin 1.645 · √(0.08 · 1.5) ≈ 0.57.
     let mut script = Script::new(vec![ok(3.0), ok(3.4), ok(3.0), ok(3.5), ok(3.0)], vec![Plan::Write("v1", Some(0.0))]);
     let log = trained(&mut script, &config(&["a"], 1), &d);
     assert_that!(kept(&log)).is_equal_to(vec![true, false]);
@@ -332,12 +337,49 @@ fn train_rejects_gain_equal_to_margin() {
 }
 
 #[test]
-fn train_margin_uses_spread_when_larger() {
+fn train_margin_uses_judge_noise_of_the_samples() {
     let d = dirs();
-    let replays = vec![ok(3.0), ok(3.0), ok(3.0), spread(3.3, 0.5), ok(3.0)];
+    // Samples 2.8 and 3.8: pooled sample variance 0.5 / 5, over 2 samples 0.05; margin ≈ 0.45.
+    let replays = vec![ok(3.0), ok(3.0), ok(3.0), spread(3.3, 1.0), ok(3.0)];
     let mut script = Script::new(replays, vec![Plan::Write("v1", Some(0.0))]);
     let log = trained(&mut script, &config(&["a"], 1), &d);
     assert_that!(kept(&log)).is_equal_to(vec![true, false]);
+}
+
+#[test]
+fn train_keeps_gain_above_standard_error_though_below_largest_spread() {
+    let d = dirs();
+    // Two ranges' samples 0.4 apart: the old margin (largest spread) was 0.4. Pooled over the five
+    // ranges, the judge variance of a mean is 0.016 and the margin 1.645 · √(0.016 · 1.5) ≈ 0.25.
+    let replays = vec![spread(3.0, 0.4), ok(3.0), spread(3.0, 0.4), ok(3.3), ok(3.0)];
+    let mut script = Script::new(replays, vec![Plan::Write("v1", Some(0.0))]);
+    let log = trained(&mut script, &config(&["a"], 1), &d);
+    assert_that!(kept(&log)).is_equal_to(vec![true, true]);
+}
+
+#[test]
+fn train_regression_margin_is_per_agent_wider_than_the_gain_margin() {
+    let d = dirs();
+    // Replay variance 0.02 per agent: gain margin over two agents 1.645 · √(0.02 · 1.5 / 2) ≈ 0.20,
+    // train regression margin of one agent ≈ 0.28. Agent b drops 0.25: within its own noise.
+    let baseline = vec![ok(3.0), ok(3.2), ok(3.0), ok(3.0), ok(3.2), ok(3.0)];
+    let iteration = vec![ok(3.9), ok(3.0), ok(2.85), ok(3.0)];
+    let mut script = Script::new([baseline, iteration].concat(), vec![Plan::Write("v1", Some(0.0))]);
+    let log = trained(&mut script, &config(&["a", "b"], 1), &d);
+    assert_that!(kept(&log)).is_equal_to(vec![true, true]);
+}
+
+#[test]
+fn train_config_one_final_judge_sample_is_refused() {
+    let mut cfg = config(&["a"], 1);
+    cfg.setup.final_judge_samples = 1;
+    assert_that!(cfg.validate().map_err(|e| e.kind())).is_err_containing(ReplayErrorKind::BadTrainConfig);
+}
+
+#[test]
+fn train_config_zero_z_is_refused() {
+    let cfg = TrainConfig { z: 0.0, ..config(&["a"], 1) };
+    assert_that!(cfg.validate().map_err(|e| e.kind())).is_err_containing(ReplayErrorKind::BadTrainConfig);
 }
 
 #[test]

@@ -12,14 +12,19 @@ use oku_slides_platform::storage::Storage;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{BadTrainConfigSnafu, BaselineFailedSnafu, ReplayError, ReplayErrorKind, UnknownCostSnafu};
+use crate::noise::Margin;
+use crate::not_resumable::NotResumable;
 use crate::range::StepRange;
 use crate::run::{AgentSpec, CostTotal, RunRecord, write_bytes, write_json};
-use crate::scores::Judged;
+use crate::scores::{Judged, Weights};
 use crate::train_resume::{Resume, Resumption, TrainSetup, TrainState, restore, take_reusable};
 use crate::variant::{VariantFiles, copy_variant, validate_variant, variant_hash};
 
 /// The training log, in the output folder.
 pub const TRAIN_FILE: &str = "train.json";
+
+/// The `train.json` format this version writes; an older one cannot be resumed.
+const TRAIN_FORMAT: u32 = 1;
 /// Largest `train.json` read back.
 const MAX_TRAIN_BYTES: u64 = 16 * 1024 * 1024;
 /// The optimizer's instructions; the paths and the variant's files follow them.
@@ -40,20 +45,30 @@ pub struct TrainConfig {
     pub patience: u32,
     /// Smallest noise margin.
     pub min_margin: f32,
+    /// Standard errors of the judged noise a gain must pass, and a regression must stay within.
+    pub z: f32,
+    /// The scenario's weights: each judge sample's headline, for the judge's noise.
+    pub weights: Weights,
     /// Go on when some cost is unknown (the cap then undercounts).
     pub allow_unknown_cost: bool,
 }
 
 impl TrainConfig {
-    /// Checks the cost cap is finite and not negative, the margin too, and some agent is given.
+    /// Checks the cost cap is finite and not negative, the margin too, `z` finite and positive,
+    /// the final deck judged twice at least, the weights valid and some agent given.
     ///
     /// # Errors
-    /// `BadTrainConfig`.
+    /// `BadTrainConfig`; `BadWeights`.
     pub fn validate(&self) -> Result<(), ReplayError> {
+        self.weights.validate()?;
         let reason = if !self.max_cost_usd.is_finite() || self.max_cost_usd < 0.0 {
             "the cost cap must be a finite number, not negative"
         } else if !self.min_margin.is_finite() || self.min_margin < 0.0 {
             "the margin must be a finite number, not negative"
+        } else if !self.z.is_finite() || self.z <= 0.0 {
+            "the standard errors of the margin must be a finite number above zero"
+        } else if self.setup.final_judge_samples < 2 {
+            "the final deck needs at least two judge samples, to measure the judge's noise"
         } else if self.agents.is_empty() {
             "at least one agent is needed"
         } else {
@@ -119,6 +134,9 @@ pub struct Iteration {
 /// The whole training: every iteration, the best variant and the cost.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TrainLog {
+    /// [`TRAIN_FORMAT`] when written; 0 in a log older than the judged noise margin.
+    #[serde(default)]
+    pub format: u32,
     /// The agents, in the order of each iteration's scores.
     pub agents: Vec<AgentSpec>,
     /// Every iteration, in order.
@@ -142,29 +160,42 @@ impl TrainLog {
     /// Reads `dir/train.json`.
     ///
     /// # Errors
-    /// `Read` when it cannot be read, is too large or is not a training log.
+    /// `Read` when it cannot be read, is too large or is not a training log;
+    /// `TrainNotResumable` when an older version wrote it.
     pub fn load(storage: &Storage, dir: &Path) -> Result<Self, ReplayError> {
+        /// The format alone: an older log's other fields may not parse.
+        #[derive(Deserialize)]
+        struct Format {
+            #[serde(default)]
+            format: u32,
+        }
         let path = dir.join(TRAIN_FILE);
         let bytes = storage.read_limited(&path, MAX_TRAIN_BYTES).map_err(|e| ReplayError::read(&path, e))?;
+        let Format { format } = serde_json::from_slice(&bytes).map_err(|e| ReplayError::read(&path, e))?;
+        if format < TRAIN_FORMAT {
+            return Err(ReplayError::train_not_resumable(NotResumable::OlderFormat));
+        }
         serde_json::from_slice(&bytes).map_err(|e| ReplayError::read(&path, e))
     }
 }
 
-/// A judged range: its headline and judge spread.
+/// A judged range: its headline and each judge sample's.
 struct Score {
     headline: f32,
-    spread: f32,
+    samples: Vec<f32>,
 }
 
 /// The headline of `run`, or why it has none (a `judge-timeout` reason is kept as is).
-fn score(run: &RangeRun) -> Result<Score, String> {
+fn score(run: &RangeRun, weights: &Weights) -> Result<Score, String> {
     if let Some(error) = &run.error {
         return Err(error.clone());
     }
     match run.record.as_ref().and_then(|r| r.final_judged.as_ref()) {
         None => Err("the final deck was not judged".to_owned()),
         Some(Judged::Unjudged { reason, .. }) => Err(reason.clone()),
-        Some(Judged::Verdict { headline, spread, .. }) => Ok(Score { headline: *headline, spread: *spread }),
+        Some(Judged::Verdict { headline, samples, .. }) => {
+            Ok(Score { headline: *headline, samples: samples.iter().map(|v| weights.headline(&v.scores)).collect() })
+        }
     }
 }
 
@@ -220,9 +251,10 @@ impl State<'_> {
         self.save()
     }
 
-    fn margin(&self, spread: f32) -> f32 {
-        let n = &self.nums;
-        self.cfg.min_margin.max(n.noise).max(n.floor_spread).max(n.best_spread).max(spread)
+    /// The margin of a mean of one replay per agent over `agents` against `best_runs` replays.
+    fn margin(&self, best_runs: u32, agents: u32) -> f32 {
+        let m = Margin { z: self.cfg.z, min: self.cfg.min_margin, new_runs: 1, best_runs, agents };
+        self.nums.noise.margin(&m)
     }
 }
 
@@ -273,6 +305,7 @@ pub fn train(
         out,
         storage,
         log: TrainLog {
+            format: TRAIN_FORMAT,
             agents: cfg.agents.clone(),
             iterations: Vec::new(),
             best: base_dir.clone(),
@@ -334,6 +367,7 @@ fn baseline(
         reason: "baseline".to_owned(),
     };
     let cfg = state.cfg;
+    let mut pairs = Vec::new();
     for agent in &cfg.agents {
         let mut runs = Vec::new();
         for range in [&cfg.setup.train, &cfg.setup.train, &cfg.setup.holdout] {
@@ -348,8 +382,11 @@ fn baseline(
                 state.spend(run.cost)?;
                 run
             };
-            match score(&run) {
-                Ok(s) => runs.push(s),
+            match score(&run, &cfg.weights) {
+                Ok(s) => {
+                    state.nums.noise.add_samples(&s.samples);
+                    runs.push(s);
+                }
                 Err(reason) => {
                     let reason = format!("{} {}..{}: {reason}", agent.dir_name(), range.first, range.last);
                     it.kept = false;
@@ -363,12 +400,12 @@ fn baseline(
         let n = &mut state.nums;
         n.best_train.push(f32::midpoint(t1.headline, t2.headline));
         n.holdout_floor.push(h.headline);
-        n.noise = n.noise.max((t1.headline - t2.headline).abs());
-        n.best_spread = n.best_spread.max(t1.spread).max(t2.spread);
-        n.floor_spread = n.floor_spread.max(h.spread);
+        pairs.push((t1.headline, t2.headline));
         it.train.push(Some(f32::midpoint(t1.headline, t2.headline)));
         it.holdout.push(Some(h.headline));
     }
+    state.nums.noise.set_replay_pairs(&pairs);
+    state.nums.best_runs = 2;
     state.baselined = true;
     state.record(it)
 }
@@ -416,7 +453,6 @@ fn iteration(bench: &mut dyn Bench, state: &mut State<'_>, n: u32) -> Result<boo
         state.record(it)?;
         return Ok(false);
     }
-    let mut spread = 0.0_f32;
     let mut trains = Vec::new();
     let mut holdouts = Vec::new();
     let cfg = state.cfg;
@@ -424,9 +460,8 @@ fn iteration(bench: &mut dyn Bench, state: &mut State<'_>, n: u32) -> Result<boo
         for (range, holdout) in [(&cfg.setup.train, false), (&cfg.setup.holdout, true)] {
             let run = bench.replay(&proposal.variant, agent, range);
             state.spend(run.cost)?;
-            match score(&run) {
+            match score(&run, &cfg.weights) {
                 Ok(s) => {
-                    spread = spread.max(s.spread);
                     let slot = if holdout { &mut it.holdout[i] } else { &mut it.train[i] };
                     *slot = Some(s.headline);
                     if holdout { holdouts.push(s) } else { trains.push(s) }
@@ -443,21 +478,19 @@ fn iteration(bench: &mut dyn Bench, state: &mut State<'_>, n: u32) -> Result<boo
         state.record(it)?;
         return Ok(false);
     }
-    let margin = state.margin(spread);
+    // Pooled only now: `spend` saves the state, and a resume reuses this iteration's finished runs.
+    for s in trains.iter().chain(&holdouts) {
+        state.nums.noise.add_samples(&s.samples);
+    }
+    // The best's train headlines rest on `best_runs` replays each, the holdout floor on one.
+    let best_runs = state.nums.best_runs;
+    #[expect(clippy::cast_possible_truncation, reason = "a handful of agents")]
+    let agents = cfg.agents.len() as u32;
+    let margin = state.margin(best_runs, agents);
     let train: Vec<f32> = trains.iter().map(|s| s.headline).collect();
+    let holdout: Vec<f32> = holdouts.iter().map(|s| s.headline).collect();
     let gain = mean(&train) - mean(&state.nums.best_train);
-    let regressed = cfg.agents.iter().enumerate().find_map(|(i, agent)| {
-        let name = agent.dir_name();
-        let n = &state.nums;
-        if train[i] < n.best_train[i] - margin {
-            Some(format!("{name} regresses on train ({:.3} < {:.3})", train[i], n.best_train[i] - margin))
-        } else if holdouts[i].headline < n.holdout_floor[i] - margin {
-            let floor = n.holdout_floor[i] - margin;
-            Some(format!("{name} regresses on holdout ({:.3} < {floor:.3})", holdouts[i].headline))
-        } else {
-            None
-        }
-    });
+    let regressed = regression(state, &train, &holdout);
     it.kept = gain > margin && regressed.is_none();
     it.reason = match regressed {
         Some(why) => why,
@@ -466,13 +499,31 @@ fn iteration(bench: &mut dyn Bench, state: &mut State<'_>, n: u32) -> Result<boo
     };
     if it.kept {
         state.nums.best_train = train;
-        state.nums.best_spread = trains.iter().map(|s| s.spread).fold(0.0, f32::max);
+        state.nums.best_runs = 1;
         state.best = files;
         state.log.best = proposal.variant;
     }
     let kept = it.kept;
     state.record(it)?;
     Ok(kept)
+}
+
+/// The first agent whose `train` or `holdout` headline falls below the best's by more than its
+/// per-agent margin, and why.
+fn regression(state: &State<'_>, train: &[f32], holdout: &[f32]) -> Option<String> {
+    let n = &state.nums;
+    let (train_margin, holdout_margin) = (state.margin(n.best_runs, 1), state.margin(1, 1));
+    state.cfg.agents.iter().enumerate().find_map(|(i, agent)| {
+        let name = agent.dir_name();
+        let (train_floor, holdout_floor) = (n.best_train[i] - train_margin, n.holdout_floor[i] - holdout_margin);
+        if train[i] < train_floor {
+            Some(format!("{name} regresses on train ({:.3} < {train_floor:.3})", train[i]))
+        } else if holdout[i] < holdout_floor {
+            Some(format!("{name} regresses on holdout ({:.3} < {holdout_floor:.3})", holdout[i]))
+        } else {
+            None
+        }
+    })
 }
 
 /// The optimizer's prompt: its instructions, the folders it works with and their files.

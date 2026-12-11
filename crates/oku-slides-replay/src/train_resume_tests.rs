@@ -155,6 +155,20 @@ fn resume_of_a_log_without_setup_is_refused() {
 }
 
 #[test]
+fn resume_of_a_log_of_an_older_format_is_refused() {
+    let d = dirs();
+    failed_baseline(&d);
+    // Written before the format was recorded: its scores are not this version's.
+    let path = d.out.join(crate::TRAIN_FILE);
+    let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("read: {e}"));
+    let mut json: serde_json::Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("json: {e}"));
+    json.as_object_mut().and_then(|o| o.remove("format")).unwrap_or_else(|| panic!("no format"));
+    fs::write(&path, json.to_string()).unwrap_or_else(|e| panic!("write: {e}"));
+    let got = TrainLog::load(&storage(), &d.out).map_err(|e| refusal(&e));
+    assert_that!(got).is_err_containing(not_resumable("older-format", None));
+}
+
+#[test]
 fn resume_with_a_changed_best_variant_is_refused() {
     let d = dirs();
     let mut first = Script::new(vec![ok(3.0), ok(3.0), ok(3.0)], vec![]);
@@ -188,17 +202,19 @@ fn setup_differs_names_the_first_differing_field() {
     assert_that!(saved.differs(&saved)).is_none();
 }
 
-/// A bench that reads the saved cost before each replay.
+/// A bench that reads the saved cost and judge degrees of freedom before each replay.
 struct Spy<'a> {
     inner: Script,
     out: &'a Path,
     costs: Vec<f64>,
+    dfs: Vec<Option<u32>>,
 }
 
 impl Bench for Spy<'_> {
     fn replay(&mut self, variant: &Path, agent: &crate::run::AgentSpec, range: &StepRange) -> RangeRun {
         let log = TrainLog::load(&storage(), self.out).unwrap_or_else(|e| panic!("{e}"));
         self.costs.push(log.cost.known_usd);
+        self.dfs.push(log.state.map(|s| s.noise.judge_df));
         self.inner.replay(variant, agent, range)
     }
 
@@ -210,8 +226,20 @@ impl Bench for Spy<'_> {
 #[test]
 fn train_saves_its_cost_after_every_replay() {
     let d = dirs();
-    let mut spy = Spy { inner: Script::new(vec![ok(3.0), ok(3.0), ok(3.0)], vec![]), out: &d.out, costs: Vec::new() };
+    let inner = Script::new(vec![ok(3.0), ok(3.0), ok(3.0)], vec![]);
+    let mut spy = Spy { inner, out: &d.out, costs: Vec::new(), dfs: Vec::new() };
     train(&mut spy, &config(&["a"], 0), &d.start, &d.out, &storage(), None).unwrap_or_else(|e| panic!("{e}"));
     assert_that!(spy.costs).is_equal_to(vec![0.0, 1.5, 3.0]);
     assert_that!(saved(&d).cost).is_equal_to(CostTotal { known_usd: 4.5, unknown_turns: 0 });
+}
+
+#[test]
+fn train_saves_no_judge_noise_of_an_unfinished_iteration() {
+    let d = dirs();
+    // Saved mid-iteration, the train run's samples would be pooled again when a resume reuses it.
+    let inner = Script::new(vec![ok(3.0); 10], vec![Plan::Write("v1", Some(0.0))]);
+    let mut spy = Spy { inner, out: &d.out, costs: Vec::new(), dfs: Vec::new() };
+    train(&mut spy, &config(&["a", "b"], 1), &d.start, &d.out, &storage(), None).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(spy.dfs).is_equal_to([vec![None; 6], vec![Some(6); 4]].concat());
+    assert_that!(saved(&d).state.map(|s| s.noise.judge_df)).is_equal_to(Some(10));
 }

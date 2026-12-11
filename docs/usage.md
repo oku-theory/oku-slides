@@ -397,7 +397,7 @@ oku-slides replay run scn/scenario.toml --steps 1..20 --no-judge
 oku-slides replay run scn/scenario.toml --agent claude --agent codex:o3   # one run per agent
 oku-slides replay run scn/scenario.toml --agent claude:claude-haiku-5-5+claude:claude-sonnet-5-5   # routed pair
 oku-slides replay run scn/scenario.toml --from 21 --base scn/runs/<stamp>/claude
-oku-slides replay judge --scenario scn/scenario.toml scn/runs/<stamp>/claude   # re-judge in place
+oku-slides replay judge --scenario scn/scenario.toml scn/runs/<stamp>/claude   # re-judge in place; --final-only: final deck only
 oku-slides replay compare scn/runs/<a>/claude scn/runs/<b>/claude              # compare.html
 oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
   --train 21..40 --holdout 41..50 --max-cost 40
@@ -424,6 +424,7 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
 - **Judge flags** (`run`, `judge`, `train`): `--judge "<command>"` (split like a shell line,
   never run through a shell; default `claude -p`), `--judge-model` (default `opus`; pick one
   none of the compared agents uses), `--judge-samples N` (calls averaged per pass),
+  `--final-judge-samples N` (calls averaged on the final deck; default: `--judge-samples`),
   `--judge-timeout` (300 s per step), `--final-judge-timeout` (900 s for the final deck). The
   judge scores six criteria from 1 to 5, weighted into a headline; an invalid answer is retried
   once, then the step is recorded unjudged with the raw output. A step's judge sees the slides
@@ -445,15 +446,19 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
   the train and the holdout ranges), `--variant <start dir>` (default: the built-in
   instructions), `--update-packs` (as for `run`, on every replay; the base run keeps its
   pins), `--optimizer "<command>"` (default `claude -p`), `--optimizer-timeout` (1800 s),
-  `--allow-unknown-cost`, `--judge-samples` (at least 2, default 2). The baseline replays the
+  `--allow-unknown-cost`, `--judge-samples` (steps, default 1), `--final-judge-samples` (at
+  least 2, default 4). The baseline replays the
   train range twice and the holdout once; each iteration the optimizer edits a copy of the
   best variant, which is replayed and kept only if it beats the best by more than the noise
-  margin with no holdout or agent regression. Training stops after three iterations without
+  margin with no holdout or agent regression. The margin is 1.645 standard errors of the
+  difference (at least 0.1): the variance of a range's headline is the judge's (its final
+  samples' variance pooled over every judged range, over the samples per deck) or the
+  replay's (the baseline's two train replays), whichever is larger. Training stops after three iterations without
   gain. The repository is never changed: promote a variant by hand (instructions into
   `crates/oku-slides-agent/src/instructions/`, packs into `typst/oku-slides/packs/`).
   `--resume` goes on with the training already in `<out>` after an interruption, with the same
   scenario, ranges, agents, judge, samples, start variant, `--update-packs` and `--base`
-  checkpoints, or it is refused. Completed iterations are kept as logged; a failed baseline is
+  checkpoints, or it is refused; a training an older version wrote cannot be resumed. Completed iterations are kept as logged; a failed baseline is
   redone, reusing each finished, judged run of the start variant made with the same options
   (`train.json` lists them under `resumes`); a run that failed is replayed, never patched. An
   interrupted iteration's `variant-NN/` and `evidence-NN/` are renamed `*-interrupted-K` and
@@ -500,9 +505,10 @@ the cost of each turn and judge pass, and the report sums them; a missing cost s
 unknown, never as zero. A full
 scenario of a hundred prompts or more takes hours; replay a range (`--steps`, or `--from`
 with `--base`) to iterate. Each judge sample is one call per judged step plus one for the
-final deck, so `--judge-samples` multiplies the judge cost. `train` costs at least three
-range replays for the baseline plus one or two per iteration, all judged with two samples or
-more; `--max-cost` caps it, and an unknown cost stops it unless `--allow-unknown-cost`.
+final deck, so `--judge-samples` and `--final-judge-samples` multiply the judge cost.
+`replay judge --final-only` judges only the final deck. `train` costs at least three
+range replays for the baseline plus one or two per iteration, each final deck judged with
+`--final-judge-samples` samples; `--max-cost` caps it, and an unknown cost stops it unless `--allow-unknown-cost`.
 `train.json` holds the cost spent after every replay and optimizer call, so an interrupted
 training's cost is known and `--resume` counts it against `--max-cost`.
 

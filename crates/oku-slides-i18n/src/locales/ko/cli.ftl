@@ -95,9 +95,11 @@ cli-arg-replay-out = 실행 결과 폴더; 기본값: 시나리오 옆의 runs/
 cli-arg-replay-step-timeout = 각 단계에 주는 시간(밀리초)
 cli-cmd-replay-judge = 실행 폴더를 그 자리에서 루브릭에 따라 다시 평가합니다
 cli-arg-replay-run-dir = 평가할 실행의 에이전트 폴더
+cli-arg-replay-judge-final-only = 최종 덱만 평가합니다. 단계의 이전 평가는 삭제됩니다
 cli-arg-replay-judge = 평가자 명령, 셸 줄처럼 나누지만 셸로 실행하지는 않습니다. 기본값: claude -p
 cli-arg-replay-judge-model = 기본 평가자 명령의 모델
 cli-arg-replay-judge-samples = 평가 회차당 평가자 호출 수, 평균을 냅니다 (최소 1)
+cli-arg-replay-final-judge-samples = 최종 덱에 대한 평가자 호출 수, 평균을 냅니다 (기본값: --judge-samples)
 cli-arg-replay-judge-timeout = 각 단계에서 평가자에게 주는 시간(초)
 cli-arg-replay-final-judge-timeout = 최종 덱에서 평가자에게 주는 시간(초)
 cli-arg-replay-no-judge = 실행을 평가하지 않음
@@ -246,12 +248,14 @@ cli-replay-error-bad-train-config = 잘못된 학습 옵션: { $reason }
 cli-replay-error-baseline-failed = 기준 재생에서 점수를 얻지 못했습니다: { $reason }
 cli-replay-error-train-not-resumable = 학습을 재개할 수 없습니다: { $reason ->
        [no-setup] train.json이 --resume보다 오래되어 설정이 기록되어 있지 않습니다
+       [older-format] train.json이 이전 버전에서 작성되어 이 버전에서는 점수를 읽을 수 없습니다
        [scenario-differs] 시나리오가 학습 때와 다릅니다
        [train-range-differs] 학습 범위가 기록된 것과 다릅니다
        [holdout-range-differs] 검증 범위가 학습 때와 다릅니다
        [start-variant-differs] 시작 변형이 학습 때와 다릅니다
        [judge-differs] 평가자가 학습 때와 다릅니다
        [judge-samples-differ] 평가자 샘플 수가 학습 때와 다릅니다
+       [final-judge-samples-differ] 최종 덱의 평가자 샘플 수가 학습 때와 다릅니다
        [rubric-differs] 루브릭이 학습 때와 다릅니다
        [update-packs-differs] --update-packs가 학습 때와 다릅니다
        [train-base-differs] 학습 범위가 시작하는 체크포인트가 기록된 것과 다릅니다
@@ -267,7 +271,7 @@ cli-replay-error-optimizer-wrote-outside = 최적화기가 변형 폴더 밖의 
 cli-replay-error-optimizer-failed = 최적화기 실패: { $message }
 cli-replay-error-child-io = { $program }의 출력을 읽을 수 없습니다: { $message }
 cli-replay-error-guard-too-many-files = { $root }에 학습 중 감시할 항목이 { $limit }개를 넘습니다
-cli-replay-error-judge-samples-too-few = 학습에는 심사 샘플이 2개 이상 필요합니다({ $samples }개가 아님)
+cli-replay-error-judge-samples-too-few = 학습에는 최종 덱의 심사 샘플이 2개 이상 필요합니다({ $samples }개가 아님)
 cli-replay-error-base-step-failed = 기준 실행 { $path }의 단계 { $step }이(가) 실패했습니다: 거기서 재개할 수 없습니다
 cli-cmd-replay-train = 지시문과 팩 변형을 학습합니다: 최적화기가 제안하고 재생과 심사가 점수를 매깁니다
 cli-arg-replay-train-base = 두 범위가 재개할 체크포인트를 가진 이전 실행의 에이전트 폴더
@@ -279,7 +283,7 @@ cli-arg-replay-train-out = 학습 폴더; 기본값: 시나리오 옆의 train/
 cli-arg-replay-train-variant = 시작 변형 폴더(instructions/ 및 packs/); 기본값: 내장 지시문
 cli-arg-replay-train-optimizer = 최적화기 명령, 셸 줄처럼 나누지만 셸로 실행하지 않음; 기본값: claude -p
 cli-arg-replay-train-optimizer-timeout = 제안마다 최적화기에 주는 시간(초)
-cli-arg-replay-train-judge-samples = 패스당 심사 호출 수, 평균(2 이상)
+cli-arg-replay-train-final-judge-samples = 각 범위의 최종 덱에 대한 심사 호출 수, 평균(2 이상)
 cli-arg-replay-train-allow-unknown-cost = 일부 호출이 비용을 알리지 않아도 학습을 계속합니다
 cli-arg-replay-train-resume = 출력 폴더에 있는 학습을 재개하고, 완료되어 평가된 실행을 재사용합니다
 cli-replay-train-done = 학습을 { $dir }에 기록했습니다. 반복: { $iterations }, 최적 변형: { $best }, 알려진 비용: { $cost } USD, 비용을 알 수 없는 호출: { $unknown }

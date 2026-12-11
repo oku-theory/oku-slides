@@ -18,8 +18,10 @@ pub enum SetupField {
     StartVariant,
     /// The judge's model or command.
     Judge,
-    /// Judge calls per judged deck.
+    /// Judge calls per judged step.
     JudgeSamples,
+    /// Judge calls on a range's final deck.
+    FinalJudgeSamples,
     /// The rubric's hash.
     Rubric,
     /// `--update-packs`.
@@ -36,6 +38,8 @@ pub enum SetupField {
 pub enum NotResumable {
     /// Its `train.json` predates `--resume` and records no setup.
     NoSetup,
+    /// Its `train.json` predates the judged noise margin: its scores cannot be read.
+    OlderFormat,
     /// A setup field differs from the training's.
     SetupDiffers(SetupField),
     /// The agents differ from the training's.
@@ -74,6 +78,7 @@ impl NotResumable {
     pub fn id(&self) -> &'static str {
         match self {
             Self::NoSetup => "no-setup",
+            Self::OlderFormat => "older-format",
             Self::SetupDiffers(field) => match field {
                 SetupField::Scenario => "scenario-differs",
                 SetupField::TrainRange => "train-range-differs",
@@ -81,6 +86,7 @@ impl NotResumable {
                 SetupField::StartVariant => "start-variant-differs",
                 SetupField::Judge => "judge-differs",
                 SetupField::JudgeSamples => "judge-samples-differ",
+                SetupField::FinalJudgeSamples => "final-judge-samples-differ",
                 SetupField::Rubric => "rubric-differs",
                 SetupField::UpdatePacks => "update-packs-differs",
                 SetupField::TrainBase => "train-base-differs",

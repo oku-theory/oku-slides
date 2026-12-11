@@ -28,10 +28,20 @@ pub(crate) struct JudgeArgs {
     pub judge_model: String,
     #[arg(long, default_value = "1")]
     pub judge_samples: NonZeroU8,
+    /// `None`: `judge_samples`.
+    #[arg(long)]
+    pub final_judge_samples: Option<NonZeroU8>,
     #[arg(long, default_value_t = 300, value_parser = clap::value_parser!(u64).range(1..))]
     pub judge_timeout: u64,
     #[arg(long, default_value_t = 900, value_parser = clap::value_parser!(u64).range(1..))]
     pub final_judge_timeout: u64,
+}
+
+impl JudgeArgs {
+    /// Judge calls on the final deck: `final_judge_samples`, else `judge_samples`.
+    pub(crate) fn final_samples(&self) -> NonZeroU8 {
+        self.final_judge_samples.unwrap_or(self.judge_samples)
+    }
 }
 
 /// `oku-slides replay judge`.
@@ -40,6 +50,8 @@ pub(crate) struct JudgeCmdArgs {
     pub run_dir: PathBuf,
     #[arg(long)]
     pub scenario: PathBuf,
+    #[arg(long)]
+    pub final_only: bool,
     #[command(flatten)]
     pub judge: JudgeArgs,
 }
@@ -77,14 +89,21 @@ pub(crate) struct RunArgs {
     pub judge: JudgeArgs,
     #[arg(
         long,
-        conflicts_with_all = ["judge", "judge_model", "judge_samples", "judge_timeout", "final_judge_timeout"]
+        conflicts_with_all = [
+            "judge",
+            "judge_model",
+            "judge_samples",
+            "final_judge_samples",
+            "judge_timeout",
+            "final_judge_timeout"
+        ]
     )]
     pub no_judge: bool,
 }
 
-/// `oku-slides replay train`: the judge is averaged over two samples at least.
+/// `oku-slides replay train`: the final deck's judge is averaged over four samples by default.
 #[derive(Debug, Args)]
-#[command(mut_arg("judge_samples", |a| a.default_value("2")))]
+#[command(mut_arg("final_judge_samples", |a| a.default_value("4")))]
 pub(crate) struct TrainArgs {
     pub scenario: PathBuf,
     #[arg(long)]
@@ -126,6 +145,7 @@ pub(crate) fn help(c: clap::Command, l: &Localizer) -> clap::Command {
         c.mut_arg("judge", |a| a.help(help("cli-arg-replay-judge")))
             .mut_arg("judge_model", |a| a.help(help("cli-arg-replay-judge-model")))
             .mut_arg("judge_samples", |a| a.help(help("cli-arg-replay-judge-samples")))
+            .mut_arg("final_judge_samples", |a| a.help(help("cli-arg-replay-final-judge-samples")))
             .mut_arg("judge_timeout", |a| a.help(help("cli-arg-replay-judge-timeout")))
             .mut_arg("final_judge_timeout", |a| a.help(help("cli-arg-replay-final-judge-timeout")))
     };
@@ -149,11 +169,12 @@ pub(crate) fn help(c: clap::Command, l: &Localizer) -> clap::Command {
                 .about(help("cli-cmd-replay-judge"))
                 .mut_arg("run_dir", |a| a.help(help("cli-arg-replay-run-dir")))
                 .mut_arg("scenario", |a| a.help(help("cli-arg-replay-scenario")))
+                .mut_arg("final_only", |a| a.help(help("cli-arg-replay-judge-final-only")))
         })
         .mut_subcommand("train", |c| {
             judge(c)
                 .about(help("cli-cmd-replay-train"))
-                .mut_arg("judge_samples", |a| a.help(help("cli-arg-replay-train-judge-samples")))
+                .mut_arg("final_judge_samples", |a| a.help(help("cli-arg-replay-train-final-judge-samples")))
                 .mut_arg("scenario", |a| a.help(help("cli-arg-replay-scenario")))
                 .mut_arg("agent", |a| a.help(help("cli-arg-replay-agent")))
                 .mut_arg("base", |a| a.help(help("cli-arg-replay-train-base")))

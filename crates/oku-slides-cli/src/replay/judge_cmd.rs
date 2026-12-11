@@ -45,11 +45,16 @@ pub(crate) struct JudgeOptions {
     /// The judge command line; `None`: `claude -p` with `model`.
     pub command: Option<String>,
     pub model: String,
+    /// Per judged step.
     pub samples: NonZeroU8,
+    /// On the final deck.
+    pub final_samples: NonZeroU8,
     /// Per judged step.
     pub timeout: Duration,
     /// For the final deck.
     pub final_timeout: Duration,
+    /// Judges only the final deck (`replay judge --final-only`).
+    pub final_only: bool,
 }
 
 /// A judge command, checked before the replay starts.
@@ -61,8 +66,10 @@ pub(crate) struct JudgeCommand {
     label: String,
     model: String,
     samples: NonZeroU8,
+    final_samples: NonZeroU8,
     timeout: Duration,
     final_timeout: Duration,
+    final_only: bool,
 }
 
 impl JudgeCommand {
@@ -91,8 +98,10 @@ impl JudgeCommand {
             label: opts.command.clone().unwrap_or_else(|| opts.model.clone()),
             model: opts.model.clone(),
             samples: opts.samples,
+            final_samples: opts.final_samples,
             timeout: opts.timeout,
             final_timeout: opts.final_timeout,
+            final_only: opts.final_only,
         })
     }
 
@@ -236,6 +245,8 @@ pub(crate) fn check_scenario(scenario: &Scenario, record: &RunRecord, run_dir: &
 ///
 /// The old verdicts are dropped first and the judge is named in `run.json` only by the last
 /// save, so an interrupted pass leaves verdicts attributed to no judge, never to a wrong one.
+/// With `--final-only`, only the final deck is judged: the steps' old verdicts are dropped all the
+/// same, as they may come from another judge.
 ///
 /// # Errors
 /// A run of another scenario, a reference file refused, or a file that cannot be written.
@@ -252,7 +263,11 @@ pub(crate) fn judge_run(
     let storage = &platform.storage;
     check_scenario(scenario, record, run_dir).map_err(|e| cli(e, l))?;
     let run_dir = storage::canonical(run_dir).map_err(|e| replay(&ReplayError::read(run_dir, e), l))?;
-    let judged: Vec<u32> = record.steps.iter().filter(|s| is_judged(scenario, s)).map(|s| s.id).collect();
+    let judged: Vec<u32> = if command.final_only {
+        Vec::new()
+    } else {
+        record.steps.iter().filter(|s| is_judged(scenario, s)).map(|s| s.id).collect()
+    };
     let refs = copy_references(storage, scenario, &judged, &run_dir).map_err(|e| replay(&e, l))?;
     let agent = &record.meta.agent;
     if [&agent.simple, &agent.complex].iter().any(|t| t.model.as_deref() == Some(command.label.as_str())) {
@@ -323,7 +338,7 @@ pub(crate) fn judge_run(
             final_pass: true,
         };
         let final_judge = CommandJudge { timeout: command.final_timeout, ..step_judge };
-        let judged = judge_pass(&final_judge, &input, scenario, command.samples);
+        let judged = judge_pass(&final_judge, &input, scenario, command.final_samples);
         print_pass(out, None, &judged)?;
         record.final_judged = Some(judged);
     }

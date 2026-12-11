@@ -95,9 +95,11 @@ cli-arg-replay-out = 実行結果のフォルダー; 既定: シナリオの隣�
 cli-arg-replay-step-timeout = 各ステップに与える時間 (ミリ秒)
 cli-cmd-replay-judge = 実行フォルダーをその場でルーブリックに沿って再採点します
 cli-arg-replay-run-dir = 採点する実行のエージェントフォルダー
+cli-arg-replay-judge-final-only = 最終デッキだけを評価します。ステップの古い評価は削除されます
 cli-arg-replay-judge = 採点者のコマンド。シェルの行のように分割しますが、シェルでは実行しません。既定: claude -p
 cli-arg-replay-judge-model = 既定の採点者コマンドのモデル
 cli-arg-replay-judge-samples = 1回の採点あたりの採点者の呼び出し回数 (平均を取る、1 以上)
+cli-arg-replay-final-judge-samples = 最終デッキへの評価者の呼び出し回数、平均を取ります（既定: --judge-samples）
 cli-arg-replay-judge-timeout = 各ステップで採点者に与える時間 (秒)
 cli-arg-replay-final-judge-timeout = 最終デッキで採点者に与える時間 (秒)
 cli-arg-replay-no-judge = 実行を採点しない
@@ -246,12 +248,14 @@ cli-replay-error-bad-train-config = トレーニングのオプションが無�
 cli-replay-error-baseline-failed = ベースラインの再生でスコアが得られませんでした: { $reason }
 cli-replay-error-train-not-resumable = トレーニングを再開できません: { $reason ->
        [no-setup] train.json は --resume より古く、設定が記録されていません
+       [older-format] train.json は古いバージョンで書かれており、このバージョンではスコアを読み込めません
        [scenario-differs] シナリオがトレーニング時と異なります
        [train-range-differs] トレーニング範囲が記録と異なります
        [holdout-range-differs] 検証範囲がトレーニング時と異なります
        [start-variant-differs] 開始バリアントがトレーニング時と異なります
        [judge-differs] 採点者がトレーニング時と異なります
        [judge-samples-differ] 採点者のサンプル数がトレーニング時と異なります
+       [final-judge-samples-differ] 最終デッキの採点者のサンプル数がトレーニング時と異なります
        [rubric-differs] ルーブリックがトレーニング時と異なります
        [update-packs-differs] --update-packs がトレーニング時と異なります
        [train-base-differs] トレーニング範囲の開始チェックポイントが記録と異なります
@@ -267,7 +271,7 @@ cli-replay-error-optimizer-wrote-outside = オプティマイザーがバリア�
 cli-replay-error-optimizer-failed = オプティマイザーが失敗しました: { $message }
 cli-replay-error-child-io = { $program } の出力を読み取れません: { $message }
 cli-replay-error-guard-too-many-files = { $root } にはトレーニング中に監視する項目が { $limit }件を超えています
-cli-replay-error-judge-samples-too-few = トレーニングには審査のサンプルが 2つ以上必要です({ $samples } ではなく)
+cli-replay-error-judge-samples-too-few = 学習には最終デッキの評価サンプルが2つ以上必要です（{ $samples }つではなく）
 cli-replay-error-base-step-failed = ベース実行 { $path } のステップ { $step } は失敗しています。そこから再開できません
 cli-cmd-replay-train = 指示とパックのバリアントをトレーニングします。オプティマイザーが提案し、再生と審査が採点します
 cli-arg-replay-train-base = 両方の範囲が再開に使うチェックポイントを持つ、以前の実行のエージェントフォルダー
@@ -279,7 +283,7 @@ cli-arg-replay-train-out = トレーニングのフォルダー。既定: シナ
 cli-arg-replay-train-variant = 開始バリアントのフォルダー(instructions/ と packs/)。既定: 組み込みの指示
 cli-arg-replay-train-optimizer = オプティマイザーのコマンド。シェルの行のように分割しますが、シェルでは実行しません。既定: claude -p
 cli-arg-replay-train-optimizer-timeout = 提案ごとにオプティマイザーに与える時間(秒)
-cli-arg-replay-train-judge-samples = パスごとの審査呼び出し回数(平均、2 以上)
+cli-arg-replay-train-final-judge-samples = 各範囲の最終デッキへの評価者の呼び出し回数、平均を取ります（2以上）
 cli-arg-replay-train-allow-unknown-cost = 一部の呼び出しがコストを報告しなくてもトレーニングを続ける
 cli-arg-replay-train-resume = 出力フォルダーにあるトレーニングを再開し、完了して評価済みの実行を再利用します
 cli-replay-train-done = トレーニングを { $dir } に書き込みました。反復: { $iterations }、最良のバリアント: { $best }、既知のコスト: { $cost } USD、コスト不明の呼び出し: { $unknown }

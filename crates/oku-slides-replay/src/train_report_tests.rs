@@ -35,6 +35,7 @@ fn iteration(n: u32, train: Option<f32>, kept: bool, rationale: &str) -> Iterati
 
 fn log() -> TrainLog {
     TrainLog {
+        format: 1,
         agents: vec![AgentSpec::single(Target::new("claude", None))],
         iterations: vec![
             iteration(0, Some(3.0), true, ""),

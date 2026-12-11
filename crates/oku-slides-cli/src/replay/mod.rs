@@ -54,14 +54,16 @@ pub(crate) fn run(cmd: ReplayCmd, platform: &Platform, out: &mut Out<'_>, fonts:
     }
 }
 
-/// The judge `args` ask for, checked before anything runs.
-fn judge_command(args: &JudgeArgs, platform: &Platform, out: &Out<'_>) -> Result<JudgeCommand> {
+/// The judge `args` ask for, checked before anything runs; `final_only` judges only the final deck.
+fn judge_command(args: &JudgeArgs, final_only: bool, platform: &Platform, out: &Out<'_>) -> Result<JudgeCommand> {
     let opts = JudgeOptions {
         command: args.judge.clone(),
         model: args.judge_model.clone(),
         samples: args.judge_samples,
+        final_samples: args.final_samples(),
         timeout: Duration::from_secs(args.judge_timeout),
         final_timeout: Duration::from_secs(args.final_judge_timeout),
+        final_only,
     };
     JudgeCommand::resolve(platform, &opts).map_err(|e| cli(e, out.localizer()))
 }
@@ -100,7 +102,7 @@ fn run_scenario(args: &RunArgs, platform: &Platform, out: &mut Out<'_>, fonts: F
         (None, Some(first)) => StepRange { first, last: u32::MAX },
         (None, None) => StepRange { first: scenario.steps.first().map_or(0, |s| s.id), last: u32::MAX },
     };
-    let judge = if args.no_judge { None } else { Some(judge_command(&args.judge, platform, out)?) };
+    let judge = if args.no_judge { None } else { Some(judge_command(&args.judge, false, platform, out)?) };
     let opts = DriveOptions {
         range,
         base: absolute_opt(args.base.as_ref())?,
@@ -156,7 +158,7 @@ fn judge_again(args: &JudgeCmdArgs, platform: &Platform, out: &mut Out<'_>) -> R
     let scenario = Scenario::load(&platform.storage, &absolute(&args.scenario).map_err(replay)?).map_err(replay)?;
     let run_dir = absolute(&args.run_dir).map_err(replay)?;
     let mut record = RunRecord::load(&platform.storage, &run_dir).map_err(replay)?;
-    let judge = judge_command(&args.judge, platform, out)?;
+    let judge = judge_command(&args.judge, args.final_only, platform, out)?;
     let refs = judge_run(platform, &scenario, &mut record, &run_dir, &judge, out)?;
     write_report(platform, &scenario, &record, &run_dir, &refs, l)?;
     let cost = record.cost();

@@ -1,6 +1,8 @@
+use std::num::NonZeroU8;
+
 use clap::Parser;
 use oku_slides_platform::config::Target;
-use oku_slides_replay::{AgentSpec, StepRange, TrainConfig, TrainSetup};
+use oku_slides_replay::{AgentSpec, StepRange, TrainConfig, TrainSetup, Weights};
 use speculoos::prelude::*;
 
 use super::*;
@@ -25,7 +27,8 @@ fn config(max_cost_usd: f64) -> TrainConfig {
             holdout: StepRange { first: 4, last: 4 },
             variant_sha256: String::new(),
             judge_model: "opus".into(),
-            judge_samples: 2,
+            judge_samples: 1,
+            final_judge_samples: 4,
             rubric_sha256: String::new(),
             packs_updated: false,
             train_base: None,
@@ -36,19 +39,23 @@ fn config(max_cost_usd: f64) -> TrainConfig {
         max_cost_usd,
         patience: PATIENCE,
         min_margin: MIN_MARGIN,
+        z: MARGIN_Z,
+        weights: Weights::default(),
         allow_unknown_cost: false,
     }
 }
 
 #[test]
-fn train_args_judge_samples_default_to_two() {
-    assert_that!(parse(&[]).judge.judge_samples.get()).is_equal_to(2);
-    assert_that!(check_train(&parse(&[]), &config(5.0)).is_ok()).is_true();
+fn train_args_final_judge_samples_default_to_four_and_step_samples_to_one() {
+    let args = parse(&[]);
+    assert_that!(args.judge.final_judge_samples.map(NonZeroU8::get)).is_equal_to(Some(4));
+    assert_that!(args.judge.judge_samples.get()).is_equal_to(1);
+    assert_that!(check_train(&args, &config(5.0)).is_ok()).is_true();
 }
 
 #[test]
-fn train_args_one_judge_sample_is_refused() {
-    let err = check_train(&parse(&["--judge-samples", "1"]), &config(5.0)).err();
+fn train_args_one_final_judge_sample_is_refused() {
+    let err = check_train(&parse(&["--final-judge-samples", "1"]), &config(5.0)).err();
     assert_that!(err.map(|e| e.kind())).is_equal_to(Some(ReplayCliErrorKind::JudgeSamplesTooFew));
 }
 

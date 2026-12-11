@@ -109,9 +109,11 @@ cli-arg-replay-out = Map van de uitvoeringen; standaard: runs/ naast het scenari
 cli-arg-replay-step-timeout = Tijd voor elke stap, in milliseconden
 cli-cmd-replay-judge = Een runmap opnieuw ter plekke beoordelen volgens de rubric
 cli-arg-replay-run-dir = Agentmap van de te beoordelen run
+cli-arg-replay-judge-final-only = Alleen het eindresultaat beoordelen; de oude oordelen van de stappen vervallen
 cli-arg-replay-judge = Beoordelaarsopdracht, gesplitst als een shellregel maar nooit via een shell uitgevoerd; standaard: claude -p
 cli-arg-replay-judge-model = Model van de standaard beoordelaarsopdracht
 cli-arg-replay-judge-samples = Beoordelaarsaanroepen per ronde, gemiddeld (minstens 1)
+cli-arg-replay-final-judge-samples = Beoordelaarsaanroepen op het eindresultaat, gemiddeld (standaard: --judge-samples)
 cli-arg-replay-judge-timeout = Tijd voor de beoordelaar per stap, in seconden
 cli-arg-replay-final-judge-timeout = Tijd voor de beoordelaar voor het eindresultaat, in seconden
 cli-arg-replay-no-judge = De run niet beoordelen
@@ -260,12 +262,14 @@ cli-replay-error-bad-train-config = Ongeldige trainingsoptie: { $reason }
 cli-replay-error-baseline-failed = De referentieherhaling gaf geen score: { $reason }
 cli-replay-error-train-not-resumable = De training kan niet worden hervat: { $reason ->
        [no-setup] de train.json dateert van vóór --resume en legt geen opzet vast
+       [older-format] de train.json is geschreven door een oudere versie, waarvan deze de scores niet kan lezen
        [scenario-differs] het scenario wijkt af van dat van de training
        [train-range-differs] het trainingsbereik wijkt af van het vastgelegde
        [holdout-range-differs] het controlebereik wijkt af van dat van de training
        [start-variant-differs] de startvariant wijkt af van die van de training
        [judge-differs] de beoordelaar wijkt af van die van de training
        [judge-samples-differ] het aantal beoordelaarssteekproeven wijkt af van dat van de training
+       [final-judge-samples-differ] het aantal beoordelaarssteekproeven op het eindresultaat wijkt af van dat van de training
        [rubric-differs] de rubric wijkt af van die van de training
        [update-packs-differs] --update-packs wijkt af van de training
        [train-base-differs] het controlepunt waar het trainingsbereik begint wijkt af van het vastgelegde
@@ -281,7 +285,7 @@ cli-replay-error-optimizer-wrote-outside = De optimalisator wijzigde { $path }, 
 cli-replay-error-optimizer-failed = De optimalisator is mislukt: { $message }
 cli-replay-error-child-io = Kan de uitvoer van { $program } niet lezen: { $message }
 cli-replay-error-guard-too-many-files = { $root } bevat meer dan { $limit } items om tijdens de training te bewaken
-cli-replay-error-judge-samples-too-few = Training vraagt minstens 2 beoordelingsmonsters, niet { $samples }
+cli-replay-error-judge-samples-too-few = Training vraagt minstens 2 beoordelingsmonsters van het eindresultaat, niet { $samples }
 cli-replay-error-base-step-failed = Stap { $step } van de basisrun { $path } is mislukt: daar kan niet worden hervat
 cli-cmd-replay-train = Varianten van instructies en pakketten trainen: een optimalisator stelt ze voor, herhalingen en de beoordelaar scoren ze
 cli-arg-replay-train-base = Agentmap van een eerdere run op wiens controlepunten beide bereiken hervatten
@@ -293,7 +297,7 @@ cli-arg-replay-train-out = Map van de training; standaard: train/ naast het scen
 cli-arg-replay-train-variant = Map van de startvariant (instructions/ en packs/); standaard: de ingebouwde instructies
 cli-arg-replay-train-optimizer = Opdracht van de optimalisator, gesplitst als een shellregel maar nooit via een shell uitgevoerd; standaard: claude -p
 cli-arg-replay-train-optimizer-timeout = Tijd voor de optimalisator per voorstel, in seconden
-cli-arg-replay-train-judge-samples = Beoordelaarsaanroepen per ronde, gemiddeld (minstens 2)
+cli-arg-replay-train-final-judge-samples = Beoordelaarsaanroepen op het eindresultaat van elk bereik, gemiddeld (minstens 2)
 cli-arg-replay-train-allow-unknown-cost = Doortrainen wanneer sommige aanroepen geen kosten melden
 cli-arg-replay-train-resume = De training in de uitvoermap hervatten en de voltooide, beoordeelde runs hergebruiken
 cli-replay-train-done = Training geschreven naar { $dir }. Iteraties: { $iterations }, beste variant: { $best }, bekende kosten: { $cost } USD, aanroepen met onbekende kosten: { $unknown }

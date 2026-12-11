@@ -95,9 +95,11 @@ cli-arg-replay-out = โฟลเดอร์ของการรัน; ค่
 cli-arg-replay-step-timeout = เวลาที่ให้แต่ละขั้น หน่วยเป็นมิลลิวินาที
 cli-cmd-replay-judge = ประเมินโฟลเดอร์การรันใหม่อีกครั้งในที่เดิมตามเกณฑ์
 cli-arg-replay-run-dir = โฟลเดอร์เอเจนต์ของการรันที่จะประเมิน
+cli-arg-replay-judge-final-only = ประเมินเฉพาะสไลด์สุดท้าย ผลประเมินเดิมของแต่ละขั้นจะถูกลบ
 cli-arg-replay-judge = คำสั่งผู้ประเมิน แยกเหมือนบรรทัดเชลล์แต่ไม่รันผ่านเชลล์เลย ค่าเริ่มต้น: claude -p
 cli-arg-replay-judge-model = โมเดลของคำสั่งผู้ประเมินเริ่มต้น
 cli-arg-replay-judge-samples = จำนวนการเรียกผู้ประเมินต่อรอบ นำมาเฉลี่ย (อย่างน้อย 1)
+cli-arg-replay-final-judge-samples = จำนวนการเรียกผู้ประเมินสำหรับสไลด์สุดท้าย นำมาเฉลี่ย (ค่าเริ่มต้น: --judge-samples)
 cli-arg-replay-judge-timeout = เวลาที่ให้ผู้ประเมินสำหรับแต่ละขั้นตอน เป็นวินาที
 cli-arg-replay-final-judge-timeout = เวลาที่ให้ผู้ประเมินสำหรับสไลด์สุดท้าย เป็นวินาที
 cli-arg-replay-no-judge = ไม่ประเมินการรัน
@@ -246,12 +248,14 @@ cli-replay-error-bad-train-config = ตัวเลือกการฝึก�
 cli-replay-error-baseline-failed = การเล่นซ้ำพื้นฐานไม่ได้คะแนน: { $reason }
 cli-replay-error-train-not-resumable = ไม่สามารถฝึกต่อได้: { $reason ->
        [no-setup] train.json เก่ากว่า --resume และไม่ได้บันทึกการตั้งค่าใดไว้
+       [older-format] train.json เขียนโดยเวอร์ชันที่เก่ากว่า ซึ่งเวอร์ชันนี้อ่านคะแนนไม่ได้
        [scenario-differs] สถานการณ์ต่างจากตอนฝึก
        [train-range-differs] ช่วงฝึกต่างจากที่บันทึกไว้
        [holdout-range-differs] ช่วงตรวจสอบต่างจากตอนฝึก
        [start-variant-differs] ตัวแปรเริ่มต้นต่างจากตอนฝึก
        [judge-differs] ผู้ประเมินต่างจากตอนฝึก
        [judge-samples-differ] จำนวนตัวอย่างของผู้ประเมินต่างจากตอนฝึก
+       [final-judge-samples-differ] จำนวนตัวอย่างของผู้ประเมินบนงานนำเสนอสุดท้ายต่างจากตอนฝึก
        [rubric-differs] เกณฑ์ต่างจากตอนฝึก
        [update-packs-differs] --update-packs ต่างจากตอนฝึก
        [train-base-differs] จุดตรวจสอบที่ช่วงฝึกเริ่มต้นต่างจากที่บันทึกไว้
@@ -267,7 +271,7 @@ cli-replay-error-optimizer-wrote-outside = ตัวปรับแต่งเ�
 cli-replay-error-optimizer-failed = ตัวปรับแต่งล้มเหลว: { $message }
 cli-replay-error-child-io = อ่านผลลัพธ์ของ { $program } ไม่ได้: { $message }
 cli-replay-error-guard-too-many-files = { $root } มีรายการที่ต้องเฝ้าดูระหว่างการฝึกเกิน { $limit } รายการ
-cli-replay-error-judge-samples-too-few = การฝึกต้องใช้ตัวอย่างจากผู้ตัดสินอย่างน้อย 2 ตัวอย่าง ไม่ใช่ { $samples }
+cli-replay-error-judge-samples-too-few = การฝึกต้องใช้ตัวอย่างจากผู้ตัดสินสำหรับสไลด์สุดท้ายอย่างน้อย 2 ตัวอย่าง ไม่ใช่ { $samples } ตัวอย่าง
 cli-replay-error-base-step-failed = ขั้นที่ { $step } ของการรันฐาน { $path } ล้มเหลว: เริ่มต่อจากตรงนั้นไม่ได้
 cli-cmd-replay-train = ฝึกตัวแปรของคำสั่งและแพ็ก: ตัวปรับแต่งเสนอ การเล่นซ้ำและผู้ตัดสินให้คะแนน
 cli-arg-replay-train-base = โฟลเดอร์เอเจนต์ของการรันก่อนหน้าที่ทั้งสองช่วงเริ่มต่อจากจุดบันทึก
@@ -279,7 +283,7 @@ cli-arg-replay-train-out = โฟลเดอร์ของการฝึก; 
 cli-arg-replay-train-variant = โฟลเดอร์ตัวแปรเริ่มต้น (instructions/ และ packs/); ค่าเริ่มต้น: คำสั่งในตัว
 cli-arg-replay-train-optimizer = คำสั่งของตัวปรับแต่ง แยกแบบบรรทัดเชลล์แต่ไม่รันผ่านเชลล์; ค่าเริ่มต้น: claude -p
 cli-arg-replay-train-optimizer-timeout = เวลาที่ให้ตัวปรับแต่งต่อข้อเสนอ เป็นวินาที
-cli-arg-replay-train-judge-samples = จำนวนการเรียกผู้ตัดสินต่อรอบ เฉลี่ย (อย่างน้อย 2)
+cli-arg-replay-train-final-judge-samples = จำนวนการเรียกผู้ตัดสินสำหรับสไลด์สุดท้ายของแต่ละช่วง เฉลี่ย (อย่างน้อย 2 ครั้ง)
 cli-arg-replay-train-allow-unknown-cost = ฝึกต่อเมื่อการเรียกบางครั้งไม่รายงานค่าใช้จ่าย
 cli-arg-replay-train-resume = ฝึกต่อจากการฝึกที่อยู่ในโฟลเดอร์ผลลัพธ์ โดยใช้รอบที่เสร็จและให้คะแนนแล้วซ้ำ
 cli-replay-train-done = เขียนการฝึกไว้ที่ { $dir } แล้ว รอบ: { $iterations }, ตัวแปรที่ดีที่สุด: { $best }, ค่าใช้จ่ายที่ทราบ: { $cost } USD, การเรียกที่ไม่ทราบค่าใช้จ่าย: { $unknown }

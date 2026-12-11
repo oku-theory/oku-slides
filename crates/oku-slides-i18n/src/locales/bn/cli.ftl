@@ -109,9 +109,11 @@ cli-arg-replay-out = রানগুলোর ফোল্ডার; ডিফ�
 cli-arg-replay-step-timeout = প্রতিটি ধাপের জন্য সময়, মিলিসেকেন্ডে
 cli-cmd-replay-judge = একটি রান ফোল্ডার জায়গাতেই, রুব্রিক অনুযায়ী আবার মূল্যায়ন করুন
 cli-arg-replay-run-dir = মূল্যায়নের রানের এজেন্ট ফোল্ডার
+cli-arg-replay-judge-final-only = শুধু চূড়ান্ত ডেক বিচার করুন; ধাপগুলোর পুরনো রায় মুছে ফেলা হয়
 cli-arg-replay-judge = বিচারকের কমান্ড, শেল লাইনের মতো ভাগ করা হয় কিন্তু কখনো শেল দিয়ে চালানো হয় না; ডিফল্ট: claude -p
 cli-arg-replay-judge-model = ডিফল্ট বিচারক কমান্ডের মডেল
 cli-arg-replay-judge-samples = প্রতি পাসে বিচারকের কল, গড় করা হয় (অন্তত 1)
+cli-arg-replay-final-judge-samples = চূড়ান্ত ডেকে বিচারকের কল, গড় করা (ডিফল্ট: --judge-samples)
 cli-arg-replay-judge-timeout = প্রতিটি ধাপের জন্য বিচারককে দেওয়া সময়, সেকেন্ডে
 cli-arg-replay-final-judge-timeout = চূড়ান্ত ডেকের জন্য বিচারককে দেওয়া সময়, সেকেন্ডে
 cli-arg-replay-no-judge = রানটি মূল্যায়ন করবেন না
@@ -260,12 +262,14 @@ cli-replay-error-bad-train-config = অবৈধ প্রশিক্ষণ ব
 cli-replay-error-baseline-failed = ভিত্তি রিপ্লে কোনো স্কোর দেয়নি: { $reason }
 cli-replay-error-train-not-resumable = প্রশিক্ষণ আবার শুরু করা যাচ্ছে না: { $reason ->
        [no-setup] train.json ফাইলটি --resume-এর আগের এবং এতে কোনো সেটআপ লেখা নেই
+       [older-format] train.json ফাইলটি একটি পুরোনো সংস্করণ লিখেছে, যার স্কোর এই সংস্করণ পড়তে পারে না
        [scenario-differs] দৃশ্যপটটি প্রশিক্ষণেরটি থেকে আলাদা
        [train-range-differs] প্রশিক্ষণ পরিসরটি লেখা পরিসর থেকে আলাদা
        [holdout-range-differs] যাচাই পরিসরটি প্রশিক্ষণেরটি থেকে আলাদা
        [start-variant-differs] শুরুর ভ্যারিয়েন্টটি প্রশিক্ষণেরটি থেকে আলাদা
        [judge-differs] মূল্যায়নকারী প্রশিক্ষণেরটি থেকে আলাদা
        [judge-samples-differ] মূল্যায়নকারীর নমুনার সংখ্যা প্রশিক্ষণেরটি থেকে আলাদা
+       [final-judge-samples-differ] চূড়ান্ত উপস্থাপনায় মূল্যায়নকারীর নমুনার সংখ্যা প্রশিক্ষণেরটি থেকে আলাদা
        [rubric-differs] রুব্রিকটি প্রশিক্ষণেরটি থেকে আলাদা
        [update-packs-differs] --update-packs প্রশিক্ষণের সেটিং থেকে আলাদা
        [train-base-differs] যে চেকপয়েন্ট থেকে প্রশিক্ষণ পরিসর শুরু হয় তা লেখা চেকপয়েন্ট থেকে আলাদা
@@ -281,7 +285,7 @@ cli-replay-error-optimizer-wrote-outside = অপ্টিমাইজার ত
 cli-replay-error-optimizer-failed = অপ্টিমাইজার ব্যর্থ: { $message }
 cli-replay-error-child-io = { $program }-এর আউটপুট পড়া যাচ্ছে না: { $message }
 cli-replay-error-guard-too-many-files = প্রশিক্ষণের সময় নজরে রাখার জন্য { $root }-এ { $limit }টির বেশি এন্ট্রি আছে
-cli-replay-error-judge-samples-too-few = প্রশিক্ষণে বিচারকের অন্তত ২টি নমুনা লাগে, { $samples } নয়
+cli-replay-error-judge-samples-too-few = প্রশিক্ষণে চূড়ান্ত ডেকের কমপক্ষে 2টি বিচারক নমুনা লাগে, { $samples }টি নয়
 cli-replay-error-base-step-failed = ভিত্তি রান { $path }-এর ধাপ { $step } ব্যর্থ: সেখান থেকে আবার শুরু করা যায় না
 cli-cmd-replay-train = নির্দেশনা ও প্যাক ভ্যারিয়েন্ট প্রশিক্ষণ দিন: অপ্টিমাইজার প্রস্তাব করে, রিপ্লে ও বিচারক নম্বর দেয়
 cli-arg-replay-train-base = আগের এক রানের এজেন্ট ফোল্ডার, যার চেকপয়েন্ট থেকে দুই পরিসরই আবার শুরু হয়
@@ -293,7 +297,7 @@ cli-arg-replay-train-out = প্রশিক্ষণের ফোল্ডা�
 cli-arg-replay-train-variant = শুরুর ভ্যারিয়েন্ট ফোল্ডার (instructions/ ও packs/); ডিফল্ট: অন্তর্নির্মিত নির্দেশনা
 cli-arg-replay-train-optimizer = অপ্টিমাইজার কমান্ড, শেল লাইনের মতো ভাগ করা কিন্তু কখনো শেলে চালানো হয় না; ডিফল্ট: claude -p
 cli-arg-replay-train-optimizer-timeout = প্রতিটি প্রস্তাবের জন্য অপ্টিমাইজারকে দেওয়া সময়, সেকেন্ডে
-cli-arg-replay-train-judge-samples = প্রতি পাসে বিচারক কল, গড় করা (অন্তত ২)
+cli-arg-replay-train-final-judge-samples = প্রতিটি পরিসরের চূড়ান্ত ডেকে বিচারকের কল, গড় করা (কমপক্ষে 2)
 cli-arg-replay-train-allow-unknown-cost = কিছু কল খরচ না জানালেও প্রশিক্ষণ চালিয়ে যান
 cli-arg-replay-train-resume = আউটপুট ফোল্ডারে থাকা প্রশিক্ষণ আবার শুরু করুন, এর সম্পূর্ণ ও মূল্যায়িত রানগুলো পুনরায় ব্যবহার করে
 cli-replay-train-done = প্রশিক্ষণ { $dir }-এ লেখা হয়েছে। পুনরাবৃত্তি: { $iterations }, সেরা ভ্যারিয়েন্ট: { $best }, জানা খরচ: { $cost } USD, অজানা খরচের কল: { $unknown }

@@ -96,9 +96,11 @@ cli-arg-replay-out = Thư mục chứa các lần chạy; mặc định: runs/ c
 cli-arg-replay-step-timeout = Thời gian dành cho mỗi bước, tính bằng mili giây
 cli-cmd-replay-judge = Chấm lại một thư mục lượt chạy, tại chỗ, theo thang chấm
 cli-arg-replay-run-dir = Thư mục tác tử của lượt chạy cần chấm
+cli-arg-replay-judge-final-only = Chỉ chấm bản trình bày cuối; các đánh giá cũ của từng bước bị xóa
 cli-arg-replay-judge = Lệnh của giám khảo, tách như một dòng shell nhưng không bao giờ chạy qua shell; mặc định: claude -p
 cli-arg-replay-judge-model = Mô hình của lệnh giám khảo mặc định
 cli-arg-replay-judge-samples = Số lần gọi giám khảo mỗi lượt chấm, lấy trung bình (ít nhất 1)
+cli-arg-replay-final-judge-samples = Số lần gọi người chấm cho bản trình bày cuối, lấy trung bình (mặc định: --judge-samples)
 cli-arg-replay-judge-timeout = Thời gian cho giám khảo ở mỗi bước, tính bằng giây
 cli-arg-replay-final-judge-timeout = Thời gian cho giám khảo với bộ trình chiếu cuối, tính bằng giây
 cli-arg-replay-no-judge = Không chấm lượt chạy
@@ -247,12 +249,14 @@ cli-replay-error-bad-train-config = Tùy chọn huấn luyện không hợp lệ
 cli-replay-error-baseline-failed = Lần phát lại cơ sở không cho điểm nào: { $reason }
 cli-replay-error-train-not-resumable = Không thể tiếp tục huấn luyện: { $reason ->
        [no-setup] tệp train.json cũ hơn --resume và không ghi lại thiết lập nào
+       [older-format] tệp train.json do một phiên bản cũ hơn ghi, phiên bản này không đọc được điểm của nó
        [scenario-differs] kịch bản khác với lúc huấn luyện
        [train-range-differs] khoảng huấn luyện khác với khoảng đã ghi
        [holdout-range-differs] khoảng kiểm tra khác với lúc huấn luyện
        [start-variant-differs] biến thể khởi đầu khác với lúc huấn luyện
        [judge-differs] giám khảo khác với lúc huấn luyện
        [judge-samples-differ] số mẫu của giám khảo khác với lúc huấn luyện
+       [final-judge-samples-differ] số mẫu của giám khảo trên bản trình bày cuối khác với lúc huấn luyện
        [rubric-differs] tiêu chí khác với lúc huấn luyện
        [update-packs-differs] --update-packs khác với lúc huấn luyện
        [train-base-differs] điểm khôi phục mà khoảng huấn luyện bắt đầu khác với điểm đã ghi
@@ -268,7 +272,7 @@ cli-replay-error-optimizer-wrote-outside = Bộ tối ưu đã sửa { $path } b
 cli-replay-error-optimizer-failed = Bộ tối ưu thất bại: { $message }
 cli-replay-error-child-io = Không đọc được đầu ra của { $program }: { $message }
 cli-replay-error-guard-too-many-files = { $root } có hơn { $limit } mục cần giám sát trong khi huấn luyện
-cli-replay-error-judge-samples-too-few = Huấn luyện cần ít nhất 2 mẫu của giám khảo, không phải { $samples }
+cli-replay-error-judge-samples-too-few = Huấn luyện cần ít nhất 2 mẫu chấm bản trình bày cuối, không phải { $samples }
 cli-replay-error-base-step-failed = Bước { $step } của lần chạy gốc { $path } đã thất bại: không thể tiếp tục từ đó
 cli-cmd-replay-train = Huấn luyện các biến thể chỉ dẫn và gói: bộ tối ưu đề xuất, các lần phát lại và giám khảo chấm điểm
 cli-arg-replay-train-base = Thư mục tác tử của một lần chạy trước mà cả hai khoảng tiếp tục từ điểm lưu của nó
@@ -280,7 +284,7 @@ cli-arg-replay-train-out = Thư mục huấn luyện; mặc định: train/ cạ
 cli-arg-replay-train-variant = Thư mục biến thể ban đầu (instructions/ và packs/); mặc định: chỉ dẫn có sẵn
 cli-arg-replay-train-optimizer = Lệnh của bộ tối ưu, tách như một dòng shell nhưng không bao giờ chạy qua shell; mặc định: claude -p
 cli-arg-replay-train-optimizer-timeout = Thời gian dành cho bộ tối ưu mỗi đề xuất, tính bằng giây
-cli-arg-replay-train-judge-samples = Số lần gọi giám khảo mỗi lượt, lấy trung bình (ít nhất 2)
+cli-arg-replay-train-final-judge-samples = Số lần gọi người chấm cho bản trình bày cuối của mỗi khoảng, lấy trung bình (ít nhất 2)
 cli-arg-replay-train-allow-unknown-cost = Tiếp tục huấn luyện khi một số lệnh gọi không báo chi phí
 cli-arg-replay-train-resume = Tiếp tục lần huấn luyện có sẵn trong thư mục đầu ra, dùng lại các lần chạy đã xong và đã chấm
 cli-replay-train-done = Đã ghi huấn luyện vào { $dir }. Vòng lặp: { $iterations }, biến thể tốt nhất: { $best }, chi phí đã biết: { $cost } USD, lệnh gọi chưa rõ chi phí: { $unknown }

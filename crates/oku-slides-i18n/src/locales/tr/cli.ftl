@@ -108,9 +108,11 @@ cli-arg-replay-out = Çalıştırmaların klasörü; varsayılan: senaryonun yan
 cli-arg-replay-step-timeout = Her adıma verilen süre, milisaniye cinsinden
 cli-cmd-replay-judge = Bir çalıştırma klasörünü yerinde, ölçütlere göre yeniden değerlendir
 cli-arg-replay-run-dir = Değerlendirilecek çalıştırmanın ajan klasörü
+cli-arg-replay-judge-final-only = Yalnızca son sunumu değerlendir; adımların eski kararları silinir
 cli-arg-replay-judge = Değerlendirici komutu, kabuk satırı gibi bölünür ama asla kabukla çalıştırılmaz; varsayılan: claude -p
 cli-arg-replay-judge-model = Varsayılan değerlendirici komutunun modeli
 cli-arg-replay-judge-samples = Geçiş başına değerlendirici çağrısı, ortalaması alınır (en az 1)
+cli-arg-replay-final-judge-samples = Son sunum için değerlendirici çağrısı, ortalaması alınır (varsayılan: --judge-samples)
 cli-arg-replay-judge-timeout = Değerlendiriciye her adım için verilen süre, saniye
 cli-arg-replay-final-judge-timeout = Değerlendiriciye son sunum için verilen süre, saniye
 cli-arg-replay-no-judge = Çalıştırmayı değerlendirme
@@ -259,12 +261,14 @@ cli-replay-error-bad-train-config = Geçersiz eğitim seçeneği: { $reason }
 cli-replay-error-baseline-failed = Temel yeniden oynatma puan vermedi: { $reason }
 cli-replay-error-train-not-resumable = Eğitim sürdürülemiyor: { $reason ->
        [no-setup] train.json dosyası --resume öncesinden kalma ve hiçbir kurulum kaydetmiyor
+       [older-format] train.json dosyası, puanlarını bu sürümün okuyamadığı daha eski bir sürüm tarafından yazılmış
        [scenario-differs] senaryo eğitimdekinden farklı
        [train-range-differs] eğitim aralığı kaydedilenden farklı
        [holdout-range-differs] denetim aralığı eğitimdekinden farklı
        [start-variant-differs] başlangıç varyantı eğitimdekinden farklı
        [judge-differs] hakem eğitimdekinden farklı
        [judge-samples-differ] hakem örneği sayısı eğitimdekinden farklı
+       [final-judge-samples-differ] son sunumdaki hakem örneği sayısı eğitimdekinden farklı
        [rubric-differs] rubrik eğitimdekinden farklı
        [update-packs-differs] --update-packs eğitimdekinden farklı
        [train-base-differs] eğitim aralığının başladığı kontrol noktası kaydedilenden farklı
@@ -280,7 +284,7 @@ cli-replay-error-optimizer-wrote-outside = Optimize edici varyant klasörü dı�
 cli-replay-error-optimizer-failed = Optimize edici başarısız oldu: { $message }
 cli-replay-error-child-io = { $program } çıktısı okunamıyor: { $message }
 cli-replay-error-guard-too-many-files = { $root } eğitim sırasında izlenecek { $limit } öğeden fazlasını içeriyor
-cli-replay-error-judge-samples-too-few = Eğitim en az 2 hakem örneği gerektirir, { $samples } değil
+cli-replay-error-judge-samples-too-few = Eğitim, son sunum için en az 2 değerlendirici örneği gerektirir, { $samples } değil
 cli-replay-error-base-step-failed = Temel çalıştırma { $path } içindeki { $step }. adım başarısız oldu: oradan devam edilemez
 cli-cmd-replay-train = Talimat ve paket varyantları eğit: bir optimize edici önerir, yeniden oynatmalar ve hakem puanlar
 cli-arg-replay-train-base = Her iki aralığın kontrol noktalarından devam ettiği önceki bir çalıştırmanın ajan klasörü
@@ -292,7 +296,7 @@ cli-arg-replay-train-out = Eğitim klasörü; varsayılan: senaryonun yanındaki
 cli-arg-replay-train-variant = Başlangıç varyantı klasörü (instructions/ ve packs/); varsayılan: yerleşik talimatlar
 cli-arg-replay-train-optimizer = Optimize edici komutu, kabuk satırı gibi bölünür ama asla kabukla çalıştırılmaz; varsayılan: claude -p
 cli-arg-replay-train-optimizer-timeout = Optimize ediciye her öneri için verilen süre, saniye
-cli-arg-replay-train-judge-samples = Geçiş başına hakem çağrısı, ortalaması alınır (en az 2)
+cli-arg-replay-train-final-judge-samples = Her aralığın son sunumu için değerlendirici çağrısı, ortalaması alınır (en az 2)
 cli-arg-replay-train-allow-unknown-cost = Bazı çağrılar maliyet bildirmediğinde eğitime devam et
 cli-arg-replay-train-resume = Çıktı klasöründeki eğitimi, tamamlanmış ve değerlendirilmiş çalıştırmalarını yeniden kullanarak sürdür
 cli-replay-train-done = Eğitim { $dir } içine yazıldı. Yineleme: { $iterations }, en iyi varyant: { $best }, bilinen maliyet: { $cost } USD, maliyeti bilinmeyen çağrı: { $unknown }

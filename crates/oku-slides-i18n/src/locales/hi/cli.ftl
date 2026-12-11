@@ -109,9 +109,11 @@ cli-arg-replay-out = रन का फ़ोल्डर; डिफ़ॉल्�
 cli-arg-replay-step-timeout = हर चरण को दिया गया समय, मिलीसेकंड में
 cli-cmd-replay-judge = किसी रन फ़ोल्डर को उसी जगह, रूब्रिक के अनुसार फिर से आँकें
 cli-arg-replay-run-dir = आँके जाने वाले रन का एजेंट फ़ोल्डर
+cli-arg-replay-judge-final-only = केवल अंतिम डेक का मूल्यांकन करें; चरणों के पुराने निर्णय हटा दिए जाते हैं
 cli-arg-replay-judge = जज कमांड, शेल पंक्ति की तरह बाँटी जाती है पर कभी शेल से नहीं चलती; डिफ़ॉल्ट: claude -p
 cli-arg-replay-judge-model = डिफ़ॉल्ट जज कमांड का मॉडल
 cli-arg-replay-judge-samples = हर पास में जज कॉल, औसत लिया जाता है (कम से कम 1)
+cli-arg-replay-final-judge-samples = अंतिम डेक पर निर्णायक कॉल, औसत (डिफ़ॉल्ट: --judge-samples)
 cli-arg-replay-judge-timeout = हर चरण के लिए जज को दिया गया समय, सेकंड में
 cli-arg-replay-final-judge-timeout = अंतिम डेक के लिए जज को दिया गया समय, सेकंड में
 cli-arg-replay-no-judge = रन को न आँकें
@@ -260,12 +262,14 @@ cli-replay-error-bad-train-config = अमान्य प्रशिक्ष�
 cli-replay-error-baseline-failed = आधार रीप्ले से कोई स्कोर नहीं मिला: { $reason }
 cli-replay-error-train-not-resumable = प्रशिक्षण फिर से शुरू नहीं किया जा सकता: { $reason ->
        [no-setup] train.json फ़ाइल --resume से पुरानी है और उसमें कोई सेटअप दर्ज नहीं है
+       [older-format] train.json फ़ाइल एक पुराने संस्करण ने लिखी है, जिसके अंक यह संस्करण नहीं पढ़ सकता
        [scenario-differs] परिदृश्य प्रशिक्षण वाले से अलग है
        [train-range-differs] प्रशिक्षण श्रेणी दर्ज श्रेणी से अलग है
        [holdout-range-differs] जाँच श्रेणी प्रशिक्षण वाली से अलग है
        [start-variant-differs] शुरुआती वैरिएंट प्रशिक्षण वाले से अलग है
        [judge-differs] मूल्यांकनकर्ता प्रशिक्षण वाले से अलग है
        [judge-samples-differ] मूल्यांकनकर्ता के नमूनों की संख्या प्रशिक्षण वाली से अलग है
+       [final-judge-samples-differ] अंतिम प्रस्तुति पर मूल्यांकनकर्ता के नमूनों की संख्या प्रशिक्षण वाली से अलग है
        [rubric-differs] रूब्रिक प्रशिक्षण वाले से अलग है
        [update-packs-differs] --update-packs प्रशिक्षण वाली सेटिंग से अलग है
        [train-base-differs] जिस चेकपॉइंट से प्रशिक्षण श्रेणी शुरू होती है, वह दर्ज चेकपॉइंट से अलग है
@@ -281,7 +285,7 @@ cli-replay-error-optimizer-wrote-outside = ऑप्टिमाइज़र न
 cli-replay-error-optimizer-failed = ऑप्टिमाइज़र विफल रहा: { $message }
 cli-replay-error-child-io = { $program } का आउटपुट नहीं पढ़ा जा सकता: { $message }
 cli-replay-error-guard-too-many-files = { $root } में प्रशिक्षण के दौरान निगरानी हेतु { $limit } से अधिक प्रविष्टियाँ हैं
-cli-replay-error-judge-samples-too-few = प्रशिक्षण के लिए निर्णायक के कम से कम 2 नमूने चाहिए, { $samples } नहीं
+cli-replay-error-judge-samples-too-few = प्रशिक्षण के लिए अंतिम डेक के कम से कम 2 निर्णायक नमूने चाहिए, { $samples } नहीं
 cli-replay-error-base-step-failed = आधार रन { $path } का चरण { $step } विफल रहा: वहाँ से फिर शुरू नहीं किया जा सकता
 cli-cmd-replay-train = निर्देश और पैक वैरिएंट प्रशिक्षित करें: ऑप्टिमाइज़र उन्हें सुझाता है, रीप्ले और निर्णायक उन्हें अंक देते हैं
 cli-arg-replay-train-base = पिछले रन का एजेंट फ़ोल्डर, जिसके चेकपॉइंट से दोनों श्रेणियाँ फिर शुरू होती हैं
@@ -293,7 +297,7 @@ cli-arg-replay-train-out = प्रशिक्षण का फ़ोल्ड
 cli-arg-replay-train-variant = आरंभिक वैरिएंट फ़ोल्डर (instructions/ और packs/); डिफ़ॉल्ट: अंतर्निहित निर्देश
 cli-arg-replay-train-optimizer = ऑप्टिमाइज़र कमांड, शेल पंक्ति की तरह विभाजित पर कभी शेल से नहीं चलाई जाती; डिफ़ॉल्ट: claude -p
 cli-arg-replay-train-optimizer-timeout = हर सुझाव के लिए ऑप्टिमाइज़र को दिया गया समय, सेकंड में
-cli-arg-replay-train-judge-samples = प्रति पास निर्णायक कॉल, औसत (कम से कम 2)
+cli-arg-replay-train-final-judge-samples = हर रेंज के अंतिम डेक पर निर्णायक कॉल, औसत (कम से कम 2)
 cli-arg-replay-train-allow-unknown-cost = कुछ कॉल लागत न बताएँ तब भी प्रशिक्षण जारी रखें
 cli-arg-replay-train-resume = आउटपुट फ़ोल्डर में पहले से मौजूद प्रशिक्षण फिर से शुरू करें, उसके पूरे और आँके गए रन दोबारा इस्तेमाल करते हुए
 cli-replay-train-done = प्रशिक्षण { $dir } में लिखा गया। पुनरावृत्तियाँ: { $iterations }, सबसे अच्छा वैरिएंट: { $best }, ज्ञात लागत: { $cost } USD, अज्ञात लागत वाली कॉल: { $unknown }

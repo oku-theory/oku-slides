@@ -7,6 +7,7 @@ use oku_slides_platform::storage::Storage;
 use serde::{Deserialize, Serialize};
 
 use crate::error::ReplayError;
+use crate::noise::Noise;
 use crate::not_resumable::{NotResumable, SetupField};
 use crate::range::StepRange;
 use crate::run::{AgentSpec, RunRecord};
@@ -27,8 +28,10 @@ pub struct TrainSetup {
     pub variant_sha256: String,
     /// The judge's model, or its command when it is not the default one.
     pub judge_model: String,
-    /// Judge calls per judged deck.
+    /// Judge calls per judged step.
     pub judge_samples: u32,
+    /// Judge calls on a range's final deck, whose mean headline training compares.
+    pub final_judge_samples: u32,
     /// SHA-256 of the rubric, hex.
     pub rubric_sha256: String,
     /// Whether the start deck takes every pack and theme update first (`--update-packs`).
@@ -50,6 +53,7 @@ impl TrainSetup {
             (SetupField::StartVariant, self.variant_sha256 == saved.variant_sha256),
             (SetupField::Judge, self.judge_model == saved.judge_model),
             (SetupField::JudgeSamples, self.judge_samples == saved.judge_samples),
+            (SetupField::FinalJudgeSamples, self.final_judge_samples == saved.final_judge_samples),
             (SetupField::Rubric, self.rubric_sha256 == saved.rubric_sha256),
             (SetupField::UpdatePacks, self.packs_updated == saved.packs_updated),
             (SetupField::TrainBase, self.train_base == saved.train_base),
@@ -65,7 +69,7 @@ impl TrainSetup {
         let m = &record.meta;
         let base = if *range == self.train { &self.train_base } else { &self.holdout_base };
         let judged = match &record.final_judged {
-            Some(Judged::Verdict { samples, .. }) => u32::try_from(samples.len()) == Ok(self.judge_samples),
+            Some(Judged::Verdict { samples, .. }) => u32::try_from(samples.len()) == Ok(self.final_judge_samples),
             _ => false,
         };
         judged
@@ -88,12 +92,10 @@ pub struct TrainState {
     pub best_train: Vec<f32>,
     /// The baseline's holdout headline per agent.
     pub holdout_floor: Vec<f32>,
-    /// Largest |train₁ − train₂| of the baseline.
-    pub noise: f32,
-    /// Largest judge spread of the baseline holdout runs, which set the floor.
-    pub floor_spread: f32,
-    /// Largest judge spread of the train runs the best train scores come from.
-    pub best_spread: f32,
+    /// Judge and replay noise of every judged range so far.
+    pub noise: Noise,
+    /// Replays behind each `best_train` headline: 2 for the baseline, 1 for a kept variant.
+    pub best_runs: u32,
 }
 
 /// One resume, as `train.json` records it.

@@ -109,9 +109,11 @@ cli-arg-replay-out = Ordner der Läufe; Standard: runs/ neben dem Szenario
 cli-arg-replay-step-timeout = Zeit für jeden Schritt, in Millisekunden
 cli-cmd-replay-judge = Einen Lauf-Ordner erneut vor Ort anhand der Bewertungsskala beurteilen
 cli-arg-replay-run-dir = Agent-Ordner des zu beurteilenden Laufs
+cli-arg-replay-judge-final-only = Nur das finale Deck bewerten; die alten Urteile der Schritte werden verworfen
 cli-arg-replay-judge = Befehl des Bewerters, wie eine Shell-Zeile zerlegt, aber nie über eine Shell ausgeführt; Standard: claude -p
 cli-arg-replay-judge-model = Modell des Standard-Bewerterbefehls
 cli-arg-replay-judge-samples = Bewerteraufrufe pro Durchgang, gemittelt (mindestens 1)
+cli-arg-replay-final-judge-samples = Aufrufe des Bewerters für das finale Deck, gemittelt (Standard: --judge-samples)
 cli-arg-replay-judge-timeout = Zeit für den Bewerter pro Schritt, in Sekunden
 cli-arg-replay-final-judge-timeout = Zeit für den Bewerter für das finale Deck, in Sekunden
 cli-arg-replay-no-judge = Den Lauf nicht beurteilen
@@ -260,12 +262,14 @@ cli-replay-error-bad-train-config = Ungültige Trainingsoption: { $reason }
 cli-replay-error-baseline-failed = Die Referenzwiedergabe ergab keine Bewertung: { $reason }
 cli-replay-error-train-not-resumable = Das Training kann nicht fortgesetzt werden: { $reason ->
        [no-setup] seine train.json ist älter als --resume und enthält keine Einrichtung
+       [older-format] seine train.json stammt von einer älteren Version, deren Bewertungen diese nicht lesen kann
        [scenario-differs] das Szenario weicht von dem des Trainings ab
        [train-range-differs] der Trainingsbereich weicht vom gespeicherten ab
        [holdout-range-differs] der Kontrollbereich weicht von dem des Trainings ab
        [start-variant-differs] die Startvariante weicht von der des Trainings ab
        [judge-differs] der Beurteiler weicht von dem des Trainings ab
        [judge-samples-differ] die Zahl der Beurteilerstichproben weicht von der des Trainings ab
+       [final-judge-samples-differ] die Zahl der Beurteilerstichproben am finalen Deck weicht von der des Trainings ab
        [rubric-differs] das Raster weicht von dem des Trainings ab
        [update-packs-differs] --update-packs weicht vom Training ab
        [train-base-differs] der Prüfpunkt, mit dem der Trainingsbereich beginnt, weicht vom gespeicherten ab
@@ -281,7 +285,7 @@ cli-replay-error-optimizer-wrote-outside = Der Optimierer hat { $path } außerha
 cli-replay-error-optimizer-failed = Der Optimierer ist fehlgeschlagen: { $message }
 cli-replay-error-child-io = Die Ausgabe von { $program } kann nicht gelesen werden: { $message }
 cli-replay-error-guard-too-many-files = { $root } enthält mehr als { $limit } Einträge, die während des Trainings überwacht werden müssten
-cli-replay-error-judge-samples-too-few = Das Training braucht mindestens 2 Bewertungsproben, nicht { $samples }
+cli-replay-error-judge-samples-too-few = Das Training braucht mindestens 2 Bewertungsproben des finalen Decks, nicht { $samples }
 cli-replay-error-base-step-failed = Schritt { $step } des Basislaufs { $path } ist fehlgeschlagen: von dort kann nicht fortgesetzt werden
 cli-cmd-replay-train = Anweisungs- und Paketvarianten trainieren: ein Optimierer schlägt sie vor, Wiedergaben und der Bewerter benoten sie
 cli-arg-replay-train-base = Agentenordner eines früheren Laufs, auf dessen Prüfpunkten beide Bereiche fortsetzen
@@ -293,7 +297,7 @@ cli-arg-replay-train-out = Ordner des Trainings; Standard: train/ neben dem Szen
 cli-arg-replay-train-variant = Ordner der Startvariante (instructions/ und packs/); Standard: die eingebauten Anweisungen
 cli-arg-replay-train-optimizer = Befehl des Optimierers, wie eine Shell-Zeile zerlegt, aber nie über eine Shell ausgeführt; Standard: claude -p
 cli-arg-replay-train-optimizer-timeout = Zeit für den Optimierer pro Vorschlag, in Sekunden
-cli-arg-replay-train-judge-samples = Bewerteraufrufe pro Durchgang, gemittelt (mindestens 2)
+cli-arg-replay-train-final-judge-samples = Aufrufe des Bewerters für das finale Deck jedes Bereichs, gemittelt (mindestens 2)
 cli-arg-replay-train-allow-unknown-cost = Weitertrainieren, wenn manche Aufrufe keine Kosten melden
 cli-arg-replay-train-resume = Das Training im Ausgabeordner fortsetzen und seine abgeschlossenen, bewerteten Läufe wiederverwenden
 cli-replay-train-done = Training in { $dir } geschrieben. Iterationen: { $iterations }, beste Variante: { $best }, bekannte Kosten: { $cost } USD, Aufrufe mit unbekannten Kosten: { $unknown }

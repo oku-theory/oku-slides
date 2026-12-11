@@ -7,8 +7,8 @@ use speculoos::prelude::*;
 use super::*;
 use crate::error::ReplayError;
 
-/// Kinds of reason: ten setup fields and six others.
-const KINDS: usize = 16;
+/// Kinds of reason: eleven setup fields and seven others.
+const KINDS: usize = 18;
 
 /// A distinct slot per kind of reason; adding a kind breaks this exhaustive match.
 fn slot(reason: &NotResumable) -> usize {
@@ -24,6 +24,7 @@ fn slot(reason: &NotResumable) -> usize {
             SetupField::UpdatePacks => 7,
             SetupField::TrainBase => 8,
             SetupField::HoldoutBase => 9,
+            SetupField::FinalJudgeSamples => 16,
         },
         NotResumable::NoSetup => 10,
         NotResumable::AgentsDiffer => 11,
@@ -31,6 +32,7 @@ fn slot(reason: &NotResumable) -> usize {
         NotResumable::ScoresMismatch => 13,
         NotResumable::NoteMissing { .. } => 14,
         NotResumable::BestVariantChanged { .. } => 15,
+        NotResumable::OlderFormat => 17,
     }
 }
 
@@ -43,6 +45,7 @@ fn every_reason() -> Vec<NotResumable> {
         SetupField::StartVariant,
         SetupField::Judge,
         SetupField::JudgeSamples,
+        SetupField::FinalJudgeSamples,
         SetupField::Rubric,
         SetupField::UpdatePacks,
         SetupField::TrainBase,
@@ -53,6 +56,7 @@ fn every_reason() -> Vec<NotResumable> {
         .map(NotResumable::SetupDiffers)
         .chain([
             NotResumable::NoSetup,
+            NotResumable::OlderFormat,
             NotResumable::AgentsDiffer,
             NotResumable::BaselineScoresMissing,
             NotResumable::ScoresMismatch,

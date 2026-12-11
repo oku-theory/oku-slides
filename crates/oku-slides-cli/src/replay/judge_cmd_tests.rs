@@ -19,8 +19,10 @@ fn options(command: &str) -> JudgeOptions {
         command: Some(command.into()),
         model: "opus".into(),
         samples: std::num::NonZeroU8::MIN,
+        final_samples: std::num::NonZeroU8::MIN,
         timeout: std::time::Duration::from_secs(1),
         final_timeout: std::time::Duration::from_secs(1),
+        final_only: false,
     }
 }
 

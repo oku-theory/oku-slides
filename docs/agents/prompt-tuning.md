@@ -86,8 +86,9 @@ end to end. User-facing reference: `docs/usage.md` ("Replay and judge"); design:
    - `train.json`: per iteration the variant hash, the optimizer's rationale, the train and holdout
      headlines per agent, `kept`, and `reason` (`gain X over margin Y`, or the regression).
    - `report.html`: score curve and the best variant's diff against the start.
-   - A kept variant beat the best by more than the noise margin (the largest judge spread seen,
-     at least 0.1) with no agent regressing on train or holdout. If no iteration was kept,
+   - A kept variant beat the best by more than the noise margin (1.645 standard errors of the
+     difference, from the pooled judge and baseline replay noise, at least 0.1) with no agent
+     regressing on train or holdout. If no iteration was kept,
      report that to the user with the main judge criticisms from `evidence-NN/`; do not promote.
 6. **Confirm before promoting.** Replay from the training start to the end of the scenario
    (`--from` runs to the last step), with and without the best variant, then compare; the steps
