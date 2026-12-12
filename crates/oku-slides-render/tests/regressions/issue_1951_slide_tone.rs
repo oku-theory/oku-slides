@@ -9,6 +9,7 @@ use rstest::rstest;
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
+use super::issue_2043_new_widgets_on_painted_slides::{contrast, page_colors};
 use crate::common::{theme_color, theme_pins, theme_tokens};
 
 /// The hex of the color a component token names, lowercased.
@@ -111,8 +112,12 @@ fn dark_tone_neutre_kicker_and_accent_differ_from_the_body_text() {
     let out = svg("neutre", essentiel::CONTENT, Some("dark"));
     let ink = hex("neutre", &["essentiel", "tone", "dark", "ink"]);
     let accent = hex("neutre", &["essentiel", "tone", "dark", "accent"]);
-    assert_that!(accent).is_not_equal_to(ink);
-    assert_that!(out.contains(&fill(&accent))).is_true();
+    let muted = hex("neutre", &["essentiel", "tone", "dark", "muted"]);
+    let (bg, _) = page_colors("neutre", "dark");
+    // The kicker draws the accent token when it reads on the page (4.5:1), else the muted color.
+    let drawn = if contrast(&accent, &bg) >= 4.5 { accent } else { muted };
+    assert_that!(drawn).is_not_equal_to(ink);
+    assert_that!(out.contains(&fill(&drawn))).is_true();
 }
 
 #[test]

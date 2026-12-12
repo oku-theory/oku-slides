@@ -2,7 +2,7 @@
 
 #import "/oku-slides/lib.typ": widget, field, params as p
 #import "/oku-slides/lib.typ": color-of, size-of, space-of, radius-of, stroke-of, weight-of
-#import "_commun.typ": _icons
+#import "_commun.typ": _icons, panel-edge
 
 // Fixed: the band takes the height of its text (one line or two) and sits where it is placed.
 #let widget = widget("callout",
@@ -12,7 +12,7 @@
     icon: p.choice("none", "info", "check", "lightbulb", "target", "flag", "triangle-alert", "arrow-right", "star",
       default: "none"),
   ),
-  (args, ctx) => {
+  (args, ctx) => context {
     let t = ctx.tokens
     // accent: accent fill, on-accent ink; dark: ink fill, surface text; soft: surface fill,
     // ink text and an accent rule along the left.
@@ -37,6 +37,7 @@
     }
     block(width: 100%, inset: (x: space-of(t, "lg"), y: space-of(t, "md")), fill: fill,
       radius: radius-of(t, "md"),
-      stroke: if args.tone == "soft" { (left: stroke-of(t, "accent") + color-of(t, "accent")) } else { none },
+      // On a painted slide the band is edged in the page's ink: its fill can be the page's own.
+      stroke: if args.tone == "soft" { (left: stroke-of(t, "accent") + color-of(t, "accent"), rest: panel-edge(t)) } else { panel-edge(t) },
       body)
   })

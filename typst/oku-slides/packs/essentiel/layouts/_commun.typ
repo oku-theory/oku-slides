@@ -9,6 +9,19 @@
 #import "/oku-slides/lib.typ": styled, text-style, color-of, size-of, space-of, font-of, weight-of
 #import "/oku-slides/lib.typ": leading-of, radius-of, stroke-of, case-of, list-marker, chrome-with, set-page-tone, filled, stretched-grid, sit
 
+// The WCAG relative luminance of a color, and the contrast ratio of two colors.
+#let _luminance(c) = {
+  let (r, g, b) = c.rgb().components(alpha: false).map(v => {
+    let v = v / 100%
+    if v <= 0.04045 { v / 12.92 } else { calc.pow((v + 0.055) / 1.055, 2.4) }
+  })
+  0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+#let _contrast(a, b) = {
+  let (la, lb) = (_luminance(a), _luminance(b))
+  (calc.max(la, lb) + 0.05) / (calc.min(la, lb) + 0.05)
+}
+
 // Colors of a painted page: `tone` "dark" (the pack's `tone.dark` tokens, which
 // name the theme's dark colors) or "accent" (accent, text on-accent). none for
 // "default": the page keeps its usual look. A dictionary: `bg` (page fill),
@@ -17,7 +30,11 @@
 #let _tone(ctx, t, tone) = {
   if tone == "dark" {
     let k = ctx.component.tone.dark
-    (bg: color-of(t, k.bg), ink: color-of(t, k.ink), muted: color-of(t, k.muted), accent: color-of(t, k.accent))
+    let (bg, ink, muted) = (color-of(t, k.bg), color-of(t, k.ink), color-of(t, k.muted))
+    // The accent (kicker, markers, links, chapter number) keeps the theme's own when it reads on the page; a
+    // brand accent too dark for it takes the muted color, then the ink, whichever reads first.
+    let accent = (color-of(t, k.accent), muted, ink).find(c => _contrast(c, bg) >= 4.5)
+    (bg: bg, ink: ink, muted: muted, accent: if accent != none { accent } else { ink })
   } else if tone == "accent" {
     let on = color-of(t, "on-accent")
     (bg: color-of(t, "accent"), ink: on, muted: on, accent: on)
@@ -32,14 +49,16 @@
 #let _slide-title(ctx, t, title, kicker-body, wrap, tone: none) = {
   let c = ctx.component.title
   let items = ()
-  // On a painted page, the title is in the tone's ink and the kicker in its accent.
+  // On a painted page, the title is in the tone's ink, the kicker and the rule in its accent.
   let title-over = if tone != none { (fill: tone.ink) } else { (:) }
   let kicker-style = text-style(t, t.kicker) + if tone != none { (fill: tone.accent) } else { (:) }
   items.push(wrap("kicker", if not _is-empty(kicker-body) { text(..kicker-style, case-of(t.kicker, kicker-body)) },
     kicker-style + (case: t.kicker.at("case", default: none))))
   let r = c.at("rule", default: none)
   if r != none {
-    items.push(rect(width: r.width * 1pt, height: r.height * 1pt, fill: color-of(t, r.color)))
+    // On a painted page the rule takes the tone's accent: the theme's rule color can be the page's.
+    items.push(rect(width: r.width * 1pt, height: r.height * 1pt,
+      fill: if tone != none { tone.accent } else { color-of(t, r.color) }))
   }
   items.push(wrap("title", {
     set par(leading: leading-of(t, c.at("leading", default: "tight")))
@@ -166,9 +185,11 @@
   }
   let title-block = wrap("title", if not _is-empty(title) {
     set par(leading: leading-of(t, "tight"))
-    text(size: size-of(t, k.title-size), fill: col("title-color", "band-title-color"),
-      font: font-of(t, "display"), weight: weight-of(t, "display"),
-      tracking: k.title-tracking * 1pt, title)
+    // The box ends at the baseline: a quarter of the size under it keeps the last line's descenders (p, g)
+    // off the subtitle.
+    block(inset: (bottom: 0.25 * size-of(t, k.title-size)), text(size: size-of(t, k.title-size),
+      fill: col("title-color", "band-title-color"), font: font-of(t, "display"), weight: weight-of(t, "display"),
+      tracking: k.title-tracking * 1pt, title))
   }, (size: size-of(t, k.title-size), fill: col("title-color", "band-title-color"),
       font: font-of(t, "display"), weight: weight-of(t, "display"),
       tracking: k.title-tracking * 1pt, leading: leading-of(t, "tight")) + under)

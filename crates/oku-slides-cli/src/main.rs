@@ -395,39 +395,81 @@ fn main() -> Result<()> {
     }
 }
 
-/// `check`: validates the JSON deck or `.oku-slides.pdf` `deck` against the widgets of its packs,
-/// then reports its knowledge: the repairs made on read, as issues, and the broken links, as warnings.
-fn check(platform: &Platform, out: &mut Out<'_>, app_fonts: &Fonts, limits: SourceLimits, path: &Path) -> Result<()> {
-    let (storage, l) = (&platform.storage, out.localizer());
-    let base = registry(app_fonts)?;
+/// What `open_input` opens a deck for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Open {
+    /// `check`: a JSON deck is validated, and a pinned pack missing from the library is an issue.
+    Check,
+    /// `render`: a JSON deck reads and holds its data bases like a document, and a pinned pack missing
+    /// from the library is an error: nothing falls back to the base pack.
+    Render,
+}
+
+/// Opens the JSON deck or `.oku-slides.pdf` at `path` as `check` and `render` read it: the packs
+/// the deck pins (or the current default ones) loaded, its widgets probed, its knowledge repaired
+/// and lifted. The boolean is true when no issue was logged.
+fn open_input(
+    platform: &Platform,
+    l: &Localizer,
+    path: &Path,
+    limits: SourceLimits,
+    (base, purpose): (&Arc<WidgetRegistry>, Open),
+) -> Result<(SourceBundle, ProbedWidgets, bool)> {
+    let storage = &platform.storage;
     // The magic alone tells a PDF: it is read once, by `load_bundle`, never here too.
     let head = storage
         .read_head(path, 4)
         .wrap_err_with(|| l.tr_with("cli-reading", &[("path", path.display().to_string().into())]))?;
-    let (bundle, widgets, clean) = if head.starts_with(b"%PDF") {
+    if head.starts_with(b"%PDF") {
         // The read already validated the deck and repaired its knowledge, and logged both.
-        load_bundle(platform, l, path, limits, &base)?
-    } else {
-        let deck = read_deck(storage, l, path)?;
-        let deck_dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
-        // The same repairs as on read, reported before `SourceBundle::new` makes them silently.
-        let repaired = log_issues(l, &normalize(deck.knowledge.clone()).1);
-        let library = PackLibrary::user(platform);
-        // A missing pack does not stop the check: it is reported and its widgets are unknown.
-        let packs = deck_pack(storage, &library, l, (&deck_dir, limits.total_bytes), &deck).unwrap_or_else(|e| {
+        return load_bundle(platform, l, path, limits, base);
+    }
+    let deck = read_deck(storage, l, path)?;
+    let deck_dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
+    let library = PackLibrary::user(platform);
+    let mut clean = true;
+    let packs = match deck_pack(storage, &library, l, (&deck_dir, limits.total_bytes), &deck) {
+        Ok(packs) => packs,
+        // `check` reports the missing pack and goes on: its widgets are unknown.
+        Err(e) if purpose == Open::Check => {
             tracing::warn!("{e}");
+            clean = false;
             BTreeMap::new()
-        });
-        let (mut bundle, widgets) =
-            sources_with_packs(platform, None, &library, &base, deck, packs).map_err(|e| eyre!(e.localize(l)))?;
-        // As `load_bundle` does: the deck is checked as the app opens it.
-        let Lifted { dropped, warnings, .. } =
-            lift_stored(&mut bundle, &ChartLabels::new(l)).map_err(|e| eyre!(e.localize(l)))?;
-        // `&`, not `&&`: both lists are logged even when the first holds an issue.
-        let lifted = log_issues(l, &dropped) & log_issues(l, &warnings);
-        let valid = report_issues(l, bundle.deck(), &widgets.registry, &BTreeMap::new());
-        (bundle, widgets, repaired & lifted & valid)
+        }
+        Err(e) => return Err(e),
     };
+    // `check` reads without the data bases; `render` holds them for the run, as `load_bundle` does.
+    let store = (purpose == Open::Render)
+        .then(|| platform.bases().wrap_err_with(|| l.tr("session-bases-unavailable")))
+        .transpose()?;
+    if purpose == Open::Check {
+        // The same repairs as on read, reported before `SourceBundle::new` makes them silently.
+        clean &= log_issues(l, &normalize(deck.knowledge.clone()).1);
+    }
+    let (mut bundle, widgets) =
+        sources_with_packs(platform, store.as_ref(), &library, base, deck, packs).map_err(|e| eyre!(e.localize(l)))?;
+    // As `load_bundle` does: the deck is checked as the app opens it.
+    let Lifted { dropped, warnings, .. } =
+        lift_stored(&mut bundle, &ChartLabels::new(l)).map_err(|e| eyre!(e.localize(l)))?;
+    // `&`, not `&&`: both lists are logged even when the first holds an issue.
+    clean &= log_issues(l, &dropped) & log_issues(l, &warnings);
+    if let Some(store) = &store {
+        // Held for the run: another process's collection leaves the bases this one reads.
+        store.lease(&bundle.bases)?;
+    }
+    if purpose == Open::Check {
+        // A JSON deck has no assets to name: `render` leaves its validation to the render itself.
+        clean &= report_issues(l, bundle.deck(), &widgets.registry, &BTreeMap::new());
+    }
+    Ok((bundle, widgets, clean))
+}
+
+/// `check`: validates the JSON deck or `.oku-slides.pdf` `deck` against the widgets of its packs,
+/// then reports its knowledge: the repairs made on read, as issues, and the broken links, as warnings.
+fn check(platform: &Platform, out: &mut Out<'_>, app_fonts: &Fonts, limits: SourceLimits, path: &Path) -> Result<()> {
+    let l = out.localizer();
+    let base = registry(app_fonts)?;
+    let (bundle, widgets, clean) = open_input(platform, l, path, limits, (&base, Open::Check))?;
     // A list the lift refused stays inline: it renders, read-only, until bound to data.
     let clean = clean & log_issues(l, &inline_lists(bundle.deck(), &widgets.registry));
     let results = pack_render::results(platform, &bundle, &widgets)?;
@@ -453,7 +495,7 @@ fn render(
     theme: Option<&str>,
 ) -> Result<()> {
     let (storage, l) = (&platform.storage, out.localizer());
-    let (mut bundle, widgets, _) = load_bundle(platform, l, input, limits, &registry(app_fonts)?)?;
+    let (mut bundle, widgets, _) = open_input(platform, l, input, limits, (&registry(app_fonts)?, Open::Render))?;
     let themes = ThemeLibrary::user(platform);
     adopt_theme(&themes, &mut bundle, l)?;
     if let Some(wanted) = theme {

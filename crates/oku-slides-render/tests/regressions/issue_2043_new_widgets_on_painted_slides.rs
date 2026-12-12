@@ -12,12 +12,12 @@ use speculoos::prelude::*;
 use crate::common::{default_tokens, rgb, theme_color, theme_pins, theme_tokens};
 
 /// Contrast below which a mark is lost on the page (WCAG's minimum for large text and graphics).
-const MIN_CONTRAST: f64 = 3.0;
+pub(crate) const MIN_CONTRAST: f64 = 3.0;
 
 const PAGE: &str = "fill-rule=\"nonzero\" d=\"m 0 0v 1080h 1920v -1080z";
 
 /// The hex of the theme color `name` (or `name` itself when it is a hex), lowercased.
-fn color(theme: &str, name: &str) -> String {
+pub(crate) fn color(theme: &str, name: &str) -> String {
     if name.starts_with('#') {
         return name.to_lowercase();
     }
@@ -25,7 +25,7 @@ fn color(theme: &str, name: &str) -> String {
 }
 
 /// The hex of the color a component token names, lowercased.
-fn hex(theme: &str, path: &[&str]) -> String {
+pub(crate) fn hex(theme: &str, path: &[&str]) -> String {
     let tokens = theme_tokens(Some(theme));
     let mut v = &tokens["component"];
     for k in path {
@@ -35,7 +35,7 @@ fn hex(theme: &str, path: &[&str]) -> String {
 }
 
 /// The page fill and the page ink of a slide painted `tone`.
-fn page_colors(theme: &str, tone: &str) -> (String, String) {
+pub(crate) fn page_colors(theme: &str, tone: &str) -> (String, String) {
     if tone == "dark" {
         (hex(theme, &["essentiel", "tone", "dark", "bg"]), hex(theme, &["essentiel", "tone", "dark", "ink"]))
     } else {
@@ -54,7 +54,7 @@ fn palette(theme: &str) -> Vec<String> {
 
 /// SVG of a content slide of `theme` painted `tone` with no title, its page background rect removed, whose
 /// only block is `widget` (a kind and its params) or, with `None`, none: the slide's bare chrome.
-fn painted(theme: &str, tone: &str, widget: Option<(&str, &Value)>) -> String {
+pub(crate) fn painted(theme: &str, tone: &str, widget: Option<(&str, &Value)>) -> String {
     let blocks: Vec<Value> =
         widget.map(|(kind, params)| json!({ "id": "w", "kind": kind, "params": params })).into_iter().collect();
     let slide = json!({ "id": "s", "kind": essentiel::CONTENT, "params": { "tone": tone, "blocks": blocks } });
@@ -85,7 +85,7 @@ fn counts(svg: &str, attr: &str) -> BTreeMap<String, usize> {
 /// The colors of `attr` the widget draws on a slide of `theme` painted `tone`: those the slide paints more
 /// often with the widget than without it. What the slide's own chrome (kicker, rules, header, footer) paints
 /// is left out by its count, not by its color, so a widget mark in a color the chrome also uses still counts.
-fn drawn(theme: &str, tone: &str, widget: (&str, &Value), attr: &str) -> Vec<String> {
+pub(crate) fn drawn(theme: &str, tone: &str, widget: (&str, &Value), attr: &str) -> Vec<String> {
     let without = counts(&painted(theme, tone, None), attr);
     counts(&painted(theme, tone, Some(widget)), attr)
         .into_iter()
@@ -103,14 +103,14 @@ fn luminance(hex: &str) -> f64 {
     0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
 }
 
-fn contrast(a: &str, b: &str) -> f64 {
+pub(crate) fn contrast(a: &str, b: &str) -> f64 {
     let (la, lb) = (luminance(a), luminance(b));
     (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
 }
 
 /// The colors among `drawn` that are lost on a slide of `theme` painted `tone`, those in `inside` (colors drawn
 /// on the widget's own surface) left out.
-fn faint(drawn: &[String], theme: &str, tone: &str, inside: &[String]) -> Vec<String> {
+pub(crate) fn faint(drawn: &[String], theme: &str, tone: &str, inside: &[String]) -> Vec<String> {
     let (bg, _) = page_colors(theme, tone);
     drawn.iter().filter(|c| !inside.contains(c) && contrast(c, &bg) < MIN_CONTRAST).cloned().collect()
 }
@@ -120,17 +120,17 @@ fn stat() -> Value {
         "context": "Survey" }] })
 }
 
-fn bar(mode: &str) -> Value {
+pub(crate) fn bar(mode: &str) -> Value {
     json!({ "mode": mode, "target": 10, "unit": "k", "segments": [
         { "id": "a", "label": "A", "value": 3 }, { "id": "b", "label": "B", "value": 1 }] })
 }
 
-fn flow() -> Value {
+pub(crate) fn flow() -> Value {
     json!({ "nodes": [{ "id": "n0", "key": "a", "title": "A" }, { "id": "n1", "key": "b", "title": "B" }],
         "links": [{ "id": "l0", "from": "a", "to": "b" }] })
 }
 
-fn compare() -> Value {
+pub(crate) fn compare() -> Value {
     json!({ "options": [{ "id": "o0", "name": "A", "recommended": true }, { "id": "o1", "name": "B" }],
         "criteria": [{ "id": "c0", "label": "Price", "cells": [{ "id": "x0", "value": "✓" }, { "id": "x1", "value": "✗" }] },
             { "id": "c1", "label": "Speed", "cells": [{ "id": "x2", "value": "Fast" }, { "id": "x3", "value": "Slow" }] }] })
@@ -157,10 +157,10 @@ fn bar_labels_and_outline_take_the_page_ink(
     let (_, ink) = page_colors(theme, tone);
     let params = bar(mode);
     let fills = drawn(theme, tone, (base::BAR, &params), "fill");
-    let (track, accent) = (color(theme, "surface"), color(theme, "accent"));
-    // The segments, swatches and the progress fill sit in the bar's own track, like a card's surface, and are
-    // outlined in the page ink (checked below): each is drawn, the accent fill included, and none else is lost.
-    let filled = if mode == "parts" { palette(theme)[..2].to_vec() } else { vec![accent] };
+    let track = color(theme, "surface");
+    // The segments and swatches sit in the bar's own track, like a card's surface, and are outlined in the
+    // page ink (checked below): each is drawn and none else is lost. The progress fill takes the page ink (t-2142).
+    let filled = if mode == "parts" { palette(theme)[..2].to_vec() } else { vec![] };
     for c in &filled {
         asserting(&format!("{c} is drawn")).that(&fills.contains(c)).is_true();
     }

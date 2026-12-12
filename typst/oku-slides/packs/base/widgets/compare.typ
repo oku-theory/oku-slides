@@ -36,7 +36,7 @@
     let columns = (1.2fr,) + (1fr,) * n
     let tint(i) = if ink == none and recommended != none and i == recommended + 1 { color-of(t, "surface") } else { none }
     let row(cells) = grid(columns: columns, fill: (x, _) => tint(x),
-      stroke: (x, _) => (bottom: stroke-of(t, "rule") + color-of(t, "rule")), ..cells)
+      stroke: (x, _) => (bottom: stroke-of(t, "rule") + on("rule")), ..cells)
     let pad(body) = block(width: 100%, inset: (x: sm, y: xs), body)
 
     let icon(v) = {

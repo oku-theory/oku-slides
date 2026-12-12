@@ -547,20 +547,52 @@ fn render_of_a_pdf_whose_pack_loops_stops_at_the_timeout() {
     assert_that!(err).contains("1000 ms");
 }
 
-/// Un deck JSON n'embarque pas son pack : signalé, rendu avec la base.
+/// t-2014: a JSON deck whose pack is in the library loads it at render: the pack's widget is drawn.
 #[test]
-fn render_of_a_json_deck_whose_pack_is_not_embedded_warns_and_uses_the_base() {
+fn render_of_a_json_deck_loads_its_pack_from_the_library() {
     let dir = workdir("pack-json");
     let r = user_pack(&dir, &[("quote", QUOTE)]);
+    let deck = dir.join("deck.json");
+    let json = deck_json(
+        serde_json::json!({ "pack": r }),
+        serde_json::json!([{ "id": "s", "kind": oku_slides_core::kinds::essentiel::CONTENT, "params": { "title": "T", "blocks": [
+            { "id": "q", "kind": "pack/quote", "params": { "body": [{ "runs": [{ "t": "Tout coule." }] }], "source": "H" } }
+        ] } }]),
+    );
+    std::fs::write(&deck, serde_json::to_vec(&json).unwrap()).unwrap();
+    let out_dir = dir.join("out");
+    let rendered = run(oku_slides(&dir, "en").arg("render").arg(&deck).arg("--out").arg(&out_dir));
+    assert_success("render", &rendered, &[]);
+    assert_that!(stderr(&rendered).contains("missing")).is_false();
+    // The widget has a field box only when its pack is loaded: an unknown widget lays out none.
+    let layout: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(out_dir.join("layout.json")).unwrap()).unwrap();
+    let drawn = layout["fields"].as_array().unwrap().iter().any(|f| f["owner"] == "q" && f["field"] == "body");
+    assert_that!(drawn).is_true();
+}
+
+/// t-2014: a JSON deck whose pack is not in the library fails `render` (non-zero exit) with a localized error (French here), and `check` reports it as an issue;
+/// nothing falls back to the base pack and no page is written.
+#[test]
+fn a_json_deck_whose_pack_is_not_in_the_library_fails_with_a_localized_error() {
+    let dir = workdir("pack-json-missing");
+    let id = uuid::Uuid::new_v4();
+    let r = PackPin { id, version: pack_files(id, &[("quote", QUOTE)]).version(), requires: vec![] };
     let deck = dir.join("deck.json");
     let json = deck_json(
         serde_json::json!({ "pack": r }),
         serde_json::json!([{ "id": "s", "kind": oku_slides_core::kinds::essentiel::TITLE }]),
     );
     std::fs::write(&deck, serde_json::to_vec(&json).unwrap()).unwrap();
-    let rendered = run(oku_slides(&dir, "en").arg("render").arg(&deck).arg("--out").arg(dir.join("out")));
-    assert_that!(rendered.status.success()).is_true();
-    assert_that!(stderr(&rendered)).contains("pack version missing from the sources");
+    let out_dir = dir.join("out");
+    let rendered = run(oku_slides(&dir, "fr").arg("render").arg(&deck).arg("--out").arg(&out_dir));
+    assert_that!(rendered.status.success()).is_false();
+    assert_that!(stderr(&rendered)).contains("est introuvable");
+    assert_that!(out_dir.join("page-01.svg").exists()).is_false();
+    // `check` reports the same pack as an issue, as it does every issue (it exits 0), and does not call the deck valid.
+    let checked = run(oku_slides(&dir, "fr").arg("check").arg(&deck));
+    assert_that!(stderr(&checked)).contains("est introuvable");
+    assert_that!(stdout(&checked)).is_equal_to(String::new());
 }
 
 /// Un PDF reçu dont le pack `quote` n'est pas dans la bibliothèque de `dir`.

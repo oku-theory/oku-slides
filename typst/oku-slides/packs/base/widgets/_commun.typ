@@ -1,11 +1,20 @@
 // Code shared by the widgets of the `base` pack.
 
-#import "/oku-slides/lib.typ": field, color-of, radius-of, size-of, page-tone
+#import "/oku-slides/lib.typ": field, color-of, radius-of, size-of, stroke-of, page-tone
 
 // The ink of a slide painted dark or on the accent (Essentiel's `tone`): the text color the page
 // sets, which a mark drawn straight on the page takes, as the theme's ink or accent can be the
 // page's own color; none on a light page. Call in a context.
 #let page-ink() = if page-tone() != none { text.fill }
+
+// The fill of marks drawn on the page itself (chevrons, arrows): the page ink on a painted slide,
+// the theme's accent elsewhere.
+#let page-mark(t) = { let ink = page-ink(); if ink != none { ink } else { color-of(t, "accent") } }
+
+// The edge of a surface panel on a painted slide: a hairline in the page's ink, as the bar draws,
+// so the panel's light fill stays visible against the dark or accent page (the surface and the
+// accent can be a few shades apart); none on a light page. Call in a context.
+#let panel-edge(t) = { let ink = page-ink(); if ink != none { stroke-of(t, "hairline") + ink } }
 
 // Whether a text param is unset or empty.
 #let blank(v) = v == none or v == ""

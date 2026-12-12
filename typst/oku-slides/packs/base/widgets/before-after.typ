@@ -2,6 +2,7 @@
 
 #import "/oku-slides/lib.typ": widget, field, fields-stack, params as p
 #import "/oku-slides/lib.typ": color-of, size-of, space-of, radius-of, stroke-of, weight-of, body-fill, sit
+#import "_commun.typ": panel-edge, page-mark
 
 // Grows (`grow: true`): in a stretched region the panels take its height when they fit in it;
 // elsewhere both take the taller one's height.
@@ -25,13 +26,14 @@
     // stretched panel centers its text, so no empty band sits under it.
     let panel(h, edge, label, body) = block(width: 100%, height: h, inset: space-of(t, "md"),
       fill: color-of(t, "surface"), radius: radius-of(t, "md"),
-      stroke: if edge { (left: stroke-of(t, "rule") + accent) } else { none },
+      stroke: if edge { (left: stroke-of(t, "rule") + accent, rest: panel-edge(t)) } else { panel-edge(t) },
       align(horizon, fields-stack(spacing: space-of(t, "sm"), label, body)))
     let before(h) = panel(h, false, label-of("before-label", color-of(t, "ink-muted")),
       body-of("before", color-of(t, "ink-muted")))
     let after(h) = panel(h, true, label-of("after-label", accent), body-of("after", color-of(t, "ink")))
     let d = 1.2 * size-of(t, "body")
-    let arrow = polygon(fill: accent, (0pt, 0pt), (0.6 * d, 0.5 * d), (0pt, d))
+    // The arrow sits on the page: on a painted slide it takes its ink.
+    let arrow = polygon(fill: page-mark(t), (0pt, 0pt), (0.6 * d, 0.5 * d), (0pt, d))
     let row(h) = grid(columns: (1fr, auto, 1fr), column-gutter: gap,
       align: (x, _) => if x == 1 { horizon } else { top + start }, before(h), arrow, after(h))
     let al = body-fill()

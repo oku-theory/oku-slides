@@ -2,7 +2,7 @@
 
 #import "/oku-slides/lib.typ": widget, fields-stack, list-item, params as p
 #import "/oku-slides/lib.typ": color-of, size-of, space-of, radius-of, stroke-of, weight-of, body-fill, sit
-#import "_commun.typ": page-ink, text-line
+#import "_commun.typ": page-mark, panel-edge, text-line
 
 // Grows (`grow: true`): in a stretched region the flow centers vertically in its height.
 // A node's `key` names it in `links`. The widget never fails on the graph: a link with an
@@ -18,8 +18,7 @@
   (args, ctx) => context {
     let t = ctx.tokens
     // The arrows run on the page: on a painted slide they take its ink. Nodes keep their surface.
-    let ink = page-ink()
-    let accent = if ink != none { ink } else { color-of(t, "accent") }
+    let accent = page-mark(t)
     let (gx, gy) = (space-of(t, "lg"), space-of(t, "md"))
     let title-style = (size: size-of(t, "body"), weight: weight-of(t, "strong"), fill: color-of(t, "ink"))
     let detail-style = (size: size-of(t, "small"), fill: color-of(t, "ink-muted"))
@@ -35,7 +34,7 @@
       text-line(c, "title", e.at("title", default: none), title-style),
       text-line(c, "detail", e.at("detail", default: none), detail-style))
     let panel(w, h, body) = block(width: w, height: h, inset: space-of(t, "md"), fill: color-of(t, "surface"),
-      radius: radius-of(t, "md"), body)
+      radius: radius-of(t, "md"), stroke: panel-edge(t), body)
 
     // The drawn nodes: those without a key, and the first node of each key.
     let index = (:)

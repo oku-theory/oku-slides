@@ -2,6 +2,7 @@
 
 #import "/oku-slides/lib.typ": widget, field, fields-stack, list-item, params as p
 #import "/oku-slides/lib.typ": color-of, size-of, space-of, radius-of, weight-of
+#import "_commun.typ": panel-edge, page-mark
 
 #let widget = widget("process",
   params: (steps: p.list(max: 6, item: (title: p.plain(), detail: p.plain()))),
@@ -9,7 +10,8 @@
     let t = ctx.tokens
     let accent = color-of(t, "accent")
     let gap = space-of(t, "sm")
-    let title-style = (size: size-of(t, "body"), weight: weight-of(t, "strong"))
+    // The panel keeps its surface on a painted slide: the title takes the theme's ink, not the page's.
+    let title-style = (size: size-of(t, "body"), weight: weight-of(t, "strong"), fill: color-of(t, "ink"))
     let detail-style = (size: size-of(t, "small"), fill: color-of(t, "ink-muted"))
     let d = 1.6 * size-of(t, "body")
     let line-of(c, name, v, style) = field(c, name, if v != none and v != "" { text(..style, v) }, style: style)
@@ -21,8 +23,9 @@
         line-of(c, "title", e.at("title", default: none), title-style),
         line-of(c, "detail", e.at("detail", default: none), detail-style)))
     let panel(h, body) = block(width: 100%, height: h, inset: space-of(t, "md"), fill: color-of(t, "surface"),
-      radius: radius-of(t, "md"), body)
-    let chevron = polygon(fill: accent, (0pt, 0pt), (0.5 * d, 0.5 * d), (0pt, d))
+      radius: radius-of(t, "md"), stroke: panel-edge(t), body)
+    // The chevrons sit on the page: on a painted slide they take its ink.
+    let chevron = polygon(fill: page-mark(t), (0pt, 0pt), (0.5 * d, 0.5 * d), (0pt, d))
     let steps = args.steps
     if steps.len() == 0 {
       // Without a step the process keeps one box's height: it stays selectable.
