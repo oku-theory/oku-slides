@@ -229,6 +229,16 @@ pack-manifest-data-cells = The pack's data hold { $count ->
 }, at most { $max }.
 issue-unsupported-link = unsupported link: { $link }
 issue-highlight-zero = highlight colors are numbered from 1
+-figure-advice = for a word or a rank, use a title with text, cards or a comparison
+issue-key-figure-not-number = Key figure { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (data table: { $item } / { $column })
+   *[param] { $param }
+  }: “{ $value }” is not a number; { -figure-advice }
+issue-key-figure-not-number-more = Key figure { $param }: { $count ->
+    [one] { $count } more value is not a number, not listed
+   *[other] { $count } more values are not numbers, not listed
+}
 issue-unreadable-element = unreadable element, set aside
 issue-slot-repaired = element without a known slot, placed in { $slot }
 issue-unreadable-item = unreadable list item, set aside
@@ -299,7 +309,7 @@ issue-tag-malformed = unreadable tag { $tag }, set aside
 issue-tag-unreadable = tag { $tag } names a version this copy of the deck does not have
 issue-tag-duplicate = several tags are named “{ $tag }”
 issue-tags-dropped = tags dropped unread: { $count }
-op-not-a-figure = Key figure { $subject }: “{ $value }” is not a number; for a word or a rank, use a title with text, cards or a comparison
+op-not-a-figure = Key figure { $subject }: “{ $value }” is not a number; { -figure-advice }
 op-tag-name = A tag name has 1 to 100 characters, without control characters
 op-tag-duplicate = A tag is already named “{ $name }”; choose another name
 op-tag-too-many = The deck already has { $max } tags, the most it keeps; remove one first (remove_tag)

@@ -213,6 +213,15 @@ pack-manifest-data-base = 套件中的資料「{ $data }」參照了外部檔案
 pack-manifest-data-cells = 套件的資料包含 { $count }個儲存格，最多 { $max }個。
 issue-unsupported-link = 不支援的連結：{ $link }
 issue-highlight-zero = 醒目提示顏色從 1 開始編號
+-figure-advice = 表示詞語或名次時，請使用標題加文字、卡片或比較
+issue-key-figure-not-number = 關鍵數字 { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (資料表: { $item } / { $column })
+   *[param] { $param }
+  }：「{ $value }」不是數字；{ -figure-advice }
+issue-key-figure-not-number-more = 關鍵數字 { $param }：{ $count ->
+   *[other] 另有{ $count }個值不是數字，未列出
+}
 issue-unreadable-element = 無法讀取的元素，已移出
 issue-slot-repaired = 元素沒有已知的插槽，已放入 { $slot }
 issue-unreadable-item = 無法讀取的清單項目，已移出
@@ -282,7 +291,7 @@ issue-tag-malformed = 無法讀取的標籤 { $tag }，已移出
 issue-tag-unreadable = 標籤 { $tag } 指向此簡報副本中沒有的版本
 issue-tag-duplicate = 有多個標籤名為「{ $tag }」
 issue-tags-dropped = 未讀取即捨棄的標籤：{ $count }
-op-not-a-figure = 關鍵數字 { $subject }：「{ $value }」不是數字；表示詞語或名次時，請使用標題加文字、卡片或比較
+op-not-a-figure = 關鍵數字 { $subject }：「{ $value }」不是數字；{ -figure-advice }
 op-tag-name = 標籤名稱為 1 到 100個字元，不含控制字元
 op-tag-duplicate = 已有名為「{ $name }」的標籤；請另選名稱
 op-tag-too-many = 簡報已有{ $max }個標籤，已達上限；請先刪除一個 (remove_tag)

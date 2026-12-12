@@ -22,7 +22,7 @@ use crate::list_binding::ListBinding;
 use crate::list_view::{ListCell, list_cell};
 use crate::model::{Deck, Slide};
 use crate::params::{ListItem, ParamValue, Params};
-use crate::widget::{ParamSchema, ParamType, WidgetRegistry};
+use crate::widget::{ParamSchema, ParamType, WidgetRegistry, WidgetSchema};
 
 /// Where a figure value sits: a param of an owner (the slide id owns the slide's params), or
 /// one column of one item of its list.
@@ -64,6 +64,34 @@ impl Figures {
     }
 }
 
+/// Where a list cell sits: its item (or bound row) id and its column.
+pub(crate) struct CellAt<'a> {
+    pub id: &'a str,
+    pub column: &'a str,
+    /// Whether the value lives in the bound data table, not in the list itself.
+    pub bound: bool,
+}
+
+/// A figure value that is not a number, as the deck stores it.
+pub(crate) struct NonFigure<'a> {
+    /// The param, or the list param whose cell holds the value.
+    pub param: &'a str,
+    pub cell: Option<CellAt<'a>>,
+    pub value: &'a str,
+}
+
+/// Calls `f` for each figure value of an owner's `params`, a widget of `schema`, that is not a
+/// number (`is_figure`), as stored: what a deck written before the rule, a pack swap or a
+/// merge can hold, which no op checks (the guards above check what an op sets). Values are
+/// visited in place, none is copied. Reported by `validate`.
+pub(crate) fn non_figures(deck: &Deck, schema: &WidgetSchema, params: &Params, mut f: impl FnMut(NonFigure<'_>)) {
+    visit(deck, schema, params, &mut |param, cell, value| {
+        if !is_figure(value) {
+            f(NonFigure { param, cell, value });
+        }
+    });
+}
+
 /// The figure values of an owner's `params`, a widget of `kind`.
 fn push(
     out: &mut BTreeMap<Site, String>,
@@ -74,10 +102,19 @@ fn push(
     params: &Params,
 ) {
     let Some(schema) = registry.get(kind) else { return };
+    visit(deck, schema, params, &mut |param, cell, value| {
+        let cell = cell.map(|c| (c.id.to_owned(), c.column.to_owned()));
+        out.insert(Site { owner: owner.to_owned(), param: param.to_owned(), cell }, value.to_owned());
+    });
+}
+
+/// What [`visit`] calls for each figure value: the param, its list cell, the value.
+type Visit<'f> = dyn FnMut(&str, Option<CellAt<'_>>, &str) + 'f;
+
+/// Calls `f` with each figure value of `params`, a widget of `schema`.
+fn visit(deck: &Deck, schema: &WidgetSchema, params: &Params, f: &mut Visit<'_>) {
     for p in &schema.params {
-        let mut site = |cell, value: &str| {
-            out.insert(Site { owner: owner.to_owned(), param: p.name.clone(), cell }, value.to_owned());
-        };
+        let mut site = |cell: Option<CellAt<'_>>, value: &str| f(&p.name, cell, value);
         if p.figure {
             if let Some(ParamValue::Text(v)) = params.get(&p.name) {
                 site(None, v);
@@ -111,11 +148,11 @@ fn figure_columns(ty: &ParamType) -> Vec<&ParamSchema> {
 }
 
 /// The figure cells of inline `items`.
-fn item_cells(items: &[ListItem], columns: &[&ParamSchema], site: &mut impl FnMut(Option<(String, String)>, &str)) {
+fn item_cells(items: &[ListItem], columns: &[&ParamSchema], site: &mut impl FnMut(Option<CellAt<'_>>, &str)) {
     for item in items {
         for c in columns {
             if let Some(ParamValue::Text(v)) = item.values.get(&c.name) {
-                site(Some((item.id.clone(), c.name.clone())), v);
+                site(Some(CellAt { id: &item.id, column: &c.name, bound: false }), v);
             }
         }
     }
@@ -126,7 +163,7 @@ fn row_cells(
     table: &Table,
     binding: &ListBinding,
     columns: &[&ParamSchema],
-    site: &mut impl FnMut(Option<(String, String)>, &str),
+    site: &mut impl FnMut(Option<CellAt<'_>>, &str),
 ) {
     for c in columns {
         let Some(id) = binding.fields.get(&c.name) else { continue };
@@ -134,7 +171,7 @@ fn row_cells(
         for row in table.rows.iter() {
             let CellRead::Overlay(cell) = table.cell(row, id) else { continue };
             if let ListCell::Value(ParamValue::Text(v)) = list_cell(c, column.ty, cell, &|_| false) {
-                site(Some((row.to_owned(), c.name.clone())), &v);
+                site(Some(CellAt { id: row, column: &c.name, bound: true }), &v);
             }
         }
     }

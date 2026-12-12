@@ -229,6 +229,16 @@ pack-manifest-data-cells = Os dados do pacote contêm { $count ->
 }, no máximo { $max }.
 issue-unsupported-link = link não suportado: { $link }
 issue-highlight-zero = as cores de destaque são numeradas a partir de 1
+-figure-advice = para uma palavra ou uma posição, use um título com texto, cartões ou uma comparação
+issue-key-figure-not-number = Número-chave { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (tabela de dados: { $item } / { $column })
+   *[param] { $param }
+  }: “{ $value }” não é um número; { -figure-advice }
+issue-key-figure-not-number-more = Número-chave { $param }: { $count ->
+    [one] mais { $count } valor não é um número, não listado
+   *[other] mais { $count } valores não são números, não listados
+}
 issue-unreadable-element = elemento ilegível, deixado de lado
 issue-slot-repaired = elemento sem slot conhecido, colocado em { $slot }
 issue-unreadable-item = item de lista ilegível, deixado de lado
@@ -299,7 +309,7 @@ issue-tag-malformed = etiqueta { $tag } ilegível, deixada de lado
 issue-tag-unreadable = a etiqueta { $tag } designa uma versão que esta cópia do deck não tem
 issue-tag-duplicate = várias etiquetas se chamam «{ $tag }»
 issue-tags-dropped = etiquetas descartadas sem leitura: { $count }
-op-not-a-figure = Número-chave { $subject }: “{ $value }” não é um número; para uma palavra ou uma posição, use um título com texto, cartões ou uma comparação
+op-not-a-figure = Número-chave { $subject }: “{ $value }” não é um número; { -figure-advice }
 op-tag-name = Um nome de etiqueta tem de 1 a 100 caracteres, sem caracteres de controle
 op-tag-duplicate = Já existe uma etiqueta chamada «{ $name }»; escolha outro nome
 op-tag-too-many = A apresentação já tem { $max } etiquetas, o máximo; remova uma primeiro (remove_tag)

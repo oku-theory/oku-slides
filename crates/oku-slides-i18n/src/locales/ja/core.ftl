@@ -213,6 +213,15 @@ pack-manifest-data-base = パックのデータ「{ $data }」は外部ファイ
 pack-manifest-data-cells = パックのデータのセルは { $count }個です（最大 { $max }個）。
 issue-unsupported-link = サポートされていないリンク：{ $link }
 issue-highlight-zero = ハイライトの色番号は 1 から始まります
+-figure-advice = 語や順位には、見出しとテキスト、カード、または比較を使ってください
+issue-key-figure-not-number = 主要数値 { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (データ表: { $item } / { $column })
+   *[param] { $param }
+  }：「{ $value }」は数値ではありません。{ -figure-advice }
+issue-key-figure-not-number-more = 主要数値 { $param }：{ $count ->
+   *[other] 数値ではない値がほかに{ $count }件あり、一覧にはありません
+}
 issue-unreadable-element = 読み取れない要素を除外しました
 issue-slot-repaired = 既知のスロットがない要素を { $slot } に配置しました
 issue-unreadable-item = 読み取れないリスト項目を除外しました
@@ -282,7 +291,7 @@ issue-tag-malformed = 読み取れないタグ { $tag } を除外しました
 issue-tag-unreadable = タグ { $tag } は、このデッキのコピーにないバージョンを指しています
 issue-tag-duplicate = 「{ $tag }」という名前のタグが複数あります
 issue-tags-dropped = 読まずに破棄したタグ: { $count }
-op-not-a-figure = 主要数値 { $subject }：「{ $value }」は数値ではありません。語や順位には、見出しとテキスト、カード、または比較を使ってください
+op-not-a-figure = 主要数値 { $subject }：「{ $value }」は数値ではありません。{ -figure-advice }
 op-tag-name = タグ名は 1〜100 文字で、制御文字を含めることはできません
 op-tag-duplicate = 「{ $name }」という名前のタグはすでにあります。別の名前を選んでください
 op-tag-too-many = デッキにはすでに上限の{ $max }個のタグがあります。先に1つ削除してください (remove_tag)

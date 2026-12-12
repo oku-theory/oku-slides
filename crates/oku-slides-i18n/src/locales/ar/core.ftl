@@ -239,6 +239,20 @@ pack-manifest-data-base = تشير بيانات الحزمة «{ $data }» إل�
 pack-manifest-data-cells = تتجاوز خلايا بيانات الحزمة الحد الأقصى { $max }، العدد: { $count }.
 issue-unsupported-link = رابط غير مدعوم: { $link }
 issue-highlight-zero = تُرقَّم ألوان التمييز بدءًا من 1
+-figure-advice = للكلمة أو الترتيب استخدم عنوانًا مع نص أو بطاقات أو مقارنة
+issue-key-figure-not-number = الرقم الرئيسي { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (جدول البيانات: { $item } / { $column })
+   *[param] { $param }
+  }: «{ $value }» ليس عددًا؛ { -figure-advice }
+issue-key-figure-not-number-more = الرقم الرئيسي { $param }: { $count ->
+    [zero] لا توجد قيم أخرى ليست أعدادًا
+    [one] قيمة أخرى واحدة ليست عددًا ولم تُدرج
+    [two] قيمتان أخريان ليستا عددين ولم تُدرجا
+    [few] { $count } قيم أخرى ليست أعدادًا ولم تُدرج
+    [many] { $count } قيمة أخرى ليست أعدادًا ولم تُدرج
+   *[other] { $count } قيمة أخرى ليست أعدادًا ولم تُدرج
+}
 issue-unreadable-element = عنصر غير مقروء، نُحّي جانبًا
 issue-slot-repaired = عنصر بلا خانة معروفة، وُضع في { $slot }
 issue-unreadable-item = بند قائمة غير مقروء، نُحّي جانبًا
@@ -309,7 +323,7 @@ issue-tag-malformed = وسم غير مقروء { $tag }، نُحّي جانبً�
 issue-tag-unreadable = يشير الوسم { $tag } إلى نسخة لا تملكها هذه النسخة من العرض
 issue-tag-duplicate = عدة أوسمة تحمل الاسم «{ $tag }»
 issue-tags-dropped = أوسمة أُسقطت دون قراءة: { $count }
-op-not-a-figure = الرقم الرئيسي { $subject }: «{ $value }» ليس عددًا؛ للكلمة أو الترتيب استخدم عنوانًا مع نص أو بطاقات أو مقارنة
+op-not-a-figure = الرقم الرئيسي { $subject }: «{ $value }» ليس عددًا؛ { -figure-advice }
 op-tag-name = يتكون اسم الوسم من 1 إلى 100 حرف، دون أحرف تحكم
 op-tag-duplicate = يوجد وسم باسم «{ $name }» بالفعل؛ اختر اسمًا آخر
 op-tag-too-many = في العرض { $max } وسمًا بالفعل، وهو الحد الأقصى؛ احذف واحدًا أولًا (remove_tag)

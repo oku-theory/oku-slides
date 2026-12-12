@@ -2,13 +2,14 @@
 //! registre des widgets : chaque slide et chaque élément est contrôlé contre
 //! le schéma de son `kind`.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use oku_slides_i18n::{Localize, Localizer, Message};
 
 use crate::knowledge::cited_images;
 use crate::link::is_safe_link;
 use crate::list_binding::{bound_asset_refs, bound_text_cells, fits_item};
+use crate::list_view::LIST_INVALID_MAX;
 use crate::locate::{MAX_SLOT_DEPTH, Walk};
 use crate::model::{Deck, DeckParams, Element, Grid, Paragraph};
 use crate::namespace::Namespace;
@@ -319,6 +320,7 @@ pub fn validate(deck: &Deck, registry: &WidgetRegistry, assets: Option<&HashSet<
         v.assets(at, slide_schema, &s.params);
         v.rich(at, slide_schema, &s.params);
         v.binds(at, slide_schema);
+        v.figures(at, slide_schema, &s.params);
         let grid = s.resolved_grid(registry);
         // Genre de chaque propriétaire de slot déjà vu (parents avant enfants).
         let mut kinds: HashMap<&str, &str> = HashMap::new();
@@ -328,6 +330,7 @@ pub fn validate(deck: &Deck, registry: &WidgetRegistry, assets: Option<&HashSet<
             let at = Place { slide: &s.id, element: Some(&e.id) };
             let schema = v.widget(at, &e.kind, Category::Element);
             v.params(at, schema, &e.params);
+            v.figures(at, schema, &e.params);
             let owner_kind = match l.owner {
                 None => Some(s.kind.as_str()),
                 Some(id) => kinds.get(id).copied(),
@@ -496,6 +499,41 @@ impl<'a> Validator<'a> {
         }
         if runs().any(|r| r.highlight == Some(0)) {
             self.push(at, Message::new("issue-highlight-zero"));
+        }
+    }
+
+    /// Every stored key figure of an owner is a number (t-2007): the op guard checks only what
+    /// an op sets, not a deck stored before it, a pack swap or a merge. Each cell gets its own
+    /// issue; a param lists at most `LIST_INVALID_MAX`, the rest is counted in one more issue.
+    fn figures(&mut self, at: Place<'_>, schema: Option<&WidgetSchema>, params: &Params) {
+        let Some(schema) = schema else { return };
+        let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+        crate::ops::non_figures(self.deck, schema, params, |f| {
+            let n = if let Some(n) = counts.get_mut(f.param) {
+                *n += 1;
+                *n
+            } else {
+                counts.insert(f.param.to_owned(), 1);
+                1
+            };
+            if n > LIST_INVALID_MAX {
+                return;
+            }
+            let message =
+                Message::new("issue-key-figure-not-number").arg("param", f.param).arg("value", peer_text(f.value));
+            let message = match f.cell {
+                None => message.arg("where", "param"),
+                Some(c) => message
+                    .arg("where", if c.bound { "row" } else { "item" })
+                    .arg("item", peer_text(c.id))
+                    .arg("column", c.column),
+            };
+            self.push(at, message);
+        });
+        for (param, n) in counts.into_iter().filter(|(_, n)| *n > LIST_INVALID_MAX) {
+            let more =
+                Message::new("issue-key-figure-not-number-more").arg("param", param).arg("count", n - LIST_INVALID_MAX);
+            self.push(at, more);
         }
     }
 

@@ -213,6 +213,15 @@ pack-manifest-data-base = ข้อมูล “{ $data }” ของแพ็�
 pack-manifest-data-cells = ข้อมูลของแพ็กมี { $count } เซลล์ สูงสุด { $max } เซลล์
 issue-unsupported-link = ลิงก์ที่ไม่รองรับ: { $link }
 issue-highlight-zero = สีไฮไลต์เริ่มนับจาก 1
+-figure-advice = สำหรับคำหรืออันดับ ให้ใช้หัวข้อพร้อมข้อความ การ์ด หรือการเปรียบเทียบ
+issue-key-figure-not-number = ตัวเลขสำคัญ { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (ตารางข้อมูล: { $item } / { $column })
+   *[param] { $param }
+  }: “{ $value }” ไม่ใช่ตัวเลข { -figure-advice }
+issue-key-figure-not-number-more = ตัวเลขสำคัญ { $param }: { $count ->
+   *[other] ค่าอื่นอีก { $count } ค่าไม่ใช่ตัวเลข และไม่ได้แสดงรายการ
+}
 issue-unreadable-element = องค์ประกอบที่อ่านไม่ได้ ถูกแยกไว้
 issue-slot-repaired = องค์ประกอบที่ไม่มีช่องที่รู้จัก ถูกวางไว้ใน { $slot }
 issue-unreadable-item = รายการย่อยที่อ่านไม่ได้ ถูกแยกไว้
@@ -282,7 +291,7 @@ issue-tag-malformed = แท็ก { $tag } ที่อ่านไม่ได
 issue-tag-unreadable = แท็ก { $tag } ชี้ไปยังเวอร์ชันที่สำเนาเด็คนี้ไม่มี
 issue-tag-duplicate = มีแท็กหลายรายการชื่อ “{ $tag }”
 issue-tags-dropped = แท็กที่ถูกทิ้งโดยไม่อ่าน: { $count }
-op-not-a-figure = ตัวเลขสำคัญ { $subject }: “{ $value }” ไม่ใช่ตัวเลข สำหรับคำหรืออันดับ ให้ใช้หัวข้อพร้อมข้อความ การ์ด หรือการเปรียบเทียบ
+op-not-a-figure = ตัวเลขสำคัญ { $subject }: “{ $value }” ไม่ใช่ตัวเลข { -figure-advice }
 op-tag-name = ชื่อแท็กมี 1 ถึง 100 อักขระ โดยไม่มีอักขระควบคุม
 op-tag-duplicate = มีแท็กชื่อ “{ $name }” อยู่แล้ว โปรดเลือกชื่ออื่น
 op-tag-too-many = เด็คมีแท็ก { $max } รายการแล้ว ซึ่งเป็นจำนวนสูงสุด โปรดลบออกหนึ่งรายการก่อน (remove_tag)

@@ -53,6 +53,7 @@ use edit::{
     add_element, add_slide, move_slide, replace_element, set_cell, set_deck_param, set_frame, set_kind, set_param,
     set_tokens, unset_token,
 };
+pub(crate) use figure_check::non_figures;
 pub(crate) use host::{host_option, normalize_hosts};
 pub(crate) use list::{DefaultFault, Fill, default_fault, item_values, seed_row_ids};
 pub use list::{

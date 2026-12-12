@@ -239,6 +239,18 @@ pack-manifest-data-cells = Dane pakietu zawierają { $count ->
 }, najwyżej { $max }.
 issue-unsupported-link = nieobsługiwany link: { $link }
 issue-highlight-zero = kolory wyróżnienia numeruje się od 1
+-figure-advice = dla słowa lub miejsca w rankingu użyj tytułu z tekstem, kart lub porównania
+issue-key-figure-not-number = Kluczowa liczba { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (tabela danych: { $item } / { $column })
+   *[param] { $param }
+  }: „{ $value }” nie jest liczbą; { -figure-advice }
+issue-key-figure-not-number-more = Kluczowa liczba { $param }: { $count ->
+    [one] jeszcze { $count } wartość nie jest liczbą, nie wymieniono jej
+    [few] jeszcze { $count } wartości nie są liczbami, nie wymieniono ich
+    [many] jeszcze { $count } wartości nie jest liczbami, nie wymieniono ich
+   *[other] jeszcze { $count } wartości nie są liczbami, nie wymieniono ich
+}
 issue-unreadable-element = nieczytelny element, odłożony
 issue-slot-repaired = element bez znanego slotu, umieszczony w { $slot }
 issue-unreadable-item = nieczytelna pozycja listy, odłożona
@@ -311,7 +323,7 @@ issue-tag-malformed = nieczytelny tag { $tag }, odłożony
 issue-tag-unreadable = tag { $tag } wskazuje wersję, której ta kopia decku nie ma
 issue-tag-duplicate = kilka tagów nosi nazwę „{ $tag }”
 issue-tags-dropped = tagi odrzucone bez odczytu: { $count }
-op-not-a-figure = Kluczowa liczba { $subject }: „{ $value }” nie jest liczbą; dla słowa lub miejsca w rankingu użyj tytułu z tekstem, kart lub porównania
+op-not-a-figure = Kluczowa liczba { $subject }: „{ $value }” nie jest liczbą; { -figure-advice }
 op-tag-name = Nazwa tagu ma od 1 do 100 znaków, bez znaków sterujących
 op-tag-duplicate = Tag o nazwie „{ $name }” już istnieje; wybierz inną nazwę
 op-tag-too-many = Prezentacja ma już { $max } tagów, maksimum; najpierw usuń jeden (remove_tag)

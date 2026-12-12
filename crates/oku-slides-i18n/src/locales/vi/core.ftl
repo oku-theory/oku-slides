@@ -213,6 +213,15 @@ pack-manifest-data-base = Dữ liệu “{ $data }” của gói tham chiếu đ
 pack-manifest-data-cells = Dữ liệu của gói chứa { $count } ô, tối đa { $max }.
 issue-unsupported-link = liên kết không được hỗ trợ: { $link }
 issue-highlight-zero = màu tô sáng được đánh số từ 1
+-figure-advice = với một từ hoặc thứ hạng, hãy dùng tiêu đề kèm văn bản, thẻ hoặc phép so sánh
+issue-key-figure-not-number = Số liệu chính { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (bảng dữ liệu: { $item } / { $column })
+   *[param] { $param }
+  }: “{ $value }” không phải là số; { -figure-advice }
+issue-key-figure-not-number-more = Số liệu chính { $param }: { $count ->
+   *[other] còn { $count } giá trị không phải là số, không được liệt kê
+}
 issue-unreadable-element = phần tử không đọc được, đã để riêng
 issue-slot-repaired = phần tử không có ô chứa đã biết, được đặt vào { $slot }
 issue-unreadable-item = mục danh sách không đọc được, đã để riêng
@@ -282,7 +291,7 @@ issue-tag-malformed = thẻ { $tag } không đọc được, đã để riêng
 issue-tag-unreadable = thẻ { $tag } trỏ tới một phiên bản mà bản sao deck này không có
 issue-tag-duplicate = nhiều thẻ cùng tên “{ $tag }”
 issue-tags-dropped = số thẻ bị bỏ mà không đọc: { $count }
-op-not-a-figure = Số liệu chính { $subject }: “{ $value }” không phải là số; với một từ hoặc thứ hạng, hãy dùng tiêu đề kèm văn bản, thẻ hoặc phép so sánh
+op-not-a-figure = Số liệu chính { $subject }: “{ $value }” không phải là số; { -figure-advice }
 op-tag-name = Tên thẻ có từ 1 đến 100 ký tự, không chứa ký tự điều khiển
 op-tag-duplicate = Đã có thẻ tên “{ $name }”; hãy chọn tên khác
 op-tag-too-many = Bản trình chiếu đã có { $max } thẻ, mức tối đa; hãy xóa một thẻ trước (remove_tag)

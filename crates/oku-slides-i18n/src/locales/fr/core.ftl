@@ -229,6 +229,16 @@ pack-manifest-data-cells = Les données du pack contiennent { $count ->
 }, au plus { $max }.
 issue-unsupported-link = lien non pris en charge : { $link }
 issue-highlight-zero = les couleurs de pastille se numérotent à partir de 1
+-figure-advice = pour un mot ou un rang, utilisez un titre avec du texte, des cartes ou une comparaison
+issue-key-figure-not-number = Chiffre clé { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (table de données : { $item } / { $column })
+   *[param] { $param }
+  } : « { $value } » n’est pas un nombre ; { -figure-advice }
+issue-key-figure-not-number-more = Chiffre clé { $param } : { $count ->
+    [one] { $count } autre valeur n’est pas un nombre, non listée
+   *[other] { $count } autres valeurs ne sont pas des nombres, non listées
+}
 issue-unreadable-element = élément illisible, mis de côté
 issue-slot-repaired = élément sans slot connu, rangé dans { $slot }
 issue-unreadable-item = item de liste illisible, mis de côté
@@ -299,7 +309,7 @@ issue-tag-malformed = étiquette { $tag } illisible, mise de côté
 issue-tag-unreadable = l’étiquette { $tag } désigne une version que cette copie du deck n’a pas
 issue-tag-duplicate = plusieurs étiquettes s’appellent « { $tag } »
 issue-tags-dropped = étiquettes écartées sans lecture : { $count }
-op-not-a-figure = Chiffre clé { $subject } : « { $value } » n’est pas un nombre ; pour un mot ou un rang, utilisez un titre avec du texte, des cartes ou une comparaison
+op-not-a-figure = Chiffre clé { $subject } : « { $value } » n’est pas un nombre ; { -figure-advice }
 op-tag-name = Un nom d’étiquette compte 1 à 100 caractères, sans caractère de contrôle
 op-tag-duplicate = Une étiquette s’appelle déjà « { $name } » ; choisissez un autre nom
 op-tag-too-many = Le deck a déjà { $max } étiquettes, le maximum ; supprimez-en une d’abord (remove_tag)

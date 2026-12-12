@@ -214,6 +214,15 @@ pack-manifest-data-base = প্যাকের ডেটা “{ $data }” এ
 pack-manifest-data-cells = প্যাকের ডেটায় { $count }টি সেল আছে, সর্বোচ্চ { $max }।
 issue-unsupported-link = অসমর্থিত লিঙ্ক: { $link }
 issue-highlight-zero = হাইলাইট রঙের নম্বর 1 থেকে শুরু
+-figure-advice = কোনো শব্দ বা ক্রমের জন্য টেক্সটসহ শিরোনাম, কার্ড বা তুলনা ব্যবহার করুন
+issue-key-figure-not-number = মূল সংখ্যা { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (ডেটা টেবিল: { $item } / { $column })
+   *[param] { $param }
+  }: “{ $value }” কোনো সংখ্যা নয়; { -figure-advice }
+issue-key-figure-not-number-more = মূল সংখ্যা { $param }: { $count ->
+   *[other] আরও { $count }টি মান সংখ্যা নয়, তালিকাভুক্ত নয়
+}
 issue-unreadable-element = অপাঠযোগ্য উপাদান, আলাদা রাখা হয়েছে
 issue-slot-repaired = পরিচিত স্লট ছাড়া উপাদান, { $slot }-এ রাখা হয়েছে
 issue-unreadable-item = অপাঠযোগ্য তালিকার আইটেম, আলাদা রাখা হয়েছে
@@ -283,7 +292,7 @@ issue-tag-malformed = অপাঠযোগ্য ট্যাগ { $tag }, আ�
 issue-tag-unreadable = ট্যাগ { $tag } এমন একটি সংস্করণ নির্দেশ করে যা ডেকের এই কপিতে নেই
 issue-tag-duplicate = একাধিক ট্যাগের নাম “{ $tag }”
 issue-tags-dropped = না পড়ে বাদ দেওয়া ট্যাগ: { $count }
-op-not-a-figure = মূল সংখ্যা { $subject }: “{ $value }” কোনো সংখ্যা নয়; কোনো শব্দ বা ক্রমের জন্য টেক্সটসহ শিরোনাম, কার্ড বা তুলনা ব্যবহার করুন
+op-not-a-figure = মূল সংখ্যা { $subject }: “{ $value }” কোনো সংখ্যা নয়; { -figure-advice }
 op-tag-name = ট্যাগের নামে 1 থেকে 100টি অক্ষর থাকে, কোনো নিয়ন্ত্রণ অক্ষর ছাড়া
 op-tag-duplicate = “{ $name }” নামে একটি ট্যাগ আগে থেকেই আছে; অন্য নাম বেছে নিন
 op-tag-too-many = ডেকে ইতিমধ্যে { $max }টি ট্যাগ আছে, যা সর্বোচ্চ; আগে একটি সরান (remove_tag)

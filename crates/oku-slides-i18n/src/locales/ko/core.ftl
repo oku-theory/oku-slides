@@ -213,6 +213,15 @@ pack-manifest-data-base = 팩의 데이터 “{ $data }”가 외부 파일을 �
 pack-manifest-data-cells = 팩의 데이터에 셀이 { $count }개 있습니다(최대 { $max }개).
 issue-unsupported-link = 지원되지 않는 링크: { $link }
 issue-highlight-zero = 강조 색상 번호는 1부터 시작합니다
+-figure-advice = 단어나 순위에는 제목과 텍스트, 카드 또는 비교를 사용하세요
+issue-key-figure-not-number = 핵심 수치 { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (데이터 표: { $item } / { $column })
+   *[param] { $param }
+  }: “{ $value }”은(는) 숫자가 아닙니다. { -figure-advice }
+issue-key-figure-not-number-more = 핵심 수치 { $param }: { $count ->
+   *[other] 숫자가 아닌 값이 { $count }개 더 있으며 목록에 없습니다
+}
 issue-unreadable-element = 읽을 수 없는 요소를 따로 두었습니다
 issue-slot-repaired = 알려진 슬롯이 없는 요소를 { $slot }에 배치했습니다
 issue-unreadable-item = 읽을 수 없는 목록 항목을 따로 두었습니다
@@ -282,7 +291,7 @@ issue-tag-malformed = 읽을 수 없는 태그 { $tag }을(를) 따로 두었습
 issue-tag-unreadable = 태그 { $tag }은(는) 이 덱 사본에 없는 버전을 가리킵니다
 issue-tag-duplicate = 이름이 “{ $tag }”인 태그가 여럿입니다
 issue-tags-dropped = 읽지 않고 버린 태그: { $count }
-op-not-a-figure = 핵심 수치 { $subject }: “{ $value }”은(는) 숫자가 아닙니다. 단어나 순위에는 제목과 텍스트, 카드 또는 비교를 사용하세요
+op-not-a-figure = 핵심 수치 { $subject }: “{ $value }”은(는) 숫자가 아닙니다. { -figure-advice }
 op-tag-name = 태그 이름은 1~100자이며 제어 문자를 포함할 수 없습니다
 op-tag-duplicate = 이름이 “{ $name }”인 태그가 이미 있습니다. 다른 이름을 선택하세요
 op-tag-too-many = 덱에 이미 최대치인 태그 { $max }개가 있습니다. 먼저 하나를 제거하세요 (remove_tag)

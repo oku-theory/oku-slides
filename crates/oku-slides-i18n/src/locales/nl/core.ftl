@@ -226,6 +226,16 @@ pack-manifest-data-cells = De gegevens van het pakket bevatten { $count ->
 }, hoogstens { $max }.
 issue-unsupported-link = niet-ondersteunde link: { $link }
 issue-highlight-zero = markeerkleuren worden genummerd vanaf 1
+-figure-advice = gebruik voor een woord of een rangorde een titel met tekst, kaarten of een vergelijking
+issue-key-figure-not-number = Kerncijfer { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (gegevenstabel: { $item } / { $column })
+   *[param] { $param }
+  }: ‘{ $value }’ is geen getal; { -figure-advice }
+issue-key-figure-not-number-more = Kerncijfer { $param }: { $count ->
+    [one] nog { $count } waarde is geen getal, niet vermeld
+   *[other] nog { $count } waarden zijn geen getallen, niet vermeld
+}
 issue-unreadable-element = onleesbaar element, apart gezet
 issue-slot-repaired = element zonder bekend slot, geplaatst in { $slot }
 issue-unreadable-item = onleesbaar lijstitem, apart gezet
@@ -296,7 +306,7 @@ issue-tag-malformed = onleesbaar label { $tag }, apart gezet
 issue-tag-unreadable = label { $tag } wijst een versie aan die deze kopie van het deck niet heeft
 issue-tag-duplicate = meerdere labels heten ‘{ $tag }’
 issue-tags-dropped = ongelezen verwijderde labels: { $count }
-op-not-a-figure = Kerncijfer { $subject }: ‘{ $value }’ is geen getal; gebruik voor een woord of een rangorde een titel met tekst, kaarten of een vergelijking
+op-not-a-figure = Kerncijfer { $subject }: ‘{ $value }’ is geen getal; { -figure-advice }
 op-tag-name = Een labelnaam heeft 1 tot 100 tekens, zonder stuurtekens
 op-tag-duplicate = Er heet al een label ‘{ $name }’; kies een andere naam
 op-tag-too-many = Het deck heeft al { $max } labels, het maximum; verwijder er eerst een (remove_tag)

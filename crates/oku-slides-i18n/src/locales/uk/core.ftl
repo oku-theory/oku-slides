@@ -239,6 +239,18 @@ pack-manifest-data-cells = Дані пакета містять { $count ->
 }, не більше { $max }.
 issue-unsupported-link = непідтримуване посилання: { $link }
 issue-highlight-zero = кольори виділення нумеруються з 1
+-figure-advice = для слова чи місця в рейтингу використайте заголовок із текстом, картки або порівняння
+issue-key-figure-not-number = Ключовий показник { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (таблиця даних: { $item } / { $column })
+   *[param] { $param }
+  }: «{ $value }» — не число; { -figure-advice }
+issue-key-figure-not-number-more = Ключовий показник { $param }: { $count ->
+    [one] ще { $count } значення не є числом, не перелічено
+    [few] ще { $count } значення не є числами, не перелічено
+    [many] ще { $count } значень не є числами, не перелічено
+   *[other] ще { $count } значення не є числами, не перелічено
+}
 issue-unreadable-element = нечитабельний елемент, відкладено
 issue-slot-repaired = елемент без відомого слота, розміщено в { $slot }
 issue-unreadable-item = нечитабельний пункт списку, відкладено
@@ -311,7 +323,7 @@ issue-tag-malformed = нечитабельна мітка { $tag }, відкла
 issue-tag-unreadable = мітка { $tag } вказує на версію, якої немає в цій копії дека
 issue-tag-duplicate = кілька міток мають назву «{ $tag }»
 issue-tags-dropped = мітки відкинуто без читання: { $count }
-op-not-a-figure = Ключовий показник { $subject }: «{ $value }» — не число; для слова чи місця в рейтингу використайте заголовок із текстом, картки або порівняння
+op-not-a-figure = Ключовий показник { $subject }: «{ $value }» — не число; { -figure-advice }
 op-tag-name = Назва мітки має від 1 до 100 символів, без керівних символів
 op-tag-duplicate = Мітка з назвою «{ $name }» уже є; виберіть іншу назву
 op-tag-too-many = У презентації вже { $max } міток, це максимум; спершу видаліть одну (remove_tag)

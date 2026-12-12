@@ -213,6 +213,15 @@ pack-manifest-data-base = 包中的数据“{ $data }”引用了外部文件；
 pack-manifest-data-cells = 包的数据包含 { $count }个单元格，最多 { $max }个。
 issue-unsupported-link = 不支持的链接：{ $link }
 issue-highlight-zero = 高亮颜色从 1 开始编号
+-figure-advice = 表示词语或名次时，请使用标题加文字、卡片或对比
+issue-key-figure-not-number = 关键数字 { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (数据表: { $item } / { $column })
+   *[param] { $param }
+  }：“{ $value }”不是数字；{ -figure-advice }
+issue-key-figure-not-number-more = 关键数字 { $param }：{ $count ->
+   *[other] 另有{ $count }个值不是数字，未列出
+}
 issue-unreadable-element = 无法读取的元素，已移出
 issue-slot-repaired = 元素没有已知的插槽，已放入 { $slot }
 issue-unreadable-item = 无法读取的列表项，已移出
@@ -282,7 +291,7 @@ issue-tag-malformed = 无法读取的标签 { $tag }，已移出
 issue-tag-unreadable = 标签 { $tag } 指向此演示文稿副本中没有的版本
 issue-tag-duplicate = 有多个标签名为“{ $tag }”
 issue-tags-dropped = 未读取即丢弃的标签：{ $count }
-op-not-a-figure = 关键数字 { $subject }：“{ $value }”不是数字；表示词语或名次时，请使用标题加文字、卡片或对比
+op-not-a-figure = 关键数字 { $subject }：“{ $value }”不是数字；{ -figure-advice }
 op-tag-name = 标签名称为 1 到 100个字符，不含控制字符
 op-tag-duplicate = 已有名为“{ $name }”的标签；请另选名称
 op-tag-too-many = 演示文稿已有{ $max }个标签，已达上限；请先删除一个 (remove_tag)

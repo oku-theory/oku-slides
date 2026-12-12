@@ -226,6 +226,16 @@ pack-manifest-data-cells = Die Daten des Packs enthalten { $count ->
 }, höchstens { $max }.
 issue-unsupported-link = nicht unterstützter Link: { $link }
 issue-highlight-zero = Hervorhebungsfarben werden ab 1 nummeriert
+-figure-advice = für ein Wort oder einen Rang einen Titel mit Text, Karten oder einen Vergleich verwenden
+issue-key-figure-not-number = Kennzahl { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (Datentabelle: { $item } / { $column })
+   *[param] { $param }
+  }: „{ $value }“ ist keine Zahl; { -figure-advice }
+issue-key-figure-not-number-more = Kennzahl { $param }: { $count ->
+    [one] { $count } weiterer Wert ist keine Zahl, nicht aufgelistet
+   *[other] { $count } weitere Werte sind keine Zahlen, nicht aufgelistet
+}
 issue-unreadable-element = unlesbares Element, beiseitegelegt
 issue-slot-repaired = Element ohne bekannten Slot, abgelegt in { $slot }
 issue-unreadable-item = unlesbarer Listeneintrag, beiseitegelegt
@@ -296,7 +306,7 @@ issue-tag-malformed = unlesbares Tag { $tag }, beiseitegelegt
 issue-tag-unreadable = Tag { $tag } bezeichnet eine Version, die diese Kopie des Decks nicht hat
 issue-tag-duplicate = mehrere Tags heißen „{ $tag }“
 issue-tags-dropped = ungelesen verworfene Tags: { $count }
-op-not-a-figure = Kennzahl { $subject }: „{ $value }“ ist keine Zahl; für ein Wort oder einen Rang einen Titel mit Text, Karten oder einen Vergleich verwenden
+op-not-a-figure = Kennzahl { $subject }: „{ $value }“ ist keine Zahl; { -figure-advice }
 op-tag-name = Ein Tag-Name hat 1 bis 100 Zeichen, ohne Steuerzeichen
 op-tag-duplicate = Ein Tag heißt bereits „{ $name }“; wählen Sie einen anderen Namen
 op-tag-too-many = Das Deck hat bereits { $max } Tags, das Maximum; entfernen Sie zuerst einen (remove_tag)

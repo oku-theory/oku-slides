@@ -214,6 +214,15 @@ pack-manifest-data-base = पैक का डेटा “{ $data }” कि�
 pack-manifest-data-cells = पैक के डेटा में { $count } सेल हैं, अधिकतम { $max }।
 issue-unsupported-link = असमर्थित लिंक: { $link }
 issue-highlight-zero = हाइलाइट रंगों की गिनती 1 से होती है
+-figure-advice = किसी शब्द या क्रम के लिए पाठ सहित शीर्षक, कार्ड या तुलना का उपयोग करें
+issue-key-figure-not-number = मुख्य आँकड़ा { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (डेटा तालिका: { $item } / { $column })
+   *[param] { $param }
+  }: “{ $value }” कोई संख्या नहीं है; { -figure-advice }
+issue-key-figure-not-number-more = मुख्य आँकड़ा { $param }: { $count ->
+   *[other] { $count } और मान संख्या नहीं हैं, सूचीबद्ध नहीं
+}
 issue-unreadable-element = अपठनीय तत्व, अलग रखा गया
 issue-slot-repaired = ज्ञात स्लॉट के बिना तत्व, { $slot } में रखा गया
 issue-unreadable-item = अपठनीय सूची आइटम, अलग रखा गया
@@ -284,7 +293,7 @@ issue-tag-malformed = अपठनीय टैग { $tag }, अलग रखा
 issue-tag-unreadable = टैग { $tag } ऐसे संस्करण को दर्शाता है जो डेक की इस प्रति में नहीं है
 issue-tag-duplicate = कई टैग का नाम “{ $tag }” है
 issue-tags-dropped = बिना पढ़े हटाए गए टैग: { $count }
-op-not-a-figure = मुख्य आँकड़ा { $subject }: “{ $value }” कोई संख्या नहीं है; किसी शब्द या क्रम के लिए पाठ सहित शीर्षक, कार्ड या तुलना का उपयोग करें
+op-not-a-figure = मुख्य आँकड़ा { $subject }: “{ $value }” कोई संख्या नहीं है; { -figure-advice }
 op-tag-name = टैग के नाम में 1 से 100 वर्ण होते हैं, बिना नियंत्रण वर्णों के
 op-tag-duplicate = “{ $name }” नाम का टैग पहले से है; कोई दूसरा नाम चुनें
 op-tag-too-many = डेक में पहले से { $max } टैग हैं, जो अधिकतम है; पहले एक हटाएँ (remove_tag)

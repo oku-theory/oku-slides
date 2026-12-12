@@ -214,6 +214,15 @@ pack-manifest-data-base = Paketin “{ $data }” verisi harici bir dosyaya baş
 pack-manifest-data-cells = Paketin verileri { $count } hücre içeriyor, en fazla { $max }.
 issue-unsupported-link = desteklenmeyen bağlantı: { $link }
 issue-highlight-zero = vurgu renkleri 1'den başlayarak numaralanır
+-figure-advice = bir sözcük veya sıralama için metinli bir başlık, kartlar ya da bir karşılaştırma kullanın
+issue-key-figure-not-number = Temel rakam { $where ->
+    [item] { $param } ({ $item } / { $column })
+    [row] { $param } (veri tablosu: { $item } / { $column })
+   *[param] { $param }
+  }: “{ $value }” bir sayı değil; { -figure-advice }
+issue-key-figure-not-number-more = Temel rakam { $param }: { $count ->
+   *[other] { $count } değer daha sayı değil, listelenmedi
+}
 issue-unreadable-element = okunamayan öğe, bir kenara ayrıldı
 issue-slot-repaired = bilinen bir yuvası olmayan öğe, { $slot } içine yerleştirildi
 issue-unreadable-item = okunamayan liste maddesi, bir kenara ayrıldı
@@ -283,7 +292,7 @@ issue-tag-malformed = okunamayan etiket { $tag }, bir kenara ayrıldı
 issue-tag-unreadable = { $tag } etiketi, destenin bu kopyasında olmayan bir sürümü gösteriyor
 issue-tag-duplicate = birden çok etiketin adı “{ $tag }”
 issue-tags-dropped = okunmadan atılan etiketler: { $count }
-op-not-a-figure = Temel rakam { $subject }: “{ $value }” bir sayı değil; bir sözcük veya sıralama için metinli bir başlık, kartlar ya da bir karşılaştırma kullanın
+op-not-a-figure = Temel rakam { $subject }: “{ $value }” bir sayı değil; { -figure-advice }
 op-tag-name = Bir etiket adı 1 ile 100 karakter arasındadır ve denetim karakteri içermez
 op-tag-duplicate = “{ $name }” adlı bir etiket zaten var; başka bir ad seçin
 op-tag-too-many = Destede zaten en fazla sayı olan { $max } etiket var; önce birini kaldırın (remove_tag)
