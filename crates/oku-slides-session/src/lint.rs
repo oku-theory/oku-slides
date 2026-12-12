@@ -188,7 +188,7 @@ impl Session {
         WriteCheck {
             unchanged,
             warnings: lines(&self.lint_since(mark), deck, l),
-            slides: moved.then(|| numbering(deck)),
+            slides: moved.then(|| numbering(deck, &moved_focus(deck, &mark.order))),
         }
     }
 }
@@ -312,23 +312,62 @@ fn unchanged_slides_line(ids: &[String], deck: &Deck, l: &Localizer) -> String {
 }
 
 /// The deck's slide numbers, `1 "id"` in deck order, ids quoted like the agent context's other
-/// deck strings; at most [`MAX_NUMBERED`] within [`MAX_NUMBERING_BYTES`], then `… +N`.
-pub(crate) fn numbering(deck: &Deck) -> Vec<String> {
-    let mut out = Vec::new();
+/// deck strings. At most [`MAX_NUMBERED`] entries within [`MAX_NUMBERING_BYTES`] (entries only),
+/// taken nearest a `focus` position first, ties to the earlier one; slide 1 is taken first. Each
+/// run of skipped slides becomes one `… +k` marker, outside the caps (at most one per entry,
+/// plus one). Without a focus, the first slides. A focus past the deck means its last slide.
+pub(crate) fn numbering(deck: &Deck, focus: &[usize]) -> Vec<String> {
+    let Some(last) = deck.slides.len().checked_sub(1) else {
+        return Vec::new();
+    };
+    let mut focus: Vec<usize> = focus.iter().map(|&f| f.min(last)).collect();
+    focus.sort_unstable();
+    focus.dedup();
+    let distance = |i: usize| {
+        let at = focus.partition_point(|&f| f < i);
+        let after = focus.get(at).map(|&f| f - i);
+        let before = at.checked_sub(1).and_then(|b| focus.get(b)).map(|&f| i - f);
+        after.into_iter().chain(before).min().unwrap_or(i)
+    };
+    let mut order: Vec<usize> = (0..=last).collect();
+    order.sort_by_cached_key(|&i| (if i == 0 { 0 } else { distance(i) }, i));
+    let mut listed = BTreeMap::new();
     let mut bytes = 0;
-    for (i, s) in deck.slides.iter().take(MAX_NUMBERED).enumerate() {
-        let item = format!("{} {}", i + 1, quoted(&s.id, ID_QUOTE_MAX));
+    for i in order.into_iter().take(MAX_NUMBERED) {
+        let item = format!("{} {}", i + 1, quoted(&deck.slides[i].id, ID_QUOTE_MAX));
         bytes += item.len();
         if bytes > MAX_NUMBERING_BYTES {
             break;
         }
-        out.push(item);
+        listed.insert(i, item);
     }
-    let more = deck.slides.len().saturating_sub(out.len());
-    if more > 0 {
-        out.push(format!("… +{more}"));
+    let mut out = Vec::new();
+    let mut next = 0;
+    for (i, item) in listed {
+        if i > next {
+            out.push(format!("… +{}", i - next));
+        }
+        out.push(item);
+        next = i + 1;
+    }
+    if last >= next {
+        out.push(format!("… +{}", last + 1 - next));
     }
     out
+}
+
+/// Where a write moved the deck's slides from `order` (ids before it): the positions of the
+/// slides it added, and the first and last positions whose slide changed. After a removal at
+/// the end, the last one is past the deck: [`numbering`] reads it as the last slide.
+fn moved_focus(deck: &Deck, order: &[String]) -> Vec<usize> {
+    let before: HashSet<&str> = order.iter().map(String::as_str).collect();
+    let differs = |i: &usize| order.get(*i) != deck.slides.get(*i).map(|s| &s.id);
+    let span = 0..deck.slides.len().max(order.len());
+    let mut focus: Vec<usize> =
+        deck.slides.iter().enumerate().filter(|(_, s)| !before.contains(s.id.as_str())).map(|(i, _)| i).collect();
+    focus.extend(span.clone().find(differs));
+    focus.extend(span.rev().find(differs));
+    focus
 }
 
 /// The number of findings per rule key ([`FindingKind::KEYS`]), every key present.

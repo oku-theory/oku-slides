@@ -3,6 +3,8 @@
 
 use std::path::{Path, PathBuf};
 
+use oku_slides_core::Deck;
+
 use crate::{Fonts, Platform, Session, Settings};
 
 /// Un dossier neuf, supprimé à la fin du test.
@@ -34,6 +36,18 @@ pub(crate) fn fixture_path() -> PathBuf {
 pub(crate) fn session_with_fixture() -> Session {
     let mut s = session_in(&data_dir().0);
     s.open(&fixture_path()).unwrap();
+    s
+}
+
+/// The fixture's deck with its slides replaced by `n` blank slides `s0`…: a long deck.
+pub(crate) fn session_with_blank_slides(n: usize) -> Session {
+    let mut s = session_with_fixture();
+    let slides: Vec<_> =
+        (0..n).map(|i| serde_json::json!({ "id": format!("s{i}"), "kind": "essentiel/blank" })).collect();
+    let blank = Deck::from_json(&serde_json::json!({ "slides": slides }).to_string()).unwrap();
+    let mut deck = s.deck().clone();
+    deck.slides = blank.slides;
+    s.doc.sources.apply(deck, "long", None).unwrap();
     s
 }
 

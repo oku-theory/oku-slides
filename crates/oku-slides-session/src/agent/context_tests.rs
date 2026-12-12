@@ -485,3 +485,20 @@ fn agent_context_in_history_mode_lists_the_slide_numbers() {
     let first = s.deck().slides[0].id.clone();
     assert_that!(context.lines().any(|l| l.starts_with(format!("slides: 1 \"{first}\"").as_str()))).is_true();
 }
+
+#[test]
+fn agent_context_on_a_long_deck_lists_the_numbers_around_the_current_slide() {
+    let mut s = crate::lib_tests_support::session_with_blank_slides(150);
+    let context = s.agent_context(&AgentUi { slide: Some("s119".into()), ..AgentUi::default() });
+    let line = context.lines().find(|l| l.starts_with("slides: ")).unwrap_or_default().to_owned();
+    assert_that!(line.starts_with("slides: 1 \"s0\" · … +")).is_true();
+    assert_that!(line.contains(" · 120 \"s119\" · ")).is_true();
+}
+
+#[test]
+fn agent_context_current_slide_missing_lists_the_first_numbers() {
+    let mut s = crate::lib_tests_support::session_with_blank_slides(150);
+    let context = s.agent_context(&AgentUi { slide: Some("gone".into()), ..AgentUi::default() });
+    let line = context.lines().find(|l| l.starts_with("slides: ")).unwrap_or_default().to_owned();
+    assert_that!(line.ends_with("60 \"s59\" · … +90")).is_true();
+}

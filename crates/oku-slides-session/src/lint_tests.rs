@@ -370,7 +370,7 @@ fn write_check_unrendered_move_lists_numbering() {
 #[test]
 fn numbering_sixty_slides_are_all_listed() {
     let ids: Vec<String> = (0..MAX_NUMBERED).map(|i| format!("s{i}")).collect();
-    let n = numbering(&deck(&ids.iter().map(String::as_str).collect::<Vec<_>>()));
+    let n = numbering(&deck(&ids.iter().map(String::as_str).collect::<Vec<_>>()), &[]);
     assert_that!(n.len()).is_equal_to(MAX_NUMBERED);
     assert_that!(n.last().map(String::as_str)).is_equal_to(Some("60 \"s59\""));
 }
@@ -378,14 +378,14 @@ fn numbering_sixty_slides_are_all_listed() {
 #[test]
 fn numbering_past_the_cap_counts_the_rest() {
     let ids: Vec<String> = (0..=MAX_NUMBERED).map(|i| format!("s{i}")).collect();
-    let n = numbering(&deck(&ids.iter().map(String::as_str).collect::<Vec<_>>()));
+    let n = numbering(&deck(&ids.iter().map(String::as_str).collect::<Vec<_>>()), &[]);
     assert_that!(n.len()).is_equal_to(MAX_NUMBERED + 1);
     assert_that!(n.last().map(String::as_str)).is_equal_to(Some("… +1"));
 }
 
 #[test]
 fn numbering_hostile_id_is_escaped() {
-    let n = numbering(&deck(&["a<b\nc"]));
+    let n = numbering(&deck(&["a<b\nc"]), &[]);
     assert_that!(n[0].as_str()).contains("\\u003c");
     assert_that!(n[0].contains('\n') || n[0].contains('<')).is_false();
 }
@@ -407,7 +407,7 @@ fn write_check_unchanged_line_is_localized_in_french() {
 #[test]
 fn numbering_long_hostile_ids_stay_within_the_byte_cap() {
     let ids: Vec<String> = (0..MAX_NUMBERED).map(|i| format!("{i}{}", "<".repeat(199))).collect();
-    let n = numbering(&deck(&ids.iter().map(String::as_str).collect::<Vec<_>>()));
+    let n = numbering(&deck(&ids.iter().map(String::as_str).collect::<Vec<_>>()), &[]);
     let (listed, more) = n.split_at(n.len() - 1);
     assert_that!(listed.iter().map(String::len).sum::<usize>()).is_less_than_or_equal_to(MAX_NUMBERING_BYTES);
     assert_that!(more[0].clone()).is_equal_to(format!("… +{}", MAX_NUMBERED - listed.len()));
@@ -430,4 +430,113 @@ fn unchanged_line_names_at_most_eight() {
     assert_that!(line.as_str()).contains("slide 8 (");
     assert_that!(line.as_str()).does_not_contain("slide 9 (");
     assert_that!(line.as_str()).contains("+2");
+}
+
+fn long_deck(n: usize) -> Deck {
+    let ids: Vec<String> = (0..n).map(|i| format!("s{i}")).collect();
+    deck(&ids.iter().map(String::as_str).collect::<Vec<_>>())
+}
+
+/// The numbering entry of the slide at 0-based `i` of [`long_deck`].
+fn item(i: usize) -> String {
+    format!("{} \"s{i}\"", i + 1)
+}
+
+/// The slides a numbering counts: its entries plus each `… +k` marker's `k`.
+fn counted(n: &[String]) -> usize {
+    n.iter().map(|e| e.strip_prefix("… +").map_or(1, |k| k.parse().unwrap_or_else(|err| panic!("{err}")))).sum()
+}
+
+#[test]
+fn numbering_focus_lists_slides_around_it() {
+    let mut expected = vec![item(0), "… +89".to_owned()];
+    expected.extend((90..=148).map(item));
+    expected.push("… +1".to_owned());
+    assert_that!(numbering(&long_deck(150), &[119])).is_equal_to(expected);
+}
+
+#[test]
+fn numbering_two_foci_list_both_windows() {
+    let mut expected: Vec<String> = (0..=31).map(item).collect();
+    expected.push("… +90".to_owned());
+    expected.extend((122..=149).map(item));
+    assert_that!(numbering(&long_deck(150), &[4, 149])).is_equal_to(expected);
+}
+
+#[test]
+fn numbering_focus_past_the_end_is_clamped() {
+    let n = numbering(&long_deck(150), &[400]);
+    assert_that!(n.clone()).is_equal_to(numbering(&long_deck(150), &[149]));
+    assert_that!(n.last().cloned()).is_equal_to(Some(item(149)));
+}
+
+#[test]
+fn numbering_empty_deck_is_empty() {
+    assert_that!(numbering(&deck(&[]), &[0])).is_empty();
+}
+
+#[test]
+fn numbering_hostile_ids_with_a_focus_stay_within_the_byte_cap() {
+    let ids: Vec<String> = (0..150).map(|i| format!("{i}{}", "<".repeat(199))).collect();
+    let n = numbering(&deck(&ids.iter().map(String::as_str).collect::<Vec<_>>()), &[100]);
+    let listed: Vec<&String> = n.iter().filter(|e| !e.starts_with("… +")).collect();
+    assert_that!(listed.iter().map(|e| e.len()).sum::<usize>()).is_less_than_or_equal_to(MAX_NUMBERING_BYTES);
+    assert_that!(listed.iter().any(|e| e.starts_with("101 "))).is_true();
+    assert_that!(counted(&n)).is_equal_to(150);
+}
+
+#[test]
+fn write_check_move_far_on_long_deck_lists_both_ends() {
+    let mut s = crate::lib_tests_support::session_with_blank_slides(150);
+    let mark = s.lint_mark();
+    s.apply("w", vec![Op::MoveSlide { slide: "s4".into(), index: 149 }], None).unwrap();
+    let slides = s.write_check(&mark, oku_slides_i18n::english()).slides.unwrap_or_default();
+    let at = |e: &str| slides.iter().position(|x| x == e).unwrap_or_else(|| panic!("{e} not listed"));
+    let between = &slides[at("5 \"s5\"")..at("150 \"s4\"")];
+    assert_that!(between.iter().any(|x| x.starts_with("… +"))).is_true();
+    assert_that!(slides.last().cloned()).is_equal_to(Some("150 \"s4\"".to_owned()));
+    assert_that!(counted(&slides)).is_equal_to(150);
+}
+
+#[test]
+fn write_check_remove_last_slides_on_long_deck_lists_the_new_tail() {
+    let mut s = crate::lib_tests_support::session_with_blank_slides(150);
+    let mark = s.lint_mark();
+    let ops = vec![Op::RemoveSlide { slide: "s149".into() }, Op::RemoveSlide { slide: "s148".into() }];
+    s.apply("w", ops, None).unwrap();
+    let slides = s.write_check(&mark, oku_slides_i18n::english()).slides.unwrap_or_default();
+    assert_that!(slides.last().cloned()).is_equal_to(Some(item(147)));
+    assert_that!(slides.contains(&item(90))).is_true();
+    assert_that!(counted(&slides)).is_equal_to(148);
+}
+
+#[test]
+fn write_check_add_in_the_middle_of_a_long_deck_lists_the_added_slide() {
+    let mut s = crate::lib_tests_support::session_with_blank_slides(150);
+    let mark = s.lint_mark();
+    let add: Op = serde_json::from_value(json!({
+        "op": "add_slide", "index": 100, "slide": { "id": "s-new", "kind": "essentiel/blank" }
+    }))
+    .unwrap();
+    s.apply("w", vec![add], None).unwrap();
+    let slides = s.write_check(&mark, oku_slides_i18n::english()).slides.unwrap_or_default();
+    assert_that!(slides.contains(&"101 \"s-new\"".to_owned())).is_true();
+    assert_that!(slides.last().cloned()).is_equal_to(Some("151 \"s149\"".to_owned()));
+    assert_that!(counted(&slides)).is_equal_to(151);
+}
+
+#[test]
+fn numbering_scattered_foci_list_each_one() {
+    let n = numbering(&long_deck(150), &[130, 10, 90, 50, 90]);
+    for f in [10, 50, 90, 130] {
+        assert_that!(n.contains(&item(f))).is_true();
+    }
+    assert_that!(n.iter().filter(|e| !e.starts_with("… +")).count()).is_equal_to(60);
+    assert_that!(counted(&n)).is_equal_to(150);
+}
+
+#[test]
+fn numbering_short_deck_with_a_focus_is_listed_whole() {
+    assert_that!(numbering(&long_deck(60), &[30])).is_equal_to(numbering(&long_deck(60), &[]));
+    assert_that!(numbering(&long_deck(60), &[30])).has_length(60);
 }

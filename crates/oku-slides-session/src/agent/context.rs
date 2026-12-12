@@ -289,13 +289,14 @@ impl Session {
             declared_language(deck.params.lang.as_deref()),
             widget_packs(self.deck_pins())
         );
-        // The current slide numbers, so "slide N" resolves against the deck as it is now.
+        let current = ui.slide.as_deref().and_then(|id| deck.slides.iter().enumerate().find(|(_, s)| s.id == id));
+        // The current slide numbers, so "slide N" resolves against the deck as it is now: on a
+        // long deck, those around the slide the user is on (the first ones when it is not in the deck).
         if matches!(self.mode, Mode::Deck | Mode::Help { .. } | Mode::History { .. }) {
-            let _ = writeln!(out, "slides: {}", crate::lint::numbering(deck).join(" · "));
+            let focus: Vec<usize> = current.iter().map(|(i, _)| *i).collect();
+            let _ = writeln!(out, "slides: {}", crate::lint::numbering(deck, &focus).join(" · "));
         }
-        if let Some((i, slide)) =
-            ui.slide.as_deref().and_then(|id| deck.slides.iter().enumerate().find(|(_, s)| s.id == id))
-        {
+        if let Some((i, slide)) = current {
             let _ = writeln!(
                 out,
                 "slide: {} ({}/{}) kind={} title={}",
