@@ -164,7 +164,7 @@ fn lines_span_columns_names_both_counts_in_french() {
     assert_that!(out).has_length(1);
     assert_that!(out[0]).starts_with("diapositive 1 (a), élément st");
     assert_that!(out[0]).contains("hero");
-    assert_that!(out[0]).contains("couvre 2 colonnes alors qu’il n’y en a que 1");
+    assert_that!(out[0]).contains("couvre 2 colonnes alors qu’il n’y a que 1 colonne");
 }
 
 #[test]

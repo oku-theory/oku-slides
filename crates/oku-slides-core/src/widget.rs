@@ -523,6 +523,8 @@ fn check_list(w: &WidgetSchema, p: &ParamSchema, nested: bool) -> Result<(), Wid
         return Err(fault(w, SchemaFault::EmptyList));
     }
     let mut names = BTreeSet::new();
+    // A figure column belongs to a flat list: no list column beside it either.
+    let has_list = !nested && item.iter().any(|c| matches!(c.ty, ParamType::List { .. }));
     for c in item {
         let is_list = matches!(c.ty, ParamType::List { .. });
         if is_list && nested {
@@ -540,7 +542,7 @@ fn check_list(w: &WidgetSchema, p: &ParamSchema, nested: bool) -> Result<(), Wid
         if c.bind.is_some() {
             return Err(fault(w, SchemaFault::BindNotPlain));
         }
-        if c.figure && (nested || is_list) {
+        if c.figure && (nested || is_list || has_list) {
             return Err(fault(w, SchemaFault::FigureNotPlain));
         }
         if is_list {
@@ -555,7 +557,7 @@ fn check_list(w: &WidgetSchema, p: &ParamSchema, nested: bool) -> Result<(), Wid
     if max.is_some_and(|m| m < *min) {
         return Err(fault(w, SchemaFault::ListBounds));
     }
-    // Types, colonnes connues et tailles : `default_fault` ; ici, seulement « un tableau ».
+    // Types, known columns and sizes: `default_fault`; here, only "an array".
     let ok = p.default.as_ref().is_none_or(Value::is_array);
     match (ok, default_fault(p, nested)) {
         (false, _) | (_, Some(DefaultFault::WrongType)) => Err(fault(w, SchemaFault::DefaultWrongType)),

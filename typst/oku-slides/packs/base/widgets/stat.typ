@@ -2,7 +2,7 @@
 
 #import "/oku-slides/lib.typ": widget, field, fields-stack, list-item, params as p
 #import "/oku-slides/lib.typ": color-of, size-of, space-of, font-of, weight-of, body-fill, sit
-#import "_commun.typ": page-ink
+#import "_commun.typ": page-ink, blank, text-line, unit-line
 
 // Grows (`grow: true`): in a stretched region the figures center vertically in its height.
 #let widget = widget("stat", grow: true,
@@ -24,21 +24,14 @@
     let label-style = (size: size-of(t, "body"), fill: on("ink"))
     let delta-style = (size: size-of(t, "small"), weight: weight-of(t, "strong"), fill: muted)
     let context-style = (size: size-of(t, "small"), fill: muted)
-    let blank(v) = v == none or v == ""
     let at(e, name) = e.at(name, default: none)
     // The value and its unit share a bottom edge: both texts end at their baseline. An empty
     // value keeps a measured box of one digit, so the row keeps its height; an empty unit
     // takes no width, so the value stays centered.
     let value-row(c, e) = {
-      let v = at(e, "value")
-      let value = if blank(v) {
-        field(c, "value", box(width: 1em, hide(text(..value-style, "0"))), empty: true, style: value-style)
-      } else { field(c, "value", text(..value-style, v), style: value-style) }
+      let value = text-line(c, "value", at(e, "value"), value-style)
       let u = at(e, "unit")
-      let unit = if blank(u) {
-        box(width: 0pt, field(c, "unit", box(width: 1em, hide(text(..unit-style, "0"))), empty: true,
-          style: unit-style))
-      } else { field(c, "unit", text(..unit-style, u), style: unit-style) }
+      let unit = unit-line(c, u, unit-style)
       grid(columns: 2, align: bottom, column-gutter: if blank(u) { 0pt } else { xs }, value, unit)
     }
     // A change whose first character is a plus sign points up, a minus sign down; any other
@@ -49,12 +42,13 @@
       if first == "+" { polygon(fill: muted, (0pt, d), (d / 2, 0pt), (d, d)) }
       else if first in ("-", "−") { polygon(fill: muted, (0pt, 0pt), (d, 0pt), (d / 2, d)) }
     }
-    let delta-line(c, v) = if blank(v) { field(c, "delta", none, style: delta-style) } else {
-      let shown = field(c, "delta", text(..delta-style, v), style: delta-style)
-      let arrow = arrow-of(v)
+    // A text line that takes no room when empty.
+    let line-of(c, name, v, style) = field(c, name, if not blank(v) { text(..style, v) }, style: style)
+    let delta-line(c, v) = {
+      let shown = line-of(c, "delta", v, delta-style)
+      let arrow = if not blank(v) { arrow-of(v) }
       if arrow == none { shown } else { grid(columns: 2, align: horizon, column-gutter: xs, arrow, shown) }
     }
-    let line-of(c, name, v, style) = field(c, name, if not blank(v) { text(..style, v) }, style: style)
     let rest(c, e) = fields-stack(spacing: xs,
       line-of(c, "label", at(e, "label"), label-style),
       delta-line(c, at(e, "delta")),

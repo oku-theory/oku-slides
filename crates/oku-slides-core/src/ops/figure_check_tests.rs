@@ -5,7 +5,7 @@ use speculoos::prelude::*;
 use crate::error::{OpError, OpErrorKind};
 use crate::list_binding::ListBinding;
 use crate::model::Deck;
-use crate::ops::{Op, apply_all};
+use crate::ops::{Op, Seal, apply_all};
 use crate::params::ParamValue;
 use crate::prepare::{Origin, PrepareCtx, prepare_ops};
 use crate::test_registry::with_kpi;
@@ -326,4 +326,78 @@ fn set_param_list_bound_to_another_data_with_a_word_figure_returns_not_a_figure(
     run(&mut deck, vec![add, bind]).unwrap_or_else(|e| panic!("refused: {e:?}"));
     // Not its own data: the lift draws a new data and points the list at it in the same op.
     refused(&mut deck, vec![set_figures(&[("a", "Domain", "Scope")])]);
+}
+
+/// `listed()` with its list rebound to a data `w` whose `value` column holds `5` and `7`.
+fn listed_on_text_figures() -> (Deck, ListBinding) {
+    let mut deck = listed();
+    let add = json!({ "op": "add_data", "id": "w", "name": "plain_figures", "table": {
+        "generation": "g1",
+        "columns": [{ "id": "c1", "name": "value" }, { "id": "c2", "name": "label" }],
+        "rows": [{ "id": "r1", "cells": ["5", "Scope"] }, { "id": "r2", "cells": ["7", "Teams"] }]
+    } });
+    let bind =
+        json!({ "op": "bind_data", "target": { "slide": "s", "element": "f" }, "param": "figures", "data": "w" });
+    run(&mut deck, vec![add, bind]).unwrap_or_else(|e| panic!("refused: {e:?}"));
+    let binding = figures_binding(&deck);
+    (deck, binding)
+}
+
+fn retype(binding: &ListBinding, ty: &str) -> Value {
+    json!({ "op": "set_column_type", "data": binding.data, "column": binding.fields["value"], "type": ty })
+}
+
+#[test]
+fn set_column_type_number_to_text_under_a_figure_column_is_refused() {
+    let (mut deck, binding) = listed_on_text_figures();
+    run(&mut deck, vec![retype(&binding, "number")]).unwrap_or_else(|e| panic!("refused: {e:?}"));
+    let zero = json!({ "op": "edit_data", "data": binding.data,
+        "change": { "op": "set_cell", "row": "r1", "column": binding.fields["value"], "value": 0 } });
+    run(&mut deck, vec![zero]).unwrap_or_else(|e| panic!("refused: {e:?}"));
+    refused(&mut deck, vec![retype(&binding, "text")]);
+}
+
+#[test]
+fn put_view_data_refusal_restores_the_view_slide() {
+    let mut deck = listed();
+    let before = deck.clone();
+    // No figure list shows data `p`: only the target slide is saved.
+    let put = json!({ "op": "put_view_data", "target": { "slide": "s", "element": "f" }, "param": "figures",
+        "id": "p", "name": "put", "table": {
+            "generation": "g1",
+            "columns": [{ "id": "c1", "name": "value" }, { "id": "c2", "name": "label" }],
+            "rows": [{ "id": "r1", "cells": ["Domain", "Scope"] }]
+        } });
+    let mut op: Op = serde_json::from_value(put).unwrap_or_else(|e| panic!("{e}"));
+    let Op::PutViewData { seal, .. } = &mut op else { panic!("not a put_view_data") };
+    *seal = Seal::sealed();
+    let err = op.apply(&mut deck, &with_kpi()).unwrap_err();
+    assert_that!(err.kind()).is_equal_to(OpErrorKind::NotAFigure);
+    assert_that!(deck).is_equal_to(before);
+}
+
+/// Pins the gate and the restore of data and slides for `edit_data`, which saves no slide.
+#[test]
+fn edit_data_refusal_still_restores_the_data() {
+    let mut deck = listed();
+    let before = deck.clone();
+    let op: Op = serde_json::from_value(set_cell(&deck, "b", "Domain")).unwrap_or_else(|e| panic!("{e}"));
+    let err = op.apply(&mut deck, &with_kpi()).unwrap_err();
+    assert_that!(err.kind()).is_equal_to(OpErrorKind::NotAFigure);
+    assert_that!(deck.data).is_equal_to(before.data);
+    assert_that!(deck.truncated).is_equal_to(before.truncated);
+    assert_that!(deck.slides).is_equal_to(before.slides);
+}
+
+#[test]
+fn bind_data_on_a_missing_slide_takes_no_guard() {
+    let mut deck = listed();
+    let data = figures_binding(&deck).data;
+    let bind =
+        json!({ "op": "bind_data", "target": { "slide": "gone", "element": "f" }, "param": "figures", "data": data });
+    let op: Op = serde_json::from_value(bind).unwrap_or_else(|e| panic!("{e}"));
+    let unchecked = op.clone().apply_unchecked(&mut deck.clone(), &with_kpi()).map_err(|e| e.kind());
+    assert_that!(unchecked).is_equal_to(Err(OpErrorKind::SlideNotFound));
+    let got = op.apply(&mut deck, &with_kpi()).map_err(|e| e.kind());
+    assert_that!(got).is_equal_to(Err(OpErrorKind::SlideNotFound));
 }

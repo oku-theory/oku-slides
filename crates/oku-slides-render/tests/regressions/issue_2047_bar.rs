@@ -278,6 +278,24 @@ fn unit_is_an_editable_field_in_progress_mode_even_empty() {
     assert_that!(has_field(&c, "unit")).is_true();
 }
 
+/// An empty unit takes no width: its field starts at the right edge of the head line, as an
+/// absent one does, and stays an empty, editable field.
+#[rstest]
+#[case::absent(None)]
+#[case::empty(Some(""))]
+fn an_empty_unit_takes_no_width(#[case] unit: Option<&str>) {
+    let mut params = json!({ "mode": "progress", "target": 10, "segments": segments(&[("Sold", 4.0)]) });
+    if let Some(u) = unit {
+        params["unit"] = json!(u);
+    }
+    let c = compile(&deck(&params));
+    let field = c.layout().fields.iter().find(|f| f.owner == "w" && f.field == "unit");
+    let field = field.unwrap_or_else(|| panic!("no unit field"));
+    let head = items(&c)[0];
+    assert_that!(field.empty).is_true();
+    assert_that!((field.x - (head.x + head.w)).abs()).is_less_than(0.5);
+}
+
 #[test]
 fn the_schema_declares_mode_segments_target_unit_and_grows_fixed() {
     let registry = builtin_registry(&Fonts::default()).unwrap_or_else(|e| panic!("{e}"));

@@ -1,8 +1,8 @@
 // Flow: nodes in columns by depth, joined by arrows (branches and merges).
 
-#import "/oku-slides/lib.typ": widget, field, fields-stack, list-item, params as p
+#import "/oku-slides/lib.typ": widget, fields-stack, list-item, params as p
 #import "/oku-slides/lib.typ": color-of, size-of, space-of, radius-of, stroke-of, weight-of, body-fill, sit
-#import "_commun.typ": page-ink
+#import "_commun.typ": page-ink, text-line
 
 // Grows (`grow: true`): in a stretched region the flow centers vertically in its height.
 // A node's `key` names it in `links`. The widget never fails on the graph: a link with an
@@ -30,14 +30,10 @@
       let k = e.at(name, default: none)
       if type(k) == str and k != "" { k } else { none }
     }
-    // A text line; empty, it keeps a measured one-line box, so every node has the same height.
-    let line-of(c, e, name, style) = {
-      let v = e.at(name, default: none)
-      if v == none or v == "" { field(c, name, box(width: 1em, hide(text(..style, "0"))), empty: true, style: style) }
-      else { field(c, name, text(..style, v), style: style) }
-    }
+    // An empty title or detail keeps its line's height, so every node has the same height.
     let content(c, e) = fields-stack(spacing: space-of(t, "xs"),
-      line-of(c, e, "title", title-style), line-of(c, e, "detail", detail-style))
+      text-line(c, "title", e.at("title", default: none), title-style),
+      text-line(c, "detail", e.at("detail", default: none), detail-style))
     let panel(w, h, body) = block(width: w, height: h, inset: space-of(t, "md"), fill: color-of(t, "surface"),
       radius: radius-of(t, "md"), body)
 
@@ -50,7 +46,8 @@
     }
     let n = shown.len()
     if n == 0 {
-      // Without a node the flow keeps one box's height: it stays selectable.
+      // `n` is 0 only when `nodes` is empty (`min: 1` is a lint and schema bound, not a render
+      // guarantee): the flow then keeps one box's height, so it stays selectable.
       return hide(panel(100%, auto, content(ctx + (id: none), (title: "0"))))
     }
 

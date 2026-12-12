@@ -7,7 +7,8 @@
 //! again: a deck stored before the rule must not block an unrelated edit. `refs::Guard` checks
 //! the slide an op changes; [`DataGuard`] the slides whose lists show the data a data op
 //! changes, the list `bind_data` binds, or the view `put_view_data` repoints. A base cell,
-//! outside the deck, is not read.
+//! outside the deck, is not read. Editing the input data of a query can change a figure it
+//! derives; that is not checked (derived cells are computed, never written by the agent).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -152,9 +153,14 @@ impl DataGuard {
     /// The guard of `op`: the list `bind_data` binds, or the lists with a figure column showing
     /// the data `edit_data`, `set_column_type` or `put_view_data` changes, and the slide of the
     /// view `put_view_data` may point at a new data. `None` for another op, or no such slide.
+    ///
+    /// `set_column_type` is guarded because converting any column to text goes through its
+    /// label: a number or flag column retyped to text yields text cells (`0`, `true`) a figure
+    /// column reads. Only the slides an op can change are saved: the bound or repointed one,
+    /// none for `edit_data` and `set_column_type`, which change the data alone.
     pub(super) fn take(op: &Op, deck: &Deck, registry: &WidgetRegistry) -> Option<DataGuard> {
-        let (slides, saved_data) = match op {
-            Op::BindData { target, .. } => (vec![target.slide.clone()], None),
+        let (slides, changed, saved_data) = match op {
+            Op::BindData { target, .. } => (vec![target.slide.clone()], Some(target.slide.as_str()), None),
             Op::EditData { data, .. } | Op::SetColumnType { data, .. } | Op::PutViewData { id: data, .. } => {
                 let mut slides: Vec<String> = deck
                     .data_users(data)
@@ -165,21 +171,23 @@ impl DataGuard {
                     })
                     .map(|v| v.slide)
                     .collect();
+                let mut changed = None;
                 if let Op::PutViewData { target, .. } = op {
                     slides.push(target.slide.clone());
+                    changed = Some(target.slide.as_str());
                 }
                 slides.sort_unstable();
                 slides.dedup();
                 let saved = (data.clone(), deck.data.get(data).cloned(), deck.truncated.contains(data));
-                (slides, Some(saved))
+                (slides, changed, Some(saved))
             }
             _ => return None,
         };
-        let saved_slides: Vec<(usize, Slide)> =
-            slides.iter().filter_map(|id| deck.slide_index(id).map(|i| (i, deck.slides[i].clone()))).collect();
-        if saved_slides.is_empty() {
+        if !slides.iter().any(|id| deck.slide_index(id).is_some()) {
             return None;
         }
+        let saved_slides: Vec<(usize, Slide)> =
+            changed.and_then(|id| deck.slide_index(id)).map(|i| (i, deck.slides[i].clone())).into_iter().collect();
         let figures = Figures::take(deck, registry, &slides);
         Some(DataGuard { slides, figures, saved_slides, saved_data })
     }

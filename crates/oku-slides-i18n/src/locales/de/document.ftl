@@ -158,7 +158,16 @@ lint-overflow = { $at }: { $side ->
 lint-overlap = { $at }: sein Text liegt über { $with } ({ $pct } % des kleineren); eines von beiden verschieben oder in der Größe ändern
 lint-placeholder = { $at }: { $field } enthält noch den Platzhalter „{ $text }“; den echten Text schreiben
 lint-title-count = { $at }: Der Titel kündigt { $said } an, aber keine Gruppe des Inhalts hat so viele (die größte hat { $shown }); Titel und Folie in Einklang bringen
-lint-param-weights-count = { $at }: das Verhältnis { $param } hat { $parts } Teile für { $columns } Spalten, daher werden die Spalten gleich breit gezeichnet; ein Verhältnis mit { $columns } Teilen wählen oder equal
+lint-param-weights-count = { $at }: das Verhältnis { $param } hat { $parts ->
+    [one] { $parts } Teil
+   *[other] { $parts } Teile
+    } für { $columns ->
+    [one] { $columns } Spalte
+   *[other] { $columns } Spalten
+    }, daher werden die Spalten gleich breit gezeichnet; ein Verhältnis mit { $columns ->
+    [one] { $columns } Teil
+   *[other] { $columns } Teilen
+    } wählen oder equal
 lint-param-zero-total = { $at }: die Werte von { $param } ergeben null, daher wird das Element leer gezeichnet; geben Sie mindestens einem Segment einen Wert über null
 lint-param-negative-value = { $at }: ein Wert von { $param } liegt unter null, daher wird das Element leer gezeichnet; verwenden Sie null oder mehr
 lint-param-missing-target = { $at }: im Fortschrittsmodus fehlt { $param }, daher wird der Balken leer gezeichnet; geben Sie den Wert an, der den Balken füllt
@@ -168,10 +177,31 @@ lint-param-self-link = { $at }: eine Verbindung in { $param } führt von „{ $k
 lint-param-duplicate-link = { $at }: die Verbindung in { $param } von „{ $from }“ zu „{ $to }“ steht zweimal da, daher wird sie einmal gezeichnet; entfernen Sie die Kopie
 lint-param-cycle = { $at }: die Verbindung in { $param } von „{ $from }“ zu „{ $to }“ schließt einen Kreis, daher wird sie nicht gezeichnet; lassen Sie die Verbindungen in eine Richtung laufen
 lint-param-duplicate-key = { $at }: mehrere Einträge in { $param } haben den Schlüssel „{ $key }“, daher wird nur der erste gezeichnet; geben Sie jedem Eintrag einen eigenen Schlüssel
-lint-param-missing-cells = { $at }: eine Zeile von { $param } hat { $found } Werte für { $expected } Spalten, daher werden die fehlenden leer gezeichnet; die fehlenden Werte ergänzen
-lint-param-extra-cells = { $at }: eine Zeile von { $param } hat { $found } Werte für { $expected } Spalten, daher werden die überzähligen nicht gezeichnet; sie entfernen
-lint-param-several-recommended = { $at }: { $count } Einträge in { $param } sind als empfohlen markiert, daher wird nur der erste hervorgehoben; nur einen markieren
-lint-param-span-columns = { $at }: { $param } überspannt { $span } Spalten, es gibt aber nur { $columns }, daher wird die erste Zelle in einfacher Größe gezeichnet; Spalten hinzufügen oder einen Wert wählen, der eine Spalte überspannt
+lint-param-missing-cells = { $at }: eine Zeile von { $param } hat { $found ->
+    [one] { $found } Wert
+   *[other] { $found } Werte
+    } für { $expected ->
+    [one] { $expected } Spalte
+   *[other] { $expected } Spalten
+    }, daher werden die fehlenden leer gezeichnet; die fehlenden Werte ergänzen
+lint-param-extra-cells = { $at }: eine Zeile von { $param } hat { $found ->
+    [one] { $found } Wert
+   *[other] { $found } Werte
+    } für { $expected ->
+    [one] { $expected } Spalte
+   *[other] { $expected } Spalten
+    }, daher werden die überzähligen nicht gezeichnet; sie entfernen
+lint-param-several-recommended = { $at }: { $count ->
+    [one] { $count } Eintrag in { $param } ist als empfohlen markiert
+   *[other] { $count } Einträge in { $param } sind als empfohlen markiert
+    }, daher wird nur der erste hervorgehoben; nur einen markieren
+lint-param-span-columns = { $at }: { $param } überspannt { $span ->
+    [one] { $span } Spalte
+   *[other] { $span } Spalten
+    }, es gibt aber nur { $columns ->
+    [one] { $columns } Spalte
+   *[other] { $columns } Spalten
+    }, daher wird die erste Zelle in einfacher Größe gezeichnet; Spalten hinzufügen oder einen Wert wählen, der eine Spalte überspannt
 lint-unchanged-slides = { $slides }: Das Rendering hat sich nicht geändert, also hat sich nichts geändert, was der Nutzer sieht; melden Sie es nicht als erledigt; prüfen Sie, ob das Layout oder Widget liest, was gesetzt wurde (ein Rahmen in einem Fluss-Slot, ein Parameter, den sein Modus ignoriert)
 lint-unchanged-deck = Das Aussehen der Präsentation hat sich geändert, aber das Rendering keiner Folie, also hat sich nichts geändert, was der Nutzer sieht; melden Sie es nicht als erledigt; prüfen Sie, ob eine Folie liest, was gesetzt wurde (ein Token, das kein Widget nutzt, ein bereits aktives Theme)
 lint-count-2 = zwei

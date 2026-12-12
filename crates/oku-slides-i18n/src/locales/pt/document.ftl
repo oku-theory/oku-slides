@@ -159,7 +159,16 @@ lint-overflow = { $at }: { $side ->
 lint-overlap = { $at }: o texto é desenhado sobre { $with } ({ $pct }% do menor); mova ou redimensione um dos dois
 lint-placeholder = { $at }: { $field } ainda contém o texto provisório “{ $text }”; escreva o texto real
 lint-title-count = { $at }: o título anuncia { $said }, mas nenhum grupo do conteúdo tem essa quantidade (o maior tem { $shown }); faça o título e o slide concordarem
-lint-param-weights-count = { $at }: a proporção { $param } tem { $parts } partes para { $columns } colunas, então as colunas são desenhadas iguais; escolha uma proporção de { $columns } partes, ou equal
+lint-param-weights-count = { $at }: a proporção { $param } tem { $parts ->
+    [one] { $parts } parte
+   *[other] { $parts } partes
+    } para { $columns ->
+    [one] { $columns } coluna
+   *[other] { $columns } colunas
+    }, então as colunas são desenhadas iguais; escolha uma proporção de { $columns ->
+    [one] { $columns } parte
+   *[other] { $columns } partes
+    }, ou equal
 lint-param-zero-total = { $at }: os valores de { $param } somam zero, por isso o elemento é desenhado vazio; dê a pelo menos um segmento um valor acima de zero
 lint-param-negative-value = { $at }: um valor de { $param } é menor que zero, por isso o elemento é desenhado vazio; use zero ou mais
 lint-param-missing-target = { $at }: o modo progresso não tem { $param }, por isso a barra é desenhada vazia; indique o valor que a preenche
@@ -169,10 +178,31 @@ lint-param-self-link = { $at }: uma ligação de { $param } liga “{ $key }” 
 lint-param-duplicate-link = { $at }: a ligação de { $param } de “{ $from }” a “{ $to }” aparece duas vezes, por isso é desenhada uma vez; remova a cópia
 lint-param-cycle = { $at }: a ligação de { $param } de “{ $from }” a “{ $to }” fecha um ciclo, por isso não é desenhada; faça as ligações seguirem num só sentido
 lint-param-duplicate-key = { $at }: vários itens de { $param } têm a chave “{ $key }”, por isso só o primeiro é desenhado; dê a cada item a sua própria chave
-lint-param-missing-cells = { $at }: uma linha de { $param } tem { $found } valores para { $expected } colunas, por isso os que faltam são desenhados vazios; acrescente os valores em falta
-lint-param-extra-cells = { $at }: uma linha de { $param } tem { $found } valores para { $expected } colunas, por isso os que sobram não são desenhados; remova-os
-lint-param-several-recommended = { $at }: { $count } itens de { $param } estão marcados como recomendados, por isso só o primeiro é destacado; mantenha apenas um
-lint-param-span-columns = { $at }: o seu { $param } ocupa { $span } colunas, mas só há { $columns }, então a primeira célula é desenhada em tamanho simples; adicione colunas ou escolha um valor que ocupe uma coluna
+lint-param-missing-cells = { $at }: uma linha de { $param } tem { $found ->
+    [one] { $found } valor
+   *[other] { $found } valores
+    } para { $expected ->
+    [one] { $expected } coluna
+   *[other] { $expected } colunas
+    }, por isso os que faltam são desenhados vazios; acrescente os valores em falta
+lint-param-extra-cells = { $at }: uma linha de { $param } tem { $found ->
+    [one] { $found } valor
+   *[other] { $found } valores
+    } para { $expected ->
+    [one] { $expected } coluna
+   *[other] { $expected } colunas
+    }, por isso os que sobram não são desenhados; remova-os
+lint-param-several-recommended = { $at }: { $count ->
+    [one] { $count } item de { $param } está marcado como recomendado
+   *[other] { $count } itens de { $param } estão marcados como recomendados
+    }, por isso só o primeiro é destacado; mantenha apenas um
+lint-param-span-columns = { $at }: o seu { $param } ocupa { $span ->
+    [one] { $span } coluna
+   *[other] { $span } colunas
+    }, mas só há { $columns ->
+    [one] { $columns } coluna
+   *[other] { $columns } colunas
+    }, então a primeira célula é desenhada em tamanho simples; adicione colunas ou escolha um valor que ocupe uma coluna
 lint-unchanged-slides = { $slides }: a renderização não mudou, então nada do que o usuário vê mudou; não relate como feito; verifique se o layout ou o widget lê o que foi definido (um quadro num slot de fluxo, um parâmetro que seu modo ignora)
 lint-unchanged-deck = a aparência da apresentação mudou mas a renderização de nenhum slide, então nada do que o usuário vê mudou; não relate como feito; verifique se um slide lê o que foi definido (um token que nenhum widget usa, um tema já em vigor)
 lint-count-2 = dois, duas

@@ -557,16 +557,19 @@ fn shipped_history_repeats_no_digest(#[case] pack: oku_slides_render::BuiltinPac
     assert_that!(distinct.len()).is_equal_to(history.len());
 }
 
-/// The shipped chain is real lineage: each fixture's manifest names the line before it as parent.
+/// The shipped chain is real lineage: each fixture recomputes to the version it is named after,
+/// and its manifest names the line before it as parent.
 #[rstest::rstest]
 #[case("base-fe1495fc")]
 #[case("base-100fe5ab")]
 #[case("base-3cb9ae1d")]
 #[case("base-f3aab06c")]
 #[case("base-daee00c4")]
+#[case("base-edcbe48f")]
 fn shipped_base_fixture_has_the_previous_shipped_line_as_parent(#[case] fixture: &str) {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/packs").join(fixture);
     let files = crate::read_pack_dir(&Storage::local().unwrap(), &dir, 1 << 20).unwrap().unwrap();
+    assert_that!(files.version().hex()).starts_with(&fixture["base-".len()..]);
     let parent = <PackManifest as VersionManifest>::from_files(&files).unwrap().parent;
     let history = shipped_history(oku_slides_render::BuiltinPack::Base);
     let at = history.iter().position(|v| *v == files.version()).unwrap();

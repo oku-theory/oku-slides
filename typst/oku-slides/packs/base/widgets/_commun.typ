@@ -1,11 +1,27 @@
-// Code partagé des widgets du pack `base`.
+// Code shared by the widgets of the `base` pack.
 
-#import "/oku-slides/lib.typ": color-of, radius-of, size-of, page-tone
+#import "/oku-slides/lib.typ": field, color-of, radius-of, size-of, page-tone
 
 // The ink of a slide painted dark or on the accent (Essentiel's `tone`): the text color the page
 // sets, which a mark drawn straight on the page takes, as the theme's ink or accent can be the
 // page's own color; none on a light page. Call in a context.
 #let page-ink() = if page-tone() != none { text.fill }
+
+// Whether a text param is unset or empty.
+#let blank(v) = v == none or v == ""
+
+// The plain text field `name` holding `v` in `style`. Empty, it keeps a measured box of one digit,
+// so its line keeps its height.
+#let text-line(c, name, v, style) = if blank(v) {
+  field(c, name, box(width: 1em, hide(text(..style, "0"))), empty: true, style: style)
+} else { field(c, name, text(..style, v), style: style) }
+
+// The `unit` field after a value: a text line that takes no width when empty, so the value keeps
+// its place.
+#let unit-line(c, v, style) = {
+  let line = text-line(c, "unit", v, style)
+  if blank(v) { box(width: 0pt, line) } else { line }
+}
 
 // Lucide (https://lucide.dev), package lucide-static 1.86.0, under the notices at the end of this
 // file (also in LICENSE-lucide.txt next to widgets.json), which ship with the icons. The SVG
@@ -114,8 +130,8 @@
 // screen, and `base/icon` does not offer it.
 #let _image-icon = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/></svg>"
 
-// Cadre de substitution : un fond discret et un libellé (image absente,
-// graphique non dessiné, tableau sans données).
+// A stand-in frame: a discreet fill and a label (missing image, undrawn chart, table without
+// data).
 #let placeholder(t, label, height: 100%) = rect(
   width: 100%, height: height, fill: color-of(t, "surface"), radius: radius-of(t, "sm"),
   align(center + horizon, text(size: size-of(t, "caption"), fill: color-of(t, "ink-muted"), label)),

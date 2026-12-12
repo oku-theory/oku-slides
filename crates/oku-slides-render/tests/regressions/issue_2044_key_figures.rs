@@ -113,6 +113,14 @@ fn empty_unit_delta_and_context_lay_out_like_absent_ones() {
 }
 
 #[test]
+fn empty_label_lays_out_like_an_absent_one_and_stays_editable() {
+    let absent = render_stat(&json!([{ "id": "a", "value": "42", "delta": "+4 pts" }]));
+    let empty = render_stat(&json!([{ "id": "a", "value": "42", "label": "", "delta": "+4 pts" }]));
+    assert_that!(geometry(&empty)).is_equal_to(geometry(&absent));
+    assert_that!(field(&empty, "figures/a/label").empty).is_true();
+}
+
+#[test]
 fn value_without_unit_stays_centered_in_its_cell() {
     let center = |f: &FieldBox| f.x + f.w / 2.0;
     let solo = render_stat(&json!([{ "id": "a", "value": "42", "label": "Teams" }]));

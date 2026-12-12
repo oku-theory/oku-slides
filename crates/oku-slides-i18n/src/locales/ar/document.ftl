@@ -164,7 +164,28 @@ lint-overflow = { $at }: { $side ->
 lint-overlap = { $at }: يُرسم نصه فوق { $with } ({ $pct }% من الأصغر)؛ انقل أحدهما أو غيّر حجمه
 lint-placeholder = { $at }: لا يزال { $field } يحتوي على النص المؤقت «{ $text }»؛ اكتب النص الحقيقي
 lint-title-count = { $at }: يعلن عنوانها { $said }، لكن لا توجد مجموعة في محتواها بهذا العدد (أكبرها فيها { $shown })؛ اجعل العنوان والشريحة متطابقين
-lint-param-weights-count = { $at }: النسبة { $param } فيها { $parts } أجزاء لـ { $columns } أعمدة، لذا تُرسم الأعمدة متساوية؛ اختر نسبة من { $columns } أجزاء، أو equal
+lint-param-weights-count = { $at }: النسبة { $param } فيها { $parts ->
+    [zero] { $parts } جزء
+    [one] جزء واحد
+    [two] جزءان
+    [few] { $parts } أجزاء
+    [many] { $parts } جزءًا
+   *[other] { $parts } جزء
+    } لـ { $columns ->
+    [zero] { $columns } عمود
+    [one] عمود واحد
+    [two] عمودين
+    [few] { $columns } أعمدة
+    [many] { $columns } عمودًا
+   *[other] { $columns } عمود
+    }، لذا تُرسم الأعمدة متساوية؛ اختر نسبة من { $columns ->
+    [zero] { $columns } جزء
+    [one] جزء واحد
+    [two] جزأين
+    [few] { $columns } أجزاء
+    [many] { $columns } جزءًا
+   *[other] { $columns } جزء
+    }، أو equal
 lint-param-zero-total = { $at }: مجموع قيم { $param } يساوي صفرًا، لذا يُرسم العنصر فارغًا؛ أعطِ جزءًا واحدًا على الأقل قيمة أكبر من صفر
 lint-param-negative-value = { $at }: إحدى قيم { $param } أقل من صفر، لذا يُرسم العنصر فارغًا؛ استخدم صفرًا أو أكثر
 lint-param-missing-target = { $at }: وضع التقدم بلا { $param }، لذا يُرسم الشريط فارغًا؛ حدّد القيمة التي تملؤه
@@ -174,10 +195,59 @@ lint-param-self-link = { $at }: رابط في { $param } يصل «{ $key }» ب�
 lint-param-duplicate-link = { $at }: الرابط في { $param } من «{ $from }» إلى «{ $to }» مذكور مرتين، لذا يُرسم مرة واحدة؛ احذف النسخة
 lint-param-cycle = { $at }: الرابط في { $param } من «{ $from }» إلى «{ $to }» يُغلق حلقة، لذا لا يُرسم؛ اجعل الروابط في اتجاه واحد
 lint-param-duplicate-key = { $at }: عدة عناصر في { $param } لها المفتاح «{ $key }»، لذا يُرسم الأول فقط؛ أعطِ كل عنصر مفتاحه الخاص
-lint-param-missing-cells = { $at }: في أحد صفوف { $param } عدد { $found } من القيم لـ { $expected } من الأعمدة، لذا تُرسم الخلايا الناقصة فارغة؛ أضف القيم الناقصة
-lint-param-extra-cells = { $at }: في أحد صفوف { $param } عدد { $found } من القيم لـ { $expected } من الأعمدة، لذا لا تُرسم القيم الزائدة؛ احذفها
-lint-param-several-recommended = { $at }: { $count } من عناصر { $param } معلَّمة كموصى بها، لذا يُبرز العنصر الأول فقط؛ أبقِ عنصرًا واحدًا
-lint-param-span-columns = { $at }: يمتد { $param } على { $span } أعمدة لكن لا يوجد إلا { $columns }، لذا تُرسم الخلية الأولى بحجم مفرد؛ أضف أعمدة، أو اختر قيمة تمتد على عمود واحد
+lint-param-missing-cells = { $at }: في أحد صفوف { $param } { $found ->
+    [zero] { $found } قيمة
+    [one] قيمة واحدة
+    [two] قيمتان
+    [few] { $found } قيم
+    [many] { $found } قيمة
+   *[other] { $found } قيمة
+    } لـ { $expected ->
+    [zero] { $expected } عمود
+    [one] عمود واحد
+    [two] عمودين
+    [few] { $expected } أعمدة
+    [many] { $expected } عمودًا
+   *[other] { $expected } عمود
+    }، لذا تُرسم الخلايا الناقصة فارغة؛ أضف القيم الناقصة
+lint-param-extra-cells = { $at }: في أحد صفوف { $param } { $found ->
+    [zero] { $found } قيمة
+    [one] قيمة واحدة
+    [two] قيمتان
+    [few] { $found } قيم
+    [many] { $found } قيمة
+   *[other] { $found } قيمة
+    } لـ { $expected ->
+    [zero] { $expected } عمود
+    [one] عمود واحد
+    [two] عمودين
+    [few] { $expected } أعمدة
+    [many] { $expected } عمودًا
+   *[other] { $expected } عمود
+    }، لذا لا تُرسم القيم الزائدة؛ احذفها
+lint-param-several-recommended = { $at }: { $count ->
+    [zero] { $count } من عناصر { $param } معلَّمة كموصى بها
+    [one] عنصر واحد من عناصر { $param } معلَّم كموصى به
+    [two] عنصران من عناصر { $param } معلَّمان كموصى بهما
+    [few] { $count } من عناصر { $param } معلَّمة كموصى بها
+    [many] { $count } من عناصر { $param } معلَّمة كموصى بها
+   *[other] { $count } من عناصر { $param } معلَّمة كموصى بها
+    }، لذا يُبرز العنصر الأول فقط؛ أبقِ عنصرًا واحدًا
+lint-param-span-columns = { $at }: يمتد { $param } على { $span ->
+    [zero] { $span } عمود
+    [one] عمود واحد
+    [two] عمودين
+    [few] { $span } أعمدة
+    [many] { $span } عمودًا
+   *[other] { $span } عمود
+    } لكن لا يوجد إلا { $columns ->
+    [zero] { $columns } عمود
+    [one] عمود واحد
+    [two] عمودان
+    [few] { $columns } أعمدة
+    [many] { $columns } عمودًا
+   *[other] { $columns } عمود
+    }، لذا تُرسم الخلية الأولى بحجم مفرد؛ أضف أعمدة، أو اختر قيمة تمتد على عمود واحد
 lint-unchanged-slides = { $slides }: لم يتغير ناتج العرض، فلم يتغير شيء مما يراه المستخدم؛ لا تُعلن أن التعديل أُنجز؛ تحقق من أن التخطيط أو عنصر الواجهة يقرأ القيمة المضبوطة (إطار في خانة تدفق، معامل يتجاهله وضعه)
 lint-unchanged-deck = تغير مظهر العرض التقديمي لكن ناتج العرض لم يتغير في أي شريحة، فلم يتغير شيء مما يراه المستخدم؛ لا تُعلن أن التعديل أُنجز؛ تحقق من أن شريحة ما تقرأ القيمة المضبوطة (رمز تصميم لا يستخدمه أي عنصر واجهة، سمة مطبّقة من قبل)
 lint-count-2 = اثنان, اثنين, اثنتان, اثنتين

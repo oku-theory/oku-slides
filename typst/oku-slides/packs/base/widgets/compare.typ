@@ -2,7 +2,7 @@
 
 #import "/oku-slides/lib.typ": widget, field, list-item, params as p
 #import "/oku-slides/lib.typ": color-of, size-of, space-of, radius-of, stroke-of, weight-of
-#import "_commun.typ": _icons, page-ink
+#import "_commun.typ": _icons, page-ink, text-line
 
 // Fit (`grow: "fit"`): the grid keeps its own height when it fits a share of the region.
 // A cell holding exactly `✓` or `✗` (once trimmed) is drawn as the check or cross icon; any other
@@ -31,12 +31,6 @@
     let options = args.options
     let n = calc.max(1, options.len())
     let recommended = options.position(o => o.at("recommended", default: false) == true)
-    let blank(v) = v == none or v == ""
-
-    // A text field; an empty one keeps a measured box, so the line keeps its height.
-    let text-field(c, name, v, style) = if blank(v) {
-      field(c, name, box(width: 1em, hide(text(..style, "0"))), empty: true, style: style)
-    } else { field(c, name, text(..style, v), style: style) }
 
     // The first column holds the labels, the others one option each.
     let columns = (1.2fr,) + (1fr,) * n
@@ -54,7 +48,7 @@
     let value-of(c, cell) = {
       let v = cell.at("value", default: none)
       if v != none and v.trim() in ("✓", "✗") { field(c, "value", icon(v), style: cell-style) }
-      else { text-field(c, "value", v, cell-style) }
+      else { text-line(c, "value", v, cell-style) }
     }
 
     let header-cell(i) = {
@@ -62,7 +56,7 @@
       let body(c, name) = {
         // The accent edge tops the recommended column; the others keep its height.
         let top = rect(width: 100%, height: edge, fill: if i == recommended { accent }, stroke: none)
-        stack(top, pad(align(center, text-field(c, "name", name, name-style))))
+        stack(top, pad(align(center, text-line(c, "name", name, name-style))))
       }
       if o == none { hide(body(ctx + (id: none), "0")) }
       else { list-item(ctx, "options", o, c => body(c, o.at("name", default: none))) }
@@ -78,7 +72,7 @@
           else { list-item(c, "cells", cell, k => value-of(k, cell)) }
         pad(align(center + horizon, body))
       }
-      row((pad(align(start + horizon, text-field(c, "label", crit.at("label", default: none), label-style))),
+      row((pad(align(start + horizon, text-line(c, "label", crit.at("label", default: none), label-style))),
         ..range(n).map(slot)))
     }
     let rows = if args.criteria.len() == 0 {

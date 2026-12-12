@@ -342,11 +342,10 @@ fn a_link_to_an_unknown_or_empty_key_is_dropped() {
     let params = flow(&["a", "b"], &[("a", "z"), ("", "b"), ("a", "b")]);
     let c = compile(&params);
     assert_that!(pixels(&c).0).is_equal_to(pixels(&compile(&flow(&["a", "b"], &[("a", "b")]))).0);
-    let mut want = vec![
+    let want = vec![
         link_fault(ParamFault::UnknownEndpoint { from: "a".into(), to: "z".into() }),
         link_fault(ParamFault::UnknownEndpoint { from: String::new(), to: "b".into() }),
     ];
-    want.sort();
     assert_that!(param_findings(&params)).is_equal_to(want);
 }
 
@@ -379,11 +378,10 @@ fn a_repeated_back_link_is_a_cycle_then_a_duplicate() {
     let c = compile(&params);
     assert_that!(pixels(&c).0).is_equal_to(pixels(&compile(&flow(&["a", "b"], &[("a", "b")]))).0);
     let (from, to) = pair("b", "a");
-    let mut want = vec![
+    let want = vec![
         link_fault(ParamFault::Cycle { from: from.clone(), to: to.clone() }),
         link_fault(ParamFault::DuplicateLink { from, to }),
     ];
-    want.sort();
     assert_that!(param_findings(&params)).is_equal_to(want);
 }
 

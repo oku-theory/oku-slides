@@ -130,3 +130,82 @@ fn span_columns_serializes_its_counts_with_a_tag_and_round_trips() {
     assert_that!(v.clone()).is_equal_to(json!({ "rule": "param", "param": "hero", "fault": want }));
     assert_that!(serde_json::from_value::<FindingKind>(v).unwrap()).is_equal_to(kind);
 }
+
+/// A deck of one slide `s` whose widget `f` is a flow with these links, as `(from, to)` pairs.
+fn flow_deck(keys: &[&str], pairs: &[(&str, &str)]) -> oku_slides_core::Deck {
+    let nodes: Vec<_> = keys.iter().enumerate().map(|(i, k)| json!({ "id": format!("n{i}"), "key": k })).collect();
+    let links: Vec<_> =
+        pairs.iter().enumerate().map(|(i, (f, t))| json!({ "id": format!("l{i}"), "from": f, "to": t })).collect();
+    let flow = json!({ "id": "f", "kind": "base/flow", "params": { "nodes": nodes, "links": links } });
+    deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [flow] } }]))
+}
+
+fn param_faults(found: &[Finding]) -> Vec<ParamFault> {
+    found
+        .iter()
+        .filter_map(|f| match &f.kind {
+            FindingKind::Param { fault, .. } => Some(fault.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn lint_flow_link_faults_come_in_declaration_order() {
+    // A duplicate link, then an unknown endpoint: the variant order would put them the other way.
+    let d = flow_deck(&["a", "b"], &[("a", "b"), ("a", "b"), ("z", "b")]);
+    let found =
+        lint(&d, &oku_slides_core::ResolvedLists::new(), &crate::Layout::default(), &LintThresholds::DEFAULT, None);
+    assert_that!(param_faults(&found)).is_equal_to(vec![
+        ParamFault::DuplicateLink { from: "a".into(), to: "b".into() },
+        ParamFault::UnknownEndpoint { from: "z".into(), to: "b".into() },
+    ]);
+}
+
+#[test]
+fn lint_repeated_param_faults_are_all_reported() {
+    let compare = json!({
+        "id": "w", "kind": "base/compare",
+        "params": {
+            "options": [{ "id": "o0", "name": "N" }, { "id": "o1", "name": "N" }, { "id": "o2", "name": "N" }],
+            "criteria": [
+                { "id": "c0", "label": "L", "cells": [{ "id": "k0", "value": "v" }] },
+                { "id": "c1", "label": "L", "cells": [{ "id": "k0", "value": "v" }] },
+            ],
+        },
+    });
+    let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [compare] } }]));
+    let found =
+        lint(&d, &oku_slides_core::ResolvedLists::new(), &crate::Layout::default(), &LintThresholds::DEFAULT, None);
+    assert_that!(param_faults(&found)).is_equal_to(vec![
+        ParamFault::MissingCells { found: 1, expected: 3 },
+        ParamFault::MissingCells { found: 1, expected: 3 },
+    ]);
+}
+
+#[test]
+fn lint_findings_of_one_slide_come_in_rule_order() {
+    // One slide with an overflow on `a`, a placeholder in its title and a self-linked flow `f`.
+    // Rule order (overflow, placeholder, param) differs from the findings' element order
+    // (placeholder, which has none, first) and from their keys' alphabetical order (param
+    // before placeholder), the two orders a sort by value would give.
+    let flow = json!({
+        "id": "f", "kind": "base/flow",
+        "params": { "nodes": [{ "id": "n0", "key": "a" }], "links": [{ "id": "l0", "from": "a", "to": "a" }] },
+    });
+    let mut d = deck(json!([slide("s1", &["a"], json!({ "title": "[A]" }))]));
+    d.slides[0].params = serde_json::from_value(json!({
+        "title": "[A]",
+        "body": [{ "id": "a", "kind": "base/text", "params": { "text": "x" } }, flow],
+    }))
+    .unwrap();
+    let mut l = layout(&[("s1", 1)]);
+    l.zones = vec![zone(1)];
+    l.boxes = vec![elem("a", 1, (40.0, 100.0, 100.0, 500.0))];
+    let lists = oku_slides_core::ResolvedLists::new();
+    let keys = |t: &LintThresholds| lint(&d, &lists, &l, t, None).iter().map(|f| f.kind.key()).collect::<Vec<_>>();
+    assert_that!(keys(&LintThresholds::DEFAULT)).is_equal_to(vec!["overflow", "placeholder", "param"]);
+    // The cap keeps the rules' prefix.
+    assert_that!(keys(&LintThresholds { max_findings: 2, ..LintThresholds::DEFAULT }))
+        .is_equal_to(vec!["overflow", "placeholder"]);
+}

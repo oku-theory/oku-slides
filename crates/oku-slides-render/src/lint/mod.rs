@@ -2,8 +2,10 @@
 //! filled only at the top, boxes past their limit, texts over each other, bracketed
 //! placeholders left in, titles announcing a count the body does not show, widget params a
 //! widget cannot honor (it draws a fallback). Findings are data;
-//! the host words them through Fluent (`lint-<key>`). The render worker runs it after each deck
-//! render (t-327).
+//! the host words them through Fluent (`lint-<key>`). Findings come in deck order, a slide's
+//! in rule order (underfilled, overflow, overlap, placeholder, title count, params), each
+//! rule's own order within it, and the cap keeps that prefix; equal findings are kept, one per
+//! faulty item. The render worker runs it after each deck render (t-327).
 
 #[cfg(test)]
 mod fixture;
@@ -26,7 +28,7 @@ use scope::Scope;
 pub use thresholds::LintThresholds;
 
 /// A defect of one slide, or of one element of it.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Finding {
     /// Id of the slide.
     pub slide: String,
@@ -37,7 +39,7 @@ pub struct Finding {
 }
 
 /// What a [`Finding`] reports; its numbers are integers, so a finding has an identity.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "rule", rename_all = "snake_case")]
 pub enum FindingKind {
     /// The body zone is filled only down to `fill_pct` % of its height.
@@ -102,7 +104,7 @@ impl FindingKind {
 
 /// Why a [`FindingKind::Param`] value cannot be honored; each fault has its Fluent message
 /// `lint-param-<fault>` (kebab case).
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ParamFault {
     /// A column ratio of `parts` parts for `columns` columns: the columns are drawn equal.
@@ -181,7 +183,7 @@ pub enum ParamFault {
 }
 
 /// The limit an [`FindingKind::Overflow`] passes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum OverflowSide {
     /// The bottom of the body zone, of the element's frame, or of the page's content area.
@@ -204,10 +206,11 @@ impl OverflowSide {
     }
 }
 
-/// The findings of `deck` as rendered into `layout`, in deck order, at most
-/// [`LintThresholds::max_findings`]. `lists` are the bound lists the render of this same
-/// `deck` read ([`crate::Renderer::lists`] right after rendering it): widget params and
-/// placeholders are checked on those items, as Typst drew them. Lists read for another deck
+/// The findings of `deck` as rendered into `layout`, in deck order (within a slide, in rule
+/// order: underfilled, overflow, overlap, placeholder, title count, params; then each rule's
+/// own order), at most [`LintThresholds::max_findings`]. `lists` are the bound lists the render
+/// of this same `deck` read ([`crate::Renderer::lists`] right after rendering it): widget params
+/// and placeholders are checked on those items, as Typst drew them. Lists read for another deck
 /// check items it does not show.
 /// `lang`, the interface language, reads title counts when the deck sets no language of its own.
 #[must_use]
@@ -227,8 +230,9 @@ pub fn lint(
     placeholder::check(&filled, thresholds, &mut out);
     title_count::check(deck, lang, thresholds, &mut out);
     params::check(&filled, lists, &mut out);
-    out.sort_by(|a, b| scope.order(&a.slide).cmp(&scope.order(&b.slide)).then_with(|| a.cmp(b)));
-    out.dedup();
+    // Stable: within a slide, rule order then each rule's own order. No dedup: a rule reports
+    // equal findings only when each stands for its own item (two compare criteria short of cells).
+    out.sort_by_key(|f| scope.order(&f.slide));
     if out.len() > thresholds.max_findings {
         tracing::warn!(found = out.len(), kept = thresholds.max_findings, "slide lint findings cut");
         out.truncate(thresholds.max_findings);

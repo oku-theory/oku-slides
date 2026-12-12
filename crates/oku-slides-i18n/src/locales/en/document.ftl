@@ -158,7 +158,16 @@ lint-overflow = { $at }: { $side ->
 lint-overlap = { $at }: its text is drawn over { $with } ({ $pct }% of the smaller one); move or resize one of them
 lint-placeholder = { $at }: { $field } still holds the placeholder “{ $text }”; write the real text
 lint-title-count = { $at }: its title announces { $said }, but no group in its content has that many (the largest has { $shown }); make the title and the slide agree
-lint-param-weights-count = { $at }: its { $param } ratio has { $parts } parts for { $columns } columns, so the columns are drawn equal; pick a ratio of { $columns } parts, or equal
+lint-param-weights-count = { $at }: its { $param } ratio has { $parts ->
+    [one] { $parts } part
+   *[other] { $parts } parts
+    } for { $columns ->
+    [one] { $columns } column
+   *[other] { $columns } columns
+    }, so the columns are drawn equal; pick a ratio of { $columns ->
+    [one] { $columns } part
+   *[other] { $columns } parts
+    }, or equal
 lint-param-zero-total = { $at }: the values of { $param } add up to zero, so the element is drawn empty; give at least one segment a value above zero
 lint-param-negative-value = { $at }: a value of { $param } is below zero, so the element is drawn empty; use zero or more
 lint-param-missing-target = { $at }: progress mode has no { $param }, so the bar is drawn empty; set the value that fills the bar
@@ -168,10 +177,31 @@ lint-param-self-link = { $at }: a link of { $param } goes from “{ $key }” to
 lint-param-duplicate-link = { $at }: the link of { $param } from “{ $from }” to “{ $to }” is given twice, so it is drawn once; remove the copy
 lint-param-cycle = { $at }: the link of { $param } from “{ $from }” to “{ $to }” closes a loop, so it is not drawn; make the links go one way
 lint-param-duplicate-key = { $at }: several items of { $param } have the key “{ $key }”, so only the first is drawn; give each item its own key
-lint-param-missing-cells = { $at }: a row of { $param } has { $found } values for { $expected } columns, so the missing ones are drawn empty; add the missing values
-lint-param-extra-cells = { $at }: a row of { $param } has { $found } values for { $expected } columns, so the extra ones are not drawn; remove them
-lint-param-several-recommended = { $at }: { $count } items of { $param } are marked recommended, so only the first is highlighted; keep just one
-lint-param-span-columns = { $at }: its { $param } spans { $span } columns but there are only { $columns }, so the first cell is drawn at single size; add columns, or pick a value that spans one column
+lint-param-missing-cells = { $at }: a row of { $param } has { $found ->
+    [one] { $found } value
+   *[other] { $found } values
+    } for { $expected ->
+    [one] { $expected } column
+   *[other] { $expected } columns
+    }, so the missing ones are drawn empty; add the missing values
+lint-param-extra-cells = { $at }: a row of { $param } has { $found ->
+    [one] { $found } value
+   *[other] { $found } values
+    } for { $expected ->
+    [one] { $expected } column
+   *[other] { $expected } columns
+    }, so the extra ones are not drawn; remove them
+lint-param-several-recommended = { $at }: { $count ->
+    [one] { $count } item of { $param } is marked recommended
+   *[other] { $count } items of { $param } are marked recommended
+    }, so only the first is highlighted; keep just one
+lint-param-span-columns = { $at }: its { $param } spans { $span ->
+    [one] { $span } column
+   *[other] { $span } columns
+    } but there { $columns ->
+    [one] is only { $columns } column
+   *[other] are only { $columns } columns
+    }, so the first cell is drawn at single size; add columns, or pick a value that spans one column
 lint-unchanged-slides = { $slides }: the render did not change, so nothing the user sees changed; do not report it as done; check that the layout or widget reads what was set (a frame in a flow slot, a param its mode ignores)
 lint-unchanged-deck = the deck's look changed but no slide's render did, so nothing the user sees changed; do not report it as done; check that a slide reads what was set (a token no widget uses, a theme already in effect)
 lint-count-2 = two

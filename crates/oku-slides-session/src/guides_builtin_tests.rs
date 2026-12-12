@@ -63,6 +63,14 @@ fn builtin_guides_fit_the_default_limit(#[case] guides: oku_slides_core::Guides)
     assert_that!(longest).is_less_than(5500);
 }
 
+/// `figure` is the `figure: true` attribute of stat's `value`, not a column of `figures` (t-2143).
+#[test]
+fn base_edit_guide_names_the_key_figure_as_an_attribute_of_value() {
+    let edit = builtin_manifest(BASE_PACK).guides.edit;
+    assert_that!(edit.contains("`figure` (key figure)")).is_false();
+    assert_that!(edit).contains("stat `figures` (`value` (key figure), `unit`,");
+}
+
 /// The base use guide names every base widget; the essentiel one every layout and profile.
 #[test]
 fn builtin_use_guides_name_every_widget_and_layout_of_their_pack() {
@@ -124,7 +132,7 @@ fn previous_hex(pack: BuiltinPack) -> String {
 
 /// The previous shipped base, as kept in `fixtures/packs` (t-1385 changed more than its guides).
 fn previous_base() -> PackFiles {
-    crate::deck_widgets::deck_widgets_tests::fixture_pack("packs/base-daee00c4")
+    crate::deck_widgets::deck_widgets_tests::fixture_pack("packs/base-edcbe48f")
 }
 
 /// The previous shipped Papier, as kept in `fixtures/themes`.

@@ -24,6 +24,18 @@ fn overflow_box_below_zone_reports_bottom_by_its_excess() {
 }
 
 #[test]
+fn lint_overflow_reports_one_finding_per_box() {
+    // The box ends at 640: past the zone (500) and the page's content area (500) at once, and
+    // is listed twice; the rule alone keeps one finding, `lint` does not dedup.
+    let d = deck(json!([slide("s1", &["a"], json!({}))]));
+    let mut l = layout(&[("s1", 1)]);
+    l.zones = vec![zone(1)];
+    l.boxes = vec![elem("a", 1, (40.0, 100.0, 400.0, 540.0)), elem("a", 1, (40.0, 100.0, 400.0, 540.0))];
+    assert_that!(lint(&d, &oku_slides_core::ResolvedLists::new(), &l, &LintThresholds::DEFAULT, None))
+        .is_equal_to(vec![overflow(Some("a"), OverflowSide::Bottom, 140)]);
+}
+
+#[test]
 fn overflow_box_within_tolerance_reports_nothing() {
     assert_that!(run((40.0, 100.0, 880.0, 402.0))).is_empty();
 }

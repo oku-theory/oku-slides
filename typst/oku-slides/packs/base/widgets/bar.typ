@@ -1,14 +1,15 @@
 // Bar: one horizontal bar, split by the share of each part of a whole, or filled toward a target.
 
-#import "/oku-slides/lib.typ": widget, field, fields-stack, list-item, params as p
+#import "/oku-slides/lib.typ": widget, fields-stack, list-item, params as p
 #import "/oku-slides/lib.typ": color-of, size-of, space-of, radius-of, stroke-of, weight-of, highlight-of, format-number, deck-lang
-#import "_commun.typ": page-ink
+#import "_commun.typ": page-ink, text-line, unit-line
 
 // Fixed: the bar and its legend (or its label line) keep their height.
 // The widget draws an empty bar, never an error, when the data cannot be shown honestly: in `parts`
 // mode a negative value or a total of zero; in `progress` mode (which reads the first segment only)
 // a negative value, or a `target` that is unset or not above zero. The render lint rule
-// (`lint/params.rs`) applies the same tests and reports each one.
+// (`lint/params.rs`) applies the same tests and reports each one. In `parts` mode each share is
+// rounded on its own, so the shares shown may not sum to 100 %.
 #let widget = widget("bar",
   params: (
     mode: p.choice("parts", "progress", default: "parts"),
@@ -31,7 +32,6 @@
     let share-style = (size: size-of(t, "small"), fill: on("ink-muted"))
     let head-style = (size: size-of(t, "body"), weight: weight-of(t, "strong"), fill: on("ink"))
     let figure-style = (size: size-of(t, "body"), weight: weight-of(t, "strong"), fill: on("accent"))
-    let blank(v) = v == none or v == ""
     let value-of(e) = { let v = e.at("value", default: none); if v == none { 0 } else { v } }
     let segs = args.segments
     let target = args.target
@@ -44,19 +44,14 @@
     let ok = if progress { not negative and target-ok } else { not negative and total > 0 }
 
     // The text of a label: an empty one keeps a measured box, so the line keeps its height.
-    let label-of(c, e, style) = {
-      let v = e.at("label", default: none)
-      if blank(v) { field(c, "label", box(width: 1em, hide(text(..style, "0"))), empty: true, style: style) }
-      else { field(c, "label", text(..style, v), style: style) }
-    }
+    let label-of(c, e, style) = text-line(c, "label", e.at("label", default: none), style)
 
     let frame(body) = block(width: 100%, height: bar-h, radius: radius-of(t, "md"), clip: true,
       fill: color-of(t, "surface"), stroke: outline, body)
 
     let parts() = {
       let n = calc.max(1, segs.len())
-      let fills = ok and total > 0
-      let bar = frame(if fills {
+      let bar = frame(if ok {
         grid(columns: values.map(v => v * 1fr), rows: (bar-h,),
           ..values.enumerate().map(((i, v)) => rect(width: 100%, height: bar-h, fill: highlight-of(t, i + 1),
             stroke: none)))
@@ -84,13 +79,7 @@
       let first = segs.at(0, default: none)
       let value = if first == none { 0 } else { value-of(first) }
       let ratio = if ok { calc.min(1, calc.max(0, value / target)) } else { 0 }
-      let unit = {
-        let u = args.unit
-        if blank(u) {
-          box(width: 0pt, field(ctx, "unit", box(width: 1em, hide(text(..figure-style, "0"))), empty: true,
-            style: figure-style))
-        } else { field(ctx, "unit", text(..figure-style, u), style: figure-style) }
-      }
+      let unit = unit-line(ctx, args.unit, figure-style)
       let figure = if negative { hide(text(..figure-style, "0")) }
         else if target-ok {
           text(..figure-style, format-number(value, lang) + " / " + format-number(target, lang) + " ")

@@ -211,6 +211,18 @@ fn widget_error_unreadable_builds_from_a_json_error() {
         "item": [{ "name": "v", "type": "plain", "figure": true }] }] }])),
     SchemaFault::FigureNotPlain
 )]
+#[case::figure_column_before_a_nested_list_column_is_refused(
+    widget("w", "element", &json!([{ "name": "l", "type": "list", "item": [
+        { "name": "v", "type": "plain", "figure": true },
+        { "name": "n", "type": "list", "item": [{ "name": "t", "type": "plain" }] }] }])),
+    SchemaFault::FigureNotPlain
+)]
+#[case::figure_column_after_a_nested_list_column_is_refused(
+    widget("w", "element", &json!([{ "name": "l", "type": "list", "item": [
+        { "name": "n", "type": "list", "item": [{ "name": "t", "type": "plain" }] },
+        { "name": "v", "type": "plain", "figure": true }] }])),
+    SchemaFault::FigureNotPlain
+)]
 #[case::figure_list_column_default_not_a_number(
     widget("w", "element", &json!([{ "name": "l", "type": "list",
         "item": [{ "name": "v", "type": "plain", "figure": true, "default": "Domain" }] }])),
