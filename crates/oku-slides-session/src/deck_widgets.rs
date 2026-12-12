@@ -78,6 +78,8 @@ pub(crate) struct Failpoints {
     pub(crate) control_render: bool,
     /// L'assemblage du registre des packs échoue.
     pub(crate) registry: bool,
+    /// The next deck render fails.
+    pub(crate) render: bool,
 }
 
 /// Les packs épinglés après `ops`, appliquées à `pins` (les deux sortes en une carte).

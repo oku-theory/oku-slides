@@ -540,3 +540,42 @@ fn numbering_short_deck_with_a_focus_is_listed_whole() {
     assert_that!(numbering(&long_deck(60), &[30])).is_equal_to(numbering(&long_deck(60), &[]));
     assert_that!(numbering(&long_deck(60), &[30])).has_length(60);
 }
+
+#[test]
+fn unchanged_since_successful_undo_then_invisible_write_names_the_slide() {
+    let mut s = session_with_fixture();
+    s.ensure_rendered().unwrap();
+    s.apply("w", vec![visible()], None).unwrap();
+    s.undo().unwrap();
+    let mark = s.lint_mark();
+    s.apply("w", vec![invisible()], None).unwrap();
+    assert_that!(s.unchanged_since(&mark)).is_equal_to(Some(Unchanged::Slides(vec![INVISIBLE_SLIDE.into()])));
+}
+
+#[test]
+fn unchanged_since_write_after_an_undo_whose_render_failed_reports_nothing() {
+    let mut s = session_with_fixture();
+    s.ensure_rendered().unwrap();
+    s.apply("w", vec![visible()], None).unwrap();
+    // The deck is undone but the render still draws the edit.
+    s.failpoints.render = true;
+    assert_that!(s.undo().is_err()).is_true();
+    let mark = s.lint_mark();
+    // Draws what the stale render drew, yet changes the deck the mark describes.
+    s.apply("w", vec![visible()], None).unwrap();
+    assert_that!(s.unchanged_since(&mark)).is_none();
+}
+
+#[test]
+fn lint_mark_after_a_redo_whose_render_failed_knows_no_render() {
+    let mut s = session_with_fixture();
+    s.ensure_rendered().unwrap();
+    s.apply("w", vec![visible()], None).unwrap();
+    s.undo().unwrap();
+    s.failpoints.render = true;
+    assert_that!(s.redo().is_err()).is_true();
+    let mark = s.lint_mark();
+    assert_that!(mark.render).is_none();
+    assert_that!(mark.findings).is_none();
+    assert_that!(mark.looks.is_empty()).is_true();
+}

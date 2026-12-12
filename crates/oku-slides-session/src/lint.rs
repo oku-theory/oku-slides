@@ -63,6 +63,28 @@ impl Look {
     }
 }
 
+/// The deck state the installed render drew ([`Session::install`]): a render the deck has moved
+/// past since (an undo, redo, merge or restore whose render failed) is not trusted by a mark.
+/// A copy of the slides, like the one each [`LintMark`] takes: a write renders before it commits,
+/// so no replica version names the rendered state.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Drawn {
+    slides: Vec<Slide>,
+    look: Look,
+}
+
+impl Drawn {
+    /// The state `deck` is in, as a render of it draws.
+    pub(crate) fn of(deck: &Deck) -> Self {
+        Self { slides: deck.slides.clone(), look: Look::of(deck) }
+    }
+
+    /// Whether `deck` is still the state this render drew.
+    fn describes(&self, deck: &Deck) -> bool {
+        self.slides == deck.slides && self.look == Look::of(deck)
+    }
+}
+
 /// What a write tool tells the agent after a write ([`Session::write_check`]).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WriteCheck {
@@ -98,18 +120,25 @@ impl Session {
         self.compiled.as_ref().map(RemoteCompiled::lint)
     }
 
-    /// The findings and slides now, for [`Session::lint_since`] after a change.
+    /// The findings and slides now, for [`Session::lint_since`] after a change. A render that
+    /// no longer draws the deck ([`Drawn`]) is left out, as if the deck were not rendered yet.
     #[must_use]
     pub fn lint_mark(&self) -> LintMark {
         let deck = self.deck();
+        let current = self.renders_deck();
         LintMark {
-            findings: self.lint().map(<[Finding]>::to_vec),
+            findings: self.lint().filter(|_| current).map(<[Finding]>::to_vec),
             slides: deck.slides.iter().map(|s| (s.id.clone(), s.clone())).collect(),
             order: deck.slides.iter().map(|s| s.id.clone()).collect(),
-            looks: self.page_looks(),
+            looks: if current { self.page_looks() } else { HashMap::new() },
             look: Look::of(deck),
-            render: self.compiled.is_some().then_some(self.renders),
+            render: current.then_some(self.renders),
         }
+    }
+
+    /// Whether the installed render draws the deck as it is now.
+    fn renders_deck(&self) -> bool {
+        self.compiled.is_some() && self.drawn.describes(self.deck())
     }
 
     /// What each slide's pages draw in the installed render, by slide id: from its page to the
@@ -132,9 +161,9 @@ impl Session {
     /// The write since `mark` left the whole render identical: the slides it changed, or the
     /// deck when it changed only the look. Unknown is not unchanged: nothing when no render
     /// landed since the mark, a query is pending, the slides differ in ids or order, or a
-    /// slide's page is unknown or differs.
+    /// slide's page is unknown or differs, or the installed render no longer draws the deck.
     pub(crate) fn unchanged_since(&self, mark: &LintMark) -> Option<Unchanged> {
-        let rendered = mark.render.is_some_and(|before| self.compiled.is_some() && self.renders != before);
+        let rendered = mark.render.is_some_and(|before| self.renders_deck() && self.renders != before);
         let pending = || self.query_statuses().values().any(|s| matches!(s, QueryStatus::Pending));
         let deck = self.deck();
         let same_order = || deck.slides.iter().map(|s| &s.id).eq(mark.order.iter());

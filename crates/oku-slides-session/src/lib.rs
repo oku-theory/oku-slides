@@ -463,6 +463,8 @@ pub struct Session {
     compiled: Option<RemoteCompiled>,
     /// Renders installed so far: a write's lint knows whether its render landed.
     renders: u64,
+    /// The deck state `compiled` drew, so a write's lint knows whether it still holds.
+    drawn: lint::Drawn,
     /// The base cells the renders' list views read, for the session's own list reads (`list_read`).
     list_cache: list_cache::ListCache,
     svg_cache: HashMap<u128, Arc<str>>,
@@ -689,6 +691,7 @@ impl Session {
             app_fonts,
             compiled: None,
             renders: 0,
+            drawn: lint::Drawn::default(),
             list_cache: list_cache::ListCache::default(),
             svg_cache: HashMap::new(),
             ui: UiState::default(),
@@ -863,7 +866,7 @@ impl Session {
         self.decks_dir = Some(dir.into());
     }
 
-    /// Installe un rendu : le cache ne garde que les pages encore présentes.
+    /// Installs a render of the current deck: the cache keeps only the pages still present.
     fn install(&mut self, compiled: RemoteCompiled) {
         let live: HashSet<u128> = (0..compiled.page_count()).filter_map(|i| compiled.page_hash(i)).collect();
         self.svg_cache.retain(|h, _| live.contains(h));
@@ -871,6 +874,7 @@ impl Session {
         self.list_cache.absorb(compiled.base_cells());
         self.compiled = Some(compiled);
         self.renders = self.renders.wrapping_add(1);
+        self.drawn = lint::Drawn::of(self.deck());
     }
 
     /// `export` sur le rendu installé. Une poignée périmée (processus de
