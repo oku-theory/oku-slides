@@ -2,7 +2,8 @@ use serde_json::{Value, json};
 use speculoos::prelude::*;
 
 use super::check;
-use crate::lint::fixture::deck;
+use crate::lint::filled;
+use crate::lint::fixture::{deck, no_lists};
 use crate::lint::{Finding, FindingKind, ParamFault};
 
 fn card(id: &str) -> Value {
@@ -16,7 +17,7 @@ fn findings(children: usize, params: Value) -> Vec<Finding> {
     let stack = json!({ "id": "st", "kind": "base/stack", "params": p });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [stack] } }]));
     let mut out = Vec::new();
-    check(&d, &oku_slides_core::ResolvedLists::new(), &mut out);
+    check(&d, &no_lists(), &mut out);
     out
 }
 
@@ -70,7 +71,7 @@ fn nested_stack_is_checked() {
     let outer = json!({ "id": "out", "kind": "base/stack", "params": { "layout": "rows", "children": [inner] } });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [outer] } }]));
     let mut out = Vec::new();
-    check(&d, &oku_slides_core::ResolvedLists::new(), &mut out);
+    check(&d, &no_lists(), &mut out);
     let expected = Finding {
         slide: "s".into(),
         element: Some("in".into()),
@@ -84,7 +85,7 @@ fn other_kinds_are_not_read() {
     let card = json!({ "id": "k", "kind": "base/card", "params": { "layout": "columns", "weights": "2:1" } });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [card] } }]));
     let mut out = Vec::new();
-    check(&d, &oku_slides_core::ResolvedLists::new(), &mut out);
+    check(&d, &no_lists(), &mut out);
     assert_that!(out).is_empty();
 }
 
@@ -104,7 +105,7 @@ fn bar_findings(params: Value, values: &[Option<f64>]) -> Vec<Finding> {
     let bar = json!({ "id": "b", "kind": "base/bar", "params": p });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [bar] } }]));
     let mut out = Vec::new();
-    check(&d, &oku_slides_core::ResolvedLists::new(), &mut out);
+    check(&d, &no_lists(), &mut out);
     out
 }
 
@@ -195,7 +196,7 @@ fn flow_findings(keys: &[Option<&str>], pairs: &[(&str, &str)]) -> Vec<Finding> 
     let flow = json!({ "id": "f", "kind": "base/flow", "params": { "nodes": nodes, "links": links } });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [flow] } }]));
     let mut out = Vec::new();
-    check(&d, &oku_slides_core::ResolvedLists::new(), &mut out);
+    check(&d, &no_lists(), &mut out);
     out
 }
 
@@ -303,7 +304,7 @@ fn compare_findings(options: &[bool], cells: &[usize]) -> Vec<Finding> {
     let compare = json!({ "id": "w", "kind": "base/compare", "params": { "options": options, "criteria": criteria } });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [compare] } }]));
     let mut out = Vec::new();
-    check(&d, &oku_slides_core::ResolvedLists::new(), &mut out);
+    check(&d, &no_lists(), &mut out);
     out
 }
 
@@ -400,8 +401,9 @@ fn bound_bar_findings(list: oku_slides_core::ResolvedList) -> Vec<Finding> {
     let bar = json!({ "id": "w", "kind": "base/bar", "params": { "mode": "parts", "segments": binding } });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [bar] } }]));
     let key = oku_slides_core::ViewKey { slide: "s".into(), element: "w".into(), param: "segments".into() };
+    let lists = oku_slides_core::ResolvedLists::from([(key, list)]);
     let mut out = Vec::new();
-    check(&d, &oku_slides_core::ResolvedLists::from([(key, list)]), &mut out);
+    check(&filled(&d, &lists), &lists, &mut out);
     out
 }
 
@@ -431,5 +433,5 @@ fn a_bound_list_missing_from_the_lists_is_a_caller_bug() {
     let binding = json!({ "data": "segments", "fields": { "label": "label", "value": "value" } });
     let bar = json!({ "id": "w", "kind": "base/bar", "params": { "mode": "parts", "segments": binding } });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [bar] } }]));
-    check(&d, &oku_slides_core::ResolvedLists::new(), &mut Vec::new());
+    check(&filled(&d, &no_lists()), &no_lists(), &mut Vec::new());
 }

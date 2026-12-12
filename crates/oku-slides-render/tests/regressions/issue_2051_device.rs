@@ -4,7 +4,7 @@
 //! browser has a top bar with three dots and the laptop a base. The image is loaded by the host
 //! exactly as `base/image` loads it, so a missing asset file draws the host's missing-image frame
 //! in the screen and is reported by the deck validation, as for `base/image`. An empty asset
-//! leaves the screen empty and keeps the layout; the caption field stays editable when empty.
+//! draws a muted pictogram (t-2152) and keeps the layout; the caption field stays editable when empty.
 
 use std::collections::{BTreeMap, HashSet};
 

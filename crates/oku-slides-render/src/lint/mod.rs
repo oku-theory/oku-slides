@@ -16,7 +16,9 @@ mod thresholds;
 mod title_count;
 mod underfilled;
 
-use oku_slides_core::{Deck, ResolvedLists};
+use std::borrow::Cow;
+
+use oku_slides_core::{Deck, ResolvedList, ResolvedLists, fill_lists};
 use serde::{Deserialize, Serialize};
 
 use crate::Layout;
@@ -203,8 +205,10 @@ impl OverflowSide {
 }
 
 /// The findings of `deck` as rendered into `layout`, in deck order, at most
-/// [`LintThresholds::max_findings`]. `lists` are the bound lists that render read
-/// ([`crate::Renderer::lists`]): widget params are checked on those items, as Typst drew them.
+/// [`LintThresholds::max_findings`]. `lists` are the bound lists the render of this same
+/// `deck` read ([`crate::Renderer::lists`] right after rendering it): widget params and
+/// placeholders are checked on those items, as Typst drew them. Lists read for another deck
+/// check items it does not show.
 /// `lang`, the interface language, reads title counts when the deck sets no language of its own.
 #[must_use]
 pub fn lint(
@@ -215,13 +219,14 @@ pub fn lint(
     lang: Option<&str>,
 ) -> Vec<Finding> {
     let scope = Scope::new(deck, layout);
+    let filled = filled(deck, lists);
     let mut out = Vec::new();
     underfilled::check(&scope, thresholds, &mut out);
     overflow::check(&scope, thresholds, &mut out);
     overlap::check(&scope, thresholds, &mut out);
-    placeholder::check(deck, thresholds, &mut out);
+    placeholder::check(&filled, thresholds, &mut out);
     title_count::check(deck, lang, thresholds, &mut out);
-    params::check(deck, lists, &mut out);
+    params::check(&filled, lists, &mut out);
     out.sort_by(|a, b| scope.order(&a.slide).cmp(&scope.order(&b.slide)).then_with(|| a.cmp(b)));
     out.dedup();
     if out.len() > thresholds.max_findings {
@@ -229,6 +234,18 @@ pub fn lint(
         out.truncate(thresholds.max_findings);
     }
     out
+}
+
+/// `deck` with each bound flat list replaced by the items the render read. A pending list
+/// keeps its binding, so it is never read as empty: Typst draws no items for it either, and
+/// the session reports it pending (`issue-list-pending`).
+fn filled<'a>(deck: &'a Deck, lists: &ResolvedLists) -> Cow<'a, Deck> {
+    let read: ResolvedLists = lists
+        .iter()
+        .filter(|(_, l)| matches!(l, ResolvedList::Items(_)))
+        .map(|(k, l)| (k.clone(), l.clone()))
+        .collect();
+    fill_lists(deck, &read)
 }
 
 #[cfg(test)]

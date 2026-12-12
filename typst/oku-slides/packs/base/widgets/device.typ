@@ -2,13 +2,14 @@
 
 #import "/oku-slides/lib.typ": widget, field, params as p
 #import "/oku-slides/lib.typ": color-of, size-of, space-of, radius-of
-#import "_commun.typ": placeholder, page-ink
+#import "_commun.typ": placeholder, page-ink, _image-icon
 
 // Grows (`grow: true`): the device takes the largest size whose frame and caption fit the
 // width and the height left, centered. The screen keeps the device's aspect ratio (phone
 // 9:19.5, laptop and browser 16:10). The image is loaded by the host as `base/image` loads it
 // (`ctx.load`, `flow: false`, sized to the screen box), so a missing file draws the host's
-// missing-image frame in the screen. An empty asset leaves the screen empty, same layout.
+// missing-image frame in the screen. An empty asset draws a muted image pictogram in the
+// screen, a third of its shorter side, same layout: the add grid's example has no asset.
 #let widget = widget("device", grow: true,
   params: (frame: p.choice("phone", "laptop", "browser"), asset: p.asset(), fit: p.choice("cover", "contain"),
     caption: p.plain()),
@@ -38,7 +39,11 @@
       else { field(ctx, "caption", text(..style, v), style: style) }
     }
     let shot(w, h) = box(width: w, height: h, clip: true, radius: radius-of(t, "sm"), fill: surface,
-      if args.asset == none { none }
+      if args.asset == none {
+        let s = calc.min(w, h) / 3
+        let svg = _image-icon.replace("currentColor", color-of(t, "ink-muted").to-hex())
+        align(center + horizon, image(bytes(svg), format: "svg", width: s, height: s))
+      }
       else if ctx.load != none { (ctx.load)(asset: args.asset, fit: args.fit, flow: false) }
       else { placeholder(t, "image : " + args.asset) })
     let device(w) = {

@@ -5,10 +5,11 @@ use oku_slides_core::{Deck, Slide};
 
 use super::{Finding, FindingKind, LintThresholds};
 
-/// The first placeholder of each text parameter of every slide and element (list items
-/// included). Key-figure values are validated elsewhere (t-1972).
-pub(super) fn check(deck: &Deck, thresholds: &LintThresholds, out: &mut Vec<Finding>) {
-    for slide in &deck.slides {
+/// The first placeholder of each text parameter of every slide and element of `filled` (the
+/// deck with its read lists filled in), list items included, bound ones as the render read
+/// them. Key-figure values are validated elsewhere (t-1972).
+pub(super) fn check(filled: &Deck, thresholds: &LintThresholds, out: &mut Vec<Finding>) {
+    for slide in &filled.slides {
         scan(slide, None, &slide.params, thresholds, out);
         for l in slide.walk() {
             scan(slide, Some(&l.element.id), &l.element.params, thresholds, out);

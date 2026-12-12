@@ -5,31 +5,23 @@
 //! The rule reads the deck model and applies the same test as the widget's Typst code,
 //! so the finding names what the slide shows.
 //!
-//! A stored deck holds a flat list as a binding to a deck data: the rules read the items the
-//! render filled in its place ([`fill_lists`] over the render's lists). A list still pending
-//! (its base not read yet) stays a binding, and its element is not checked: Typst draws no
-//! items for it either, and the session reports it pending (`issue-list-pending`).
+//! A stored deck holds a flat list as a binding to a deck data: the rules read the deck the
+//! lint filled with the items the render read ([`super::filled`]). A list still pending (its
+//! base not read yet) stays a binding, and its element is not checked.
 
 use std::collections::{HashMap, HashSet};
 
 use oku_slides_core::kinds::base;
 use oku_slides_core::params::{ListItem, ParamValue, Params};
-use oku_slides_core::{Deck, ListBinding, ResolvedList, ResolvedLists, ViewKey, fill_lists};
+use oku_slides_core::{Deck, ListBinding, ResolvedList, ResolvedLists, ViewKey};
 use serde_json::Value;
 
 use super::{Finding, FindingKind, ParamFault};
 
-/// One finding per element param its widget draws a fallback for, in each slide, its bound
-/// lists read from `lists`, the render's.
-pub(super) fn check(deck: &Deck, lists: &ResolvedLists, out: &mut Vec<Finding>) {
-    // Only read items replace a binding: a pending list keeps it, so it is never read as empty.
-    let read: ResolvedLists = lists
-        .iter()
-        .filter(|(_, l)| matches!(l, ResolvedList::Items(_)))
-        .map(|(k, l)| (k.clone(), l.clone()))
-        .collect();
-    let deck = fill_lists(deck, &read);
-    for slide in &deck.slides {
+/// One finding per element param its widget draws a fallback for, in each slide of `filled`
+/// (the deck with its read lists filled in); `lists`, the render's, tells a pending list.
+pub(super) fn check(filled: &Deck, lists: &ResolvedLists, out: &mut Vec<Finding>) {
+    for slide in &filled.slides {
         for located in slide.walk() {
             let e = located.element;
             let pending = |param: &str| {

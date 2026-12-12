@@ -345,7 +345,8 @@ impl Renderer {
     }
 
     /// The current deck's bound lists as its render read them, items or pending: the slide lint
-    /// reads them ([`lint`]) so it checks the items Typst drew.
+    /// reads them ([`lint`]) so it checks the items Typst drew. Pass them with that same deck:
+    /// after another render they belong to the deck it rendered.
     #[must_use]
     pub fn lists(&self) -> &ResolvedLists {
         &self.lists

@@ -1,6 +1,6 @@
 //! Synthetic decks and layouts for the lint unit tests: a 960 × 540 page, 40 pt margins.
 
-use oku_slides_core::Deck;
+use oku_slides_core::{Deck, ResolvedLists};
 use serde_json::{Value, json};
 
 use crate::{ElementBox, FieldBox, Layout, SlidePage, ZoneBox};
@@ -8,6 +8,11 @@ use crate::{ElementBox, FieldBox, Layout, SlidePage, ZoneBox};
 /// A deck from its slides, as JSON.
 pub fn deck(slides: Value) -> Deck {
     serde_json::from_value(Value::Object([("slides".to_owned(), slides)].into_iter().collect())).unwrap()
+}
+
+/// No bound list: the render read none.
+pub fn no_lists() -> ResolvedLists {
+    ResolvedLists::new()
 }
 
 /// A body slide `id` with text elements `elements` (ids), and extra `params`.

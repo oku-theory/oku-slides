@@ -97,6 +97,25 @@ fn base_use_guide_has_a_line_and_a_height_for_every_shipped_widget() {
     assert_that!(missing).is_empty();
 }
 
+/// The longest `## Which widget` line: one short line per widget keeps the list scannable (t-2153).
+const WHICH_WIDGET_LINE_MAX: usize = 140;
+
+/// Every line of the base use guide's `## Which widget` is one widget, within the limit.
+#[test]
+fn base_use_guide_which_widget_lines_fit_the_limit() {
+    let guide = builtin_manifest(BASE_PACK).guides.use_;
+    let section = guide.split("## Which widget").nth(1).unwrap().split("\n## ").next().unwrap();
+    let lines: Vec<&str> = section.lines().filter(|l| !l.is_empty()).collect();
+    let widgets = builtin(BASE_PACK).files.widgets().keys().filter(|f| !f.is_common()).count();
+    assert_that!(lines.iter().filter(|l| l.starts_with("- `base/")).count()).is_equal_to(widgets);
+    let off: Vec<(usize, &str)> = lines
+        .into_iter()
+        .map(|l| (l.chars().count(), l))
+        .filter(|(n, l)| *n > WHICH_WIDGET_LINE_MAX || !l.starts_with("- `base/"))
+        .collect();
+    assert_that!(off).is_empty();
+}
+
 /// The shipped digest of built-in pack `pack` just before its current one.
 fn previous_hex(pack: BuiltinPack) -> String {
     let shipped: Vec<&str> = pack.shipped_versions().collect();
@@ -105,7 +124,7 @@ fn previous_hex(pack: BuiltinPack) -> String {
 
 /// The previous shipped base, as kept in `fixtures/packs` (t-1385 changed more than its guides).
 fn previous_base() -> PackFiles {
-    crate::deck_widgets::deck_widgets_tests::fixture_pack("packs/base-f3aab06c")
+    crate::deck_widgets::deck_widgets_tests::fixture_pack("packs/base-daee00c4")
 }
 
 /// The previous shipped Papier, as kept in `fixtures/themes`.
