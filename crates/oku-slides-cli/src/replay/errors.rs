@@ -29,7 +29,7 @@ pub(crate) enum ReplayCliErrorKind {
     StepFailed,
     /// The scenario's theme cannot be applied.
     ThemeRefused,
-    /// The start deck refused a pack or theme update (`--update-packs`).
+    /// The start deck refused a pack or theme update (on unless `--keep-pins`).
     PackUpdateRefused,
     /// No step of the scenario is in the range asked for.
     NoStepInRange,

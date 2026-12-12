@@ -103,7 +103,7 @@ cli-arg-replay-steps = Yeniden oynatılacak adımlar: 23..60, 23 veya 23..
 cli-arg-replay-from = Bu adımdan sona kadar oynatır, --base kontrol noktasından devam eder
 cli-arg-replay-base = Kontrol noktasından devam edilecek önceki bir çalıştırmanın ajan klasörü
 cli-arg-replay-variant = instructions/ ve packs/ içeriği çalıştırma için kurulan klasör
-cli-arg-replay-update-packs = İlk adımdan önce başlangıç destesinin her paketini ve temasını kitaplığın güncel sürümüne taşı
+cli-arg-replay-keep-pins = Başlangıç destesinin veya kontrol noktasının sabitlediği paketleri ve temaları, ilk adımdan önce kitaplığın güncel sürümüne taşımak yerine koru
 cli-arg-replay-out = Çalıştırmaların klasörü; varsayılan: senaryonun yanındaki runs/
 cli-arg-replay-step-timeout = Her adıma verilen süre, milisaniye cinsinden
 cli-cmd-replay-judge = Bir çalıştırma klasörünü yerinde, ölçütlere göre yeniden değerlendir
@@ -270,7 +270,8 @@ cli-replay-error-train-not-resumable = Eğitim sürdürülemiyor: { $reason ->
        [judge-samples-differ] hakem örneği sayısı eğitimdekinden farklı
        [final-judge-samples-differ] son sunumdaki hakem örneği sayısı eğitimdekinden farklı
        [rubric-differs] rubrik eğitimdekinden farklı
-       [update-packs-differs] --update-packs eğitimdekinden farklı
+       [pins-frozen-in-training] eğitim sabitlemelerini dondurdu: --keep-pins ile sürdürün
+       [pins-adopted-in-training] eğitim kitaplığın sabitlemelerini benimsedi: --keep-pins olmadan sürdürün
        [train-base-differs] eğitim aralığının başladığı kontrol noktası kaydedilenden farklı
        [holdout-base-differs] denetim aralığının başladığı kontrol noktası eğitimdekinden farklı
        [agents-differ] ajanlar eğitimdekilerden farklı

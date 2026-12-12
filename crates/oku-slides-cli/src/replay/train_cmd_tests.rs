@@ -2,7 +2,7 @@ use std::num::NonZeroU8;
 
 use clap::Parser;
 use oku_slides_platform::config::Target;
-use oku_slides_replay::{AgentSpec, StepRange, TrainConfig, TrainSetup, Weights};
+use oku_slides_replay::{AgentSpec, Defaults, Scenario, StepRange, TrainConfig, TrainSetup, Weights};
 use speculoos::prelude::*;
 
 use super::*;
@@ -68,4 +68,28 @@ fn train_args_nan_max_cost_is_refused() {
 #[test]
 fn train_args_optimizer_timeout_defaults_to_half_an_hour() {
     assert_that!(parse(&[]).optimizer_timeout).is_equal_to(1800);
+}
+
+fn scenario() -> Scenario {
+    Scenario {
+        name: "scn".into(),
+        locale: None,
+        theme: None,
+        reference_dir: None,
+        defaults: Defaults::default(),
+        weights: Weights::default(),
+        steps: Vec::new(),
+        dir: PathBuf::from("/scn"),
+    }
+}
+
+/// t-2065: a training adopts the library's pins unless `--keep-pins`, in its setup and its replays.
+#[test]
+fn train_adopts_the_library_pins_by_default_and_keep_pins_freezes_them() {
+    let (train, holdout) = (StepRange { first: 2, last: 3 }, StepRange { first: 4, last: 4 });
+    let setup = |extra: &[&str]| train_config(&parse(extra), &scenario(), &[], train, holdout).setup.packs_updated;
+    assert_that!(setup(&[])).is_true();
+    assert_that!(setup(&["--keep-pins"])).is_false();
+    assert_that!(parse(&[]).pins.adopts_packs()).is_true();
+    assert_that!(parse(&["--keep-pins"]).pins.adopts_packs()).is_false();
 }

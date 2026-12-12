@@ -24,8 +24,10 @@ pub enum SetupField {
     FinalJudgeSamples,
     /// The rubric's hash.
     Rubric,
-    /// `--update-packs`.
-    UpdatePacks,
+    /// The training froze its pins (`--keep-pins`) and this run adopts the library's.
+    PinsFrozen,
+    /// The training adopted the library's pins and this run freezes them (`--keep-pins`).
+    PinsAdopted,
     /// The checkpoint the train range starts from.
     TrainBase,
     /// The checkpoint the holdout range starts from.
@@ -88,7 +90,8 @@ impl NotResumable {
                 SetupField::JudgeSamples => "judge-samples-differ",
                 SetupField::FinalJudgeSamples => "final-judge-samples-differ",
                 SetupField::Rubric => "rubric-differs",
-                SetupField::UpdatePacks => "update-packs-differs",
+                SetupField::PinsFrozen => "pins-frozen-in-training",
+                SetupField::PinsAdopted => "pins-adopted-in-training",
                 SetupField::TrainBase => "train-base-differs",
                 SetupField::HoldoutBase => "holdout-base-differs",
             },

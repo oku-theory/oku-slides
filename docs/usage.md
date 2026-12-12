@@ -412,12 +412,13 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
   a step the router could not decide, which ran on `complex`, is flagged `router-fallback`), `--steps 23..60|23|23..`, `--from N --base <agent run folder>` (resume
   from that run's checkpoint of the previous step, in a new conversation), `--variant <dir>`
   (checked as in training: `instructions/*.md`, at least one, and `packs/<name>/` only; installed
-  for the run only, its hash recorded in `run.json`), `--update-packs` (before the first step,
-  the start deck takes every pack and theme update the run's library offers, through the packs
-  panel's own "Use mine" and theme update: a checkpoint stays pinned to the versions it was
-  saved with otherwise, so a pack change is invisible to a resumed run; with `--variant`, its
-  packs are adopted too; `run.json` records `packs_updated` and each pin moved, `from` and `to`;
-  a refused update fails the run), `--out <dir>` (default:
+  for the run only, its hash recorded in `run.json`), `--keep-pins` (by default, before the first
+  step, the start deck takes every pack and theme update the run's library offers, through the
+  packs panel's own "Use mine" and theme update: a scenario deck or checkpoint stays pinned to
+  the versions it was saved with otherwise, so new base widgets never reach the agent; with
+  `--variant`, its packs are adopted too; `run.json` records `packs_updated` and each pin moved,
+  `from` and `to`; a refused update fails the run; `--keep-pins` freezes the pins, for a run to
+  compare with an older one made that way), `--out <dir>` (default:
   `runs/` beside the scenario), `--step-timeout-ms` (default 15 minutes), `--no-judge`.
   Each agent run gets fresh temporary data, decks and instruction folders; your own are never
   touched. The output folder is refused inside a git work tree unless git ignores it.
@@ -435,7 +436,7 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
   prompt, note, substitutions, slide thumbnails, scores, judge comments and answers given
   (flagged ones marked), then the final deck beside the reference renders.
 - **`compare`**: two or more agent run folders (the first is the baseline for deltas); refused
-  when they differ in scenario, start step, checkpoint, judge model, rubric or `--update-packs`
+  when they differ in scenario, start step, checkpoint, judge model, rubric or `--keep-pins`
   (the versions adopted may differ). `--out` sets
   the HTML file (default `compare.html` beside the first run's folder). It prints, for each run
   where the router fell back, how many steps did, so a routed run that ran as complex-only is
@@ -444,8 +445,8 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
 - **`train`**: `--train` and `--holdout` ranges, `--max-cost <USD>` (no iteration starts past
   it), `--iterations` (default 8), `--base` (a run holding the checkpoints of the steps before
   the train and the holdout ranges), `--variant <start dir>` (default: the built-in
-  instructions), `--update-packs` (as for `run`, on every replay; the base run keeps its
-  pins), `--optimizer "<command>"` (default `claude -p`), `--optimizer-timeout` (1800 s),
+  instructions), `--keep-pins` (as for `run`; the adoption is on every replay, the base run
+  keeps its pins), `--optimizer "<command>"` (default `claude -p`), `--optimizer-timeout` (1800 s),
   `--allow-unknown-cost`, `--judge-samples` (steps, default 1), `--final-judge-samples` (at
   least 2, default 4). The baseline replays the
   train range twice and the holdout once; each iteration the optimizer edits a copy of the
@@ -457,7 +458,7 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
   gain. The repository is never changed: promote a variant by hand (instructions into
   `crates/oku-slides-agent/src/instructions/`, packs into `typst/oku-slides/packs/`).
   `--resume` goes on with the training already in `<out>` after an interruption, with the same
-  scenario, ranges, agents, judge, samples, start variant, `--update-packs` and `--base`
+  scenario, ranges, agents, judge, samples, start variant, `--keep-pins` and `--base`
   checkpoints, or it is refused; a training an older version wrote cannot be resumed. Completed iterations are kept as logged; a failed baseline is
   redone, reusing each finished, judged run of the start variant made with the same options
   (`train.json` lists them under `resumes`); a run that failed is replayed, never patched. An

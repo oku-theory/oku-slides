@@ -34,7 +34,7 @@ pub struct TrainSetup {
     pub final_judge_samples: u32,
     /// SHA-256 of the rubric, hex.
     pub rubric_sha256: String,
-    /// Whether the start deck takes every pack and theme update first (`--update-packs`).
+    /// Whether the start deck takes every pack and theme update first (on unless `--keep-pins`).
     pub packs_updated: bool,
     /// SHA-256 of the checkpoint the train range starts from; `None`: a fresh deck.
     pub train_base: Option<String>,
@@ -55,7 +55,10 @@ impl TrainSetup {
             (SetupField::JudgeSamples, self.judge_samples == saved.judge_samples),
             (SetupField::FinalJudgeSamples, self.final_judge_samples == saved.final_judge_samples),
             (SetupField::Rubric, self.rubric_sha256 == saved.rubric_sha256),
-            (SetupField::UpdatePacks, self.packs_updated == saved.packs_updated),
+            (
+                if saved.packs_updated { SetupField::PinsAdopted } else { SetupField::PinsFrozen },
+                self.packs_updated == saved.packs_updated,
+            ),
             (SetupField::TrainBase, self.train_base == saved.train_base),
             (SetupField::HoldoutBase, self.holdout_base == saved.holdout_base),
         ];

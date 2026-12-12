@@ -104,7 +104,7 @@ cli-arg-replay-steps = Étapes à rejouer : 23..60, 23 ou 23..
 cli-arg-replay-from = Rejoue de cette étape jusqu'à la fin, en reprenant au point de reprise de --base
 cli-arg-replay-base = Dossier d'agent d'une exécution précédente dont le point de reprise sert de départ
 cli-arg-replay-variant = Dossier dont instructions/ et packs/ sont installés pour l'exécution
-cli-arg-replay-update-packs = Avant la première étape, passer chaque pack et thème du deck de départ à la version courante de la bibliothèque
+cli-arg-replay-keep-pins = Garder les packs et thèmes épinglés par le deck de départ ou le point de reprise, au lieu de les passer à la version courante de la bibliothèque avant la première étape
 cli-arg-replay-out = Dossier des exécutions ; défaut : runs/ à côté du scénario
 cli-arg-replay-step-timeout = Temps accordé à chaque étape, en millisecondes
 cli-cmd-replay-judge = Juger de nouveau un dossier d'exécution, sur place, selon la grille
@@ -271,7 +271,8 @@ cli-replay-error-train-not-resumable = L'entraînement ne peut pas reprendre : {
        [judge-samples-differ] le nombre d'échantillons du juge diffère de celui de l'entraînement
        [final-judge-samples-differ] le nombre d'échantillons du juge sur le deck final diffère de celui de l'entraînement
        [rubric-differs] la grille diffère de celle de l'entraînement
-       [update-packs-differs] --update-packs diffère de celui de l'entraînement
+       [pins-frozen-in-training] l'entraînement a figé ses pins : reprenez-le avec --keep-pins
+       [pins-adopted-in-training] l'entraînement a adopté les pins de la bibliothèque : reprenez-le sans --keep-pins
        [train-base-differs] le point de reprise de la plage d'entraînement diffère de celui enregistré
        [holdout-base-differs] le point de reprise de la plage de contrôle diffère de celui de l'entraînement
        [agents-differ] les agents diffèrent de ceux de l'entraînement

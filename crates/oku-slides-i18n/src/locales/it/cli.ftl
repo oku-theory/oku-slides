@@ -104,7 +104,7 @@ cli-arg-replay-steps = Passi da riprodurre: 23..60, 23 o 23..
 cli-arg-replay-from = Riproduce da questo passo fino alla fine, riprendendo dal punto di ripresa di --base
 cli-arg-replay-base = Cartella dell'agente di un'esecuzione precedente dal cui punto di ripresa si riparte
 cli-arg-replay-variant = Cartella le cui instructions/ e packs/ vengono installate per l'esecuzione
-cli-arg-replay-update-packs = Prima del primo passo, portare ogni pacchetto e tema del deck iniziale alla versione corrente della libreria
+cli-arg-replay-keep-pins = Mantenere i pacchetti e i temi fissati dal deck iniziale o dal checkpoint, invece di portarli alla versione corrente della libreria prima del primo passo
 cli-arg-replay-out = Cartella delle esecuzioni; predefinita: runs/ accanto allo scenario
 cli-arg-replay-step-timeout = Tempo concesso a ogni passo, in millisecondi
 cli-cmd-replay-judge = Giudicare di nuovo una cartella di esecuzione, sul posto, secondo la griglia
@@ -271,7 +271,8 @@ cli-replay-error-train-not-resumable = L'addestramento non può essere ripreso: 
        [judge-samples-differ] il numero di campioni del giudice è diverso da quello dell'addestramento
        [final-judge-samples-differ] il numero di campioni del giudice sul deck finale è diverso da quello dell'addestramento
        [rubric-differs] la griglia è diversa da quella dell'addestramento
-       [update-packs-differs] --update-packs è diverso da quello dell'addestramento
+       [pins-frozen-in-training] l'addestramento ha congelato i suoi pin: riprendilo con --keep-pins
+       [pins-adopted-in-training] l'addestramento ha adottato i pin della libreria: riprendilo senza --keep-pins
        [train-base-differs] il punto di ripresa da cui parte l'intervallo di addestramento è diverso da quello registrato
        [holdout-base-differs] il punto di ripresa da cui parte l'intervallo di verifica è diverso da quello dell'addestramento
        [agents-differ] gli agenti sono diversi da quelli dell'addestramento

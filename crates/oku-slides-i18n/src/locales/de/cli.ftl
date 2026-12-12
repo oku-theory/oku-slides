@@ -104,7 +104,7 @@ cli-arg-replay-steps = Abzuspielende Schritte: 23..60, 23 oder 23..
 cli-arg-replay-from = Ab diesem Schritt bis zum Ende abspielen, fortgesetzt am Prüfpunkt von --base
 cli-arg-replay-base = Agentenordner eines früheren Laufs, an dessen Prüfpunkt fortgesetzt wird
 cli-arg-replay-variant = Ordner, dessen instructions/ und packs/ für den Lauf installiert werden
-cli-arg-replay-update-packs = Vor dem ersten Schritt jedes Paket und Theme des Startdecks auf die aktuelle Version der Bibliothek setzen
+cli-arg-replay-keep-pins = Die im Startdeck oder Checkpoint gepinnten Pakete und Themes behalten, statt sie vor dem ersten Schritt auf die aktuelle Version der Bibliothek zu setzen
 cli-arg-replay-out = Ordner der Läufe; Standard: runs/ neben dem Szenario
 cli-arg-replay-step-timeout = Zeit für jeden Schritt, in Millisekunden
 cli-cmd-replay-judge = Einen Lauf-Ordner erneut vor Ort anhand der Bewertungsskala beurteilen
@@ -271,7 +271,8 @@ cli-replay-error-train-not-resumable = Das Training kann nicht fortgesetzt werde
        [judge-samples-differ] die Zahl der Beurteilerstichproben weicht von der des Trainings ab
        [final-judge-samples-differ] die Zahl der Beurteilerstichproben am finalen Deck weicht von der des Trainings ab
        [rubric-differs] das Raster weicht von dem des Trainings ab
-       [update-packs-differs] --update-packs weicht vom Training ab
+       [pins-frozen-in-training] das Training hat seine Pins eingefroren: mit --keep-pins fortsetzen
+       [pins-adopted-in-training] das Training hat die Pins der Bibliothek übernommen: ohne --keep-pins fortsetzen
        [train-base-differs] der Prüfpunkt, mit dem der Trainingsbereich beginnt, weicht vom gespeicherten ab
        [holdout-base-differs] der Prüfpunkt, mit dem der Kontrollbereich beginnt, weicht von dem des Trainings ab
        [agents-differ] die Agenten weichen von denen des Trainings ab

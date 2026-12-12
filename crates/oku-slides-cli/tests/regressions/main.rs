@@ -15,3 +15,4 @@ mod issue_1848_cli_save_warns_a_tag_base_left_out;
 mod issue_1853_cli_lifts_inline_lists;
 mod issue_1899_deck_edit_pings_every_page;
 mod issue_1908_workspace_close_pings_every_page;
+mod issue_2065_replay_adopts_current_packs_by_default;

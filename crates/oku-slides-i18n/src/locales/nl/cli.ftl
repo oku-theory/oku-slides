@@ -104,7 +104,7 @@ cli-arg-replay-steps = Af te spelen stappen: 23..60, 23 of 23..
 cli-arg-replay-from = Speel af vanaf deze stap tot het einde, verder vanaf het controlepunt van --base
 cli-arg-replay-base = Agentmap van een eerdere uitvoering vanaf wiens controlepunt verder wordt gegaan
 cli-arg-replay-variant = Map waarvan instructions/ en packs/ voor de uitvoering worden geïnstalleerd
-cli-arg-replay-update-packs = Zet vóór de eerste stap elk pakket en thema van het startdeck op de huidige versie van de bibliotheek
+cli-arg-replay-keep-pins = Houd de pakketten en thema's die het startdeck of checkpoint vastzet, in plaats van ze vóór de eerste stap op de huidige versie van de bibliotheek te zetten
 cli-arg-replay-out = Map van de uitvoeringen; standaard: runs/ naast het scenario
 cli-arg-replay-step-timeout = Tijd voor elke stap, in milliseconden
 cli-cmd-replay-judge = Een runmap opnieuw ter plekke beoordelen volgens de rubric
@@ -271,7 +271,8 @@ cli-replay-error-train-not-resumable = De training kan niet worden hervat: { $re
        [judge-samples-differ] het aantal beoordelaarssteekproeven wijkt af van dat van de training
        [final-judge-samples-differ] het aantal beoordelaarssteekproeven op het eindresultaat wijkt af van dat van de training
        [rubric-differs] de rubric wijkt af van die van de training
-       [update-packs-differs] --update-packs wijkt af van de training
+       [pins-frozen-in-training] de training heeft zijn pins bevroren: hervat met --keep-pins
+       [pins-adopted-in-training] de training nam de pins van de bibliotheek over: hervat zonder --keep-pins
        [train-base-differs] het controlepunt waar het trainingsbereik begint wijkt af van het vastgelegde
        [holdout-base-differs] het controlepunt waar het controlebereik begint wijkt af van dat van de training
        [agents-differ] de agents wijken af van die van de training

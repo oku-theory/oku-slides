@@ -104,7 +104,7 @@ cli-arg-replay-steps = Steps to replay: 23..60, 23 or 23..
 cli-arg-replay-from = Replay from this step to the end, resuming on the checkpoint of --base
 cli-arg-replay-base = Agent folder of an earlier run whose checkpoint the replay resumes on
 cli-arg-replay-variant = Folder whose instructions/ and packs/ are installed for the run
-cli-arg-replay-update-packs = Before the first step, move every pack and theme of the start deck to the library's current version
+cli-arg-replay-keep-pins = Keep the packs and themes the start deck or checkpoint pins, instead of moving them to the library's current version before the first step
 cli-arg-replay-out = Folder of the runs; default: runs/ next to the scenario
 cli-arg-replay-step-timeout = Time given to each step, in milliseconds
 cli-cmd-replay-judge = Judge a run folder again, in place, against the rubric
@@ -271,7 +271,8 @@ cli-replay-error-train-not-resumable = The training cannot be resumed: { $reason
        [judge-samples-differ] the number of judge samples differs from the training's
        [final-judge-samples-differ] the number of judge samples on the final deck differs from the training's
        [rubric-differs] the rubric differs from the training's
-       [update-packs-differs] --update-packs differs from the training's
+       [pins-frozen-in-training] the training froze its pins: resume it with --keep-pins
+       [pins-adopted-in-training] the training adopted the library's pins: resume it without --keep-pins
        [train-base-differs] the checkpoint the train range starts from differs from the training's
        [holdout-base-differs] the checkpoint the holdout range starts from differs from the training's
        [agents-differ] the agents differ from the training's

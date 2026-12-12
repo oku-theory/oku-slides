@@ -1,7 +1,7 @@
 //! t-2085: a deck pinning a built-in pack two or more shipped versions behind was not offered
 //! the update. The library holds only the current built-in (whose `parent` is the version
 //! shipped just before), so the parent chain stopped there and the pin read as parallel:
-//! no badge, no panel drift, nothing for `replay --update-packs` to adopt.
+//! no badge, no panel drift, nothing for `replay` to adopt.
 
 use std::path::{Path, PathBuf};
 

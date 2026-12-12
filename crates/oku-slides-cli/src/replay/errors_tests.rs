@@ -145,6 +145,17 @@ fn errors_train_not_resumable_renders_the_reason_in_fr() {
 }
 
 #[test]
+fn errors_train_not_resumable_names_the_pin_policy_it_needs() {
+    let frozen = ReplayError::train_not_resumable(NotResumable::SetupDiffers(SetupField::PinsFrozen));
+    let adopted = ReplayError::train_not_resumable(NotResumable::SetupDiffers(SetupField::PinsAdopted));
+    assert_that!(localize_replay(&frozen, &Localizer::new(Some("en"))).as_str()).contains("froze its pins");
+    assert_that!(localize_replay(&frozen, &Localizer::new(Some("fr"))).as_str()).is_equal_to(
+        "L'entraînement ne peut pas reprendre : l'entraînement a figé ses pins : reprenez-le avec --keep-pins",
+    );
+    assert_that!(localize_replay(&adopted, &Localizer::new(Some("fr"))).as_str()).contains("sans --keep-pins");
+}
+
+#[test]
 fn errors_training_kinds_render_their_fields_in_fr() {
     let cases: Vec<(ReplayCliError, ReplayCliErrorKind, &str)> = vec![
         (

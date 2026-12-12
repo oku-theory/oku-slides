@@ -113,7 +113,7 @@ cli-arg-replay-steps = Kroki do odtworzenia: 23..60, 23 lub 23..
 cli-arg-replay-from = Odtwarza od tego kroku do końca, wznawiając od punktu kontrolnego z --base
 cli-arg-replay-base = Folder agenta wcześniejszego przebiegu, od którego punktu kontrolnego wznawia się odtwarzanie
 cli-arg-replay-variant = Folder, którego instructions/ i packs/ są instalowane na czas przebiegu
-cli-arg-replay-update-packs = Przed pierwszym krokiem przenieś każdy pakiet i motyw talii startowej do bieżącej wersji biblioteki
+cli-arg-replay-keep-pins = Zachowaj pakiety i motywy przypięte przez talię startową lub punkt wznowienia, zamiast przenosić je przed pierwszym krokiem do bieżącej wersji biblioteki
 cli-arg-replay-out = Folder przebiegów; domyślnie: runs/ obok scenariusza
 cli-arg-replay-step-timeout = Czas na każdy krok, w milisekundach
 cli-cmd-replay-judge = Ponownie ocenić folder przebiegu, na miejscu, według kryteriów
@@ -280,7 +280,8 @@ cli-replay-error-train-not-resumable = Nie można wznowić treningu: { $reason -
        [judge-samples-differ] liczba próbek sędziego różni się od liczby w treningu
        [final-judge-samples-differ] liczba próbek sędziego dla końcowej prezentacji różni się od liczby w treningu
        [rubric-differs] rubryka różni się od rubryki treningu
-       [update-packs-differs] --update-packs różni się od ustawienia treningu
+       [pins-frozen-in-training] trening zamroził swoje piny: wznów go z --keep-pins
+       [pins-adopted-in-training] trening przyjął piny biblioteki: wznów go bez --keep-pins
        [train-base-differs] punkt kontrolny, od którego zaczyna się zakres treningowy, różni się od zapisanego
        [holdout-base-differs] punkt kontrolny, od którego zaczyna się zakres kontrolny, różni się od punktu treningu
        [agents-differ] agenci różnią się od agentów treningu

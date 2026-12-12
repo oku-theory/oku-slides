@@ -90,7 +90,7 @@ cli-arg-replay-steps = 재생할 단계: 23..60, 23 또는 23..
 cli-arg-replay-from = 이 단계부터 끝까지 재생하며 --base의 체크포인트에서 재개합니다
 cli-arg-replay-base = 재개할 체크포인트가 있는 이전 실행의 에이전트 폴더
 cli-arg-replay-variant = instructions/와 packs/를 실행용으로 설치할 폴더
-cli-arg-replay-update-packs = 첫 단계 전에 시작 덱의 모든 팩과 테마를 라이브러리의 현재 버전으로 옮깁니다
+cli-arg-replay-keep-pins = 첫 단계 전에 라이브러리의 현재 버전으로 옮기지 않고, 시작 덱이나 체크포인트가 고정한 팩과 테마를 유지합니다
 cli-arg-replay-out = 실행 결과 폴더; 기본값: 시나리오 옆의 runs/
 cli-arg-replay-step-timeout = 각 단계에 주는 시간(밀리초)
 cli-cmd-replay-judge = 실행 폴더를 그 자리에서 루브릭에 따라 다시 평가합니다
@@ -257,7 +257,8 @@ cli-replay-error-train-not-resumable = 학습을 재개할 수 없습니다: { $
        [judge-samples-differ] 평가자 샘플 수가 학습 때와 다릅니다
        [final-judge-samples-differ] 최종 덱의 평가자 샘플 수가 학습 때와 다릅니다
        [rubric-differs] 루브릭이 학습 때와 다릅니다
-       [update-packs-differs] --update-packs가 학습 때와 다릅니다
+       [pins-frozen-in-training] 학습은 핀을 고정했습니다: --keep-pins로 재개하세요
+       [pins-adopted-in-training] 학습은 라이브러리의 핀을 채택했습니다: --keep-pins 없이 재개하세요
        [train-base-differs] 학습 범위가 시작하는 체크포인트가 기록된 것과 다릅니다
        [holdout-base-differs] 검증 범위가 시작하는 체크포인트가 학습 때와 다릅니다
        [agents-differ] 에이전트가 학습 때와 다릅니다

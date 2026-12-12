@@ -65,6 +65,20 @@ pub(crate) struct CompareArgs {
     pub out: Option<PathBuf>,
 }
 
+/// The pin policy shared by `replay run` and `replay train`.
+#[derive(Debug, Args)]
+pub(crate) struct PinArgs {
+    #[arg(long)]
+    pub keep_pins: bool,
+}
+
+impl PinArgs {
+    /// Whether the start deck takes every pack and theme update before the first step (t-2065).
+    pub(crate) fn adopts_packs(&self) -> bool {
+        !self.keep_pins
+    }
+}
+
 /// `oku-slides replay run`.
 #[derive(Debug, Args)]
 pub(crate) struct RunArgs {
@@ -79,8 +93,8 @@ pub(crate) struct RunArgs {
     pub base: Option<PathBuf>,
     #[arg(long)]
     pub variant: Option<PathBuf>,
-    #[arg(long)]
-    pub update_packs: bool,
+    #[command(flatten)]
+    pub pins: PinArgs,
     #[arg(long)]
     pub out: Option<PathBuf>,
     #[arg(long, default_value_t = 900_000)]
@@ -122,8 +136,8 @@ pub(crate) struct TrainArgs {
     pub out: Option<PathBuf>,
     #[arg(long)]
     pub variant: Option<PathBuf>,
-    #[arg(long)]
-    pub update_packs: bool,
+    #[command(flatten)]
+    pub pins: PinArgs,
     #[arg(long)]
     pub optimizer: Option<String>,
     #[arg(long, default_value_t = 1800, value_parser = clap::value_parser!(u64).range(1..))]
@@ -160,7 +174,7 @@ pub(crate) fn help(c: clap::Command, l: &Localizer) -> clap::Command {
                 .mut_arg("from", |a| a.help(help("cli-arg-replay-from")))
                 .mut_arg("base", |a| a.help(help("cli-arg-replay-base")))
                 .mut_arg("variant", |a| a.help(help("cli-arg-replay-variant")))
-                .mut_arg("update_packs", |a| a.help(help("cli-arg-replay-update-packs")))
+                .mut_arg("keep_pins", |a| a.help(help("cli-arg-replay-keep-pins")))
                 .mut_arg("out", |a| a.help(help("cli-arg-replay-out")))
                 .mut_arg("step_timeout_ms", |a| a.help(help("cli-arg-replay-step-timeout")))
         })
@@ -184,7 +198,7 @@ pub(crate) fn help(c: clap::Command, l: &Localizer) -> clap::Command {
                 .mut_arg("max_cost", |a| a.help(help("cli-arg-replay-train-max-cost")))
                 .mut_arg("out", |a| a.help(help("cli-arg-replay-train-out")))
                 .mut_arg("variant", |a| a.help(help("cli-arg-replay-train-variant")))
-                .mut_arg("update_packs", |a| a.help(help("cli-arg-replay-update-packs")))
+                .mut_arg("keep_pins", |a| a.help(help("cli-arg-replay-keep-pins")))
                 .mut_arg("optimizer", |a| a.help(help("cli-arg-replay-train-optimizer")))
                 .mut_arg("optimizer_timeout", |a| a.help(help("cli-arg-replay-train-optimizer-timeout")))
                 .mut_arg("step_timeout_ms", |a| a.help(help("cli-arg-replay-step-timeout")))

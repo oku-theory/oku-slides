@@ -90,7 +90,7 @@ cli-arg-replay-steps = 要重播的步驟：23..60、23 或 23..
 cli-arg-replay-from = 從此步驟重播到結尾，從 --base 的檢查點繼續
 cli-arg-replay-base = 先前執行的代理資料夾，重播從其檢查點繼續
 cli-arg-replay-variant = 其 instructions/ 與 packs/ 將為本次執行安裝的資料夾
-cli-arg-replay-update-packs = 在第一步之前，將起始簡報的每個套件和主題更新到程式庫中的目前版本
+cli-arg-replay-keep-pins = 保留起始簡報或檢查點固定的套件和主題，不在第一步之前將它們更新到程式庫中的目前版本
 cli-arg-replay-out = 執行結果資料夾；預設值：情境旁的 runs/
 cli-arg-replay-step-timeout = 每一步的時限，單位為毫秒
 cli-cmd-replay-judge = 依評分標準就地重新評判一個執行資料夾
@@ -257,7 +257,8 @@ cli-replay-error-train-not-resumable = 無法恢復訓練:{ $reason ->
        [judge-samples-differ] 評判樣本數與訓練時不同
        [final-judge-samples-differ] 最終簡報的評判樣本數與訓練時不同
        [rubric-differs] 評分標準與訓練時不同
-       [update-packs-differs] --update-packs 與訓練時不同
+       [pins-frozen-in-training] 訓練凍結了固定版本：請使用 --keep-pins 繼續
+       [pins-adopted-in-training] 訓練採用了程式庫的版本：請不使用 --keep-pins 繼續
        [train-base-differs] 訓練範圍起始的檢查點與記錄的不同
        [holdout-base-differs] 驗證範圍起始的檢查點與訓練時不同
        [agents-differ] 代理程式與訓練時不同

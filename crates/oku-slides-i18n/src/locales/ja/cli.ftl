@@ -90,7 +90,7 @@ cli-arg-replay-steps = 再生するステップ: 23..60、23、または 23..
 cli-arg-replay-from = このステップから最後まで再生し、--base のチェックポイントから再開します
 cli-arg-replay-base = 再開に使うチェックポイントを持つ以前の実行のエージェントフォルダー
 cli-arg-replay-variant = instructions/ と packs/ を実行用にインストールするフォルダー
-cli-arg-replay-update-packs = 最初のステップの前に、開始デッキのすべてのパックとテーマをライブラリの現在のバージョンに更新する
+cli-arg-replay-keep-pins = 最初のステップの前にライブラリの現在のバージョンへ更新せず、開始デッキまたはチェックポイントが固定しているパックとテーマを保持する
 cli-arg-replay-out = 実行結果のフォルダー; 既定: シナリオの隣の runs/
 cli-arg-replay-step-timeout = 各ステップに与える時間 (ミリ秒)
 cli-cmd-replay-judge = 実行フォルダーをその場でルーブリックに沿って再採点します
@@ -257,7 +257,8 @@ cli-replay-error-train-not-resumable = トレーニングを再開できませ�
        [judge-samples-differ] 採点者のサンプル数がトレーニング時と異なります
        [final-judge-samples-differ] 最終デッキの採点者のサンプル数がトレーニング時と異なります
        [rubric-differs] ルーブリックがトレーニング時と異なります
-       [update-packs-differs] --update-packs がトレーニング時と異なります
+       [pins-frozen-in-training] トレーニングはピンを固定していました: --keep-pins を付けて再開してください
+       [pins-adopted-in-training] トレーニングはライブラリのピンを採用していました: --keep-pins を付けずに再開してください
        [train-base-differs] トレーニング範囲の開始チェックポイントが記録と異なります
        [holdout-base-differs] 検証範囲の開始チェックポイントがトレーニング時と異なります
        [agents-differ] エージェントがトレーニング時と異なります

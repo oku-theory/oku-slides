@@ -91,7 +91,7 @@ cli-arg-replay-steps = Các bước cần phát lại: 23..60, 23 hoặc 23..
 cli-arg-replay-from = Phát lại từ bước này đến hết, tiếp tục từ điểm khôi phục của --base
 cli-arg-replay-base = Thư mục tác nhân của một lần chạy trước, nơi lấy điểm khôi phục để tiếp tục
 cli-arg-replay-variant = Thư mục có instructions/ và packs/ được cài cho lần chạy
-cli-arg-replay-update-packs = Trước bước đầu tiên, đưa mọi gói và chủ đề của bộ trình chiếu ban đầu lên phiên bản hiện tại của thư viện
+cli-arg-replay-keep-pins = Giữ các gói và chủ đề mà bộ trình chiếu ban đầu hoặc điểm kiểm tra đã ghim, thay vì đưa chúng lên phiên bản hiện tại của thư viện trước bước đầu tiên
 cli-arg-replay-out = Thư mục chứa các lần chạy; mặc định: runs/ cạnh kịch bản
 cli-arg-replay-step-timeout = Thời gian dành cho mỗi bước, tính bằng mili giây
 cli-cmd-replay-judge = Chấm lại một thư mục lượt chạy, tại chỗ, theo thang chấm
@@ -258,7 +258,8 @@ cli-replay-error-train-not-resumable = Không thể tiếp tục huấn luyện:
        [judge-samples-differ] số mẫu của giám khảo khác với lúc huấn luyện
        [final-judge-samples-differ] số mẫu của giám khảo trên bản trình bày cuối khác với lúc huấn luyện
        [rubric-differs] tiêu chí khác với lúc huấn luyện
-       [update-packs-differs] --update-packs khác với lúc huấn luyện
+       [pins-frozen-in-training] quá trình huấn luyện đã cố định các ghim: tiếp tục với --keep-pins
+       [pins-adopted-in-training] quá trình huấn luyện đã dùng các ghim của thư viện: tiếp tục không có --keep-pins
        [train-base-differs] điểm khôi phục mà khoảng huấn luyện bắt đầu khác với điểm đã ghi
        [holdout-base-differs] điểm khôi phục mà khoảng kiểm tra bắt đầu khác với lúc huấn luyện
        [agents-differ] các tác tử khác với lúc huấn luyện

@@ -90,7 +90,7 @@ cli-arg-replay-steps = ขั้นที่จะเล่นซ้ำ: 23..60,
 cli-arg-replay-from = เล่นซ้ำจากขั้นนี้จนจบ โดยต่อจากจุดตรวจสอบของ --base
 cli-arg-replay-base = โฟลเดอร์เอเจนต์ของการรันก่อนหน้าที่ใช้จุดตรวจสอบเพื่อเล่นต่อ
 cli-arg-replay-variant = โฟลเดอร์ที่ติดตั้ง instructions/ และ packs/ สำหรับการรัน
-cli-arg-replay-update-packs = ก่อนขั้นตอนแรก ให้ย้ายแพ็กและธีมทุกตัวของเด็คเริ่มต้นไปยังเวอร์ชันปัจจุบันของไลบรารี
+cli-arg-replay-keep-pins = คงแพ็กและธีมที่เด็คเริ่มต้นหรือจุดตรวจสอบปักหมุดไว้ แทนการย้ายไปยังเวอร์ชันปัจจุบันของไลบรารีก่อนขั้นตอนแรก
 cli-arg-replay-out = โฟลเดอร์ของการรัน; ค่าเริ่มต้น: runs/ ข้างสถานการณ์
 cli-arg-replay-step-timeout = เวลาที่ให้แต่ละขั้น หน่วยเป็นมิลลิวินาที
 cli-cmd-replay-judge = ประเมินโฟลเดอร์การรันใหม่อีกครั้งในที่เดิมตามเกณฑ์
@@ -257,7 +257,8 @@ cli-replay-error-train-not-resumable = ไม่สามารถฝึกต�
        [judge-samples-differ] จำนวนตัวอย่างของผู้ประเมินต่างจากตอนฝึก
        [final-judge-samples-differ] จำนวนตัวอย่างของผู้ประเมินบนงานนำเสนอสุดท้ายต่างจากตอนฝึก
        [rubric-differs] เกณฑ์ต่างจากตอนฝึก
-       [update-packs-differs] --update-packs ต่างจากตอนฝึก
+       [pins-frozen-in-training] การฝึกตรึงพินไว้: ให้ทำต่อด้วย --keep-pins
+       [pins-adopted-in-training] การฝึกใช้พินของไลบรารี: ให้ทำต่อโดยไม่ใช้ --keep-pins
        [train-base-differs] จุดตรวจสอบที่ช่วงฝึกเริ่มต้นต่างจากที่บันทึกไว้
        [holdout-base-differs] จุดตรวจสอบที่ช่วงตรวจสอบเริ่มต้นต่างจากตอนฝึก
        [agents-differ] เอเจนต์ต่างจากตอนฝึก

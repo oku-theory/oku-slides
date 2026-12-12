@@ -84,11 +84,13 @@ test-oracle:
     cargo clippy -p oku-slides-data --features oracle --test oracle -- -D warnings
 
 # Replays the smoke scenario against the fake ACP agent (t-1912): `replay run` end to end,
-# its integration tests ignored elsewhere since they need the fake agent's binary.
+# its integration tests ignored elsewhere since they need the fake agent's binary, and the
+# issue_2065 regression (default pack adoption, `--keep-pins`).
 replay-smoke:
     cargo build -p oku-slides-agent --bin oku-slides-fake-agent
     bin="$(cd "${CARGO_TARGET_DIR:-target}" && pwd)/debug"; \
-      OKU_FAKE_AGENT="$bin/oku-slides-fake-agent" cargo nextest run -p oku-slides-cli --test replay --run-ignored only
+      OKU_FAKE_AGENT="$bin/oku-slides-fake-agent" cargo nextest run -p oku-slides-cli --test replay --run-ignored only; \
+      OKU_FAKE_AGENT="$bin/oku-slides-fake-agent" cargo nextest run -p oku-slides-cli --test regressions --run-ignored only -E 'test(issue_2065)'
 
 # Tests de bout en bout (Playwright, sous Bun) contre un serveur neuf, sur le port
 # `port` (4872 par défaut ; `just e2e 4999` ou `just e2e port=4999` quand une autre

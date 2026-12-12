@@ -4,115 +4,29 @@
 
 mod common;
 
-use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::{Duration, Instant};
 
-use oku_slides_core::PackKind;
 use oku_slides_platform::storage::Storage;
 use oku_slides_replay::{validate_variant, variant_hash};
-use oku_slides_session::PackManifest;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use speculoos::prelude::*;
-use uuid::Uuid;
 
-use common::{Workdir, assert_success, describe, oku_slides, workdir};
+#[path = "common/replay_support.rs"]
+mod replay_support;
 
-const IGNORED: &str = "needs OKU_FAKE_AGENT, run by just replay-smoke";
-
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-fn fonts() -> PathBuf {
-    repo().join("assets/fonts")
-}
-
-/// A fresh data folder whose `config.toml` offers the fake agent (preset `fake`) on `script`.
-struct Setup {
-    dir: Workdir,
-    log: PathBuf,
-}
-
-fn setup(name: &str, script: &str) -> Setup {
-    let fake = std::env::var("OKU_FAKE_AGENT").unwrap_or_else(|_| panic!("OKU_FAKE_AGENT is unset: {IGNORED}"));
-    let dir = workdir(name);
-    let log = dir.join("fake-agent.log");
-    let smoke = repo().join("fixtures/replay/smoke");
-    let script = smoke.join(script);
-    let bis = smoke.join("fake-agent-bis.json");
-    let config = format!(
-        "[agent]\nsimple = \"fake\"\ncomplex = \"fake\"\n\n[agent.presets.fake]\nname = \"Fake\"\ncommand = {fake:?}\nargs = [\"--script\", {:?}, \"--log\", {:?}]\n\n\
-         [agent.presets.fake-bis]\nname = \"Fake bis\"\ncommand = {fake:?}\nargs = [\"--script\", {:?}, \"--log\", {:?}]\n\n\
-         [agent.presets.fake-broken]\nname = \"Fake broken\"\ncommand = \"/nonexistent/oku-no-such-agent\"\nargs = []\n",
-        script.display().to_string(),
-        log.display().to_string(),
-        bis.display().to_string(),
-        dir.join("fake-agent-bis.log").display().to_string()
-    );
-    fs::create_dir_all(dir.join("data")).unwrap_or_else(|e| panic!("data: {e}"));
-    fs::write(dir.join("data/config.toml"), config).unwrap_or_else(|e| panic!("config: {e}"));
-    Setup { dir, log }
-}
-
-/// The smoke scenario folder copied to `<dir>/scn`, its `scenario.toml` replaced by `body` if given.
-fn scenario(dir: &Path, body: Option<&str>) -> PathBuf {
-    let from = repo().join("fixtures/replay/smoke");
-    let to = dir.join("scn");
-    fs::create_dir_all(to.join("renders")).unwrap_or_else(|e| panic!("scn: {e}"));
-    for file in ["scenario.toml", "logo.png", "renders/s01.png"] {
-        fs::copy(from.join(file), to.join(file)).unwrap_or_else(|e| panic!("copy {file}: {e}"));
-    }
-    if let Some(body) = body {
-        fs::write(to.join("scenario.toml"), body).unwrap_or_else(|e| panic!("scenario: {e}"));
-    }
-    to.join("scenario.toml")
-}
-
-fn command(s: &Setup) -> Command {
-    let mut cmd = oku_slides(&s.dir, "en");
-    cmd.env("OKU_SLIDES_PATHS__DECKS", s.dir.join("decks")).arg("--fonts").arg(fonts()).args(["replay", "run"]);
-    cmd
-}
-
-/// `replay run` with `args`, not judged.
-fn replay(s: &Setup, args: &[&str]) -> Output {
-    replay_judged(s, &[args, &["--no-judge"]].concat())
-}
-
-/// `replay run` with `args`, judged by the judge they name.
-fn replay_judged(s: &Setup, args: &[&str]) -> Output {
-    command(s).args(args).output().unwrap_or_else(|e| panic!("replay: {e}"))
-}
+use common::{assert_success, describe, oku_slides, workdir};
+use replay_support::{Setup, agent_dir, arg, command, fonts, json, replay, replay_judged, repo, scenario, setup};
 
 fn fixture(name: &str) -> PathBuf {
     repo().join("fixtures/replay").join(name)
 }
 
-fn arg(path: &Path) -> &str {
-    path.to_str().unwrap_or_else(|| panic!("non UTF-8 path {}", path.display()))
-}
-
-/// The one agent folder of the one run under `out`: `<out>/<timestamp>/fake`.
-fn agent_dir(out: &Path) -> PathBuf {
-    let runs: Vec<PathBuf> = fs::read_dir(out)
-        .unwrap_or_else(|e| panic!("{}: {e}", out.display()))
-        .map(|e| e.unwrap_or_else(|e| panic!("entry: {e}")).path())
-        .collect();
-    assert_that!(runs).has_length(1);
-    runs[0].join("fake")
-}
-
-fn json(path: &Path) -> Value {
-    let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-}
-
 fn log(s: &Setup) -> String {
-    fs::read_to_string(&s.log).unwrap_or_else(|e| panic!("fake agent log: {e}"))
+    fs::read_to_string(s.dir.join("fake-agent.log")).unwrap_or_else(|e| panic!("fake agent log: {e}"))
 }
 
 fn png_size(path: &Path) -> (u32, u32) {
@@ -185,68 +99,6 @@ fn replay_smoke_writes_pngs_checkpoint_and_answers() {
     assert_that!(record["steps"].as_array().map(Vec::len)).is_equal_to(Some(3));
     assert_that!(record["meta"]["variant_sha256"]).is_equal_to(Value::Null);
     assert_that!(git_status()).is_equal_to(before);
-}
-
-/// A variant whose only pack is the widgets pack `id` (namespace `ns`), in the version whose parent
-/// is `parent`; returns the variant folder and that version, hex.
-fn pack_variant(dir: &Path, name: &str, id: Uuid, ns: &str, parent: Option<&str>) -> (PathBuf, String) {
-    let created = if parent.is_some() { "2026-10-02T10:00:00Z" } else { "2026-10-01T10:00:00Z" };
-    let manifest: PackManifest = serde_json::from_value(
-        serde_json::json!({"id": id, "name": "Charte", "namespace": ns, "parent": parent, "created": created}),
-    )
-    .unwrap_or_else(|e| panic!("manifest: {e}"));
-    let files = manifest.to_files(PackKind::Widgets, BTreeMap::new()).unwrap_or_else(|e| panic!("pack: {e}"));
-    let variant = dir.join(name);
-    fs::create_dir_all(variant.join("instructions")).unwrap_or_else(|e| panic!("variant: {e}"));
-    fs::write(variant.join("instructions/design.md"), "Keep it short.\n").unwrap_or_else(|e| panic!("design.md: {e}"));
-    let pack = variant.join("packs/charte");
-    fs::create_dir_all(pack.join("widgets")).unwrap_or_else(|e| panic!("pack dir: {e}"));
-    let json = files.pack_json().unwrap_or_else(|e| panic!("pack json: {e}"));
-    fs::write(pack.join("widgets.json"), json).unwrap_or_else(|e| panic!("widgets.json: {e}"));
-    (variant, files.version().to_string())
-}
-
-#[test]
-#[ignore = "needs OKU_FAKE_AGENT, run by just replay-smoke"]
-fn replay_update_packs_moves_the_checkpoint_pins_and_compare_refuses_the_mix() {
-    let s = setup("replay-update-packs", "fake-agent-packs.json");
-    let (id, ns) = (Uuid::new_v4(), "charte");
-    let (old, v0) = pack_variant(&s.dir, "old", id, ns, None);
-    let (new, v1) = pack_variant(&s.dir, "new", id, ns, Some(&v0));
-    let body =
-        format!("name = \"packs\"\n\n[[steps]]\nid = 1\nprompt = \"pin {ns}\"\n\n[[steps]]\nid = 2\nprompt = \"b\"\n");
-    let scn = scenario(&s.dir, Some(&body));
-    let first_out = s.dir.join("first");
-    let first = replay(&s, &[arg(&scn), "--steps", "1", "--variant", arg(&old), "--out", arg(&first_out)]);
-    assert_success("base run", &first, &[]);
-    let base = agent_dir(&first_out);
-    let resumed = |out: &Path, update: bool| {
-        let mut args = vec![arg(&scn), "--from", "2", "--base", arg(&base), "--variant", arg(&new), "--out", arg(out)];
-        if update {
-            args.push("--update-packs");
-        }
-        let run = replay(&s, &args);
-        assert_success("resumed run", &run, &[("base run", &first)]);
-        (run, agent_dir(out))
-    };
-    let (updated, updated_dir) = resumed(&s.dir.join("updated"), true);
-    let (_, pinned_dir) = resumed(&s.dir.join("pinned"), false);
-
-    let meta = json(&updated_dir.join("run.json"))["meta"].clone();
-    assert_that!(meta["packs_updated"]).is_equal_to(Value::Bool(true));
-    let moved = serde_json::json!([{"pin": "widgets", "namespace": ns, "from": v0, "to": v1}]);
-    assert_that!(meta["adopted"]).is_equal_to(moved);
-    assert_that!(String::from_utf8_lossy(&updated.stdout).into_owned()).contains("pins moved: 1");
-    let control = json(&pinned_dir.join("run.json"))["meta"].clone();
-    assert_that!((control["packs_updated"].clone(), control.get("adopted").cloned()))
-        .is_equal_to((Value::Bool(false), None));
-
-    let compared = oku_slides(&s.dir, "en")
-        .args(["replay", "compare", arg(&updated_dir), arg(&pinned_dir)])
-        .output()
-        .unwrap_or_else(|e| panic!("compare: {e}"));
-    assert_that!(compared.status.success()).is_false();
-    assert_that!(String::from_utf8_lossy(&compared.stderr).into_owned()).contains("packs_updated");
 }
 
 #[test]
@@ -322,7 +174,7 @@ fn replay_from_without_checkpoint_is_refused_before_launch() {
     let out = replay(&s, &[arg(&scn), "--from", "2", "--base", arg(&base)]);
     assert!(!out.status.success(), "{}", describe("replay run", &out));
     assert_that!(String::from_utf8_lossy(&out.stderr).into_owned()).contains("step-001");
-    assert_that!(s.log.exists()).is_false();
+    assert_that!(s.dir.join("fake-agent.log").exists()).is_false();
 }
 
 #[test]
@@ -698,7 +550,7 @@ fn replay_routed_pair_without_a_router_model_is_refused_before_any_step() {
     assert!(!out.status.success(), "{}", describe("replay run", &out));
     let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
     assert_that!(stderr.as_str()).contains("The turn router cannot run");
-    for log in [s.log.clone(), s.dir.join("fake-agent-bis.log")] {
+    for log in [s.dir.join("fake-agent.log"), s.dir.join("fake-agent-bis.log")] {
         let said = fs::read_to_string(&log).unwrap_or_default();
         assert_that!(said.as_str()).does_not_contain("session/prompt");
     }
@@ -743,7 +595,7 @@ fn replay_duplicate_agent_is_refused() {
     assert!(!out.status.success(), "{}", describe("replay run", &out));
     assert_that!(String::from_utf8_lossy(&out.stderr).into_owned()).contains("donné deux fois");
     assert_that!(s.dir.join("scn/runs").exists()).is_false();
-    assert_that!(s.log.exists()).is_false();
+    assert_that!(s.dir.join("fake-agent.log").exists()).is_false();
 }
 
 /// `replay run` in French with `args`, not judged.
@@ -766,7 +618,7 @@ fn replay_unknown_preset_is_refused_before_any_agent_runs() {
     let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
     assert_that!(stderr.as_str()).contains("Aucun préréglage d'agent « nosuch »");
     assert_that!(s.dir.join("scn/runs").exists()).is_false();
-    assert_that!(s.log.exists()).is_false();
+    assert_that!(s.dir.join("fake-agent.log").exists()).is_false();
 }
 
 #[test]
@@ -780,7 +632,7 @@ fn replay_shared_refusal_comes_once_before_any_agent_runs() {
     assert_that!(stderr.as_str()).contains("Aucune étape du scénario dans 99");
     assert_that!(stderr.matches("Aucune étape").count()).is_equal_to(1);
     assert_that!(s.dir.join("scn/runs").exists()).is_false();
-    assert_that!(s.log.exists()).is_false();
+    assert_that!(s.dir.join("fake-agent.log").exists()).is_false();
 }
 
 #[test]
@@ -904,7 +756,7 @@ fn replay_train_missing_holdout_checkpoint_is_refused_before_launch() {
     let scn = scenario(&s.dir, Some(TWO_STEPS));
     let out = train(&s, "fake-optimizer.sh", &[arg(&scn), "--train", "1", "--holdout", "2"]);
     assert!(!out.status.success(), "{}", describe("replay train", &out));
-    assert_that!(s.log.exists()).is_false();
+    assert_that!(s.dir.join("fake-agent.log").exists()).is_false();
     assert_that!(s.dir.join("scn/train").exists()).is_false();
 }
 

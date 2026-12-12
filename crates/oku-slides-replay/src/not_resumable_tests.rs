@@ -7,8 +7,8 @@ use speculoos::prelude::*;
 use super::*;
 use crate::error::ReplayError;
 
-/// Kinds of reason: eleven setup fields and seven others.
-const KINDS: usize = 18;
+/// Kinds of reason: twelve setup fields and seven others.
+const KINDS: usize = 19;
 
 /// A distinct slot per kind of reason; adding a kind breaks this exhaustive match.
 fn slot(reason: &NotResumable) -> usize {
@@ -21,7 +21,8 @@ fn slot(reason: &NotResumable) -> usize {
             SetupField::Judge => 4,
             SetupField::JudgeSamples => 5,
             SetupField::Rubric => 6,
-            SetupField::UpdatePacks => 7,
+            SetupField::PinsFrozen => 7,
+            SetupField::PinsAdopted => 18,
             SetupField::TrainBase => 8,
             SetupField::HoldoutBase => 9,
             SetupField::FinalJudgeSamples => 16,
@@ -47,7 +48,8 @@ fn every_reason() -> Vec<NotResumable> {
         SetupField::JudgeSamples,
         SetupField::FinalJudgeSamples,
         SetupField::Rubric,
-        SetupField::UpdatePacks,
+        SetupField::PinsFrozen,
+        SetupField::PinsAdopted,
         SetupField::TrainBase,
         SetupField::HoldoutBase,
     ];

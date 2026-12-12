@@ -104,7 +104,7 @@ cli-arg-replay-steps = Passos a reproduzir: 23..60, 23 ou 23..
 cli-arg-replay-from = Reproduz deste passo até o fim, retomando do ponto de retomada de --base
 cli-arg-replay-base = Pasta de agente de uma execução anterior cujo ponto de retomada é usado
 cli-arg-replay-variant = Pasta cujas instructions/ e packs/ são instalados para a execução
-cli-arg-replay-update-packs = Antes do primeiro passo, levar cada pacote e tema do deck inicial à versão atual da biblioteca
+cli-arg-replay-keep-pins = Manter os pacotes e temas fixados pelo deck inicial ou pelo ponto de retomada, em vez de levá-los à versão atual da biblioteca antes do primeiro passo
 cli-arg-replay-out = Pasta das execuções; padrão: runs/ ao lado do cenário
 cli-arg-replay-step-timeout = Tempo dado a cada passo, em milissegundos
 cli-cmd-replay-judge = Julgar de novo uma pasta de execução, no lugar, segundo a rubrica
@@ -271,7 +271,8 @@ cli-replay-error-train-not-resumable = O treino não pode ser retomado: { $reaso
        [judge-samples-differ] o número de amostras do juiz difere do número do treino
        [final-judge-samples-differ] o número de amostras do juiz no deck final difere do número do treino
        [rubric-differs] a rubrica difere da rubrica do treino
-       [update-packs-differs] --update-packs difere da configuração do treino
+       [pins-frozen-in-training] o treino congelou seus pins: retome-o com --keep-pins
+       [pins-adopted-in-training] o treino adotou os pins da biblioteca: retome-o sem --keep-pins
        [train-base-differs] o ponto de retomada de onde parte o intervalo de treino difere do registrado
        [holdout-base-differs] o ponto de retomada de onde parte o intervalo de controle difere do ponto do treino
        [agents-differ] os agentes diferem dos agentes do treino

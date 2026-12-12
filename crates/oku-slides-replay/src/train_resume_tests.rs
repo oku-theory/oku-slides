@@ -198,7 +198,12 @@ fn setup_differs_names_the_first_differing_field() {
     let mut other = saved.clone();
     other.holdout_base = Some("b".into());
     other.packs_updated = !saved.packs_updated;
-    assert_that!(other.differs(&saved)).is_equal_to(Some(SetupField::UpdatePacks));
+    assert_that!(other.differs(&saved)).is_equal_to(Some(SetupField::PinsFrozen));
+    let mut adopted = saved.clone();
+    adopted.packs_updated = true;
+    let mut frozen = adopted.clone();
+    frozen.packs_updated = false;
+    assert_that!(frozen.differs(&adopted)).is_equal_to(Some(SetupField::PinsAdopted));
     assert_that!(saved.differs(&saved)).is_none();
 }
 

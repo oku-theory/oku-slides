@@ -120,7 +120,7 @@ cli-arg-replay-steps = الخطوات المراد إعادة تشغيلها: 23
 cli-arg-replay-from = إعادة التشغيل من هذه الخطوة حتى النهاية، مع الاستئناف من نقطة الاستئناف في --base
 cli-arg-replay-base = مجلد الوكيل لتشغيل سابق يُستأنف من نقطة استئنافه
 cli-arg-replay-variant = مجلد تُثبَّت منه instructions/ وpacks/ لهذا التشغيل
-cli-arg-replay-update-packs = قبل الخطوة الأولى، انقل كل حزمة وسمة في عرض البداية إلى الإصدار الحالي في المكتبة
+cli-arg-replay-keep-pins = إبقاء الحزم والسمات المثبتة في عرض البداية أو نقطة الاستئناف بدلاً من نقلها إلى الإصدار الحالي في المكتبة قبل الخطوة الأولى
 cli-arg-replay-out = مجلد عمليات التشغيل؛ الافتراضي: runs/ بجوار السيناريو
 cli-arg-replay-step-timeout = الوقت الممنوح لكل خطوة، بالمللي ثانية
 cli-cmd-replay-judge = إعادة تقييم مجلد تشغيل في مكانه وفق معايير التقييم
@@ -287,7 +287,8 @@ cli-replay-error-train-not-resumable = لا يمكن استئناف التدري
        [judge-samples-differ] عدد عيّنات المُقيِّم يختلف عن عددها في التدريب
        [final-judge-samples-differ] عدد عيّنات المُقيِّم على العرض النهائي يختلف عن عددها في التدريب
        [rubric-differs] المعيار يختلف عن معيار التدريب
-       [update-packs-differs] الخيار --update-packs يختلف عن إعداد التدريب
+       [pins-frozen-in-training] جمّد التدريب تثبيتاته: استأنفه مع --keep-pins
+       [pins-adopted-in-training] تبنّى التدريب تثبيتات المكتبة: استأنفه من دون --keep-pins
        [train-base-differs] نقطة الاستئناف التي يبدأ منها نطاق التدريب تختلف عن النقطة المسجَّلة
        [holdout-base-differs] نقطة الاستئناف التي يبدأ منها نطاق التحقّق تختلف عن نقطة التدريب
        [agents-differ] الوكلاء يختلفون عن وكلاء التدريب

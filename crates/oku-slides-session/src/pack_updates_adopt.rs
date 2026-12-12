@@ -3,8 +3,8 @@
 //! What the packs panel offers one by one: each pin older than the library's
 //! current version (`Drift::Older`, what `pack_updates` counts) goes through
 //! `pack_use_mine`, an outdated theme through `update_deck_theme`. No other
-//! update path: a replay resumed on an old checkpoint (`replay run
-//! --update-packs`) takes the library's versions this way.
+//! update path: a replay opened on an old checkpoint (`replay`, unless
+//! `--keep-pins`) takes the library's versions this way.
 
 use oku_slides_core::{Namespace, PackKind, PackVersion};
 
