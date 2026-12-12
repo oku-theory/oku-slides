@@ -558,3 +558,28 @@ fn tr_with_keeps_number_arguments() {
     let fr = Localizer::new(Some("fr"));
     assert_that!(fr.tr_with("cli-deck-valid", &[("slides", 8.into())])).contains("8");
 }
+
+/// The `lint-unchanged-*` lines use each locale's own terms, key by key.
+///
+/// They reach the agent, so in these two messages a term it reads elsewhere as something else
+/// is banned: ar أداة names its tools; zh-Hant 繪製 (to draw) and 欄位 (a field) are not the
+/// render noun 轉譯 and the slot 插槽.
+#[rstest::rstest]
+#[case("ar", "lint-unchanged-slides", &["ناتج العرض", "عنصر الواجهة", "خانة تدفق"], &["أداة"])]
+#[case("ar", "lint-unchanged-deck", &["ناتج العرض", "عنصر واجهة", "رمز تصميم"], &["أداة"])]
+#[case("zh-Hant", "lint-unchanged-slides", &["轉譯", "小工具", "流式插槽"], &["繪製", "欄位"])]
+#[case("zh-Hant", "lint-unchanged-deck", &["轉譯", "小工具", "設計權杖"], &["繪製", "欄位"])]
+fn lint_unchanged_message_in_ar_or_zh_hant_uses_the_locale_terms(
+    #[case] locale: &str,
+    #[case] key: &str,
+    #[case] wanted: &[&str],
+    #[case] banned: &[&str],
+) {
+    let text = Localizer::new(Some(locale)).tr_with(key, &[("slides", "s".into())]);
+    for term in wanted {
+        asserting(&format!("{locale} {key} : {term}")).that(&text.contains(term)).is_true();
+    }
+    for term in banned {
+        asserting(&format!("{locale} {key} : {term}")).that(&text.contains(term)).is_false();
+    }
+}
