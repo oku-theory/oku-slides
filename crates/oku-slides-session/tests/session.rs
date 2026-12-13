@@ -153,7 +153,7 @@ fn snapshot_appearance_follows_theme_and_deck_overrides() {
     assert_that!(papier.slide["accent"].as_str()).is_equal_to("#3f6b5e");
     assert_that!(papier.app["desk"].as_str()).is_equal_to("#ece8e0");
     asserting("les références par nom sont résolues").that(&papier.app["ink"].as_str()).is_equal_to("#2e2b26");
-    assert_that!(papier.font_display.first().map(String::as_str)).is_equal_to(Some("Newsreader"));
+    assert_that!(papier.font_display.first().map(String::as_str)).is_equal_to(Some("Newsreader 16pt"));
 
     s.apply(
         "Thème",

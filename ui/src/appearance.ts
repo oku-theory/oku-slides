@@ -13,7 +13,9 @@ import { type Scheme, cssRgb, slideEnds, uiPalette } from "./scheme";
 export function fontStack(families: string[], fallback: string): string {
   const names = families.flatMap((f) => {
     const name = f.replace(/\b\w/g, (c) => c.toUpperCase());
-    return [`"${name} Variable"`, `"${name}"`];
+    // A static optical size ("Newsreader 16pt") is one cut of the variable family ("Newsreader Variable").
+    const base = name.replace(/ \d+(\.\d+)?pt$/i, "");
+    return [`"${base} Variable"`, `"${name}"`];
   });
   return [...names, fallback].join(", ");
 }

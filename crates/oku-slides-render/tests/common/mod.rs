@@ -71,6 +71,16 @@ pub fn renderer() -> Renderer {
     r
 }
 
+/// The fonts shipped with the app, as `oku-slides --fonts` loads them.
+pub fn app_fonts() -> Fonts {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts");
+    let files = std::fs::read_dir(dir).unwrap_or_else(|e| panic!("{dir} unreadable: {e}"));
+    Fonts::new(files.filter_map(|f| {
+        let path = f.ok()?.path();
+        matches!(path.extension()?.to_str()?, "ttf" | "otf" | "ttc").then(|| std::fs::read(path).ok())?
+    }))
+}
+
 /// Un rendu aux packs intégrés et à ceux de `set`, sur la couche des défauts des packs intégrés.
 pub fn renderer_with(set: &PackSet) -> Renderer {
     let mut packs = set.packs().to_vec();

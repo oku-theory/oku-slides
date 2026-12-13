@@ -20,6 +20,7 @@
 
 ## Pitfalls
 
+- Name a theme font by the family Typst reads in the shipped file (`Newsreader 16pt`, not `Newsreader`); an unknown name warns at every use. The UI maps an optical-size name to its variable face. (t-2196)
 - Write a conditional set rule as set rule if cond; a set inside an if block applies to nothing. (t-841)
 - Change the example widget fixtures and the Typst README code blocks together; a test compares them verbatim. (plan:2026-10-02-creation-widgets)
 - Scale a table down only if it still overflows after wrapping, never from a zero measurement. (spec:2026-10-08-widget-tableau-design)

@@ -8,21 +8,11 @@ use std::collections::BTreeMap;
 
 use oku_slides_core::Deck;
 use oku_slides_core::kinds::{base, essentiel};
-use oku_slides_render::{Fonts, Renderer};
+use oku_slides_render::Renderer;
 use serde_json::json;
 
-use crate::common::{theme_name, theme_pins, theme_tokens};
+use crate::common::{app_fonts, theme_name, theme_pins, theme_tokens};
 use speculoos::prelude::*;
-
-/// Les polices livrées avec l'app, comme les charge `oku-slides --fonts`.
-fn app_fonts() -> Fonts {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts");
-    let files = std::fs::read_dir(dir).unwrap_or_else(|e| panic!("{dir} illisible : {e}"));
-    Fonts::new(files.filter_map(|f| {
-        let path = f.ok()?.path();
-        matches!(path.extension()?.to_str()?, "ttf" | "otf" | "ttc").then(|| std::fs::read(path).ok())?
-    }))
-}
 
 /// PDF d'une slide de titre et de texte en `theme`, dans la langue `lang`.
 fn pdf(theme: Option<&str>, lang: &str, text: &str) -> Vec<u8> {

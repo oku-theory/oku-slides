@@ -44,3 +44,4 @@ mod issue_2129_params_lint_bound_lists;
 mod issue_2142_tone_palettes;
 mod issue_2152_empty_device_screen;
 mod issue_2179_empty_body;
+mod issue_2196_theme_fonts_all_known;
