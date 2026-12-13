@@ -39,6 +39,9 @@ use serde_json::{Map, Value, json};
 /// sur blanc), discret sur le fond et dans sa teinte.
 const RULE_INK: f64 = 0.15;
 
+/// Share of the accent in `accent-soft`, a pale fill of the accent on the background.
+const ACCENT_SOFT: f64 = 0.16;
+
 /// Graisse d'un texte maigre de PowerPoint.
 const WEIGHT_BODY: u16 = 400;
 /// Graisse d'un texte gras de PowerPoint.
@@ -147,7 +150,7 @@ pub(crate) fn role_families<'p>(tf: &ThemeFonts, major: bool, fonts: &'p FontPla
     out
 }
 
-/// `color` : un jeton par emplacement présent, puis `on-accent` et `rule`.
+/// `color` : un jeton par emplacement présent, puis `on-accent`, `accent-soft` et `rule`.
 fn color_tokens(colors: &ThemeColors) -> Map<String, Value> {
     let mut out = Map::new();
     for (_, token) in SLOT_TOKENS {
@@ -160,6 +163,7 @@ fn color_tokens(colors: &ThemeColors) -> Map<String, Value> {
         // Le texte sur l'accent : le fond ou l'encre, celui qui contraste le plus.
         let on = if contrast(bg, accent) >= contrast(ink, accent) { "bg" } else { "ink" };
         out.insert("on-accent".to_owned(), Value::String(on.to_owned()));
+        out.insert("accent-soft".to_owned(), Value::String(mix(bg, accent, ACCENT_SOFT).to_hex()));
     }
     out.insert("rule".to_owned(), Value::String(mix(bg, ink, RULE_INK).to_hex()));
     out

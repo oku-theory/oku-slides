@@ -31,13 +31,14 @@ use oku_slides_render::{Diagnostic, FileProbe, PackWidgets, RegistryError, Sever
 use crate::error::{
     InHistorySnafu, InvalidWidgetNameSnafu, PackJsonSnafu, PackManifestSnafu, PackVersionMissingSnafu, ReadOnlySnafu,
     RegistrySnafu, TooManyWidgetsSnafu, UnknownWidgetSnafu, WidgetExistsSnafu, WidgetHasNulSnafu, WidgetInUseSnafu,
-    WidgetTooLargeSnafu,
+    WidgetThemeColorSnafu, WidgetTooLargeSnafu,
 };
 use crate::pack::{PackManifest, now_created};
 use crate::pack_lease::refuse_leased;
 use crate::pack_mode::{example_slide, layout_slide_id, realign_layouts};
 use crate::pack_mode_preview::realign_widget_previews;
 use crate::pack_mode_save::AdoptStep;
+use crate::widget_colors::{base_colors, foreign_colors};
 use crate::{Mode, Result, Session};
 
 /// Bornes des fichiers de widgets (`[render]`).
@@ -299,6 +300,17 @@ impl Session {
     /// (`UnknownPack`), whose base is missing (`PackVersionMissing`) or whose write is refused
     /// (`LeaseMissing`).
     pub fn set_widget(&mut self, pack: Option<&Namespace>, name: &str, source: String) -> Result<WidgetChange> {
+        self.write_widget(pack, name, source, false)
+    }
+
+    /// [`Self::set_widget`]; for `agent`, also refuses a color name not every theme defines.
+    fn write_widget(
+        &mut self,
+        pack: Option<&Namespace>,
+        name: &str,
+        source: String,
+        agent: bool,
+    ) -> Result<WidgetChange> {
         self.ensure_editable()?;
         let name = parse_name(name)?;
         let removing = source.is_empty();
@@ -327,6 +339,12 @@ impl Session {
                 widgets.contains_key(&name) || widgets.len() < limits.files,
                 TooManyWidgetsSnafu { max: limits.files }
             );
+            if agent {
+                // Pack code resolves a color name strictly: one theme's own name breaks the others.
+                let allowed = base_colors();
+                let colors = foreign_colors(&source, widgets.get(&name).map(String::as_str), &allowed);
+                ensure!(colors.is_empty(), WidgetThemeColorSnafu { name: name.as_str(), colors, allowed });
+            }
             widgets.insert(name.clone(), source);
         }
         let before = self.statuses((t.kind, &t.namespace), &t.version, t.files.widgets())?;
@@ -368,7 +386,8 @@ impl Session {
     /// # Errors
     ///
     /// Fails like [`Self::set_widget`], `PackOpenInTab`, `UnknownPack`, `LeaseMissing` and
-    /// `PackVersionMissing` included.
+    /// `PackVersionMissing` included, and for a source giving `color-of` a name outside the base
+    /// colors that the widget's previous source did not use (`WidgetThemeColor`).
     pub fn set_widget_by_agent(
         &mut self,
         pack: Option<&Namespace>,
@@ -376,7 +395,7 @@ impl Session {
         source: String,
     ) -> Result<WidgetChange> {
         let written = (!source.is_empty()).then(|| source.clone());
-        let change = self.set_widget(pack, name, source)?;
+        let change = self.write_widget(pack, name, source, true)?;
         if change.saved
             && let Some(written) = written
             && let Some(scratch) = self.scratch_mut()

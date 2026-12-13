@@ -6,6 +6,7 @@
     "ink-muted": "#5f5b55",
     "accent": "#2f5fb3",
     "on-accent": "#ffffff",
+    "accent-soft": "#dee5f3",
     "rule": "#d9d6d0"
   },
   "font": {

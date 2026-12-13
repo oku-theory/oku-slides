@@ -105,7 +105,7 @@ fn theme_tokens_write_the_twelve_slots_and_the_derived_colors() {
         "bg": "#ffffff", "ink": "#000000", "ink-muted": "#44546a", "surface": "#e7e6e6",
         "accent": "#4472c4", "accent-2": "#ed7d31", "accent-3": "#a5a5a5", "accent-4": "#ffc000",
         "accent-5": "#5b9bd5", "accent-6": "#70ad47", "link": "#0563c1", "link-visited": "#954f72",
-        "on-accent": "bg", "rule": "#d9d9d9",
+        "on-accent": "bg", "accent-soft": "#e1e8f6", "rule": "#d9d9d9",
     }));
 }
 

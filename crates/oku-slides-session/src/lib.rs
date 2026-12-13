@@ -186,6 +186,7 @@ pub mod voice_fixture;
 mod voice_panel;
 mod voice_view;
 mod waterfall_edit;
+mod widget_colors;
 mod widget_examples;
 mod widget_params;
 mod widget_preview;

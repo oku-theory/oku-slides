@@ -1,5 +1,6 @@
 ---
 source: crates/oku-slides-import/tests/hifi.rs
+assertion_line: 140
 expression: "plan(\"minimal\").ops"
 ---
 [
@@ -46,6 +47,7 @@ expression: "plan(\"minimal\").ops"
         "link": "#0563c1",
         "link-visited": "#954f72",
         "on-accent": "bg",
+        "accent-soft": "#e1e8f6",
         "rule": "#d9d9d9"
       },
       "chart": {

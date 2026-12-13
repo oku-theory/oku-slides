@@ -257,6 +257,8 @@ pub(crate) enum SessionInner {
     WidgetTooLarge { name: String, max: usize, backtrace: Backtrace },
     #[snafu(display("widget {name} contains a nul character"))]
     WidgetHasNul { name: String, backtrace: Backtrace },
+    #[snafu(display("widget {name} names colors not every theme defines: {}", colors.iter().map(|c| label(c)).collect::<Vec<_>>().join(", ")))]
+    WidgetThemeColor { name: String, colors: Vec<String>, allowed: Vec<String>, backtrace: Backtrace },
     #[snafu(display("the guide is longer than {max} characters"))]
     GuideTooLong { max: usize, backtrace: Backtrace },
     #[snafu(display("the guide holds a null character"))]
@@ -347,7 +349,7 @@ impl SessionError {
             Tune, TurnNotOnTop, UndoCompensationFailed, UndoInPackTab, UnknownAsset, UnknownField, UnknownNamespace,
             UnknownOwner, UnknownPack, UnknownTab, UnknownTheme, UnknownWidget, UnknownWindow, Unsaved, Version,
             ViewUnfollowed, WaterfallKindUnknown, WidgetExists, WidgetHasNul, WidgetInUse, WidgetInvalid,
-            WidgetOrderMismatch, WidgetTooLarge, Write, WrongDocument,
+            WidgetOrderMismatch, WidgetThemeColor, WidgetTooLarge, Write, WrongDocument,
         };
         match *self.0 {
             Read { .. } | Write { .. } | GuideApprovalsWrite { .. } | Bases { .. } => SessionErrorKind::File,
@@ -474,6 +476,7 @@ impl SessionError {
             InvalidWidgetName { .. }
             | WidgetTooLarge { .. }
             | WidgetHasNul { .. }
+            | WidgetThemeColor { .. }
             | TooManyWidgets { .. }
             | WidgetExists { .. }
             | NoFreeCopyName { .. }
@@ -639,7 +642,7 @@ impl Localize for SessionError {
             Tune, TurnNotOnTop, UndoCompensationFailed, UndoInPackTab, UnknownAsset, UnknownField, UnknownNamespace,
             UnknownOwner, UnknownPack, UnknownTab, UnknownTheme, UnknownWidget, UnknownWindow, Unsaved, Version,
             ViewUnfollowed, WaterfallKindUnknown, WidgetExists, WidgetHasNul, WidgetInUse, WidgetInvalid,
-            WidgetOrderMismatch, WidgetTooLarge, Write, WrongDocument,
+            WidgetOrderMismatch, WidgetThemeColor, WidgetTooLarge, Write, WrongDocument,
         };
         let path_arg = |path: &PathBuf| [("path", path.display().to_string().into())];
         match &*self.0 {
@@ -865,6 +868,14 @@ impl Localize for SessionError {
                 l.tr_with("session-widget-too-large", &[("name", name.as_str().into()), ("max", (*max).into())])
             }
             WidgetHasNul { name, .. } => l.tr_with("session-widget-nul", &[("name", name.as_str().into())]),
+            WidgetThemeColor { name, colors, allowed, .. } => l.tr_with(
+                "session-widget-theme-color",
+                &[
+                    ("name", name.as_str().into()),
+                    ("colors", colors.iter().map(|c| label(c)).collect::<Vec<_>>().join(", ").into()),
+                    ("allowed", allowed.join(", ").into()),
+                ],
+            ),
             GuideTooLong { max, .. } => l.tr_with("session-guide-too-long", &[("max", (*max).into())]),
             GuideHasNul { .. } => l.tr("session-guide-has-nul"),
             TooManyWidgets { max, .. } => l.tr_with("session-too-many-widgets", &[("max", (*max).into())]),

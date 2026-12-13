@@ -682,3 +682,49 @@ fn set_widget_stripping_inline_chart_data_tells_it_beside_the_lift_warnings() {
     assert_that!(notice.as_str()).contains(stripped.as_str());
     assert_that!(notice.as_str()).contains(kept.localize(&fr).as_str());
 }
+
+/// A `kpi` widget whose value is drawn in color `name`.
+fn kpi_in(name: &str) -> String {
+    format!(
+        "#import \"/oku-slides/lib.typ\": widget, field, params as p, color-of\n#let widget = widget(\"kpi\", params: \
+         (value: p.plain()), (args, ctx) => text(fill: color-of(ctx.tokens, \"{name}\"), field(ctx, \"value\", \
+         args.value)))\n"
+    )
+}
+
+#[test]
+fn set_widget_by_agent_color_of_one_theme_only_is_refused_and_nothing_written() {
+    let data = crate::test_support::fresh_dir("oku-slides-widgets-");
+    let mut s = editing(data.path());
+    let err = s.set_widget_by_agent(None, "kpi", kpi_in("surface-dark")).unwrap_err();
+    assert_that!(err.kind()).is_equal_to(SessionErrorKind::InvalidWidget);
+    assert_that!(s.widget_source(None, "kpi").map_err(|e| e.kind())).is_equal_to(Err(SessionErrorKind::UnknownWidget));
+    let fr = Localizer::new(Some("fr"));
+    let shown = Localize::localize(&err, &fr);
+    assert_that!(shown).contains("« kpi »");
+    assert_that!(shown).contains("surface-dark");
+    assert_that!(shown).contains("accent-soft");
+}
+
+#[test]
+fn set_widget_by_agent_base_color_accent_soft_is_written() {
+    let data = crate::test_support::fresh_dir("oku-slides-widgets-");
+    let mut s = editing(data.path());
+    assert_that!(s.set_widget_by_agent(None, "kpi", kpi_in("accent-soft")).map(|c| c.saved).map_err(|e| e.kind()))
+        .is_equal_to(Ok(true));
+}
+
+#[test]
+fn set_widget_by_agent_keeps_a_theme_color_the_widget_already_named() {
+    let data = crate::test_support::fresh_dir("oku-slides-widgets-");
+    let mut s = editing(data.path());
+    s.set_widget(None, "kpi", kpi_in("brand-ink")).unwrap();
+    assert_that!(s.set_widget_by_agent(None, "kpi", format!("{}// v2\n", kpi_in("brand-ink")))).is_ok();
+}
+
+#[test]
+fn set_widget_by_the_user_is_not_checked_for_theme_colors() {
+    let data = crate::test_support::fresh_dir("oku-slides-widgets-");
+    let mut s = editing(data.path());
+    assert_that!(s.set_widget(None, "kpi", kpi_in("brand-ink"))).is_ok();
+}

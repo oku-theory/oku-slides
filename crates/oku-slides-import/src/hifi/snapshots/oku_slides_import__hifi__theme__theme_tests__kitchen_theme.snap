@@ -1,5 +1,6 @@
 ---
 source: crates/oku-slides-import/src/hifi/theme_tests.rs
+assertion_line: 259
 expression: fixture_tokens(fixture)
 ---
 {
@@ -17,6 +18,7 @@ expression: fixture_tokens(fixture)
     "link": "#0563c1",
     "link-visited": "#954f72",
     "on-accent": "bg",
+    "accent-soft": "#e1e8f6",
     "rule": "#d9d9d9"
   },
   "chart": {
