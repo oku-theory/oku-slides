@@ -132,7 +132,9 @@ impl Tools {
             Ok(a) => a,
             Err(r) => return r,
         };
-        self.reply(self.with_session(move |s| s.handle(Request::Slide { id })).await, text)
+        // The agent's view, not the stage's (`SlideView::for_agent`, t-1995).
+        let r = self.with_session(move |s| s.agent_slide(&id)).await;
+        self.reply(r, text)
     }
 
     pub(crate) async fn render_slide(&self, args: Value) -> CallToolResult {

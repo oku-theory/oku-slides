@@ -168,36 +168,41 @@ fn packs_description_names_no_tool_a_pack_or_theme_tab_lacks() {
 #[test]
 fn apply_description_names_widgets_only_for_a_deck_or_pack_tab() {
     let d = tool_description("apply");
-    assert_that!(d.as_str()).contains("(a deck or pack tab reads its schema with widgets)");
+    assert_that!(d.as_str()).contains("a deck or pack tab reads a widget's parameters with widgets");
     assert_that!(d.as_str()).does_not_contain("see widgets");
 }
 
 /// The agent learns that a list can be bound, that a nested list cannot, and that rich cells are markdown.
 #[rstest]
-#[case::flat_list("makes a chart, a table or a flat list show a deck data")]
+#[case::flat_list("set_param with a flat list's JSON array creates a data named after the param and binds it")]
 #[case::nested("a list holding a nested list is refused")]
 #[case::rich("a rich cell holds markdown")]
 fn apply_description_states_the_list_binding_rules(#[case] clause: &str) {
     assert_that!(tool_description("apply").as_str()).contains(clause);
 }
 
-/// The agent learns each data op and its arguments from the prose, not only the schema's enum.
+/// The agent learns each data op and its arguments from the schema (t-1996).
 #[rstest]
-#[case::add_data("add_data {id?, name, label?, table")]
-#[case::bind_data("bind_data {target, param, data, columns?}")]
-#[case::remove_data("remove_data {data}")]
-#[case::rename_data("rename_data {data, name}")]
-#[case::set_column_type("set_column_type {data, column, type: text|number|integer|bool|date}")]
-#[case::edit_data("edit_data {data, change}")]
-fn apply_description_states_each_data_op_with_its_arguments(#[case] clause: &str) {
-    assert_that!(tool_description("apply").as_str()).contains(clause);
+#[case::add_data("add_data", &["name", "table"])]
+#[case::bind_data("bind_data", &["target", "param", "data"])]
+#[case::remove_data("remove_data", &["data"])]
+#[case::rename_data("rename_data", &["data", "name"])]
+#[case::set_column_type("set_column_type", &["data", "column", "type"])]
+#[case::edit_data("edit_data", &["data", "change"])]
+fn apply_schema_states_each_data_op_with_its_arguments(#[case] op: &str, #[case] args: &[&str]) {
+    let tool = list().into_iter().find(|t| t.name == "apply").unwrap();
+    let schema = serde_json::to_value(&tool.input_schema).unwrap();
+    let variant = op_variant(&schema, op).unwrap();
+    for arg in args {
+        assert_that!(variant.pointer(&format!("/properties/{arg}")).is_some()).named(arg).is_true();
+    }
 }
 
 /// The agent learns a data name's rule and where ids come from before a refusal teaches it (t-1938).
 #[rstest]
 #[case::name_rule("a data name is lowercase ASCII letters, digits and _, not starting with a digit")]
 #[case::label("the title the user reads goes in label")]
-#[case::ids("take row and column ids from data_read, never guess one")]
+#[case::ids("take them from data_read, never guess one")]
 fn apply_description_states_data_names_and_ids(#[case] clause: &str) {
     assert_that!(tool_description("apply").as_str()).contains(clause);
 }
@@ -503,7 +508,8 @@ fn kinds_of_an_unknown_name_is_none() {
 #[test]
 fn apply_description_names_the_add_pack_and_remove_pack_ops() {
     let d = tool_description("apply");
-    assert_that!(d.as_str()).contains("the pack ops (add_pack, remove_pack)");
+    assert_that!(d.as_str()).contains("add_pack pins a pack");
+    assert_that!(d.as_str()).contains("remove_pack unpins one");
 }
 
 #[test]
@@ -585,7 +591,8 @@ fn only_apply_schema_defines_the_ops() {
 #[test]
 fn show_variants_schema_and_description_point_to_apply_ops() {
     let tool = list().into_iter().find(|t| t.name == "show_variants").unwrap();
-    let ops = serde_json::to_value(&tool.input_schema).unwrap()["properties"]["slide"]["$defs"]["Variant"]["properties"]["ops"].clone();
+    let schema = serde_json::to_value(&tool.input_schema).unwrap();
+    let ops = schema["properties"]["variants"]["items"]["properties"]["ops"].clone();
     assert_that!(ops["items"]["type"].as_str()).is_equal_to(Some("object"));
     assert_that!(ops["description"].as_str().unwrap_or_default()).contains("`apply`");
     assert_that!(tool.description.unwrap_or_default()).contains("`apply`");
@@ -622,5 +629,57 @@ fn only_write_tools_describe_the_reply_checks() {
 fn write_checks_name_every_reply_field() {
     for field in ["unchanged", "warnings", "more_warnings", "slides", "untrusted"] {
         assert_that!(WRITE_CHECKS).contains(field);
+    }
+}
+
+/// Bytes of a tool as the model reads it: name, description and input schema.
+fn tool_bytes(tool: &rust_mcp_sdk::schema::Tool) -> usize {
+    serde_json::to_string(tool).unwrap().len()
+}
+
+/// `apply` is the largest tool and goes with every model call: a ceiling so it cannot silently
+/// regrow. Measured 35,086 bytes; raise it only for an op the agent needs, never to absorb
+/// wordy docs (t-1996).
+#[test]
+fn apply_tool_stays_within_its_size_budget() {
+    const APPLY_BUDGET: usize = 36_200;
+    let apply = list().into_iter().find(|t| t.name == "apply").unwrap();
+    assert_that!(tool_bytes(&apply)).is_less_than(APPLY_BUDGET);
+}
+
+/// The whole tool list, every kind included. Measured 104,587 bytes (t-1996).
+#[test]
+fn tool_list_stays_within_its_size_budget() {
+    const LIST_BUDGET: usize = 107_800;
+    let total: usize = list().iter().map(tool_bytes).sum();
+    assert_that!(total).is_less_than(LIST_BUDGET);
+}
+
+/// Every `$ref` of the final `apply` schema points at a definition that is still there.
+#[test]
+fn every_ref_of_the_apply_schema_resolves() {
+    fn refs<'v>(node: &'v Value, out: &mut Vec<&'v str>) {
+        match node {
+            Value::Object(map) => {
+                for (k, v) in map {
+                    match (k.as_str(), v) {
+                        ("$ref", Value::String(r)) => out.push(r),
+                        ("default" | "const" | "enum" | "examples", _) => {}
+                        _ => refs(v, out),
+                    }
+                }
+            }
+            Value::Array(items) => items.iter().for_each(|v| refs(v, out)),
+            _ => {}
+        }
+    }
+    let tool = list().into_iter().find(|t| t.name == "apply").unwrap();
+    let schema = serde_json::to_value(&tool.input_schema).unwrap();
+    let mut found = Vec::new();
+    refs(&schema, &mut found);
+    assert_that!(found.is_empty()).is_false();
+    for r in found {
+        let pointer = r.strip_prefix('#').unwrap_or(r);
+        assert_that!(schema.pointer(pointer).is_some()).named(r).is_true();
     }
 }

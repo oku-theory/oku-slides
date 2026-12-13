@@ -111,9 +111,7 @@ pub enum Op {
         /// New value; `null` removes it.
         value: Value,
     },
-    /// Changes the widget of a slide or element, within the same category.
-    ///
-    /// The parameters are kept as they are.
+    /// Changes the widget of a slide or element, within the same category; parameters are kept.
     SetKind {
         /// Slide or element whose widget changes.
         target: Target,
@@ -147,9 +145,7 @@ pub enum Op {
         /// Frame of positive width and height; `null` hands the element back to the layout.
         frame: Option<Frame>,
     },
-    /// Attaches an element of a free slot to the grid; `null` detaches it.
-    ///
-    /// Refused in a `flow` slot: remove the element from it, then add it to a free slot.
+    /// Attaches an element of a free slot to the grid; `null` detaches it; in a `flow` slot it is refused: remove, then add to a free slot.
     SetCell {
         /// Slide that contains the element.
         slide: String,
@@ -178,8 +174,7 @@ pub enum Op {
     },
     /// Changes the options of a chart (`param`, of type `host(chart)`).
     ///
-    /// JSON Merge Patch (RFC 7396) on everything but `dataset`: `null` removes a
-    /// field, an array replaces the whole array.
+    /// JSON Merge Patch (RFC 7396) on everything but `dataset`: `null` removes a field, an array replaces the whole array.
     SetChartOption {
         /// Slide or element that holds the chart.
         target: Target,
@@ -188,10 +183,10 @@ pub enum Op {
         /// JSON Merge Patch of the options, without `dataset`.
         patch: Value,
     },
-    /// Changes the display options of a table (`host(table)` parameter).
+    /// Changes the display options of a table (`host(table)` parameter), as a JSON Merge Patch.
     ///
-    /// JSON Merge Patch on `header-row`, `header-column`, `striped`, `align`, `column-widths`,
-    /// `row-heights` (weights, one per column or row); never `dataset`.
+    /// Keys: `header-row`, `header-column`, `striped`, `align`, `column-widths`, `row-heights`;
+    /// never `dataset`.
     SetTableOption {
         /// Slide or element that holds the table.
         target: Target,
@@ -234,9 +229,9 @@ pub enum Op {
         /// Element to remove, with its children.
         element: String,
     },
-    /// Moves an element, with its children, to a slot of a slide or element.
+    /// Moves an element, with its children, to a slot, of the same slide or another.
     ///
-    /// The same slide is allowed. Entering a `flow` slot removes `frame` and `cell`.
+    /// Entering a `flow` slot removes `frame` and `cell`.
     MoveElement {
         /// Slide that contains the element.
         slide: String,
@@ -282,9 +277,7 @@ pub enum Op {
     },
     /// Theme of the deck and its pins; `null`: the default theme, with no pins.
     ///
-    /// `themes` must be exactly the closure of the `extends` of `theme`:
-    /// otherwise refused (`ThemeCycle`, `ThemeClosure`). The session materializes the
-    /// closure from the library.
+    /// `themes` must be exactly the closure of the `extends` of `theme`; the session fills it.
     SetTheme {
         /// Theme of the deck; `null`: the default theme.
         theme: Option<Namespace>,
@@ -294,9 +287,7 @@ pub enum Op {
     },
     /// Pins version `pin` of pack `namespace` of kind `kind` (added or replaced).
     ///
-    /// Every namespace in `pin.requires` must already be pinned among the
-    /// widget packs: the session adds the requirements first, in the same
-    /// transaction. A namespace pinned under the other kind is refused.
+    /// The session pins `pin.requires` first. A namespace pinned under the other kind is refused.
     AddPack {
         /// Kind of the pack: widgets or layouts.
         kind: PackKind,
@@ -305,27 +296,21 @@ pub enum Op {
         /// Pinned version, with its requirements.
         pin: PackPin,
     },
-    /// Removes pack `namespace` of kind `kind`, if neither required nor used.
-    ///
-    /// The `base` widget pack is never removed.
+    /// Removes pack `namespace` of kind `kind`, if neither required nor used; never `base`.
     RemovePack {
         /// Kind of the pack: widgets or layouts.
         kind: PackKind,
         /// Namespace of the pack to remove.
         namespace: Namespace,
     },
-    /// Sets the design token at the given path (`["color", "accent"]`).
-    ///
-    /// `null` is set as is: it "empties" a key that accepts it.
+    /// Sets the design token at the given path (`["color", "accent"]`); `null` is set as is, emptying a key that accepts it.
     SetToken {
         /// Path of the token, not empty.
         path: Vec<String>,
         /// Value set as is, `null` included.
         value: Value,
     },
-    /// Removes the token at the given path, falling back to the layer below.
-    ///
-    /// An object left empty is removed too.
+    /// Removes the token at the given path, falling back to the layer below; an object left empty goes too.
     UnsetToken {
         /// Path of the token to remove, not empty.
         path: Vec<String>,
@@ -345,8 +330,7 @@ pub enum Op {
     /// Adds a data to the deck: a named table that charts and tables bind to, or a query
     /// deriving one from other data.
     ///
-    /// Give exactly one of `table` and `sql`. Leave `id` and the row and column ids out: they
-    /// are drawn for you.
+    /// Give exactly one of `table` and `sql`; leave out ids, they are drawn.
     AddData {
         /// Id of the new data; drawn when left out.
         #[serde(default)]
@@ -372,18 +356,14 @@ pub enum Op {
         /// The new query: one SELECT reading other data of the deck by name.
         sql: String,
     },
-    /// Edits the table of a data: a cell, a row, a column, or the whole table.
-    ///
-    /// Every chart and table bound to the data follows.
+    /// Edits the table of a data: a cell, a row, a column, or the whole table; the charts and tables bound to it follow.
     EditData {
         /// Id of the data.
         data: DataId,
         /// The change to its table.
         change: TableOp,
     },
-    /// Binds a chart or table parameter to a data, optionally to some columns.
-    ///
-    /// Without `columns`, the view keeps the columns it reads.
+    /// Binds a chart or table parameter to a data, optionally to some columns (else the view keeps the columns it reads).
     BindData {
         /// Slide or element that holds the chart or table.
         target: Target,
@@ -437,10 +417,8 @@ pub enum Op {
         #[serde(skip)]
         seal: Seal,
     },
-    /// Tags the deck's current version with a name, so queries can read data as they were.
-    ///
-    /// A query reads a data at the tag with `name AT (VERSION => 'tag name')`. Alone in its
-    /// batch; the name is unique in the deck (case ignored).
+    /// Tags the deck's current version, so a query reads data as they were:
+    /// `name AT (VERSION => 'tag name')`. Alone in its batch; the name is unique (case ignored).
     TagVersion {
         /// Name of the tag: 1 to 100 characters, trimmed.
         name: String,
@@ -454,10 +432,9 @@ pub enum Op {
         /// Id of the tag.
         tag: TagId,
     },
-    /// Writes a knowledge file: creates it, or replaces its text and keeps its id.
+    /// Writes a knowledge file: creates it (with `id`, a free file id) or replaces its text.
     ///
-    /// The text is stored byte for byte and must pass the OKF frontmatter check. Creating needs
-    /// `id`, a free file id; replacing takes `id` absent or equal to the file's.
+    /// The text is stored byte for byte and must pass the OKF frontmatter check.
     KnowledgeWrite {
         /// Bundle path of the file, ending in `.md`.
         path: String,

@@ -37,6 +37,7 @@ mod lint_reply;
 mod open_tools;
 mod paths;
 mod read_tools;
+mod schema_trim;
 mod server;
 mod settings;
 mod surface_tools;

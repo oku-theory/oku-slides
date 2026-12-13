@@ -69,7 +69,7 @@ async fn apply_schema_accepts_every_op_kind_in_tool_list() {
     let tools = c.list_tools().await.unwrap().tools;
     let apply = tools.into_iter().find(|t| t.name == "apply").unwrap();
     let description = apply.description.clone().unwrap_or_default();
-    assert_that!(description).contains("move_element moves an element with its children");
+    assert_that!(description).contains("Prefer move_element to remove_element + add_element");
     let schema = serde_json::to_string(&apply.input_schema).unwrap();
     for op in
         ["set_param", "set_chart_option", "edit_data", "set_table_option", "add_slide", "set_theme", "move_element"]
@@ -405,4 +405,30 @@ async fn apply_non_data_op_refusal_naming_a_column_is_untrusted() {
     let r = call(&c, "apply", json!({ "ops": refused })).await;
     assert_that!(r.is_error).named(&text_of(&r)).is_equal_to(Some(true));
     assert_that!(untrusted_error_of(&r)).contains("colonne-absente");
+}
+
+/// The `slide` tool gives the agent the slide and its lists, not the stage's handles, and
+/// stays small (t-1995).
+#[tokio::test(flavor = "multi_thread")]
+async fn slide_tool_replies_with_the_compact_agent_view() {
+    let h = start().await;
+    let c = client(h.server.url(), Some(h.server.authorization())).await.unwrap();
+    let r = call(&c, "slide", json!({ "id": "s-priorites" })).await;
+    let text = text_of(&r);
+    let view: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_that!(view["slide"]["id"].as_str()).is_equal_to(Some("s-priorites"));
+    assert_that!(view["page"].is_number()).is_true();
+    assert_that!(view["lists"].is_array()).is_true();
+    let boxes = view["boxes"].as_array().unwrap();
+    assert_that!(boxes.is_empty()).is_false();
+    for b in boxes {
+        let mut keys: Vec<&str> = b.as_object().unwrap().keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        assert_that!(keys).is_equal_to(vec!["h", "id", "w", "x", "y"]);
+        assert_that!(b["w"].is_i64()).is_true();
+    }
+    for dropped in ["hash", "width", "height", "targets", "fields", "items"] {
+        assert_that!(view.get(dropped).is_none()).named(dropped).is_true();
+    }
+    assert_that!(text.len()).is_less_than(3_000);
 }

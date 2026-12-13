@@ -167,3 +167,15 @@ fn snapshot_request_changes_nothing_persisted() {
         serde_json::from_slice(&std::fs::read(dir.path().join("state.json")).unwrap()).unwrap();
     assert_that!(state["ui"]["ghosts"]).is_equal_to(json!(true));
 }
+
+/// The agent's slide goes through `prepare` like `Request::Slide`: in a pack tab both answer the
+/// same, and for a slide that is not there both fail the same way (t-1995).
+#[test]
+fn agent_slide_answers_like_the_slide_request_in_a_pack_tab() {
+    let dir = fresh_dir("oku-slides-agent-slide-");
+    let mut tab = crate::test_support_packs::pack_tab_of(dir.path(), crate::BASE_PACK);
+    let missing = Request::Slide { id: "no-such-slide".into() };
+    let by_request = tab.handle(missing).unwrap_err().kind();
+    let by_agent = tab.agent_slide("no-such-slide").unwrap_err().kind();
+    assert_that!(by_agent).is_equal_to(by_request);
+}

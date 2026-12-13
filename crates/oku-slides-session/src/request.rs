@@ -543,6 +543,16 @@ fn json(v: &(impl Serialize + ?Sized)) -> Result<String> {
 }
 
 impl Session {
+    /// Slide `id` as the agent reads it, as JSON ([`SlideView::for_agent`]).
+    ///
+    /// # Errors
+    ///
+    /// Fails like `handle(Request::Slide)`: the tab's gates (`prepare`) first, then `NoSlide`.
+    pub fn agent_slide(&mut self, id: &str) -> Result<String> {
+        self.prepare(&Request::Slide { id: id.to_owned() })?;
+        json(&self.slide(id)?.for_agent())
+    }
+
     /// Handles a request from the interface and returns the response, as JSON.
     ///
     /// # Errors

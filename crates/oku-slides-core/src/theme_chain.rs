@@ -18,9 +18,9 @@ use crate::namespace::Namespace;
 use crate::pack::PackVersion;
 
 /// A theme pinned by a deck: id, embedded version and parents.
-///
-/// `extends` copies the one in the version's `theme.json`: the core checks
-/// the closure without reading the files; the sources check the copy.
+// `extends` copies the one in the version's `theme.json`: the core checks the closure
+// without reading the files; the sources check the copy. (Not a doc comment: it would go
+// to the agent's `apply` schema, t-1996.)
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 pub struct ThemePin {
     /// Id of the theme (UUID), stable from one version to the next.

@@ -201,9 +201,9 @@ impl fmt::Display for WidgetFile {
 }
 
 /// A pack pinned by a deck (widgets or layouts): id, embedded version, requirements.
-///
-/// `requires` copies the one in the version's manifest: the core thus refuses
-/// a removal without reading the files; the sources check the copy.
+// `requires` copies the one in the version's manifest: the core thus refuses a removal
+// without reading the files; the sources check the copy. (Not a doc comment: it would go
+// to the agent's `apply` schema, t-1996.)
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 pub struct PackPin {
     /// Id of the pack (UUID v4), stable from one version to the next.

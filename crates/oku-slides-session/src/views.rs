@@ -491,3 +491,57 @@ pub struct SlideView<'a> {
     /// Zone des éléments libres (pt, page), avec la grille résolue.
     pub zone: Option<&'a ZoneBox>,
 }
+
+impl<'a> SlideView<'a> {
+    /// What the agent reads of the slide (t-1995): its content, page, free zone and lists, not
+    /// the stage's handles (per-field typography and geometry, targets, items), which cost
+    /// thousands of bytes a slide and which `apply` never takes.
+    #[must_use]
+    pub fn for_agent(&'a self) -> AgentSlide<'a> {
+        AgentSlide {
+            slide: self.slide,
+            page: self.page,
+            zone: self.zone,
+            boxes: self.targets.iter().map(AgentBox::of).collect(),
+            lists: &self.lists,
+        }
+    }
+}
+
+/// A [`SlideView`] as the agent reads it: see [`SlideView::for_agent`].
+#[derive(Debug, Serialize)]
+pub struct AgentSlide<'a> {
+    /// The slide, as in the deck: kinds, parameters and texts, element tree, styles, grid, notes.
+    pub slide: &'a Slide,
+    /// Its page in the document, from 1.
+    pub page: usize,
+    /// Zone of the free elements (pt, page), with the resolved grid.
+    pub zone: Option<&'a ZoneBox>,
+    /// Where each element sits on the page, in whole pt.
+    pub boxes: Vec<AgentBox<'a>>,
+    /// The lists of the page, even empty ones: how many items, and the bounds.
+    pub lists: &'a [ListView<'a>],
+}
+
+/// The page box of an element, as the agent reads it: no style, no font.
+#[derive(Debug, Serialize)]
+pub struct AgentBox<'a> {
+    /// Id of the element.
+    pub id: &'a str,
+    /// Left edge, in page pt.
+    pub x: i64,
+    /// Top edge, in page pt.
+    pub y: i64,
+    /// Width, in pt.
+    pub w: i64,
+    /// Height, in pt.
+    pub h: i64,
+}
+
+impl<'a> AgentBox<'a> {
+    fn of(t: &Target<'a>) -> Self {
+        #[expect(clippy::cast_possible_truncation, reason = "page pt, far below i64's range")]
+        let pt = |v: f64| v.round() as i64;
+        Self { id: t.id, x: pt(t.x), y: pt(t.y), w: pt(t.w), h: pt(t.h) }
+    }
+}

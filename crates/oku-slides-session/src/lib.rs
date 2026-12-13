@@ -260,8 +260,8 @@ pub use theme_panel::{THEME_EXTENDS_EVENT, TokenAction, TokenState};
 pub use theme_picker::{HOST_THEME_PICKER, THEME_EVENT, ThemeCard, ThemeChoices, picked_theme, theme_picker};
 pub use theme_tab::{ThemeTab, ThemeTabView};
 pub use views::{
-    EditingView, HistoryView, KnowledgeRevision, LayoutPackView, LayoutView, LayoutsView, PackMode, PageHash,
-    PileSection, SlideSummary, SlideView, Snapshot, TabInfo, Target, UiState, Warning,
+    AgentBox, AgentSlide, EditingView, HistoryView, KnowledgeRevision, LayoutPackView, LayoutView, LayoutsView,
+    PackMode, PageHash, PileSection, SlideSummary, SlideView, Snapshot, TabInfo, Target, UiState, Warning,
 };
 pub use voice_panel::{HOST_VOICE, VoicePanel, model_label, seconds_text, size_text};
 pub use voice_view::{

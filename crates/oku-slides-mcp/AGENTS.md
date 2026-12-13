@@ -38,7 +38,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 
 ## Pitfalls
 
-- Nest a tool schema's $defs under its property; rust-mcp-sdk 1.x keeps only properties and required at the root. Only apply defines the Op schema; another tool names apply's ops, since every tool schema goes with each model call. (plan:2026-09-26-agent-vocal, t-1976)
+- Nest a tool schema's $defs under its property; rust-mcp-sdk 1.x keeps only properties and required at the root. Only apply defines the Op schema; another tool names apply's ops, since every tool schema goes with each model call. Keep `apply`'s schema under the byte budget in `tools_tests.rs`: an op or field doc comment in core/data is schema text paid on every call, so keep it short, use a plain `//` for host-only detail, and strip a host-only field (`NewTable` base, overlay) in `schema_trim`, not in its type. Give the agent `slide` through `SlideView::for_agent` (element boxes only, no targets, fields or items; the UI keeps `Request::Slide`). (plan:2026-09-26-agent-vocal, t-1976, t-1995, t-1996)
 
 ## Testing
 
