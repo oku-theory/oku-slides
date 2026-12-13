@@ -251,6 +251,7 @@ replay-report-lint = { $total ->
     [0] проверка слайдов: замечаний нет
    *[other] проверка слайдов: { $counts }
 }
+replay-report-lint-blocking = { $errors } блокирующих
 replay-report-step-missing = шага нет в этом прогоне
 replay-report-final-decks = Итоговые колоды
 replay-report-cost-unknown = { $cost } (+{ $unknown } проходов с неизвестной стоимостью)

@@ -36,14 +36,48 @@ fn deck(ids: &[&str]) -> Deck {
 fn fresh_old_finding_on_untouched_slide_is_left_out() {
     let before = vec![placeholder("a")];
     let after = vec![placeholder("a"), overflow("b", "e")];
-    assert_that!(fresh(&before, &after, &HashSet::new())).is_equal_to(vec![overflow("b", "e")]);
+    assert_that!(fresh(Some(&before), &after, &HashSet::new())).is_equal_to(vec![overflow("b", "e")]);
 }
 
 #[test]
-fn fresh_old_finding_on_touched_slide_is_kept() {
-    let before = vec![placeholder("a")];
+fn fresh_old_error_on_a_touched_slide_is_kept_and_an_old_advisory_is_not() {
+    let underfilled = Finding { slide: "a".into(), element: None, kind: FindingKind::Underfilled { fill_pct: 10 } };
+    let before = vec![placeholder("a"), underfilled.clone()];
     let touched = HashSet::from(["a"]);
-    assert_that!(fresh(&before, &before, &touched)).is_equal_to(vec![placeholder("a")]);
+    assert_that!(fresh(Some(&before), &before, &touched)).is_equal_to(vec![placeholder("a")]);
+    // The same error on a slide the write did not touch is not the write's.
+    assert_that!(fresh(Some(&before), &before, &HashSet::new())).is_empty();
+}
+
+#[test]
+fn fresh_old_advisory_on_touched_slide_is_left_out() {
+    let before = vec![Finding { slide: "a".into(), element: None, kind: FindingKind::Underfilled { fill_pct: 10 } }];
+    let touched = HashSet::from(["a"]);
+    assert_that!(fresh(Some(&before), &before, &touched)).is_empty();
+}
+
+#[test]
+fn fresh_moved_measure_on_touched_slide_is_kept() {
+    let before = vec![overflow("a", "e")];
+    let after = vec![Finding {
+        slide: "a".into(),
+        element: Some("e".into()),
+        kind: FindingKind::Overflow { side: OverflowSide::Bottom, pt: 30 },
+    }];
+    assert_that!(fresh(Some(&before), &after, &HashSet::from(["a"]))).is_equal_to(after);
+}
+
+#[test]
+fn fresh_one_more_equal_finding_is_the_changes() {
+    let before = vec![placeholder("a")];
+    let after = vec![placeholder("a"), placeholder("a")];
+    assert_that!(fresh(Some(&before), &after, &HashSet::new())).is_equal_to(vec![placeholder("a")]);
+}
+
+#[test]
+fn fresh_without_a_known_before_keeps_the_touched_slides() {
+    let after = vec![placeholder("a"), overflow("b", "e")];
+    assert_that!(fresh(None, &after, &HashSet::from(["b"]))).is_equal_to(vec![overflow("b", "e")]);
 }
 
 #[test]
@@ -218,7 +252,7 @@ fn lint_since_placeholder_title_is_reported() {
     };
     s.apply("Titre", vec![title], None).unwrap();
     s.ensure_rendered().unwrap();
-    let found = s.lint_since(&mark);
+    let found = s.lint_since(&mark).unwrap();
     let expected = Finding {
         slide: "s-ch1".into(),
         element: None,
@@ -238,7 +272,7 @@ fn lint_since_unrendered_mark_reports_only_touched_slides() {
     };
     s.apply("Titre", vec![title], None).unwrap();
     s.ensure_rendered().unwrap();
-    let found = s.lint_since(&mark);
+    let found = s.lint_since(&mark).unwrap();
     assert_that!(found.is_empty()).is_false();
     assert_that!(found.iter().all(|f| f.slide == "s-ch1")).is_true();
 }
@@ -314,7 +348,7 @@ fn unchanged_since_unrendered_mark_reports_nothing() {
 
 #[test]
 fn unchanged_since_without_new_render_reports_nothing() {
-    let (s, _) = written(vec![invisible()], false);
+    let (mut s, _) = written(vec![invisible()], false);
     let after = s.lint_mark();
     assert_that!(s.unchanged_since(&after)).is_none();
 }
@@ -393,12 +427,12 @@ fn numbering_hostile_id_is_escaped() {
 #[test]
 fn write_check_unchanged_line_is_localized_in_french() {
     let fr = Localizer::new(Some("fr"));
-    let (s, mark) = written(vec![invisible()], false);
+    let (mut s, mark) = written(vec![invisible()], false);
     let number = s.deck().slides.iter().position(|x| x.id == INVISIBLE_SLIDE).unwrap() + 1;
     let at = fr.tr_with("lint-at-slide", &[("number", number.into()), ("slide", INVISIBLE_SLIDE.into())]);
     let expected = fr.tr_with("lint-unchanged-slides", &[("slides", at.into())]);
     assert_that!(s.write_check(&mark, &fr).unchanged).is_equal_to(Some(expected));
-    let (s, mark) = written(vec![unused_token()], false);
+    let (mut s, mark) = written(vec![unused_token()], false);
     let deck_line = fr.tr("lint-unchanged-deck");
     assert_that!(deck_line).is_not_equal_to(oku_slides_i18n::english().tr("lint-unchanged-deck"));
     assert_that!(s.write_check(&mark, &fr).unchanged).is_equal_to(Some(deck_line));
@@ -578,4 +612,161 @@ fn lint_mark_after_a_redo_whose_render_failed_knows_no_render() {
     assert_that!(mark.render).is_none();
     assert_that!(mark.findings).is_none();
     assert_that!(mark.looks.is_empty()).is_true();
+}
+
+fn slide_of(json: serde_json::Value) -> oku_slides_core::Slide {
+    serde_json::from_value(json).unwrap_or_else(|e| panic!("{e}"))
+}
+
+#[test]
+fn slide_hash_covers_the_kind_and_the_params_but_not_the_notes() {
+    let base = slide_of(json!({ "id": "a", "kind": "essentiel/blank", "params": { "title": "x" } }));
+    let hash = super::slide_hash(&base);
+    let noted = slide_of(json!({ "id": "a", "kind": "essentiel/blank", "params": { "title": "x" }, "notes": "n" }));
+    assert_that!(super::slide_hash(&noted)).is_equal_to(hash);
+    let retitled = slide_of(json!({ "id": "a", "kind": "essentiel/blank", "params": { "title": "y" } }));
+    assert_that!(super::slide_hash(&retitled)).is_not_equal_to(hash);
+    let rekinded = slide_of(json!({ "id": "a", "kind": "essentiel/chapter", "params": { "title": "x" } }));
+    assert_that!(super::slide_hash(&rekinded)).is_not_equal_to(hash);
+    let renamed = slide_of(json!({ "id": "b", "kind": "essentiel/blank", "params": { "title": "x" } }));
+    assert_that!(super::slide_hash(&renamed)).is_not_equal_to(hash);
+}
+
+#[test]
+fn deck_state_is_computed_once_per_deck_view() {
+    use std::sync::atomic::Ordering;
+    let mut s = session_with_fixture();
+    s.ensure_rendered().unwrap();
+    let computed = |s: &crate::Session| s.lint_state.states.computed.load(Ordering::Relaxed);
+    let mark = s.lint_mark();
+    let _ = s.unchanged_since(&mark);
+    let _ = s.unchanged_since(&mark);
+    let _ = s.lint_mark();
+    let settled = computed(&s);
+    let _ = s.unchanged_since(&mark);
+    assert_that!(computed(&s)).is_equal_to(settled);
+    s.apply("w", vec![visible()], None).unwrap();
+    s.ensure_rendered().unwrap();
+    let _ = s.unchanged_since(&mark);
+    let _ = s.unchanged_since(&mark);
+    assert_that!(computed(&s)).is_equal_to(settled + 1);
+}
+
+#[test]
+fn checked_write_after_a_linted_render_renders_once() {
+    let mut s = session_with_fixture();
+    s.linted().unwrap();
+    let before = s.lint_state.renders;
+    let ((), check) = s.checked(oku_slides_i18n::english(), |s| s.apply("w", vec![visible()], None)).unwrap();
+    assert_that!(s.lint_state.renders - before).is_equal_to(1);
+    assert_that!(check.unavailable).is_none();
+    assert_that!(s.lint().is_some()).is_true();
+}
+
+#[test]
+fn checked_scope_is_closed_after_a_failing_write() {
+    let mut s = session_with_fixture();
+    s.ensure_rendered().unwrap();
+    let bad = Op::SetParam { target: target("s-missing"), param: "title".into(), value: json!("x") };
+    let failed = s.checked(oku_slides_i18n::english(), |s| s.apply("w", vec![bad], None));
+    assert_that!(failed.is_err()).is_true();
+    assert_that!(s.lint_state.lint_renders).is_false();
+    s.apply("w", vec![visible()], None).unwrap();
+    s.ensure_rendered().unwrap();
+    assert_that!(s.lint().is_none()).is_true();
+}
+
+#[test]
+fn checked_scope_is_closed_after_a_failing_render() {
+    let mut s = session_with_fixture();
+    s.ensure_rendered().unwrap();
+    s.apply("w", vec![visible()], None).unwrap();
+    let failed = s.checked(oku_slides_i18n::english(), |s| {
+        s.failpoints.render = true;
+        s.undo()
+    });
+    assert_that!(failed.is_err()).is_true();
+    assert_that!(s.lint_state.lint_renders).is_false();
+}
+
+#[test]
+fn checked_write_whose_lint_render_fails_is_still_done_and_says_the_lint_is_unavailable() {
+    let mut s = session_with_fixture();
+    s.linted().unwrap();
+    let fr = Localizer::new(Some("fr"));
+    // The write is applied; then its render is unlinted and the next one fails.
+    let ((), check) = s
+        .checked(&fr, |s| {
+            s.apply("w", vec![visible()], None)?;
+            s.lint_state.lint_renders = false;
+            s.rerender().unwrap();
+            s.failpoints.render = true;
+            Ok(())
+        })
+        .unwrap();
+    let said = check.unavailable.unwrap();
+    assert_that!(said.contains("lint-unavailable")).is_false();
+    assert_that!(said.contains("deck_outline")).is_true();
+    assert_that!(said)
+        .is_not_equal_to(oku_slides_i18n::english().tr_with("lint-unavailable", &[("reason", "x".into())]));
+    assert_that!(check.errors.is_empty() && check.warnings.is_empty()).is_true();
+}
+
+#[test]
+fn checked_write_over_a_stale_render_says_the_lint_is_unavailable() {
+    let mut s = session_with_fixture();
+    s.ensure_rendered().unwrap();
+    s.apply("w", vec![visible()], None).unwrap();
+    let (_, check) = s
+        .checked(oku_slides_i18n::english(), |s| {
+            s.failpoints.render = true;
+            Ok(s.undo().is_err())
+        })
+        .unwrap();
+    let said = check.unavailable.unwrap();
+    assert_that!(said).contains(oku_slides_i18n::english().tr("lint-reason-stale"));
+}
+
+#[test]
+fn slide_hash_ignores_the_order_of_object_keys() {
+    let a =
+        slide_of(json!({ "id": "a", "kind": "essentiel/blank", "params": { "x": 1, "y": { "p": 1, "q": [1, 2] } } }));
+    let b =
+        slide_of(json!({ "params": { "y": { "q": [1, 2], "p": 1 }, "x": 1 }, "kind": "essentiel/blank", "id": "a" }));
+    assert_that!(super::slide_hash(&a)).is_equal_to(super::slide_hash(&b));
+    let other =
+        slide_of(json!({ "id": "a", "kind": "essentiel/blank", "params": { "x": 1, "y": { "p": 1, "q": [2, 1] } } }));
+    assert_that!(super::slide_hash(&other)).is_not_equal_to(super::slide_hash(&a));
+}
+
+#[test]
+fn installing_a_render_hashes_no_slide() {
+    use std::sync::atomic::Ordering;
+    let mut s = session_with_fixture();
+    s.ensure_rendered().unwrap();
+    let computed = |s: &crate::Session| s.lint_state.states.computed.load(Ordering::Relaxed);
+    assert_that!(computed(&s)).is_equal_to(0);
+    s.apply("w", vec![visible()], None).unwrap();
+    s.rerender().unwrap();
+    assert_that!(computed(&s)).is_equal_to(0);
+    assert_that!(s.renders_deck()).is_true();
+    assert_that!(computed(&s)).is_equal_to(0);
+    let _ = s.lint_mark();
+    assert_that!(computed(&s)).is_equal_to(1);
+}
+
+#[test]
+fn lint_gap_names_a_failed_lint_render_and_a_stale_render_and_is_none_when_linted() {
+    let l = oku_slides_i18n::english();
+    let mut s = session_with_fixture();
+    s.ensure_rendered().unwrap();
+    assert_that!(s.lint_gap(l)).is_none();
+    s.lint_state.lint_renders = false;
+    s.rerender().unwrap();
+    s.failpoints.render = true;
+    assert_that!(s.lint_gap(l)).is_some();
+    s.apply("w", vec![visible()], None).unwrap();
+    s.failpoints.render = true;
+    assert_that!(s.undo().is_err()).is_true();
+    assert_that!(s.lint_gap(l)).is_equal_to(Some(l.tr("lint-reason-stale")));
 }

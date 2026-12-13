@@ -37,7 +37,7 @@ pub fn render_comparison(c: &Comparison, runs: &[RunRecord], l: &Localizer) -> S
             );
             if let Some(step) = run.steps.iter().find(|s| s.id == *id) {
                 if let Some(counts) = &step.lint {
-                    put!(body, "<p class=\"muted\">{}</p>\n", lint_line(counts, l));
+                    put!(body, "<p class=\"muted\">{}</p>\n", lint_line(counts, step.lint_blocking, l));
                 }
                 shots(&mut body, summary, &step.shots, true, l);
                 answers(&mut body, &step.answers, l);

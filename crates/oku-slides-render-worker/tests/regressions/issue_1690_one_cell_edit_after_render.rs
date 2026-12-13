@@ -51,7 +51,7 @@ fn one_cell_edit_after_render_reaches_the_page() {
     let w = worker();
     let mut s = slot(&w);
     let mut deck = deck();
-    let before = s.render(&deck, &BTreeMap::new()).unwrap().svg(0).unwrap();
+    let before = s.render(&deck, &BTreeMap::new(), false).unwrap().svg(0).unwrap();
     let d = deck.data.get_mut("d").unwrap();
     set_cell(
         Arc::make_mut(d).table_mut().unwrap_or_else(|| panic!("a manual data")),
@@ -60,9 +60,9 @@ fn one_cell_edit_after_render_reaches_the_page() {
         DataCell::Number(4242.0),
     );
 
-    let after = s.render(&deck, &BTreeMap::new()).unwrap().svg(0).unwrap();
+    let after = s.render(&deck, &BTreeMap::new(), false).unwrap().svg(0).unwrap();
 
-    let fresh = slot(&worker()).render(&deck, &BTreeMap::new()).unwrap().svg(0).unwrap();
+    let fresh = slot(&worker()).render(&deck, &BTreeMap::new(), false).unwrap().svg(0).unwrap();
     assert_that!(after == before).is_false();
     assert_that!(after == fresh).is_true();
 }

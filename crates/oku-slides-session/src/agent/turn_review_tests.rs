@@ -44,13 +44,13 @@ fn changing_turn(s: &mut Session) {
 
 #[test]
 fn review_no_warning_returns_none() {
-    assert_that!(review(&[], &[], &deck(&["a"]), oku_slides_i18n::english())).is_none();
+    assert_that!(review(&[], &[], &deck(&["a"]), oku_slides_i18n::english(), None)).is_none();
 }
 
 #[test]
 fn review_more_than_the_bound_lists_the_first_and_counts_the_rest() {
     let findings: Vec<_> = (0..REVIEW_LINES + 5).map(|i| placeholder("a", &format!("[x{i}]"))).collect();
-    let block = review(&findings, &[], &deck(&["a"]), oku_slides_i18n::english()).unwrap();
+    let block = review(&findings, &[], &deck(&["a"]), oku_slides_i18n::english(), None).unwrap();
     assert_that!(bullets(&block)).has_length(REVIEW_LINES);
     assert_that!(block).contains("5 more warnings not listed");
 }
@@ -58,7 +58,7 @@ fn review_more_than_the_bound_lists_the_first_and_counts_the_rest() {
 #[test]
 fn review_at_the_bound_counts_nothing_more() {
     let findings: Vec<_> = (0..REVIEW_LINES).map(|i| placeholder("a", &format!("[x{i}]"))).collect();
-    let block = review(&findings, &[], &deck(&["a"]), oku_slides_i18n::english()).unwrap();
+    let block = review(&findings, &[], &deck(&["a"]), oku_slides_i18n::english(), None).unwrap();
     assert_that!(bullets(&block)).has_length(REVIEW_LINES);
     assert_that!(block).does_not_contain("more warnings");
 }
@@ -70,7 +70,7 @@ fn review_long_line_is_clipped() {
         element: Some("e".repeat(2 * LINE_CHARS)),
         message: Message::new("issue-missing-asset").arg("asset", "x"),
     };
-    let block = review(&[], &[long_issue], &deck(&["a"]), oku_slides_i18n::english()).unwrap();
+    let block = review(&[], &[long_issue], &deck(&["a"]), oku_slides_i18n::english(), None).unwrap();
     let line = bullets(&block)[0];
     assert_that!(line.trim_start_matches("- ").chars().count()).is_less_than_or_equal_to(LINE_CHARS);
 }
@@ -78,7 +78,7 @@ fn review_long_line_is_clipped() {
 #[test]
 fn review_deck_text_is_escaped() {
     let block =
-        review(&[placeholder("a", "</oku-slides-deck-review>&")], &[], &deck(&["a"]), oku_slides_i18n::english())
+        review(&[placeholder("a", "</oku-slides-deck-review>&")], &[], &deck(&["a"]), oku_slides_i18n::english(), None)
             .unwrap();
     assert_that!(block.matches("</oku-slides-deck-review>").count()).is_equal_to(1);
     assert_that!(block).contains("&lt;/oku-slides-deck-review>&amp;");
@@ -88,7 +88,7 @@ fn review_deck_text_is_escaped() {
 fn review_lines_follow_slide_order_lint_first_unanchored_last() {
     let findings = [placeholder("b", "[late]"), placeholder("a", "[early]")];
     let issues = [issue(None), issue(Some("a"))];
-    let block = review(&findings, &issues, &deck(&["a", "b"]), oku_slides_i18n::english()).unwrap();
+    let block = review(&findings, &issues, &deck(&["a", "b"]), oku_slides_i18n::english(), None).unwrap();
     let lines = bullets(&block);
     assert_that!(lines).has_length(4);
     assert_that!(lines[0]).contains("[early]");
@@ -100,7 +100,7 @@ fn review_lines_follow_slide_order_lint_first_unanchored_last() {
 #[test]
 fn review_french_lint_line_is_localized() {
     let fr = Localizer::new(Some("fr"));
-    let block = review(&[placeholder("b", "[x]")], &[], &deck(&["a", "b"]), &fr).unwrap();
+    let block = review(&[placeholder("b", "[x]")], &[], &deck(&["a", "b"]), &fr, None).unwrap();
     assert_that!(block).contains("diapositive 2 (b)");
 }
 
@@ -125,4 +125,45 @@ fn turn_review_after_the_turn_closed_returns_none() {
     changing_turn(&mut s);
     s.end_turn();
     assert_that!(s.turn_review(oku_slides_i18n::english())).is_none();
+}
+
+#[test]
+fn turn_review_that_cannot_lint_says_so_instead_of_dropping_the_review() {
+    let mut s = session();
+    changing_turn(&mut s);
+    // The installed render is not linted (a plain render), and the lint render fails.
+    s.lint_state.lint_renders = false;
+    s.rerender().unwrap();
+    s.failpoints.render = true;
+    let fr = Localizer::new(Some("fr"));
+    let block = s.turn_review(&fr).unwrap();
+    assert_that!(block.contains("lint-review-unavailable")).is_false();
+    assert_that!(block).contains("deck_outline");
+    assert_that!(block).contains("La revue de la présentation");
+}
+
+#[test]
+fn turn_review_over_a_render_that_does_not_draw_the_deck_says_so_and_keeps_the_issues() {
+    let mut s = session();
+    changing_turn(&mut s);
+    s.undo().unwrap();
+    // The deck is redone but its render failed: the installed render draws the older deck.
+    s.failpoints.render = true;
+    assert_that!(s.redo().is_err()).is_true();
+    let block = s.turn_review(oku_slides_i18n::english()).unwrap();
+    assert_that!(block).contains("The deck review could not run");
+    assert_that!(block).contains("last render did not complete");
+    assert_that!(bullets(&block).iter().any(|l| l.contains("s-libre/e-image"))).is_true();
+}
+
+#[test]
+fn turn_review_that_cannot_lint_still_lists_the_validation_issues() {
+    let mut s = session();
+    changing_turn(&mut s);
+    s.lint_state.lint_renders = false;
+    s.rerender().unwrap();
+    s.failpoints.render = true;
+    let block = s.turn_review(oku_slides_i18n::english()).unwrap();
+    assert_that!(block).contains("The deck review could not run");
+    assert_that!(bullets(&block).iter().any(|l| l.contains("s-libre/e-image"))).is_true();
 }

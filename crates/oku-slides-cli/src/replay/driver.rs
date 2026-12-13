@@ -446,6 +446,7 @@ fn one_step(
         agent: ran.agent,
         model: ran.model,
         lint: deck.lint,
+        lint_blocking: deck.lint_blocking,
         cache: usage_cache(&usage),
     };
     // A fallback is recorded in the step, never hidden: its turn ran on the complex agent.

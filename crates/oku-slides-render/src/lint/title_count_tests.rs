@@ -73,9 +73,16 @@ fn over_three(lang: &str, title: &str) -> Vec<(u32, u32)> {
 // Labels skip the title whole.
 #[case("en", "Step 2 of 4", vec![])]
 #[case("en", "Chapter five", vec![])]
-// Each value once; an accepted false positive.
+// Each value once.
 #[case("en", "Five risks, five fixes", vec![(5, 3)])]
-#[case("en", "Top 5 tips", vec![(5, 3)])]
+// A ranking ("top 5") picks among more items: not a count, but a count next to it still is.
+#[case("en", "Top 5 tips", vec![])]
+#[case("en", "Top five tips", vec![])]
+#[case("en", "The best 5 tips", vec![])]
+#[case("en", "Top 5 tips, five steps", vec![(5, 3)])]
+#[case("fr", "Top 5 des astuces", vec![])]
+#[case("ja", "トップ5の秘訣", vec![])]
+#[case("zh-Hans", "前5个问题", vec![])]
 // A period ending the title is not an ordinal one.
 #[case("en", "Fix these 5.", vec![(5, 3)])]
 // French: ordinal, unit, the ambiguous "neuf" left out.
@@ -98,7 +105,19 @@ fn over_three(lang: &str, title: &str) -> Vec<(u32, u32)> {
 #[case("ja", "五つの課題", vec![(5, 3)])]
 #[case("ja", "三つの課題", vec![])]
 #[case("ja", "第五項目", vec![])]
-#[case("ja", "5つの課題", vec![])]
+#[case("ja", "5つの課題", vec![(5, 3)])]
+#[case("ja", "3つの課題", vec![])]
+#[case("ja", "５つの課題", vec![(5, 3)])]
+#[case("ja", "5年の課題", vec![])]
+#[case("zh-Hans", "5个问题", vec![(5, 3)])]
+#[case("zh-Hans", "3个问题", vec![])]
+#[case("zh-Hans", "2024年计划", vec![])]
+// Native digits are read like ASCII ones.
+#[case("ar", "٥ مشاكل", vec![(5, 3)])]
+#[case("ar", "٣ مشاكل", vec![])]
+#[case("hi", "५ समस्याएं", vec![(5, 3)])]
+#[case("bn", "৫ সমস্যা", vec![(5, 3)])]
+#[case("th", "๕ ข้อ", vec![(5, 3)])]
 #[case("zh-Hans", "五个问题", vec![(5, 3)])]
 #[case("zh-Hans", "这三个问题", vec![])]
 #[case("zh-Hans", "二十个问题", vec![])]

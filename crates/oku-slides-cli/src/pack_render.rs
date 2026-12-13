@@ -91,7 +91,7 @@ pub(crate) fn render(
     let mut slot = widgets.slot(&fonts, l)?;
     slot.set_theme(Some(&layer))?;
     slot.set_results(results);
-    let compiled = slot.render(deck, &bundle.assets)?;
+    let compiled = slot.render(deck, &bundle.assets, false)?;
     Ok(Rendered::Remote { compiled, _slot: slot })
 }
 

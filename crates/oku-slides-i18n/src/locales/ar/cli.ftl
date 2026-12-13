@@ -258,6 +258,7 @@ replay-report-lint = { $total ->
     [0] فحص الشرائح: لا ملاحظات
    *[other] فحص الشرائح: { $counts }
 }
+replay-report-lint-blocking = { $errors } حاجبة
 replay-report-step-missing = الخطوة غير موجودة في هذا التشغيل
 replay-report-final-decks = العروض النهائية
 replay-report-cost-unknown = { $cost } (+{ $unknown } جولات بتكلفة غير معروفة)

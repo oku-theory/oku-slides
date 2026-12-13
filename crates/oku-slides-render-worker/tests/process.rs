@@ -74,7 +74,7 @@ fn process_render_is_identical_to_in_memory_render() {
     // Les mêmes packs intégrés : `base` et `essentiel`.
     s.set_widgets(&builtin_pack_set().unwrap(), builtin_registry(&Fonts::default()).unwrap()).unwrap();
     s.set_theme(tokens.as_ref()).unwrap();
-    let got = s.render(&roadmap(), &BTreeMap::new()).unwrap();
+    let got = s.render(&roadmap(), &BTreeMap::new(), false).unwrap();
     assert_that!(got.page_count()).is_equal_to(expected.page_count());
     for i in 0..expected.page_count() {
         assert_that!(got.svg(i).unwrap()).is_equal_to(expected.svg(i).unwrap());
@@ -114,10 +114,10 @@ fn process_killed_at_rest_is_restarted_without_error() {
     let w = worker(30_000, 4096);
     let l = Localizer::new(Some("fr"));
     let mut s = w.slot(&Fonts::default(), &l, empty()).unwrap();
-    s.render(&roadmap(), &BTreeMap::new()).unwrap();
+    s.render(&roadmap(), &BTreeMap::new(), false).unwrap();
     w.kill_for_test();
     // Mort au repos : la requête suivante relance un travailleur, sans erreur (t-340).
-    assert_that!(s.render(&roadmap(), &BTreeMap::new()).map(|c| c.page_count()).unwrap()).is_greater_than(0);
+    assert_that!(s.render(&roadmap(), &BTreeMap::new(), false).map(|c| c.page_count()).unwrap()).is_greater_than(0);
 }
 
 #[test]
@@ -128,9 +128,9 @@ fn process_killed_at_rest_does_not_blame_the_slot_pack() {
     let registry = w.probe_pack(&pack).unwrap().registry;
     let mut s = w.slot(&Fonts::default(), &l, empty()).unwrap();
     s.set_widgets(&PackSet::new(vec![pack.clone()]).unwrap_or_else(|e| panic!("{e}")), registry).unwrap();
-    s.render(&roadmap(), &BTreeMap::new()).unwrap();
+    s.render(&roadmap(), &BTreeMap::new(), false).unwrap();
     w.kill_for_test();
-    s.render(&roadmap(), &BTreeMap::new()).unwrap();
+    s.render(&roadmap(), &BTreeMap::new(), false).unwrap();
     assert_that!(w.is_faulty(&pack)).is_false();
 }
 
@@ -292,7 +292,7 @@ fn slow_query_times_out_without_blocking_render() {
     let w = worker(30_000, 4096);
     let l = Localizer::new(Some("fr"));
     let mut s = w.slot(&Fonts::default(), &l, empty()).unwrap();
-    let pages = s.render(&roadmap(), &BTreeMap::new()).unwrap().page_count();
+    let pages = s.render(&roadmap(), &BTreeMap::new(), false).unwrap().page_count();
     let still_running = !slow.is_finished();
     let refused = slow.join().unwrap().unwrap();
 

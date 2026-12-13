@@ -1,4 +1,4 @@
-//! Slide lint over MCP: a write's reply warns of what it brought, `deck_outline` of every slide's.
+//! Slide lint over MCP: a write's reply lists the errors and warnings it brought, `deck_outline` of every slide's.
 #![expect(clippy::panic, reason = "test helpers fail through panic!, out of reach of allow-panic-in-tests")]
 mod common;
 
@@ -16,8 +16,10 @@ async fn apply_placeholder_title_reply_warns_untrusted() {
     let c = server(&h).await;
     let reply = json_of(&call(&c, "apply", placeholder_title()).await);
     assert_that!(reply["untrusted"]).is_equal_to(json!(true));
-    let warnings = reply["warnings"].as_array().unwrap_or_else(|| panic!("no warnings: {reply}"));
-    let text: Vec<&str> = warnings.iter().filter_map(|w| w.as_str()).collect();
+    // A placeholder left in is blocking: an error, not an advisory warning.
+    assert_that!(reply.get("warnings").is_none()).is_true();
+    let errors = reply["errors"].as_array().unwrap_or_else(|| panic!("no errors: {reply}"));
+    let text: Vec<&str> = errors.iter().filter_map(|w| w.as_str()).collect();
     assert_that!(text.iter().any(|w| w.contains("s-ch1") && w.contains("[Chapter name]"))).is_true();
 }
 
@@ -30,7 +32,7 @@ async fn apply_elsewhere_does_not_repeat_an_old_warning() {
         json!({ "ops": [{ "op": "set_param", "target": { "slide": "s-libre" }, "param": "title", "value": "Plain" }] });
     let reply = json_of(&call(&c, "apply", other).await);
     let repeated =
-        reply["warnings"].as_array().is_some_and(|w| w.iter().any(|w| w.to_string().contains("[Chapter name]")));
+        reply["errors"].as_array().is_some_and(|w| w.iter().any(|w| w.to_string().contains("[Chapter name]")));
     assert_that!(repeated).is_false();
 }
 
@@ -43,7 +45,7 @@ async fn deck_outline_lists_a_slides_warnings() {
     assert_that!(outline["untrusted"]).is_equal_to(json!(true));
     let slides = outline["slides"].as_array().unwrap_or_else(|| panic!("no slides: {outline}"));
     let ch1 = slides.iter().find(|s| s["id"] == "s-ch1").unwrap_or_else(|| panic!("no s-ch1"));
-    assert_that!(ch1["warnings"].to_string()).contains("[Chapter name]");
+    assert_that!(ch1["errors"].to_string()).contains("[Chapter name]");
 }
 
 #[tokio::test(flavor = "multi_thread")]

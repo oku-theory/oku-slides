@@ -151,7 +151,7 @@ fn step_section(body: &mut String, done: &StepRecord, step: Option<&Step>, refs:
         put!(body, "<p class=\"warning\">{}</p>\n", tw(l, "replay-report-warning", &[("text", w)]));
     }
     if let Some(counts) = &done.lint {
-        put!(body, "<p class=\"muted\">{}</p>\n", lint_line(counts, l));
+        put!(body, "<p class=\"muted\">{}</p>\n", lint_line(counts, done.lint_blocking, l));
     }
     if !matches!(done.stop, StopReason::EndTurn) && !done.skipped {
         let reason = format!("{:?}", done.stop);
@@ -168,11 +168,17 @@ fn step_section(body: &mut String, done: &StepRecord, step: Option<&Step>, refs:
     body.push_str("</p>\n</section>\n");
 }
 
-/// A step's slide lint counts in one line (HTML): the rules with findings, by their key.
-pub(crate) fn lint_line(counts: &BTreeMap<String, u32>, l: &Localizer) -> String {
+/// A step's slide lint counts in one line (HTML): the rules with findings, by their key, and
+/// how many block when the run recorded it.
+pub(crate) fn lint_line(counts: &BTreeMap<String, u32>, blocking: Option<u32>, l: &Localizer) -> String {
     let found: Vec<String> = counts.iter().filter(|(_, n)| **n > 0).map(|(k, n)| format!("{k} {n}")).collect();
     let total: u32 = counts.values().fold(0, |sum, n| sum.saturating_add(*n));
-    escape(&l.tr_with("replay-report-lint", &[("total", total.into()), ("counts", found.join(", ").into())]))
+    let mut line = l.tr_with("replay-report-lint", &[("total", total.into()), ("counts", found.join(", ").into())]);
+    if let Some(errors) = blocking.filter(|n| *n > 0) {
+        let blocking = l.tr_with("replay-report-lint-blocking", &[("errors", errors.into())]);
+        line = format!("{line} ({blocking})");
+    }
+    escape(&line)
 }
 
 #[expect(clippy::cast_precision_loss, reason = "a duration shown to a tenth of a second")]

@@ -138,13 +138,7 @@ impl Tools {
             Err(r) => return r,
         };
         let l = self.localizer.current();
-        let ran = self
-            .with_session(move |s| {
-                let mark = s.lint_mark();
-                let played = play(s, way, steps);
-                Ok((played, s.write_check(&mark, &l)))
-            })
-            .await;
+        let ran = self.with_session(move |s| s.checked(&l, |s| Ok(play(s, way, steps)))).await;
         let (played, check) = match ran {
             Ok((p, check)) => (Played { done: p.done, refused: p.refused.map(|e| SessionSnafu.into_error(e)) }, check),
             Err(e) => return self.fail_with(&e),

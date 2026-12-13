@@ -104,13 +104,7 @@ impl Tools {
     /// moved join the reply ([`with_checks`]).
     async fn change_told(&self, req: Request, untrusted_error: bool) -> CallToolResult {
         let l = self.localizer.current();
-        let done = self
-            .with_folding(move |s| {
-                let mark = s.lint_mark();
-                let snapshot = s.handle_by_agent(req.clone())?;
-                Ok((snapshot, s.write_check(&mark, &l)))
-            })
-            .await;
+        let done = self.with_folding(move |s| s.checked(&l, |s| s.handle_by_agent(req.clone()))).await;
         let ok = done.is_ok();
         let result = match done {
             Ok((snapshot, check)) => {
@@ -207,13 +201,7 @@ impl Tools {
         f: impl FnOnce(&mut oku_slides_session::Session) -> oku_slides_session::Result<()> + Send + 'static,
     ) -> CallToolResult {
         let l = self.localizer.current();
-        let done = self
-            .on_packs(move |s| {
-                let mark = s.lint_mark();
-                f(s)?;
-                Ok(s.write_check(&mark, &l))
-            })
-            .await;
+        let done = self.on_packs(move |s| s.checked(&l, f).map(|((), check)| check)).await;
         match done {
             Ok(check) => self.packs_changed(check).await,
             Err(e) => self.fail_with(&e),

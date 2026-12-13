@@ -88,7 +88,7 @@ fn worker_renders_differing_decks_under_its_memory_limit() {
     let pid = worker.worker_pid_for_test();
     assert_that!(pid).is_some();
     for n in 0..RENDERS {
-        let pages = slot.render(&deck(n), &BTreeMap::new()).map(|c| c.page_count());
+        let pages = slot.render(&deck(n), &BTreeMap::new(), false).map(|c| c.page_count());
         asserting(&format!("render {n}")).that(&pages.map_err(|e| e.kind())).is_ok_containing(SLIDES);
         asserting(&format!("worker after render {n}")).that(&worker.worker_pid_for_test()).is_equal_to(pid);
     }

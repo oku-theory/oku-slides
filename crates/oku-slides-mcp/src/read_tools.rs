@@ -4,14 +4,14 @@ use std::collections::HashMap;
 
 use oku_slides_core::PackKind;
 use oku_slides_session::Request;
-use oku_slides_session::lint::{Finding, lines};
+use oku_slides_session::lint::{Finding, LintSeverity, lines};
 use rust_mcp_sdk::schema::CallToolResult;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use snafu::ResultExt;
 
-use crate::lint_reply::MAX_WARNINGS;
+use crate::lint_reply::{MAX_ERRORS, MAX_WARNINGS, put_lines};
 use crate::tool_error::{ResponseSnafu, ToolError};
 use crate::tools::{SlideId, Tools, png, text};
 
@@ -36,6 +36,8 @@ impl Tools {
         let l = self.localizer.current();
         let r = self
             .with_session(move |s| {
+                // A lint that cannot be had never fails the outline: it says so.
+                let unavailable = s.lint_gap(&l).map(|reason| l.tr_with("lint-unavailable", &[("reason", reason.into())]));
                 let snap = s.snapshot();
                 let deck = s.deck();
                 let mut found: HashMap<&str, Vec<Finding>> = HashMap::new();
@@ -56,10 +58,11 @@ impl Tools {
                         });
                         if let Some(findings) = found.get(sl.id) {
                             warned = true;
-                            let shown = &findings[..findings.len().min(MAX_WARNINGS)];
-                            slide["warnings"] = json!(lines(shown, deck, &l));
-                            if findings.len() > shown.len() {
-                                slide["more_warnings"] = json!(findings.len() - shown.len());
+                            let (errors, advisories): (Vec<Finding>, Vec<Finding>) =
+                                findings.iter().cloned().partition(|f| f.kind.severity() == LintSeverity::Error);
+                            if let Some(fields) = slide.as_object_mut() {
+                                put_lines(fields, "errors", "more_errors", lines(&errors, deck, &l), MAX_ERRORS);
+                                put_lines(fields, "warnings", "more_warnings", lines(&advisories, deck, &l), MAX_WARNINGS);
                             }
                         }
                         slide
@@ -97,6 +100,9 @@ impl Tools {
                 if warned {
                     // Lint warnings quote deck text.
                     outline["untrusted"] = json!(true);
+                }
+                if let Some(unavailable) = unavailable {
+                    outline["lint_unavailable"] = json!(unavailable);
                 }
                 Ok(outline)
             })

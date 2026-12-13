@@ -2,7 +2,7 @@ use serde_json::json;
 use speculoos::prelude::*;
 
 use super::fixture::{deck, elem, layout, no_lists, slide, zone};
-use super::{Finding, FindingKind, LintThresholds, OverflowSide, ParamFault, lint};
+use super::{Finding, FindingKind, LintSeverity, LintThresholds, OverflowSide, ParamFault, lint};
 
 #[test]
 fn finding_kind_keys_match_their_variants() {
@@ -15,6 +15,21 @@ fn finding_kind_keys_match_their_variants() {
         FindingKind::Param { param: "weights".into(), fault: ParamFault::WeightsCount { parts: 2, columns: 3 } },
     ];
     assert_that!(kinds.iter().map(FindingKind::key).collect::<Vec<_>>()).is_equal_to(FindingKind::KEYS.to_vec());
+}
+
+#[test]
+fn finding_kind_severity_errors_are_overflow_placeholder_and_param() {
+    let kinds = [
+        FindingKind::Underfilled { fill_pct: 1 },
+        FindingKind::Overflow { side: OverflowSide::Page, pt: 0 },
+        FindingKind::Overlap { with: "b".into(), pct: 1 },
+        FindingKind::Placeholder { field: "f".into(), text: "[t]".into() },
+        FindingKind::TitleCount { said: 5, shown: 3 },
+        FindingKind::Param { param: "weights".into(), fault: ParamFault::ZeroTotal },
+    ];
+    let errors: Vec<&str> =
+        kinds.iter().filter(|k| k.severity() == LintSeverity::Error).map(FindingKind::key).collect();
+    assert_that!(errors).is_equal_to(vec!["overflow", "placeholder", "param"]);
 }
 
 #[test]

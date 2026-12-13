@@ -228,6 +228,7 @@ replay-report-lint = { $total ->
     [0] 幻灯片检查：无问题
    *[other] 幻灯片检查：{ $counts }
 }
+replay-report-lint-blocking = { $errors } 阻断
 replay-report-step-missing = 此次运行中没有该步骤
 replay-report-final-decks = 最终演示文稿
 replay-report-cost-unknown = { $cost }（另有费用未知的 { $unknown }轮）

@@ -111,8 +111,8 @@ impl Session {
                 &self.registry,
             )?),
         };
-        let compiled =
-            crate::deck_theme::render_themed(renderer, deck, &layer, &self.doc.sources.assets).context(RenderSnafu)?;
+        let compiled = crate::deck_theme::render_themed(renderer, deck, &layer, &self.doc.sources.assets, false)
+            .context(RenderSnafu)?;
         let layout = compiled.layout();
         deck.slides
             .iter()

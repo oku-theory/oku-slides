@@ -68,7 +68,7 @@ fn set_widgets_two_packs_renders_both_namespaces() {
     // La slide lit les jetons de composant d'`essentiel` : la couche de thème les porte.
     let essentiel = (BuiltinPack::Essentiel.namespace(), BuiltinPack::Essentiel.component_defaults().unwrap());
     slot.set_theme(Some(&theme_layer([(&essentiel.0, essentiel.1)], []))).unwrap();
-    let compiled = slot.render(&deck_with(&["acme", "beta"]), &BTreeMap::new()).unwrap();
+    let compiled = slot.render(&deck_with(&["acme", "beta"]), &BTreeMap::new(), false).unwrap();
     let mut ids: Vec<String> = compiled.layout().boxes.iter().map(|b| b.id.clone()).collect();
     ids.sort();
     assert_that!(ids).is_equal_to(vec!["e-acme".to_owned(), "e-beta".to_owned()]);
@@ -168,7 +168,7 @@ fn render_looping(packs: Vec<PackWidgets>) -> (RenderErrorKind, bool, bool) {
     let registry = w.registry_of(&set).unwrap();
     let mut slot = w.slot(&Fonts::default(), &Localizer::new(Some("fr")), empty()).unwrap();
     slot.set_widgets(&set, registry).unwrap();
-    let kind = slot.render(&looping_deck(), &BTreeMap::new()).unwrap_err().kind();
+    let kind = slot.render(&looping_deck(), &BTreeMap::new(), false).unwrap_err().kind();
     (kind, w.is_faulty(&looping), w.is_faulty(&acme))
 }
 

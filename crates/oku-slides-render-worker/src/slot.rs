@@ -34,8 +34,6 @@ pub struct RenderSlot {
     pack_epoch: u64,
     /// The query results the next renders read ([`RenderSlot::set_results`]).
     results: Results,
-    /// Whether the worker lints this slot's renders ([`RenderSlot::lint_renders`]).
-    lint: bool,
 }
 
 impl std::fmt::Debug for RenderSlot {
@@ -47,22 +45,7 @@ impl std::fmt::Debug for RenderSlot {
 impl RenderSlot {
     /// L'emplacement `id`, ouvert dans le travailleur ; `accuse` : `false` pour un essai.
     pub(crate) fn opened(worker: RenderWorker, id: SlotId, registry: Arc<WidgetRegistry>, accuse: bool) -> Self {
-        Self {
-            worker,
-            id,
-            registry,
-            chart_palette: Vec::new(),
-            accuse,
-            pack_epoch: 0,
-            results: Results::new(),
-            lint: false,
-        }
-    }
-
-    /// Has the worker lint every later render of this slot ([`RemoteCompiled::lint`]): the
-    /// deck's slot, not previews or trials, whose findings no one reads.
-    pub fn lint_renders(&mut self) {
-        self.lint = true;
+        Self { worker, id, registry, chart_palette: Vec::new(), accuse, pack_epoch: 0, results: Results::new() }
     }
 
     /// Rendered widgets: those of the packs of `set` (none, if empty).
@@ -146,14 +129,22 @@ impl RenderSlot {
         self.results = results;
     }
 
-    /// Renders `deck` under a new generation.
+    /// Renders `deck` under a new generation; `with_lint`: the worker lints this render
+    /// ([`RemoteCompiled::lint`]), as only the deck's render does when something reads its
+    /// findings (an agent write, the outline, a replay step), never a keystroke's render, a
+    /// preview or a trial.
     ///
     /// # Errors
     ///
     /// Fails (`pack_disabled`) if a pack of the slot is at fault, if the
     /// compilation fails, or if the worker does not start, dies or exceeds its bounds.
     /// Fails (`frame`) if the worker still lacks assets after resending them once.
-    pub fn render(&mut self, deck: &Deck, assets: &BTreeMap<String, Vec<u8>>) -> Result<RemoteCompiled, RenderError> {
+    pub fn render(
+        &mut self,
+        deck: &Deck,
+        assets: &BTreeMap<String, Vec<u8>>,
+        with_lint: bool,
+    ) -> Result<RemoteCompiled, RenderError> {
         let mut link = self.worker.link();
         if self.accuse
             && let Some(pack) = faulty_pack(&link, self.id)
@@ -170,7 +161,7 @@ impl RenderSlot {
             return Err(RenderError::pack_disabled(pack));
         }
         let ids: Vec<String> = assets.keys().cloned().collect();
-        let req = render_request(self.id, deck, ids.clone(), &self.results, self.lint);
+        let req = render_request(self.id, deck, ids.clone(), &self.results, with_lint);
         let mut resent = false;
         let mut data_resent = false;
         let header = loop {

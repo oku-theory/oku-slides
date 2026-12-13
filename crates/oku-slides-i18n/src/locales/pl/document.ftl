@@ -226,6 +226,9 @@ lint-param-span-columns = { $at }: { $param } obejmuje { $span ->
     }, więc pierwsza komórka jest rysowana w pojedynczym rozmiarze; dodaj kolumny albo wybierz wartość obejmującą jedną kolumnę
 lint-unchanged-slides = { $slides }: renderowanie się nie zmieniło, więc nic, co widzi użytkownik, się nie zmieniło; nie zgłaszaj tego jako wykonanego; sprawdź, czy układ lub widżet odczytuje to, co ustawiono (ramka w slocie przepływu, parametr ignorowany przez jego tryb)
 lint-unchanged-deck = wygląd prezentacji się zmienił, ale renderowanie żadnego slajdu nie, więc nic, co widzi użytkownik, się nie zmieniło; nie zgłaszaj tego jako wykonanego; sprawdź, czy slajd odczytuje to, co ustawiono (token, którego nie używa żaden widżet, motyw już obowiązujący)
+lint-unavailable = Zapis został wykonany, ale lint slajdów nie mógł się uruchomić ({ $reason }), więc nie zgłaszamy żadnych ustaleń: sprawdź prezentację przez deck_outline, zanim uznasz ją za czystą.
+lint-reason-stale = ostatnie renderowanie prezentacji nie zakończyło się
+lint-review-unavailable = Przegląd prezentacji nie mógł się uruchomić ({ $reason }), więc nic nie wiadomo o jej ostrzeżeniach: sprawdź prezentację przez deck_outline, zanim uznasz ją za czystą.
 lint-count-2 = dwa, dwie, dwóch, dwóm, dwoma
 lint-count-3 = trzy, trzech, trzem, trzema
 lint-count-4 = cztery, czterech, czterem, czterema
@@ -237,3 +240,4 @@ lint-count-9 = dziewięć, dziewięciu
 lint-count-10 = dziesięć, dziesięciu
 lint-count-measures = lat, lata, rok, roku, miesięcy, miesiące, miesiąc, tygodni, tygodnie, tydzień, dni, dzień, godzin, godziny, minut, minuty, sekund, mln, milionów, miliony, milion, mld, miliardów, tys, tysięcy, tysiące, razy, procent, kg, km, gb, tb, mb, usd, eur, zł, pln, euro, dolarów, stycznia, lutego, marca, kwietnia, maja, czerwca, lipca, sierpnia, września, października, listopada, grudnia
 lint-count-labels = krok, etap, faza, część, rozdział, strona, slajd, sekcja, poziom, runda, wersja, dzień, tydzień, rok, kwartał, nr, z, moduł, lekcja, załącznik, rysunek, tabela, punkt
+lint-count-ranks = top, najlepsze, najlepszych, najgorsze

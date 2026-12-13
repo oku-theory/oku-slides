@@ -242,6 +242,7 @@ replay-report-lint = { $total ->
     [0] स्लाइड जाँच: कोई समस्या नहीं
    *[other] स्लाइड जाँच: { $counts }
 }
+replay-report-lint-blocking = { $errors } अवरोधक
 replay-report-step-missing = यह चरण इस रन में नहीं है
 replay-report-final-decks = अंतिम डेक
 replay-report-cost-unknown = { $cost } (+अज्ञात लागत वाले { $unknown } पास)

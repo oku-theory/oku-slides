@@ -205,6 +205,9 @@ lint-param-span-columns = { $at }: de { $param } beslaat { $span ->
     }, dus de eerste cel wordt op enkele grootte getekend; voeg kolommen toe of kies een waarde die één kolom beslaat
 lint-unchanged-slides = { $slides }: de weergave is niet veranderd, dus niets wat de gebruiker ziet is veranderd; meld het niet als gedaan; controleer of de lay-out of widget leest wat is ingesteld (een kader in een doorloopslot, een parameter die de modus negeert)
 lint-unchanged-deck = het uiterlijk van de presentatie is veranderd maar de weergave van geen enkele dia, dus niets wat de gebruiker ziet is veranderd; meld het niet als gedaan; controleer of een dia leest wat is ingesteld (een token dat geen widget gebruikt, een thema dat al actief is)
+lint-unavailable = Het schrijven is gedaan, maar de slide-lint kon niet draaien ({ $reason }), dus er wordt geen bevinding gemeld: controleer de presentatie met deck_outline voordat je zegt dat ze schoon is.
+lint-reason-stale = de laatste weergave van de presentatie is niet voltooid
+lint-review-unavailable = De controle van de presentatie kon niet draaien ({ $reason }), dus er is niets bekend over de waarschuwingen: controleer de presentatie met deck_outline voordat je zegt dat ze schoon is.
 lint-count-2 = twee
 lint-count-3 = drie
 lint-count-4 = vier
@@ -216,3 +219,4 @@ lint-count-9 = negen
 lint-count-10 = tien
 lint-count-measures = jaar, jaren, maanden, maand, weken, week, dagen, dag, uur, uren, minuten, minuut, seconden, miljoen, miljard, duizend, keer, maal, procent, kg, km, gb, tb, mb, usd, eur, euro, dollar, januari, februari, maart, april, mei, juni, juli, augustus, september, oktober, november, december
 lint-count-labels = stap, fase, deel, hoofdstuk, pagina, dia, sectie, niveau, ronde, versie, dag, week, jaar, kwartaal, nr, van, module, les, bijlage, figuur, tabel, punt, nummer
+lint-count-ranks = top, beste, slechtste

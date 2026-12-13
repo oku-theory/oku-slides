@@ -65,7 +65,7 @@ fn fixture_deck() -> oku_slides_core::Deck {
 }
 
 /// The roadmap with a placeholder in its chapter slide's title, rendered with `lint`.
-fn lint_findings(lint: bool) -> Vec<oku_slides_render::Finding> {
+fn lint_findings(lint: bool) -> Option<Vec<oku_slides_render::Finding>> {
     let mut h = Harness::new();
     assert!(matches!(h.call(&Request::OpenSlot { slot: 1, fonts: vec![] }, &[]).0, Response::Ok));
     let mut deck = fixture_deck();
@@ -82,7 +82,7 @@ fn lint_findings(lint: bool) -> Vec<oku_slides_render::Finding> {
 fn serve_render_with_lint_returns_the_deck_findings() {
     let placeholder =
         oku_slides_render::FindingKind::Placeholder { field: "title".into(), text: "[Chapter name]".into() };
-    let findings = lint_findings(true);
+    let findings = lint_findings(true).unwrap();
     assert_that!(findings.iter().any(|f| f.slide == "s-ch1" && f.kind == placeholder)).is_true();
 }
 
@@ -104,7 +104,7 @@ fn serve_render_lint_reads_title_counts_in_the_worker_language() {
     let req =
         Request::Render { slot: 1, deck: Box::new(deck), assets: vec![], data: vec![], results: vec![], lint: true };
     let findings = match h.call(&req, &[]).0 {
-        Response::Compiled(header) => header.lint,
+        Response::Compiled(header) => header.lint.unwrap(),
         other => panic!("{other:?}"),
     };
     let count = oku_slides_render::FindingKind::TitleCount { said: 5, shown: 3 };
@@ -127,7 +127,7 @@ fn serve_render_lint_reports_a_stack_ratio_of_the_wrong_length() {
     let req =
         Request::Render { slot: 1, deck: Box::new(deck), assets: vec![], data: vec![], results: vec![], lint: true };
     let findings = match h.call(&req, &[]).0 {
-        Response::Compiled(header) => header.lint,
+        Response::Compiled(header) => header.lint.unwrap(),
         other => panic!("{other:?}"),
     };
     let fault = oku_slides_render::ParamFault::WeightsCount { parts: 2, columns: 3 };
@@ -137,8 +137,8 @@ fn serve_render_lint_reports_a_stack_ratio_of_the_wrong_length() {
 }
 
 #[test]
-fn serve_render_without_lint_returns_no_findings() {
-    assert_that!(lint_findings(false)).is_empty();
+fn serve_render_without_lint_asks_for_no_lint() {
+    assert_that!(lint_findings(false)).is_none();
 }
 
 #[test]
@@ -482,7 +482,7 @@ fn serve_hello_answers_the_worker_protocol_version() {
 fn protocol_version_matches_constant() {
     let mut h = Harness::new();
     let (resp, _) = h.call(&Request::Hello { version: PROTOCOL_VERSION, canary: None, bases: None }, &[]);
-    assert_that!(PROTOCOL_VERSION).is_equal_to(15);
+    assert_that!(PROTOCOL_VERSION).is_equal_to(16);
     assert_that!(matches!(resp, Response::Hello { version, .. } if version == PROTOCOL_VERSION)).is_true();
 }
 

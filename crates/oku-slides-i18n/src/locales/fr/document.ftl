@@ -204,6 +204,9 @@ lint-param-span-columns = { $at } : son { $param } couvre { $span ->
     }, la première cellule est donc dessinée à taille simple ; ajoutez des colonnes, ou choisissez une valeur qui n’en couvre qu’une
 lint-unchanged-slides = { $slides } : le rendu n’a pas changé, donc rien de ce que voit l’utilisateur n’a changé ; ne l’annoncez pas comme fait ; vérifiez que la mise en page ou le widget lit ce qui a été réglé (un cadre dans un emplacement en flux, un paramètre que son mode ignore)
 lint-unchanged-deck = l’apparence de la présentation a changé mais le rendu d’aucune diapositive, donc rien de ce que voit l’utilisateur n’a changé ; ne l’annoncez pas comme fait ; vérifiez qu’une diapositive lit ce qui a été réglé (un jeton qu’aucun widget n’utilise, un thème déjà en vigueur)
+lint-unavailable = L’écriture est faite, mais le lint des diapositives n’a pas pu s’exécuter ({ $reason }) : aucun constat n’est rapporté ; vérifiez la présentation avec deck_outline avant de la dire propre.
+lint-reason-stale = le dernier rendu de la présentation n’a pas abouti
+lint-review-unavailable = La revue de la présentation n’a pas pu s’exécuter ({ $reason }) : on ne sait rien de ses avertissements ; vérifiez la présentation avec deck_outline avant de la dire propre.
 lint-count-2 = deux
 lint-count-3 = trois
 lint-count-4 = quatre
@@ -216,3 +219,4 @@ lint-count-9 = { "" }
 lint-count-10 = dix
 lint-count-measures = ans, an, années, année, mois, semaines, semaine, jours, jour, heures, heure, h, minutes, minute, min, secondes, millions, million, milliards, milliard, mille, k, m, md, fois, kg, km, go, to, mo, eur, euros, euro, usd, dollars, janvier, février, mars, avril, mai, juin, juillet, août, septembre, octobre, novembre, décembre
 lint-count-labels = étape, phase, partie, chapitre, page, slide, diapositive, section, niveau, tour, version, jour, semaine, année, trimestre, n°, no, sur, module, leçon, annexe, figure, tableau, point, numéro, acte, saison, épisode
+lint-count-ranks = top, meilleur, meilleurs, meilleures, pires

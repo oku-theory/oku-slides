@@ -229,6 +229,7 @@ replay-report-lint = { $total ->
     [0] kiểm tra trang chiếu: không có vấn đề
    *[other] kiểm tra trang chiếu: { $counts }
 }
+replay-report-lint-blocking = { $errors } chặn
 replay-report-step-missing = bước không có trong lần chạy này
 replay-report-final-decks = Các bộ trang chiếu cuối
 replay-report-cost-unknown = { $cost } (+{ $unknown } lượt chấm chưa rõ chi phí)

@@ -228,6 +228,7 @@ replay-report-lint = { $total ->
     [0] 슬라이드 검사: 문제 없음
    *[other] 슬라이드 검사: { $counts }
 }
+replay-report-lint-blocking = { $errors } 차단
 replay-report-step-missing = 이 실행에 없는 단계
 replay-report-final-decks = 최종 덱
 replay-report-cost-unknown = { $cost } (+비용 미확인 { $unknown }회)

@@ -17,10 +17,11 @@ fn numbers(locale: &str) -> Vec<(u32, Vec<String>)> {
 fn own_forms_every_locale_defines_every_count_key() {
     for locale in available() {
         let own = Localizer::build(locale, None);
-        for key in (2..=10)
-            .map(|n| format!("lint-count-{n}"))
-            .chain(["lint-count-measures".into(), "lint-count-labels".into()])
-        {
+        for key in (2..=10).map(|n| format!("lint-count-{n}")).chain([
+            "lint-count-measures".into(),
+            "lint-count-labels".into(),
+            "lint-count-ranks".into(),
+        ]) {
             assert_that!(own.has(&key)).named(&format!("{locale} {key}")).is_true();
         }
         for (n, forms) in numbers(locale) {
@@ -29,6 +30,7 @@ fn own_forms_every_locale_defines_every_count_key() {
         }
         assert_that!(own_forms(locale, "lint-count-measures")).named(locale).is_not_empty();
         assert_that!(own_forms(locale, "lint-count-labels")).named(locale).is_not_empty();
+        assert_that!(own_forms(locale, "lint-count-ranks")).named(locale).is_not_empty();
     }
 }
 

@@ -31,7 +31,7 @@ The replica is authoritative; `SourceBundle.deck` is only a view of it, used for
   (`PackFiles::theme`, `verified_theme`). `PackScope`, packs only (`library` default, unwritten; `deck`: an import's).
 - `theme_chain.rs`: `ThemePin`, `linearize` (post-order, each theme once, the deck's last), `check_closure`.
   `token_spec.rs`: `Control` (an editor control), `ComponentToken` (a pack manifest `tokens` entry). `capabilities.rs`: `Capabilities::of`, what a version holds (items, requires, tokens, fonts, profiles, code bytes).
-- `sources.rs`: `SourceBundle` (`SOURCES_VERSION`); its zip in `sources_zip.rs`: Loro snapshot, assets, fonts, `<kind>/<hex>/
+- `sources.rs`: `SourceBundle` (`SOURCES_VERSION`; `deck_generation`, fresh at every view replacement); its zip in `sources_zip.rs`: Loro snapshot, assets, fonts, `<kind>/<hex>/
   {<kind>.json, <kind>/<name>.typ}` per `PackKind` (`sources_packs.rs`), `themes/<hex>/theme.json` (`sources_themes.rs`, pins
   checked against manifests and closure), `usage.jsonl` (read last, own cap, never fails), `bases/<hex>.parquet` (`sources_bases.rs`, `BaseFiles`: the current bases, then those tags pin while within the deck's base budget, a missing or unfitting one logged and left out, named by `to_zip_pinned`; `kept_bases`), `data/<key hex>.json` query results (`sources_results.rs`: `CachedResult` naming its base in `bases/`, within the deck's base budget; a bad entry dropped, logged), all add-only, verified on read
   (a forged version reported once, as a namespace under both kinds), unioned on merge; reads bounded by `SourceLimits`.

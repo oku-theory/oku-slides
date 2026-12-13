@@ -463,10 +463,8 @@ pub struct Session {
     /// Apparence tirée du dernier rendu.
     appearance: Appearance,
     compiled: Option<RemoteCompiled>,
-    /// Renders installed so far: a write's lint knows whether its render landed.
-    renders: u64,
-    /// The deck state `compiled` drew, so a write's lint knows whether it still holds.
-    drawn: lint::Drawn,
+    /// What the slide lint knows of the renders: see [`lint::LintState`].
+    lint_state: lint::LintState,
     /// The base cells the renders' list views read, for the session's own list reads (`list_read`).
     list_cache: list_cache::ListCache,
     svg_cache: HashMap<u128, Arc<str>>,
@@ -692,8 +690,7 @@ impl Session {
             edit_seq: 0,
             app_fonts,
             compiled: None,
-            renders: 0,
-            drawn: lint::Drawn::default(),
+            lint_state: lint::LintState::default(),
             list_cache: list_cache::ListCache::default(),
             svg_cache: HashMap::new(),
             ui: UiState::default(),
@@ -875,8 +872,7 @@ impl Session {
         self.appearance = compiled.layout().tokens.as_ref().map(appearance).unwrap_or_default();
         self.list_cache.absorb(compiled.base_cells());
         self.compiled = Some(compiled);
-        self.renders = self.renders.wrapping_add(1);
-        self.drawn = lint::Drawn::of(self.deck());
+        self.lint_state.installed(self.doc.sources.deck_generation());
     }
 
     /// `export` sur le rendu installé. Une poignée périmée (processus de

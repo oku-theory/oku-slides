@@ -278,6 +278,11 @@ pub struct StepRecord {
     /// `None`: not recorded (a run older than the lint, or a deck never rendered).
     #[serde(default)]
     pub lint: Option<BTreeMap<String, u32>>,
+    /// How many of those findings block, as the lint's own severity says
+    /// (`oku_slides_session::lint::blocking`), the others being advisories (t-2009); `None`: not
+    /// recorded (a run older than the field), so unknown: never counted as 0 or as all.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lint_blocking: Option<u32>,
     /// The turn's input tokens split by prompt cache; `None`: unknown (a run older than the
     /// field, or an agent that reports no cache read or write), never 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -327,6 +332,13 @@ impl StepRecord {
     #[must_use]
     pub fn lint_total(&self) -> Option<u32> {
         self.lint.as_ref().map(|c| c.values().fold(0_u32, |sum, n| sum.saturating_add(*n)))
+    }
+
+    /// The number of blocking slide lint findings after the step: the ones an agent must fix, as
+    /// opposed to advisories (t-2009); `None` when the run did not record it.
+    #[must_use]
+    pub fn lint_errors(&self) -> Option<u32> {
+        self.lint_blocking
     }
 }
 

@@ -242,6 +242,7 @@ replay-report-lint = { $total ->
     [0] স্লাইড যাচাই: কোনো সমস্যা নেই
    *[other] স্লাইড যাচাই: { $counts }
 }
+replay-report-lint-blocking = { $errors } বাধাদায়ক
 replay-report-step-missing = এই রানে ধাপটি নেই
 replay-report-final-decks = চূড়ান্ত ডেক
 replay-report-cost-unknown = { $cost } (+অজানা খরচের { $unknown } পাস)

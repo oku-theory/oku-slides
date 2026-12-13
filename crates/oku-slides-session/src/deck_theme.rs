@@ -299,15 +299,17 @@ pub(crate) fn strict_sources_layer(themes: &ThemeLibrary, sources: &SourceBundle
     compose_layer(themes, |v| sources.packs.get(v), |v| sources.themes.get(v), sources.deck(), LayerReading::Strict)
 }
 
-/// Rend `deck` dans `slot` avec le calque `layer` (posé seulement s'il change).
+/// Rend `deck` dans `slot` avec le calque `layer` (posé seulement s'il change) ; `lint` : le rendu
+/// porte le lint.
 pub(crate) fn render_themed(
     slot: &mut RenderSlot,
     deck: &Deck,
     layer: &Map<String, Value>,
     assets: &BTreeMap<String, Vec<u8>>,
+    lint: bool,
 ) -> std::result::Result<RemoteCompiled, RenderError> {
     slot.set_theme(Some(layer))?;
-    slot.render(deck, assets)
+    slot.render(deck, assets, lint)
 }
 
 impl Session {
@@ -332,7 +334,7 @@ impl Session {
             )?),
         };
         renderer.set_results(results);
-        Ok(render_themed(renderer, deck, layer, &self.doc.sources.assets).context(RenderSnafu)?)
+        Ok(render_themed(renderer, deck, layer, &self.doc.sources.assets, false).context(RenderSnafu)?)
     }
 
     /// Le thème du deck de l'utilisateur, même pendant l'édition d'un pack.

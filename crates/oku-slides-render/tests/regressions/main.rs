@@ -28,6 +28,7 @@ mod issue_1953_chart_group_space_the_font_draws;
 mod issue_1970_body_fills_the_slide;
 mod issue_1975_structure_widgets;
 mod issue_2013_cover_title_holds_descenders;
+mod issue_2038_title_count_ranks_and_native_digits;
 mod issue_2043_new_widgets_on_painted_slides;
 mod issue_2044_key_figures;
 mod issue_2045_stack_weights_align;

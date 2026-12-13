@@ -242,6 +242,7 @@ replay-report-lint = { $total ->
     [0] lint dos slides: nenhum problema
    *[other] lint dos slides: { $counts }
 }
+replay-report-lint-blocking = { $errors } bloqueantes
 replay-report-step-missing = etapa ausente desta execução
 replay-report-final-decks = Decks finais
 replay-report-cost-unknown = { $cost } (+{ $unknown } passadas de custo desconhecido)

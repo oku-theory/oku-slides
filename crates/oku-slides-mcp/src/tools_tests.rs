@@ -627,7 +627,9 @@ fn only_write_tools_describe_the_reply_checks() {
 
 #[test]
 fn write_checks_name_every_reply_field() {
-    for field in ["unchanged", "warnings", "more_warnings", "slides", "untrusted"] {
+    for field in
+        ["unchanged", "errors", "more_errors", "warnings", "more_warnings", "lint_unavailable", "slides", "untrusted"]
+    {
         assert_that!(WRITE_CHECKS).contains(field);
     }
 }

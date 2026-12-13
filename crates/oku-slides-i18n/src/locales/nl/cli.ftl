@@ -242,6 +242,7 @@ replay-report-lint = { $total ->
     [0] dia-lint: geen bevindingen
    *[other] dia-lint: { $counts }
 }
+replay-report-lint-blocking = { $errors } blokkerend
 replay-report-step-missing = stap niet in deze uitvoering
 replay-report-final-decks = Eindecks
 replay-report-cost-unknown = { $cost } (+{ $unknown } rondes met onbekende kosten)

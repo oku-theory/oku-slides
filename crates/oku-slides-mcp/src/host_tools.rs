@@ -151,9 +151,8 @@ impl Tools {
                 let Some(event) = packs_event_for(&s.deck_packs()?, &pack, action) else {
                     return Ok(PackUpdated::NotOffered);
                 };
-                let mark = s.lint_mark();
-                s.packs_action(event)?;
-                Ok(PackUpdated::Done(s.write_check(&mark, &l)))
+                let ((), check) = s.checked(&l, |s| s.packs_action(event))?;
+                Ok(PackUpdated::Done(check))
             })
             .await;
         match done {

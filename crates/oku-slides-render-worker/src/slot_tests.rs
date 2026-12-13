@@ -73,12 +73,12 @@ fn one_cell_edit_sends_frame_under_64_kib() {
     let w = worker();
     let mut slot = w.slot(&Fonts::default(), &Localizer::new(Some("fr")), Arc::new(WidgetRegistry::default())).unwrap();
     let mut deck = worst_case_deck();
-    slot.render(&deck, &BTreeMap::new()).unwrap();
+    slot.render(&deck, &BTreeMap::new(), false).unwrap();
     let first = std::mem::take(&mut w.link().written);
     let big = deck.data.get_mut("big").unwrap();
     set_cell(Arc::make_mut(big).table_mut().unwrap(), "r7", "c1", DataCell::Number(-1.0));
 
-    slot.render(&deck, &BTreeMap::new()).unwrap();
+    slot.render(&deck, &BTreeMap::new(), false).unwrap();
 
     let second = std::mem::take(&mut w.link().written);
     assert_that!(first.iter().max().copied()).is_some().is_greater_than(1 << 20);
@@ -116,7 +116,7 @@ fn builtin_slot(w: &RenderWorker) -> crate::RenderSlot {
 }
 
 fn page(slot: &mut crate::RenderSlot, deck: &oku_slides_core::Deck) -> String {
-    slot.render(deck, &BTreeMap::new()).unwrap().svg(0).unwrap()
+    slot.render(deck, &BTreeMap::new(), false).unwrap().svg(0).unwrap()
 }
 
 /// → an overlay edit over a compacted data (a base) reaches both views: the page equals the one
@@ -186,8 +186,8 @@ fn render_same_pages_with_or_without_knowledge() {
     );
     let mut slot = worker.slot(&Fonts::default(), &Localizer::new(Some("en")), Arc::default()).unwrap();
     let hashes = |c: &RemoteCompiled| (0..c.page_count()).map(|i| c.page_hash(i)).collect::<Vec<_>>();
-    let with = slot.render(&with_knowledge(), &BTreeMap::new()).unwrap();
-    let without = slot.render(&tiny_deck(), &BTreeMap::new()).unwrap();
+    let with = slot.render(&with_knowledge(), &BTreeMap::new(), false).unwrap();
+    let without = slot.render(&tiny_deck(), &BTreeMap::new(), false).unwrap();
     assert_that!(with.page_count()).is_greater_than(0);
     assert_that!(hashes(&with)).is_equal_to(hashes(&without));
 }

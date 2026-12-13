@@ -242,6 +242,7 @@ replay-report-lint = { $total ->
     [0] slide lint: no findings
    *[other] slide lint: { $counts }
 }
+replay-report-lint-blocking = { $errors } blocking
 replay-report-step-missing = step not in this run
 replay-report-final-decks = Final decks
 replay-report-cost-unknown = { $cost } (+{ $unknown } turns of unknown cost)

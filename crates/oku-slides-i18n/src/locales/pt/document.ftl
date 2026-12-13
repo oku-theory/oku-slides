@@ -205,6 +205,9 @@ lint-param-span-columns = { $at }: o seu { $param } ocupa { $span ->
     }, então a primeira célula é desenhada em tamanho simples; adicione colunas ou escolha um valor que ocupe uma coluna
 lint-unchanged-slides = { $slides }: a renderização não mudou, então nada do que o usuário vê mudou; não relate como feito; verifique se o layout ou o widget lê o que foi definido (um quadro num slot de fluxo, um parâmetro que seu modo ignora)
 lint-unchanged-deck = a aparência da apresentação mudou mas a renderização de nenhum slide, então nada do que o usuário vê mudou; não relate como feito; verifique se um slide lê o que foi definido (um token que nenhum widget usa, um tema já em vigor)
+lint-unavailable = A escrita foi feita, mas o lint dos slides não pôde ser executado ({ $reason }), então nenhum achado é relatado: verifique a apresentação com deck_outline antes de dizer que está limpa.
+lint-reason-stale = a última renderização da apresentação não foi concluída
+lint-review-unavailable = A revisão da apresentação não pôde ser executada ({ $reason }), então nada se sabe sobre os seus avisos: verifique a apresentação com deck_outline antes de dizer que está limpa.
 lint-count-2 = dois, duas
 lint-count-3 = três
 lint-count-4 = quatro
@@ -216,3 +219,4 @@ lint-count-9 = nove
 lint-count-10 = dez
 lint-count-measures = anos, ano, meses, mês, semanas, semana, dias, dia, horas, hora, minutos, minuto, segundos, milhões, milhão, mil, bilhões, bilhão, vezes, kg, km, gb, tb, mb, usd, brl, reais, real, dólares, janeiro, fevereiro, março, abril, maio, junho, julho, agosto, setembro, outubro, novembro, dezembro
 lint-count-labels = passo, etapa, fase, parte, capítulo, página, slide, seção, nível, rodada, versão, dia, semana, ano, trimestre, nº, n.º, de, módulo, aula, anexo, figura, tabela, ponto, número
+lint-count-ranks = top, melhores, piores

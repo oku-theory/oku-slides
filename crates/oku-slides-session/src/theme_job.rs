@@ -135,7 +135,7 @@ fn thumbnails(
 
 /// The SVG of the scene's slide, its deck rendered with `layer`; `None` if it has no page.
 fn thumbnail_svg(slot: &mut RenderSlot, scene: &Scene<'_>, layer: &Map<String, Value>) -> Result<Option<String>> {
-    let compiled = render_themed(slot, scene.deck, layer, scene.assets).context(RenderSnafu)?;
+    let compiled = render_themed(slot, scene.deck, layer, scene.assets, false).context(RenderSnafu)?;
     let Some(page) = compiled.layout().page_of(scene.shown) else { return Ok(None) };
     Ok(Some(compiled.svg(page - 1).context(RenderSnafu)?))
 }

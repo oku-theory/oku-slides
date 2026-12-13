@@ -242,6 +242,7 @@ replay-report-lint = { $total ->
     [0] Folien-Lint: keine Befunde
    *[other] Folien-Lint: { $counts }
 }
+replay-report-lint-blocking = { $errors } blockierend
 replay-report-step-missing = Schritt nicht in diesem Lauf
 replay-report-final-decks = Endgültige Decks
 replay-report-cost-unknown = { $cost } (+{ $unknown } Durchgänge mit unbekannten Kosten)

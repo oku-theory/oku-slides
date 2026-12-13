@@ -459,14 +459,12 @@ impl Worker {
             chart_palette: s.renderer.chart_palette().to_vec(),
             base_cells: s.renderer.base_cells().to_vec(),
             undrawn_charts: s.renderer.undrawn_charts().to_vec(),
-            lint: if lint {
+            lint: lint.then(|| {
                 let thresholds = &oku_slides_render::LintThresholds::DEFAULT;
                 // The lists this render read: a stored flat list is a binding, linted on its items.
                 let lists = s.renderer.lists();
                 oku_slides_render::lint(&deck, lists, compiled.layout(), thresholds, self.lang.as_deref())
-            } else {
-                Vec::new()
-            },
+            }),
         };
         s.generations.insert(generation, compiled);
         s.last_assets = assets;

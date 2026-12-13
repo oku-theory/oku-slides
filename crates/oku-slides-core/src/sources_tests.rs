@@ -667,6 +667,24 @@ fn bundle_1mib() -> SourceBundle {
 }
 
 #[test]
+fn sources_deck_generation_changes_with_every_view_change() {
+    let mut b = bundle_1mib();
+    let first = b.deck_generation();
+    assert_that!(b.deck_generation()).is_equal_to(first);
+    b.apply(titled(b.deck(), "Edited"), "title", None).unwrap();
+    let applied = b.deck_generation();
+    assert_that!(applied).is_not_equal_to(first);
+    assert_that!(b.undo().unwrap()).is_true();
+    let undone = b.deck_generation();
+    assert_that!(undone).is_not_equal_to(applied);
+    assert_that!(b.redo().unwrap()).is_true();
+    assert_that!(b.deck_generation()).is_not_equal_to(undone);
+    b.apply_silent(titled(b.deck(), "Silent")).unwrap();
+    assert_that!(b.deck_generation()).is_not_equal_to(applied);
+    assert_that!(bundle_1mib().deck_generation()).is_not_equal_to(first);
+}
+
+#[test]
 fn sources_slide_edit_keeps_bundle_and_generation() {
     let mut b = bundle_1mib();
     let generation = b.knowledge_generation();

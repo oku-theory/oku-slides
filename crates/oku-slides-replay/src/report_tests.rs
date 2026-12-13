@@ -68,6 +68,7 @@ fn step(id: u32) -> StepRecord {
         agent: None,
         model: None,
         lint: None,
+        lint_blocking: None,
         cache: None,
     }
 }
@@ -283,6 +284,26 @@ fn report_lint_counts_in_french_name_the_rules_found() {
     let html = render_report(&run(vec![s]), &scenario("p", "n"), &References::default(), &fr);
     assert_that!(html.as_str()).contains("lint des diapositives : overflow 2");
     assert_that!(html.as_str()).does_not_contain("overlap 0");
+}
+
+#[test]
+fn report_lint_counts_say_how_many_findings_block() {
+    let mut s = step(1);
+    s.lint = Some([("overflow".to_owned(), 2), ("underfilled".to_owned(), 3)].into());
+    s.lint_blocking = Some(2);
+    let fr = oku_slides_i18n::Localizer::new(Some("fr"));
+    let html = render_report(&run(vec![s.clone()]), &scenario("p", "n"), &References::default(), &fr);
+    assert_that!(html.as_str()).contains("overflow 2, underfilled 3 (2 bloquants)");
+    s.lint = Some([("underfilled".to_owned(), 3)].into());
+    s.lint_blocking = Some(0);
+    let html = render_report(&run(vec![s.clone()]), &scenario("p", "n"), &References::default(), &fr);
+    assert_that!(html.as_str()).does_not_contain("bloquants");
+    // An older run recorded the counts but not the blocking figure: unknown, so not told.
+    s.lint = Some([("overflow".to_owned(), 2)].into());
+    s.lint_blocking = None;
+    let html = render_report(&run(vec![s]), &scenario("p", "n"), &References::default(), &fr);
+    assert_that!(html.as_str()).contains("overflow 2");
+    assert_that!(html.as_str()).does_not_contain("bloquants");
 }
 
 #[test]

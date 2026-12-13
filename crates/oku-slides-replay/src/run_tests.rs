@@ -42,6 +42,7 @@ fn step(id: u32, cost_usd: Option<f64>) -> StepRecord {
         agent: None,
         model: None,
         lint: None,
+        lint_blocking: None,
         cache: None,
     }
 }
@@ -447,4 +448,19 @@ fn step_record_cache_round_trips_and_is_absent_when_unknown() {
     let old = serde_json::to_value(step(2, None)).unwrap_or_else(|e| panic!("{e}"));
     assert_that!(old.get("cache")).is_none();
     assert_that!(serde_json::from_value::<StepRecord>(old).map(|s| s.cache)).is_ok().is_none();
+}
+
+#[test]
+fn step_record_lint_errors_are_the_recorded_blocking_figure() {
+    let mut s = step(1, None);
+    s.lint = Some([("overflow".to_owned(), 2), ("placeholder".to_owned(), 1), ("underfilled".to_owned(), 4)].into());
+    s.lint_blocking = Some(3);
+    assert_that!(s.lint_errors()).is_equal_to(Some(3));
+    assert_that!(s.lint_total()).is_equal_to(Some(7));
+    // A run recorded before the figure: unknown, never guessed from the counts.
+    let mut json = serde_json::to_value(&s).unwrap_or_else(|e| panic!("{e}"));
+    json.as_object_mut().map(|o| o.remove("lint_blocking"));
+    let old: StepRecord = serde_json::from_value(json).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(old.lint_total()).is_equal_to(Some(7));
+    assert_that!(old.lint_errors()).is_none();
 }

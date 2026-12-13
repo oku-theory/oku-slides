@@ -101,6 +101,8 @@ pub struct SourceBundle {
     deck: Deck,
     /// Changes, to a value never seen before, whenever the view's knowledge bundle changes.
     knowledge_generation: u64,
+    /// Changes, to a value never seen before, whenever the view is replaced.
+    deck_generation: u64,
     /// An application that sent `Changed` failed: the doc's knowledge root may be partly
     /// written, so the next application sends `Changed` whatever its bundle.
     knowledge_unsynced: bool,
@@ -166,12 +168,14 @@ impl SourceBundle {
         let replica = DeckReplica::new(&deck, registry).context(ReplicaSnafu)?;
         let (assets, fonts, packs, themes, usage, bases) = Default::default();
         let knowledge_generation = fresh_generation();
+        let deck_generation = fresh_generation();
         let knowledge_unsynced = false;
         let results = BTreeMap::new();
         Ok(Self {
             replica,
             deck,
             knowledge_generation,
+            deck_generation,
             knowledge_unsynced,
             assets,
             fonts,
@@ -205,6 +209,7 @@ impl SourceBundle {
             replica,
             deck,
             knowledge_generation: fresh_generation(),
+            deck_generation: fresh_generation(),
             knowledge_unsynced: false,
             assets,
             fonts,
@@ -325,6 +330,16 @@ impl SourceBundle {
     /// As [`okf_bundle`](crate::knowledge::okf_bundle): a path that does not parse is a bug.
     pub fn okf_bundle(&self) -> Result<OkfBundle, SourcesError> {
         crate::knowledge::okf_bundle(&self.deck.knowledge, &self.assets)
+    }
+
+    /// The deck view's generation: equal values mean the same view, so what is derived from it
+    /// (a hash per slide) is kept while it holds.
+    ///
+    /// Fresh, process-wide, at creation and every time the view is replaced (apply, undo,
+    /// redo, restore, merge), even by an equal deck.
+    #[must_use]
+    pub fn deck_generation(&self) -> u64 {
+        self.deck_generation
     }
 
     /// The knowledge bundle's generation: equal values mean an unchanged bundle.
@@ -469,6 +484,7 @@ impl SourceBundle {
             }
         }
         self.deck = deck;
+        self.deck_generation = fresh_generation();
         self.debug_assert_view_matches_replica();
         Ok(())
     }
@@ -565,6 +581,7 @@ impl SourceBundle {
             self.knowledge_generation = fresh_generation();
         }
         self.deck = deck;
+        self.deck_generation = fresh_generation();
     }
 
     /// Nombre maximal d'étapes d'annulation conservées ; `0` vaut `1`.

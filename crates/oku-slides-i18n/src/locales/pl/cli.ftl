@@ -251,6 +251,7 @@ replay-report-lint = { $total ->
     [0] lint slajdów: brak uwag
    *[other] lint slajdów: { $counts }
 }
+replay-report-lint-blocking = { $errors } blokujące
 replay-report-step-missing = kroku nie ma w tym przebiegu
 replay-report-final-decks = Prezentacje końcowe
 replay-report-cost-unknown = { $cost } (+{ $unknown } ocen o nieznanym koszcie)

@@ -48,8 +48,8 @@ pub struct RemoteCompiled {
     base_cells: Vec<BaseCells>,
     /// The deck's charts it could not draw.
     undrawn_charts: Vec<UndrawnChart>,
-    /// The slide lint of this generation, if its slot asked for it.
-    lint: Vec<Finding>,
+    /// The slide lint of this generation; `None` when its render did not ask for it.
+    lint: Option<Vec<Finding>>,
     /// `None` pour une copie de test, qui ne libère rien.
     _release: Option<Release>,
 }
@@ -163,11 +163,12 @@ impl RemoteCompiled {
         &self.undrawn_charts
     }
 
-    /// The slide lint of this generation, in deck order; empty unless its slot lints
-    /// ([`RenderSlot::lint_renders`](crate::RenderSlot::lint_renders)).
+    /// The slide lint of this generation, in deck order; `None` unless its render asked for it
+    /// (`with_lint` of [`RenderSlot::render`](crate::RenderSlot::render)): linting costs, so
+    /// only the renders whose findings are read do it (t-2012).
     #[must_use]
-    pub fn lint(&self) -> &[Finding] {
-        &self.lint
+    pub fn lint(&self) -> Option<&[Finding]> {
+        self.lint.as_deref()
     }
 
     /// SVG of a page (0-based).

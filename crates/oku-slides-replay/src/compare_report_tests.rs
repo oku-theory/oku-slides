@@ -74,6 +74,7 @@ fn run(agent: &str, headline: f32, answer: bool) -> RunRecord {
             agent: None,
             model: None,
             lint: None,
+            lint_blocking: None,
             cache: None,
         }],
         final_judged: Some(verdict(headline, EVIL)),

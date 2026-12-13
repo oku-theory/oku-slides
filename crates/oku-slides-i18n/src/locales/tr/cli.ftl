@@ -241,6 +241,7 @@ replay-report-lint = { $total ->
     [0] slayt denetimi: bulgu yok
    *[other] slayt denetimi: { $counts }
 }
+replay-report-lint-blocking = { $errors } engelleyici
 replay-report-step-missing = adım bu çalıştırmada yok
 replay-report-final-decks = Son sunumlar
 replay-report-cost-unknown = { $cost } (+maliyeti bilinmeyen { $unknown } geçiş)

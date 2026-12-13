@@ -95,6 +95,6 @@ fn a_slot_reopened_with_forgotten_fonts_sends_them_again() {
     let _other = slot_with(&w, &Fonts::default());
     let mut again = slot_with(&w, &Fonts::new([carlito.clone()]));
     assert_that!(w.link().sent_fonts.contains(&id(&carlito))).is_true();
-    let compiled = again.render(&crate::test_packs::tiny_deck(), &std::collections::BTreeMap::new()).unwrap();
+    let compiled = again.render(&crate::test_packs::tiny_deck(), &std::collections::BTreeMap::new(), false).unwrap();
     assert_that!(compiled.svg(0).unwrap()).starts_with("<svg");
 }

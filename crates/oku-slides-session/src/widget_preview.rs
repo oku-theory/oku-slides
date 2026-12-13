@@ -158,7 +158,7 @@ impl PreviewSlot {
         {
             return Ok(png.clone());
         }
-        let png = render_themed(&mut self.slot, &bare, layer, assets)?.png(0, CROP_PIXEL_PER_PT)?;
+        let png = render_themed(&mut self.slot, &bare, layer, assets, false)?.png(0, CROP_PIXEL_PER_PT)?;
         self.bare = Some((key, png.clone()));
         Ok(png)
     }
@@ -403,7 +403,7 @@ impl Session {
         // Posé avant chaque rendu : après une relance, le rejeu a pu l'écarter.
         let attempt = (|| -> std::result::Result<WidgetPreview, RenderError> {
             preview.slot.set_widgets(set, registry.clone())?;
-            let compiled = render_themed(&mut preview.slot, deck, &layer, assets)?;
+            let compiled = render_themed(&mut preview.slot, deck, &layer, assets, false)?;
             let diagnostics = compiled.warnings.iter().map(WidgetDiagnostic::of).collect();
             // Seul un widget d'élément a une boîte : celle de l'élément d'aperçu.
             let cell = compiled.layout().boxes.iter().find(|b| b.id == PREVIEW_ELEMENT).map(|b| PreviewBox {

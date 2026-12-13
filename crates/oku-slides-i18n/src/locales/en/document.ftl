@@ -204,6 +204,9 @@ lint-param-span-columns = { $at }: its { $param } spans { $span ->
     }, so the first cell is drawn at single size; add columns, or pick a value that spans one column
 lint-unchanged-slides = { $slides }: the render did not change, so nothing the user sees changed; do not report it as done; check that the layout or widget reads what was set (a frame in a flow slot, a param its mode ignores)
 lint-unchanged-deck = the deck's look changed but no slide's render did, so nothing the user sees changed; do not report it as done; check that a slide reads what was set (a token no widget uses, a theme already in effect)
+lint-unavailable = The write is done, but the slide lint could not run ({ $reason }), so no finding is reported: check the deck with deck_outline before saying it is clean.
+lint-reason-stale = the deck's last render did not complete
+lint-review-unavailable = The deck review could not run ({ $reason }), so nothing is known about the deck's warnings: check the deck with deck_outline before saying it is clean.
 lint-count-2 = two
 lint-count-3 = three
 lint-count-4 = four
@@ -215,3 +218,4 @@ lint-count-9 = nine
 lint-count-10 = ten
 lint-count-measures = years, year, months, month, weeks, week, days, day, hours, hour, minutes, minute, seconds, million, millions, billion, billions, thousand, thousands, hundred, percent, times, k, m, bn, kg, km, gb, tb, mb, usd, eur, gbp, dollars, euros, pounds, january, february, march, april, may, june, july, august, september, october, november, december, jan, feb, mar, apr, jun, jul, aug, sep, sept, oct, nov, dec, am, pm
 lint-count-labels = step, phase, part, chapter, page, slide, section, stage, level, round, version, day, week, year, quarter, q, no, nr, of, module, lesson, unit, appendix, figure, table, item, number
+lint-count-ranks = top, best, worst

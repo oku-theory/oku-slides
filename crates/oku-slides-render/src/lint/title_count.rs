@@ -35,6 +35,10 @@ struct Words {
     measures: Vec<String>,
     /// Words making a number right after them a label ("step 2").
     labels: Vec<String>,
+    /// Words making a number right after them a ranking ("top 5"), not a count.
+    ranks: Vec<String>,
+    /// Counters of forms written without spaces (`つ` of `五つ`), which a digit may carry (`5つ`).
+    counters: Vec<String>,
 }
 
 static WORDS: LazyLock<Mutex<HashMap<&'static str, Arc<Words>>>> = LazyLock::new(Mutex::default);
@@ -48,16 +52,24 @@ impl Words {
     fn of(code: &str) -> Self {
         let numbers: Vec<(u32, Vec<String>)> =
             (2..=10).map(|n| (n, own_forms(code, &format!("lint-count-{n}")))).collect();
-        let stems = numbers
+        let split: Vec<(String, String)> = numbers
             .iter()
             .flat_map(|(n, forms)| forms.iter().map(move |f| (*n, f)))
             .filter(|(_, f)| f.chars().next().is_some_and(unspaced))
-            .map(|(n, f)| stem(f, numbers.iter().filter(|(m, _)| *m != n).flat_map(|(_, fs)| fs)))
-            .filter(|s| !s.is_empty())
+            .map(|(n, f)| {
+                let stem = stem(f, numbers.iter().filter(|(m, _)| *m != n).flat_map(|(_, fs)| fs));
+                let counter = f[stem.len()..].to_owned();
+                (stem, counter)
+            })
+            .filter(|(stem, _)| !stem.is_empty())
             .collect();
+        let stems = split.iter().map(|(stem, _)| stem.clone()).collect();
+        let counters: BTreeSet<String> = split.into_iter().map(|(_, c)| c).filter(|c| !c.is_empty()).collect();
         Self {
             numbers,
             stems,
+            ranks: own_forms(code, "lint-count-ranks"),
+            counters: counters.into_iter().collect(),
             measures: own_forms(code, "lint-count-measures"),
             labels: own_forms(code, "lint-count-labels"),
         }
@@ -187,6 +199,9 @@ fn counts(title: &str, words: &Words, thresholds: &LintThresholds) -> BTreeSet<u
         if ends_with_word(before.trim_end(), &words.labels) {
             return BTreeSet::new();
         }
+        if ends_with_word(before.trim_end(), &words.ranks) {
+            continue;
+        }
         let measured =
             starts_with_word(after.trim_start(), &words.measures) || ends_with_word(before.trim_end(), &words.measures);
         if !measured && range.contains(&value) {
@@ -218,8 +233,25 @@ fn candidates(title: &str, words: &Words) -> Vec<(usize, usize, u32)> {
             value = value.saturating_mul(10).saturating_add(u64::from(d));
             end = chars.next().map_or(end, |(i, c)| i + c.len_utf8());
         }
-        if standalone(&title[..start], &title[end..]) {
-            out.push((start, end, u32::try_from(value).unwrap_or(u32::MAX)));
+        let value = u32::try_from(value).unwrap_or(u32::MAX);
+        let after = &title[end..];
+        if let Some(counter) = words.counters.iter().find(|c| after.starts_with(c.as_str())) {
+            // "5つ": the counter makes the digits a count. What follows is another word of an
+            // unspaced script ("5つの", "5个问题"; a compound is a `measures` word), but never a
+            // letter, joined digits, an ordinal or an amount glued to it ("5个A", "5个3.5").
+            let rest = &after[counter.len()..];
+            let continues = match rest.chars().next() {
+                Some(c) if unspaced(c) => true,
+                Some(c) if digit(c).is_some() => false,
+                _ => standalone("", rest),
+            };
+            // A word of an unspaced script right before the digits is no glue ("課題は5つ"), a
+            // letter of another script is ("A5つ").
+            if continues && standalone(title[..start].trim_end_matches(unspaced), "") {
+                out.push((start, end + counter.len(), value));
+            }
+        } else if standalone(&title[..start], after) {
+            out.push((start, end, value));
         }
     }
     out
@@ -286,13 +318,16 @@ fn unspaced(c: char) -> bool {
         | 0xF900..=0xFAFF | 0xFF66..=0xFF9F | 0x20000..=0x2FA1F)
 }
 
-/// The value of an ASCII or fullwidth digit.
+/// The first code point (the zero) of each Unicode decimal digit block: ASCII, Arabic-Indic,
+/// Devanagari, Bengali, Thai, fullwidth and the other native digit sets.
+const ZEROS: &[u32] = &[
+    0x30, 0x660, 0x6F0, 0x7C0, 0x966, 0x9E6, 0xA66, 0xAE6, 0xB66, 0xBE6, 0xC66, 0xCE6, 0xD66, 0xDE6, 0xE50, 0xED0,
+    0xF20, 0x1040, 0x1090, 0x17E0, 0x1810, 0xFF10,
+];
+
+/// The value of a decimal digit of any script.
 fn digit(c: char) -> Option<u32> {
-    match c {
-        '0'..='9' => c.to_digit(10),
-        '０'..='９' => Some(c as u32 - '０' as u32),
-        _ => None,
-    }
+    ZEROS.iter().find(|zero| (**zero..**zero + 10).contains(&(c as u32))).map(|zero| c as u32 - zero)
 }
 
 #[cfg(test)]

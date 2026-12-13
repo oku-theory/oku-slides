@@ -228,6 +228,7 @@ replay-report-lint = { $total ->
     [0] スライド検査：指摘なし
    *[other] スライド検査：{ $counts }
 }
+replay-report-lint-blocking = { $errors } ブロッキング
 replay-report-step-missing = この実行にないステップ
 replay-report-final-decks = 最終デッキ
 replay-report-cost-unknown = { $cost } (+コスト不明の回 { $unknown })

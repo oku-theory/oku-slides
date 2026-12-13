@@ -49,6 +49,7 @@ fn step(id: u32, headline: Option<f32>) -> StepRecord {
         agent: None,
         model: None,
         lint: None,
+        lint_blocking: None,
         cache: None,
     }
 }
@@ -280,7 +281,9 @@ fn compare_lint_delta_is_the_last_steps_against_first_run() {
     let mut a = run("claude", &[(1, None)], None);
     let mut b = run("codex", &[(1, None)], None);
     a.steps[0].lint = Some([("overflow".to_owned(), 3)].into());
+    a.steps[0].lint_blocking = Some(3);
     b.steps[0].lint = Some([("overflow".to_owned(), 1), ("placeholder".to_owned(), 0)].into());
+    b.steps[0].lint_blocking = Some(1);
     let c = compare(&dirs(vec![a, b])).unwrap_or_else(|e| panic!("{e}"));
     assert_that!(c.runs[1].lint).is_equal_to(Some(1));
     assert_that!(c.runs[1].lint_delta).is_equal_to(Some(-2));
@@ -294,4 +297,29 @@ fn compare_lint_unrecorded_has_no_delta() {
     let c = compare(&dirs(vec![a, b])).unwrap_or_else(|e| panic!("{e}"));
     assert_that!(c.runs[0].lint).is_none();
     assert_that!(c.runs[1].lint_delta).is_none();
+}
+
+#[test]
+fn compare_lint_of_an_older_run_with_counts_but_no_blocking_figure_is_unknown() {
+    let mut a = run("claude", &[(1, None)], None);
+    let mut b = run("codex", &[(1, None)], None);
+    a.steps[0].lint = Some([("overflow".to_owned(), 1), ("underfilled".to_owned(), 5)].into());
+    b.steps[0].lint = Some([("overflow".to_owned(), 1)].into());
+    b.steps[0].lint_blocking = Some(1);
+    let c = compare(&dirs(vec![a, b])).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(c.runs[0].lint).is_none();
+    assert_that!(c.runs[1].lint_delta).is_none();
+}
+
+#[test]
+fn compare_lint_counts_blocking_findings_only() {
+    let mut a = run("claude", &[(1, None)], None);
+    let mut b = run("codex", &[(1, None)], None);
+    a.steps[0].lint = Some([("overflow".to_owned(), 1), ("underfilled".to_owned(), 5)].into());
+    a.steps[0].lint_blocking = Some(1);
+    b.steps[0].lint = Some([("overflow".to_owned(), 1), ("underfilled".to_owned(), 0)].into());
+    b.steps[0].lint_blocking = Some(1);
+    let c = compare(&dirs(vec![a, b])).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(c.runs[0].lint).is_equal_to(Some(1));
+    assert_that!(c.runs[1].lint_delta).is_equal_to(Some(0));
 }

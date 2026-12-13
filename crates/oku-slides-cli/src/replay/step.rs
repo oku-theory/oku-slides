@@ -150,6 +150,8 @@ pub(crate) struct DeckState {
     pub warnings: Vec<String>,
     /// Slide lint findings per rule; `None` before any render.
     pub lint: Option<BTreeMap<String, u32>>,
+    /// How many of those block ([`oku_slides_session::lint::blocking`]); `None` with `lint`.
+    pub lint_blocking: Option<u32>,
     /// Each slide's id, page hash and picture, in order.
     pub slides: Vec<(String, Option<u128>, Picture)>,
 }
@@ -161,8 +163,10 @@ pub(crate) fn capture(
     checkpoint: &Path,
     l: &Localizer,
 ) -> Result<DeckState> {
-    let (snapshot, warnings, lint, slides) = tab.session(l, |s| {
-        let lint = s.lint().map(oku_slides_session::lint::counts);
+    let (snapshot, warnings, lint, lint_blocking, slides) = tab.session(l, |s| {
+        let found = s.linted()?;
+        let lint = found.map(oku_slides_session::lint::counts);
+        let lint_blocking = found.map(oku_slides_session::lint::blocking);
         let (snapshot, warnings, pages) = {
             let view = s.snapshot();
             let warnings: Vec<String> = view.warnings.iter().map(|w| w.text.clone()).collect();
@@ -179,11 +183,11 @@ pub(crate) fn capture(
             slides.push((id, hash, picture));
         }
         s.save_copy(checkpoint)?;
-        Ok((snapshot, warnings, lint, slides))
+        Ok((snapshot, warnings, lint, lint_blocking, slides))
     })?;
     let snapshot = snapshot
         .map_err(|e| eyre!(localize_replay(&ReplayError::write(&checkpoint.with_file_name("deck.json"), e), l)))?;
-    Ok(DeckState { snapshot, warnings, lint, slides })
+    Ok(DeckState { snapshot, warnings, lint, lint_blocking, slides })
 }
 
 /// Writes the new PNGs; returns every slide's shot and updates `previous`.

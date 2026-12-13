@@ -204,6 +204,9 @@ lint-param-span-columns = { $at }: { $param } überspannt { $span ->
     }, daher wird die erste Zelle in einfacher Größe gezeichnet; Spalten hinzufügen oder einen Wert wählen, der eine Spalte überspannt
 lint-unchanged-slides = { $slides }: Das Rendering hat sich nicht geändert, also hat sich nichts geändert, was der Nutzer sieht; melden Sie es nicht als erledigt; prüfen Sie, ob das Layout oder Widget liest, was gesetzt wurde (ein Rahmen in einem Fluss-Slot, ein Parameter, den sein Modus ignoriert)
 lint-unchanged-deck = Das Aussehen der Präsentation hat sich geändert, aber das Rendering keiner Folie, also hat sich nichts geändert, was der Nutzer sieht; melden Sie es nicht als erledigt; prüfen Sie, ob eine Folie liest, was gesetzt wurde (ein Token, das kein Widget nutzt, ein bereits aktives Theme)
+lint-unavailable = Der Schreibvorgang ist erledigt, aber das Folien-Lint konnte nicht laufen ({ $reason }), daher wird kein Befund gemeldet: prüfen Sie die Präsentation mit deck_outline, bevor Sie sie für sauber erklären.
+lint-reason-stale = das letzte Rendering der Präsentation wurde nicht abgeschlossen
+lint-review-unavailable = Die Prüfung der Präsentation konnte nicht laufen ({ $reason }), über ihre Warnungen ist nichts bekannt: prüfen Sie die Präsentation mit deck_outline, bevor Sie sie für sauber erklären.
 lint-count-2 = zwei
 lint-count-3 = drei
 lint-count-4 = vier
@@ -215,3 +218,4 @@ lint-count-9 = neun
 lint-count-10 = zehn
 lint-count-measures = jahre, jahren, jahr, monate, monaten, monat, wochen, woche, tage, tagen, tag, stunden, stunde, minuten, minute, sekunden, millionen, million, mio, milliarden, milliarde, mrd, tausend, prozent, mal, kg, km, gb, tb, mb, usd, eur, euro, dollar, januar, jänner, februar, märz, april, mai, juni, juli, august, september, oktober, november, dezember, uhr
 lint-count-labels = schritt, phase, teil, kapitel, seite, folie, abschnitt, stufe, level, runde, version, tag, woche, jahr, quartal, nr, von, modul, lektion, anhang, abbildung, tabelle, punkt, nummer
+lint-count-ranks = top, beste, besten, schlechteste

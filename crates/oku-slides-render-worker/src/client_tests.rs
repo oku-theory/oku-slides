@@ -61,8 +61,25 @@ fn handles_are_send_and_worker_is_sync() {
 fn slot_render_then_svg_returns_svg() {
     let w = worker(10_000);
     let mut s = slot(&w);
-    let c = s.render(&tiny_deck(), &BTreeMap::new()).unwrap();
+    let c = s.render(&tiny_deck(), &BTreeMap::new(), false).unwrap();
     assert_that!(c.svg(0).unwrap()).starts_with("<svg");
+}
+
+#[test]
+fn a_failed_linted_render_leaves_no_lint_to_the_next_plain_render() {
+    let w = worker(300);
+    let pack = looping_layouts();
+    let registry = w.probe_pack(&pack).unwrap().registry;
+    let mut s = slot(&w);
+    s.set_widgets(&PackSet::new(vec![pack.clone()]).unwrap(), registry).unwrap();
+    let deck = looping_deck();
+    assert_that!(s.render(&deck, &BTreeMap::new(), true).unwrap_err().kind()).is_equal_to(RenderErrorKind::Timeout);
+    // Refused before any request (the pack is disabled): its lint is not left for the next render.
+    assert_that!(s.render(&deck, &BTreeMap::new(), true).unwrap_err().kind())
+        .is_equal_to(RenderErrorKind::PackDisabled);
+    s.set_widgets(&PackSet::new(Vec::new()).unwrap(), empty()).unwrap();
+    assert_that!(s.render(&tiny_deck(), &BTreeMap::new(), false).unwrap().lint()).is_none();
+    assert_that!(s.render(&tiny_deck(), &BTreeMap::new(), true).unwrap().lint()).is_some();
 }
 
 #[test]
@@ -163,9 +180,10 @@ fn render_with_looping_widget_times_out_then_is_disabled_without_retry() {
     let mut s = slot(&w);
     s.set_widgets(&PackSet::new(vec![pack.clone()]).unwrap(), registry).unwrap();
     let deck = looping_deck();
-    assert_that!(s.render(&deck, &BTreeMap::new()).unwrap_err().kind()).is_equal_to(RenderErrorKind::Timeout);
+    assert_that!(s.render(&deck, &BTreeMap::new(), false).unwrap_err().kind()).is_equal_to(RenderErrorKind::Timeout);
     let started = std::time::Instant::now();
-    assert_that!(s.render(&deck, &BTreeMap::new()).unwrap_err().kind()).is_equal_to(RenderErrorKind::PackDisabled);
+    assert_that!(s.render(&deck, &BTreeMap::new(), false).unwrap_err().kind())
+        .is_equal_to(RenderErrorKind::PackDisabled);
     assert_that!(started.elapsed()).is_less_than(std::time::Duration::from_millis(100));
 }
 
@@ -173,10 +191,10 @@ fn render_with_looping_widget_times_out_then_is_disabled_without_retry() {
 fn dropping_remote_compiled_releases_its_generation() {
     let w = worker(10_000);
     let mut s = slot(&w);
-    let first = s.render(&tiny_deck(), &BTreeMap::new()).unwrap();
+    let first = s.render(&tiny_deck(), &BTreeMap::new(), false).unwrap();
     let generation = first.generation;
     drop(first);
-    let second = s.render(&tiny_deck(), &BTreeMap::new()).unwrap();
+    let second = s.render(&tiny_deck(), &BTreeMap::new(), false).unwrap();
     // La génération libérée n'est plus servie.
     let mut stale = second.clone_handle_for_test();
     stale.generation = generation;
@@ -197,11 +215,11 @@ fn force_restart(w: &RenderWorker, id: &str) {
 fn remote_compiled_of_previous_worker_is_stale_and_its_release_is_dropped() {
     let w = worker(3_000);
     let mut s = slot(&w);
-    let first = s.render(&tiny_deck(), &BTreeMap::new()).unwrap();
+    let first = s.render(&tiny_deck(), &BTreeMap::new(), false).unwrap();
     let old = first.clone_handle_for_test();
     force_restart(&w, "boucle-a");
     // Le travailleur neuf repart de la même génération que `first`.
-    let second = s.render(&tiny_deck(), &BTreeMap::new()).unwrap();
+    let second = s.render(&tiny_deck(), &BTreeMap::new(), false).unwrap();
     assert_that!(second.generation).is_equal_to(old.generation);
     drop(first);
     // Le `Release` de `first` ne libère pas `second`.
@@ -244,7 +262,7 @@ fn dropped_slot_is_forgotten_with_its_assets() {
     let mut s = slot(&w);
     let id = s.id;
     let asset = "00ff".to_owned();
-    drop(s.render(&tiny_deck(), &BTreeMap::from([(asset.clone(), vec![1, 2, 3])])).unwrap());
+    drop(s.render(&tiny_deck(), &BTreeMap::from([(asset.clone(), vec![1, 2, 3])]), false).unwrap());
     assert_that!(w.link().sent_assets.contains(&asset)).is_true();
     drop(s);
     // Une requête suivante envoie `CloseSlot`.
@@ -440,12 +458,12 @@ fn trial_slot_render_that_loops_times_out_and_accuses_nothing() {
     let mut s = w.trial_slot(&Fonts::default(), &Localizer::new(Some("fr")), base).unwrap();
     s.set_widgets(&PackSet::new(vec![kept.clone()]).unwrap(), probe.registry.clone()).unwrap();
     let deck = looping_deck();
-    let err = s.render(&deck, &BTreeMap::new()).unwrap_err();
+    let err = s.render(&deck, &BTreeMap::new(), false).unwrap_err();
     assert_that!(err.kind()).is_equal_to(RenderErrorKind::Timeout);
     assert_that!(w.is_faulty(&kept)).is_false();
     // Pas d'écartement : l'essai suivant retente (délai, pas `PackDisabled`).
     s.set_widgets(&PackSet::new(vec![kept.clone()]).unwrap(), probe.registry).unwrap();
-    assert_that!(s.render(&deck, &BTreeMap::new()).unwrap_err().kind()).is_equal_to(RenderErrorKind::Timeout);
+    assert_that!(s.render(&deck, &BTreeMap::new(), false).unwrap_err().kind()).is_equal_to(RenderErrorKind::Timeout);
 }
 
 #[test]
@@ -457,17 +475,17 @@ fn trial_slot_with_a_faulty_pack_renders_it_until_a_restart_then_is_disabled() {
     // Le rendu du deck accuse le pack.
     let mut deck_slot = slot(&w);
     deck_slot.set_widgets(&PackSet::new(vec![kept.clone()]).unwrap(), probe.registry.clone()).unwrap();
-    assert_that!(deck_slot.render(&looping_deck(), &BTreeMap::new()).unwrap_err().kind())
+    assert_that!(deck_slot.render(&looping_deck(), &BTreeMap::new(), false).unwrap_err().kind())
         .is_equal_to(RenderErrorKind::Timeout);
     assert_that!(w.is_faulty(&kept)).is_true();
     // L'essai pose tout de même le pack fautif, et rend.
     let base = empty();
     let mut s = w.trial_slot(&Fonts::default(), &Localizer::new(Some("fr")), base).unwrap();
     s.set_widgets(&PackSet::new(vec![kept.clone()]).unwrap(), probe.registry).unwrap();
-    assert_that!(s.render(&tiny_deck(), &BTreeMap::new())).is_ok();
+    assert_that!(s.render(&tiny_deck(), &BTreeMap::new(), false)).is_ok();
     // Après une relance, le rejeu l'a écarté : le dire, pas rendre sans lui.
     force_restart(&w, "boucle-c");
-    assert_that!(s.render(&tiny_deck(), &BTreeMap::new()).unwrap_err().kind())
+    assert_that!(s.render(&tiny_deck(), &BTreeMap::new(), false).unwrap_err().kind())
         .is_equal_to(RenderErrorKind::PackDisabled);
 }
 
@@ -543,12 +561,12 @@ fn sent_assets_are_emptied_on_reconnection_then_sent_again() {
     let mut s = slot(&w);
     let asset = "00ff".to_owned();
     let assets = BTreeMap::from([(asset.clone(), vec![1, 2, 3])]);
-    drop(s.render(&tiny_deck(), &assets).unwrap());
+    drop(s.render(&tiny_deck(), &assets, false).unwrap());
     force_restart(&w, "boucle-assets");
     w.link().ensure_connected().unwrap();
     // Le travailleur neuf n'a reçu aucun asset.
     assert_that!(w.link().sent_assets.is_empty()).is_true();
-    drop(s.render(&tiny_deck(), &assets).unwrap());
+    drop(s.render(&tiny_deck(), &assets, false).unwrap());
     assert_that!(w.link().sent_assets.contains(&asset)).is_true();
 }
 
@@ -565,7 +583,7 @@ fn header(page_hashes: &[&str], page_looks: &[&str]) -> crate::protocol::Compile
         chart_palette: Vec::new(),
         base_cells: Vec::new(),
         undrawn_charts: Vec::new(),
-        lint: Vec::new(),
+        lint: None,
     }
 }
 
@@ -634,7 +652,7 @@ fn slot_render_of_an_asset_the_worker_lost_sends_it_again() {
     let mut s = image_slot(&w);
     let asset = "sha256:1295";
     w.link().sent_assets.insert(asset.to_owned());
-    let svg = s.render(&image_deck(asset), &square(asset)).unwrap().svg(0).unwrap();
+    let svg = s.render(&image_deck(asset), &square(asset), false).unwrap().svg(0).unwrap();
     assert_that!(svg).does_not_contain(MISSING_FILL);
     assert_that!(svg).contains("<image");
 }
@@ -646,12 +664,12 @@ fn restart_forgets_the_last_assets_so_host_and_worker_evict_alike() {
     let w = worker(3_000);
     let (mut first, mut second) = (image_slot(&w), image_slot(&w));
     let (shared, other) = ("sha256:aa", "sha256:bb");
-    drop(first.render(&image_deck(shared), &square(shared)).unwrap());
+    drop(first.render(&image_deck(shared), &square(shared), false).unwrap());
     force_restart(&w, "boucle-1295");
-    drop(second.render(&image_deck(shared), &square(shared)).unwrap());
-    drop(second.render(&image_deck(other), &square(other)).unwrap());
+    drop(second.render(&image_deck(shared), &square(shared), false).unwrap());
+    drop(second.render(&image_deck(other), &square(other), false).unwrap());
     // No slot of the fresh worker rendered `shared` last: it evicted it.
     assert_that!(w.link().sent_assets.contains(shared)).is_false();
-    let svg = first.render(&image_deck(shared), &square(shared)).unwrap().svg(0).unwrap();
+    let svg = first.render(&image_deck(shared), &square(shared), false).unwrap().svg(0).unwrap();
     assert_that!(svg).does_not_contain(MISSING_FILL);
 }

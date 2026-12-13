@@ -39,7 +39,8 @@ pub struct RunSummary {
     pub routed: usize,
     /// Steps the router could not decide and sent to the complex agent.
     pub fallbacks: usize,
-    /// Slide lint findings of the last step's deck; `None` when not recorded.
+    /// Blocking slide lint findings of the last step's deck (advisories are not counted); `None`
+    /// when not recorded.
     pub lint: Option<u32>,
     /// `lint` minus the first run's; `None` when either side is.
     pub lint_delta: Option<i64>,
@@ -206,7 +207,7 @@ fn final_headline(run: &RunRecord) -> Option<f32> {
 }
 
 fn final_lint(run: &RunRecord) -> Option<u32> {
-    run.steps.last()?.lint_total()
+    run.steps.last()?.lint_errors()
 }
 
 fn step_headline(run: &RunRecord, id: u32) -> Option<f32> {

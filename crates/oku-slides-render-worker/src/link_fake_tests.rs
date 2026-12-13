@@ -139,7 +139,7 @@ fn render_refused_again_after_the_resend_is_a_frame_error() {
     w.link().unsandboxed = true;
     let registry = std::sync::Arc::new(oku_slides_core::WidgetRegistry::default());
     let mut s = w.slot(&fonts, &Localizer::new(Some("fr")), registry).unwrap();
-    let e = s.render(&crate::test_packs::tiny_deck(), &BTreeMap::from([(asset, vec![1])])).unwrap_err();
+    let e = s.render(&crate::test_packs::tiny_deck(), &BTreeMap::from([(asset, vec![1])]), false).unwrap_err();
     assert_that!(e.kind()).is_equal_to(RenderErrorKind::Frame);
     assert_that!(e.to_string()).contains("after a resend");
 }

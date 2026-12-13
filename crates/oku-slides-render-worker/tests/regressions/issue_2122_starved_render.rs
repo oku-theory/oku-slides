@@ -65,7 +65,7 @@ fn render_stopped_past_its_timeout_then_resumed_succeeds() {
     let packs = builtin_component_defaults().unwrap();
     slot.set_theme(Some(&theme_layer(packs.iter().map(|(ns, d)| (ns, d.clone())), papier["tokens"].as_object())))
         .unwrap();
-    let pages = slot.render(&deck("Acme"), &BTreeMap::new()).unwrap().page_count();
+    let pages = slot.render(&deck("Acme"), &BTreeMap::new(), false).unwrap().page_count();
     let pid = worker.worker_pid_for_test().expect("a worker subprocess");
 
     signal(pid, libc::SIGSTOP);
@@ -73,7 +73,7 @@ fn render_stopped_past_its_timeout_then_resumed_succeeds() {
         std::thread::sleep(Duration::from_millis(3 * TIMEOUT_MS));
         signal(pid, libc::SIGCONT);
     });
-    let rendered = slot.render(&deck("Globex"), &BTreeMap::new()).map(|c| c.page_count());
+    let rendered = slot.render(&deck("Globex"), &BTreeMap::new(), false).map(|c| c.page_count());
     resume.join().unwrap();
 
     assert_that!(rendered.map_err(|e| e.kind())).is_ok_containing(pages);

@@ -44,6 +44,6 @@ pub fn render(
     let layer = sources_theme_layer(&ThemeLibrary::user(platform), sources)?;
     let mut slot = widgets.slot(fonts, &platform.localizer).context(RenderSnafu)?;
     slot.set_theme(Some(&layer)).context(RenderSnafu)?;
-    let compiled = slot.render(sources.deck(), &sources.assets).context(RenderSnafu)?;
+    let compiled = slot.render(sources.deck(), &sources.assets, false).context(RenderSnafu)?;
     Ok(RenderedDeck { compiled, _slot: slot })
 }

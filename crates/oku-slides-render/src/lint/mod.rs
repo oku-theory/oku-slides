@@ -84,7 +84,27 @@ pub enum FindingKind {
     },
 }
 
+/// How much a finding matters to the agent that caused it (t-2009).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LintSeverity {
+    /// The slide is broken: text or a box leaves its limits, a placeholder or a param is
+    /// left in. The agent must fix it before it calls the work done.
+    Error,
+    /// The slide may be fine as designed (an airy slide, a deliberate overlap, a title that
+    /// counts loosely): worth a look, never a reason to loop.
+    Advisory,
+}
+
 impl FindingKind {
+    /// Whether the finding blocks ([`LintSeverity::Error`]) or only advises.
+    #[must_use]
+    pub fn severity(&self) -> LintSeverity {
+        match self {
+            Self::Overflow { .. } | Self::Placeholder { .. } | Self::Param { .. } => LintSeverity::Error,
+            Self::Underfilled { .. } | Self::Overlap { .. } | Self::TitleCount { .. } => LintSeverity::Advisory,
+        }
+    }
+
     /// Keys of all kinds, as [`FindingKind::key`] gives them.
     pub const KEYS: [&'static str; 6] = ["underfilled", "overflow", "overlap", "placeholder", "title_count", "param"];
 

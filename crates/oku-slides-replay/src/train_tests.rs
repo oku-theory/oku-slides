@@ -97,6 +97,7 @@ pub(crate) fn record(final_judged: Option<Judged>) -> RunRecord {
             agent: None,
             model: None,
             lint: None,
+            lint_blocking: None,
             cache: None,
         }],
         final_judged,
