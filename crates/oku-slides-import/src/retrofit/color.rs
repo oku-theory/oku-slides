@@ -157,11 +157,13 @@ impl ColorTokens {
         best
     }
 
-    /// Les accents déduits de `deck` : ses couleurs explicites saturées
-    /// (chroma OKLab ≥ 0,08) sans jeton proche (`ΔE > MAX_DELTA_E`), rangées
-    /// par usage décroissant ([`usage`] ; à égalité, par valeur hexadécimale),
-    /// prennent dans l'ordre `accent` puis les autres clés `accent-*` du thème
-    /// (par nom). Déterministe ; seules des clés existantes sont prises.
+    /// Assigns the accents inferred from `deck` to the theme's accent keys.
+    ///
+    /// Its saturated explicit colors (OKLab chroma ≥ 0.08) with no close token
+    /// (`ΔE > MAX_DELTA_E`), ranked by decreasing usage ([`usage`]; ties by hex
+    /// value), take in order `accent`, then the theme's other `accent-*` keys
+    /// by name, `accent-text` aside: it is accent as text, never another hue
+    /// (t-2184). Deterministic; only existing keys are taken.
     #[must_use]
     pub fn with_accents(mut self, deck: &SourceDeck) -> Self {
         let mut used: BTreeMap<String, (Rgba, f64)> = BTreeMap::new();
@@ -186,7 +188,7 @@ impl ColorTokens {
             .into_iter()
             .filter(|k| self.contains(k))
             .map(str::to_owned)
-            .chain(self.colors.keys().filter(|k| k.starts_with("accent-")).cloned());
+            .chain(self.colors.keys().filter(|k| k.starts_with("accent-") && *k != "accent-text").cloned());
         self.accents = ranked.into_iter().zip(keys).map(|((_, c, _), key)| (c, key)).collect();
         self
     }

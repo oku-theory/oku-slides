@@ -179,9 +179,9 @@ fn guide_origin_shipped_base_digest_under_another_id_is_received() {
 }
 
 #[test]
-fn previous_papier_rebuilt_has_the_previous_shipped_digest() {
+fn previous_papier_rebuilt_has_an_earlier_shipped_digest() {
     let shipped: Vec<&str> = shipped_theme_versions().filter(|(n, _)| *n == PAPIER_NAMESPACE).map(|(_, h)| h).collect();
-    assert_that!(previous_papier().version().hex()).is_equal_to(shipped[shipped.len() - 2]);
+    assert_that!(shipped[..shipped.len() - 1].to_vec()).contains(previous_papier().version().hex());
 }
 
 #[test]

@@ -19,9 +19,23 @@ fn named_colors_reads_literal_second_arguments(#[case] source: &str, #[case] exp
 }
 
 #[test]
-fn base_colors_are_the_default_token_colors_with_accent_soft() {
+fn base_colors_are_the_default_token_colors() {
     assert_that!(base_colors()).is_equal_to(
-        ["accent", "accent-soft", "bg", "ink", "ink-muted", "on-accent", "rule", "surface"].map(String::from).to_vec(),
+        [
+            "accent",
+            "accent-soft",
+            "accent-text",
+            "bg",
+            "ink",
+            "ink-muted",
+            "negative",
+            "on-accent",
+            "positive",
+            "rule",
+            "surface",
+        ]
+        .map(String::from)
+        .to_vec(),
     );
 }
 

@@ -7,6 +7,9 @@
     "accent": "#2f5fb3",
     "on-accent": "#ffffff",
     "accent-soft": "#dee5f3",
+    "accent-text": "accent",
+    "positive": "#1f7a4c",
+    "negative": "#b3261e",
     "rule": "#d9d6d0"
   },
   "font": {
