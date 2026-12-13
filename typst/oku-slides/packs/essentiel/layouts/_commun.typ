@@ -8,38 +8,26 @@
 #import "/oku-slides/lib.typ": chapter-number, chapter-counter, fields-stack, _is-empty, _heading, _mark
 #import "/oku-slides/lib.typ": styled, text-style, color-of, size-of, space-of, font-of, weight-of
 #import "/oku-slides/lib.typ": leading-of, radius-of, stroke-of, case-of, list-marker, chrome-with, set-page-tone, filled, stretched-grid, sit
+#import "/oku-slides/lib.typ": with-page-tokens
 
-// The WCAG relative luminance of a color, and the contrast ratio of two colors.
-#let _luminance(c) = {
-  let (r, g, b) = c.rgb().components(alpha: false).map(v => {
-    let v = v / 100%
-    if v <= 0.04045 { v / 12.92 } else { calc.pow((v + 0.055) / 1.055, 2.4) }
-  })
-  0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-#let _contrast(a, b) = {
-  let (la, lb) = (_luminance(a), _luminance(b))
-  (calc.max(la, lb) + 0.05) / (calc.min(la, lb) + 0.05)
-}
-
-// Colors of a painted page: `tone` "dark" (the pack's `tone.dark` tokens, which
-// name the theme's dark colors) or "accent" (accent, text on-accent). none for
-// "default": the page keeps its usual look. A dictionary: `bg` (page fill),
-// `ink` (text and title), `muted` (header and footer), `accent` (kicker, list
-// markers and links).
+// Palette of a page painted `tone` ("dark" or "accent"), from the pack's
+// `tone.<tone>` tokens; none for "default": the page keeps its usual look. A
+// dictionary: `bg` (page fill), `ink` (text and title), `muted` (header and
+// footer), `accent` (kicker, title rule, list markers, links, chapter number),
+// `on-accent` (text on that accent), `rule`, and `tokens`: `t` whose colors
+// `bg`, `ink`, `ink-muted`, `accent`, `on-accent` and `rule` take the palette.
+// Every key resolves against `t` before the copy is built: the defaults swap
+// `bg` and `ink` (dark), `bg` and `accent` (accent).
 #let _tone(ctx, t, tone) = {
-  if tone == "dark" {
-    let k = ctx.component.tone.dark
-    let (bg, ink, muted) = (color-of(t, k.bg), color-of(t, k.ink), color-of(t, k.muted))
-    // The accent (kicker, markers, links, chapter number) keeps the theme's own when it reads on the page; a
-    // brand accent too dark for it takes the muted color, then the ink, whichever reads first.
-    let accent = (color-of(t, k.accent), muted, ink).find(c => _contrast(c, bg) >= 4.5)
-    (bg: bg, ink: ink, muted: muted, accent: if accent != none { accent } else { ink })
-  } else if tone == "accent" {
-    let on = color-of(t, "on-accent")
-    (bg: color-of(t, "accent"), ink: on, muted: on, accent: on)
-  }
+  if tone == "default" { return none }
+  let k = ctx.component.tone.at(tone)
+  let p = ("bg", "ink", "muted", "accent", "on-accent", "rule").map(key => (key, color-of(t, k.at(key)))).to-dict()
+  let page = (bg: p.bg, ink: p.ink, ink-muted: p.muted, accent: p.accent, on-accent: p.on-accent, rule: p.rule)
+  p + (tokens: t + (color: t.color + page))
 }
+
+// A page's `body`, carrying the palette `tn`'s tokens when painted (`_tone`).
+#let _painted(tn, body) = if tn != none { with-page-tokens(tn.tokens, body) } else { body }
 
 // Champs d'une slide : `wrap` des fonctions de slide, posé par le layout.
 #let fields(ctx) = (name, body, style) => field(ctx, name, body, style: style)
@@ -130,10 +118,11 @@
   let tn = _tone(ctx, t, tone)
   // Titre vide comme absent : pas de ligne de titre.
   let title = if _is-empty(title) { none } else { interp(title, c.vars) }
-  page(..if tn != none { (fill: tn.bg, foreground: chrome-with(muted: tn.muted)) }, {
+  page(..if tn != none { (fill: tn.bg, foreground: chrome-with(muted: tn.muted)) }, _painted(tn, {
     _mark(id)
     if tn != none { set-page-tone(tn.bg) }
-    // A painted page: its text, bullets and links take the tone; widgets keep their own surfaces.
+    // A painted page: its text, bullets and links take the tone; widgets read its
+    // tokens with `page-tokens` for what they draw on the page, and keep their own surfaces.
     set text(fill: tn.ink) if tn != none
     set list(marker: list-marker(t, t.list.marker, tn.accent)) if tn != none
     show link: set text(fill: tn.accent) if tn != none
@@ -159,7 +148,7 @@
         _layout(ctx, t, layout, bodies.pos(), ratio: ratio, grow: grow)
       }),
     )
-  })
+  }))
 }
 
 /// Slide de titre du deck. Les valeurs par défaut viennent des paramètres du deck.
@@ -267,7 +256,7 @@
   let pattern = c.params.chapter-numbering
   let title = interp(title, c.vars)
 
-  page(fill: bg, foreground: none, {
+  page(fill: bg, foreground: none, _painted(tn, {
     _mark(id)
     set text(fill: ink)
     align(start + horizon, fields-stack(
@@ -287,7 +276,7 @@
       wrap("subtitle", if not _is-empty(subtitle) { text(size: size-of(t, k.subtitle-size), interp(subtitle, c.vars)) },
         (size: size-of(t, k.subtitle-size))),
     ))
-  })
+  }))
 }
 
 /// Sommaire : la liste des chapitres, avec leur numéro et leur page.

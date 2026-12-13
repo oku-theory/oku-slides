@@ -10,6 +10,8 @@
 // a negative value, or a `target` that is unset or not above zero. The render lint rule
 // (`lint/params.rs`) applies the same tests and reports each one. In `parts` mode each share is
 // rounded on its own, so the shares shown may not sum to 100 %.
+// The progress fill takes `component.base.bar.fill` and sits on the `surface` track, which it must
+// read on (3:1).
 #let widget = widget("bar",
   params: (
     mode: p.choice("parts", "progress", default: "parts"),
@@ -24,8 +26,7 @@
     let (xs, sm) = (space-of(t, "xs"), space-of(t, "sm"))
     let bar-h = size-of(t, "body")
     // On a painted slide the texts take the page's ink, and the bar and swatches an outline in it:
-    // a segment's color can be the page's own. The track is then left unpainted, and the progress
-    // fill takes the ink: the surface track is a few shades from the accent or dark page.
+    // a segment's color can be the page's own.
     let ink = page-ink()
     let on(name) = if ink != none { ink } else { color-of(t, name) }
     let outline = if ink != none { stroke-of(t, "hairline") + ink }
@@ -48,7 +49,7 @@
     let label-of(c, e, style) = text-line(c, "label", e.at("label", default: none), style)
 
     let frame(body) = block(width: 100%, height: bar-h, radius: radius-of(t, "md"), clip: true,
-      fill: if ink == none { color-of(t, "surface") }, stroke: outline, body)
+      fill: color-of(t, "surface"), stroke: outline, body)
 
     let parts() = {
       let n = calc.max(1, segs.len())
@@ -89,7 +90,8 @@
         label-of(c, e, head-style), { figure; unit })
       let header = if first == none { hide(head(ctx + (id: none), (label: "0"))) }
         else { list-item(ctx, "segments", first, c => head(c, first)) }
-      let bar = frame(if ok { rect(width: ratio * 100%, height: bar-h, fill: on("accent"), stroke: none) })
+      let fill = color-of(t, ctx.component.bar.fill)
+      let bar = frame(if ok { rect(width: ratio * 100%, height: bar-h, fill: fill, stroke: none) })
       block(width: 100%, stack(spacing: sm, header, bar))
     }
 

@@ -9,18 +9,7 @@ use rstest::rstest;
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
-use super::issue_2043_new_widgets_on_painted_slides::{contrast, page_colors};
-use crate::common::{theme_color, theme_pins, theme_tokens};
-
-/// The hex of the color a component token names, lowercased.
-fn hex(theme: &str, path: &[&str]) -> String {
-    let tokens = theme_tokens(Some(theme));
-    let mut v = &tokens["component"];
-    for k in path {
-        v = &v[*k];
-    }
-    theme_color(Some(theme), v.as_str().unwrap_or_else(|| panic!("{path:?} is not a color name")))
-}
+use crate::common::{component_color, theme_color, theme_pins, theme_tokens};
 
 const PAGE: &str = "fill-rule=\"nonzero\" d=\"m 0 0v 1080h 1920v -1080z";
 
@@ -82,8 +71,8 @@ fn dark_tone_paints_the_page_and_sets_on_dark_text(
     #[values(essentiel::CONTENT, essentiel::CHAPTER)] kind: &str,
 ) {
     let out = svg(theme, kind, Some("dark"));
-    assert_that!(out.contains(&page_rect(&hex(theme, &["essentiel", "tone", "dark", "bg"])))).is_true();
-    assert_that!(out.contains(&fill(&hex(theme, &["essentiel", "tone", "dark", "ink"])))).is_true();
+    assert_that!(out.contains(&page_rect(&component_color(theme, "essentiel", &["tone", "dark", "bg"])))).is_true();
+    assert_that!(out.contains(&fill(&component_color(theme, "essentiel", &["tone", "dark", "ink"])))).is_true();
 }
 
 #[rstest]
@@ -110,26 +99,22 @@ fn default_tone_is_the_plain_page(
 #[rstest]
 fn dark_tone_neutre_kicker_and_accent_differ_from_the_body_text() {
     let out = svg("neutre", essentiel::CONTENT, Some("dark"));
-    let ink = hex("neutre", &["essentiel", "tone", "dark", "ink"]);
-    let accent = hex("neutre", &["essentiel", "tone", "dark", "accent"]);
-    let muted = hex("neutre", &["essentiel", "tone", "dark", "muted"]);
-    let (bg, _) = page_colors("neutre", "dark");
-    // The kicker draws the accent token when it reads on the page (4.5:1), else the muted color.
-    let drawn = if contrast(&accent, &bg) >= 4.5 { accent } else { muted };
-    assert_that!(drawn).is_not_equal_to(ink);
-    assert_that!(out.contains(&fill(&drawn))).is_true();
+    let ink = component_color("neutre", "essentiel", &["tone", "dark", "ink"]);
+    let accent = component_color("neutre", "essentiel", &["tone", "dark", "accent"]);
+    assert_that!(accent).is_not_equal_to(ink);
+    assert_that!(out.contains(&fill(&accent))).is_true();
 }
 
 #[test]
 fn card_ink_is_set_on_a_painted_slide() {
-    let ink = hex("pro", &["base", "card", "ink"]);
+    let ink = component_color("pro", "base", &["card", "ink"]);
     let out = svg("pro", essentiel::CONTENT, Some("dark"));
     assert_that!(out.contains(&fill(&ink))).is_true();
 }
 
 #[test]
 fn page_chrome_takes_the_muted_color_on_a_painted_slide_only() {
-    let muted = hex("neutre", &["essentiel", "tone", "dark", "muted"]);
+    let muted = component_color("neutre", "essentiel", &["tone", "dark", "muted"]);
     let normal = theme_color(Some("neutre"), "ink-muted");
     let out = render(
         "neutre",
@@ -144,7 +129,7 @@ fn page_chrome_takes_the_muted_color_on_a_painted_slide_only() {
 
 #[test]
 fn chart_sits_on_a_panel_on_a_painted_slide_only() {
-    let panel = hex("neutre", &["base", "chart", "panel-bg"]);
+    let panel = component_color("neutre", "base", &["chart", "panel-bg"]);
     let out = render(
         "neutre",
         &json!([slide(essentiel::CONTENT, Some("dark"), chart()), slide(essentiel::CONTENT, None, chart())]),
@@ -155,11 +140,12 @@ fn chart_sits_on_a_panel_on_a_painted_slide_only() {
 
 #[test]
 fn table_body_text_takes_the_body_color_on_a_painted_slide() {
-    let body = hex("neutre", &["base", "table", "body-color"]);
+    let body = component_color("neutre", "base", &["table", "body-color"]);
     let out = render(
         "neutre",
         &json!([slide(essentiel::CONTENT, Some("dark"), table()), slide(essentiel::CONTENT, None, table())]),
     );
     assert_that!(out[0].contains(&fill(&body))).is_true();
-    assert_that!(out[0].contains(&page_rect(&hex("neutre", &["essentiel", "tone", "dark", "bg"])))).is_true();
+    assert_that!(out[0].contains(&page_rect(&component_color("neutre", "essentiel", &["tone", "dark", "bg"]))))
+        .is_true();
 }

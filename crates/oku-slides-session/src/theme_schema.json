@@ -10,6 +10,7 @@
   {"path": ["color", "positive"], "section": "colors", "control": "color"},
   {"path": ["color", "negative"], "section": "colors", "control": "color"},
   {"path": ["color", "rule"], "section": "colors", "control": "color"},
+  {"path": ["color", "accent-on-dark"], "section": "colors", "control": "color"},
   {"path": ["font", "display"], "section": "typography", "control": "fonts"},
   {"path": ["font", "body"], "section": "typography", "control": "fonts"},
   {"path": ["font", "mono"], "section": "typography", "control": "fonts"},

@@ -1,0 +1,61 @@
+---
+source: crates/oku-slides-render/tests/regressions/issue_2142_tone_palettes.rs
+expression: "pages.join(\"\\n\")"
+---
+page 0
+path fill #ffffff
+use fill #2f5fb3
+use fill #1d1c1a
+path fill #2f5fb3
+use fill #ffffff
+use fill #5f5b55
+page 1
+path fill #ffffff
+use fill #2f5fb3
+use fill #1d1c1a
+path fill #1d1c1a
+use fill #f4f3f0
+use fill #5f5b55
+page 2
+path fill #ffffff
+use fill #2f5fb3
+use fill #1d1c1a
+path fill #f4f3f0
+path fill #2f5fb3
+use fill #1d1c1a
+use fill #5f5b55
+page 3
+path fill #ffffff
+use fill #2f5fb3
+use fill #1d1c1a
+use fill #2f5fb3
+use fill #1d1c1a
+path fill #5f5b55
+use fill #5f5b55
+page 4
+path fill #ffffff
+use fill #2f5fb3
+use fill #1d1c1a
+use fill #2f5fb3
+path fill #f4f3f0
+path fill #2f5fb3
+use fill #5f5b55
+page 5
+path fill #ffffff
+use fill #2f5fb3
+use fill #1d1c1a
+path fill #f4f3f0
+path stroke #d9d6d0
+path fill #2f5fb3
+use fill #1d1c1a
+path fill #f4f3f0
+path stroke #d9d6d0
+use fill #5f5b55
+page 6
+path fill #ffffff
+use fill #2f5fb3
+use fill #1d1c1a
+path fill #1d1c1a
+path fill #f4f3f0
+path fill #1d1c1a
+use fill #5f5b55

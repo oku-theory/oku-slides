@@ -222,10 +222,11 @@
 // its readers one pass later; together they overran Typst's five passes and the
 // render worker's memory (t-2090). `ref.supplement` carries it (a deck renders
 // no reference): `fill` the alignment, `at` the element depth it was set at,
-// `depth` the current element depth (`element-scope`). Only the element directly
-// in the region sees it: the elements it lays out keep their own height, and
-// `measure` sees them at it.
-#let _no-fill = (fill: none, at: -1, depth: 0)
+// `depth` the current element depth (`element-scope`), `page-tokens` the tokens
+// of a painted page (`with-page-tokens`). Only the element directly in the
+// region sees it: the elements it lays out keep their own height, and `measure`
+// sees them at it.
+#let _no-fill = (fill: none, at: -1, depth: 0, page-tokens: none)
 #let _fill-state() = {
   let f = ref.supplement
   if type(f) == function { f(none) } else { _no-fill }
@@ -251,6 +252,23 @@
 #let body-fill() = {
   let s = _fill-state()
   if s.at == s.depth - 1 { s.fill }
+}
+// `body` on a page a layout painted (an Essentiel tone): `tokens` are the deck's
+// tokens whose page colors (`bg`, `ink`, `ink-muted`, `accent`, `on-accent`,
+// `rule`) take the page's palette. They ride the style chain with the region but,
+// unlike `fill`, with no depth gate: they reach every descendant on the page. A
+// future container that draws its own light panel around child widgets must reset
+// them for its children, with `with-page-tokens(none, ..)` or equivalent.
+#let with-page-tokens(tokens, body) = context {
+  let s = _fill-state()
+  _with-fill((..s, page-tokens: tokens), body)
+}
+// Tokens for what a widget draws straight on the page: those of a painted page
+// (`with-page-tokens`), else `t`, the deck's own: a light page draws with them.
+// A widget's own panel keeps `t`. Call in a context.
+#let page-tokens(t) = {
+  let p = _fill-state().page-tokens
+  if p != none { p } else { t }
 }
 // Nothing to clear: a region reaches only the element directly in it. Kept for
 // the pack versions that call it before laying out their children.

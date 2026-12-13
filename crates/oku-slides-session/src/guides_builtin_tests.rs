@@ -132,12 +132,12 @@ fn previous_hex(pack: BuiltinPack) -> String {
 
 /// The previous shipped base, as kept in `fixtures/packs` (t-1385 changed more than its guides).
 fn previous_base() -> PackFiles {
-    crate::deck_widgets::deck_widgets_tests::fixture_pack("packs/base-308b6f9b")
+    crate::deck_widgets::deck_widgets_tests::fixture_pack("packs/base-10c074bc")
 }
 
 /// The previous shipped Papier, as kept in `fixtures/themes`.
 fn previous_papier() -> PackFiles {
-    PackFiles::theme_from_bytes(include_bytes!("../../../fixtures/themes/papier-1b6ea3b0.json")).unwrap()
+    PackFiles::theme_from_bytes(include_bytes!("../../../fixtures/themes/papier-e4c6fb6b.json")).unwrap()
 }
 
 /// A deck tab whose deck pins the previous shipped base.

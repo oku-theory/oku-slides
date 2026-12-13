@@ -1,5 +1,5 @@
-//! Tests de non-régression : un fichier par bogue corrigé.
-//! Numérotation locale (`issue_NNNN`), en l'absence d'identifiant de tâche.
+//! Regression tests: one file per fixed bug.
+//! Numbered by issue (`issue_NNNN`), the task id when there is one.
 #![expect(clippy::panic, reason = "test helpers fail through panic!, out of reach of allow-panic-in-tests")]
 
 #[path = "../common/mod.rs"]
@@ -41,5 +41,5 @@ mod issue_2051_device;
 mod issue_2090_stretched_cards_converge;
 mod issue_2091_stack_without_clear_body_fill;
 mod issue_2129_params_lint_bound_lists;
-mod issue_2142_essentiel_chrome_contrast;
+mod issue_2142_tone_palettes;
 mod issue_2152_empty_device_screen;

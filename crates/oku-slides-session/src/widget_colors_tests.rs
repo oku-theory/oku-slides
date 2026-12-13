@@ -23,6 +23,7 @@ fn base_colors_are_the_default_token_colors() {
     assert_that!(base_colors()).is_equal_to(
         [
             "accent",
+            "accent-on-dark",
             "accent-soft",
             "accent-text",
             "bg",

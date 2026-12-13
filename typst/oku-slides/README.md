@@ -163,11 +163,11 @@ JSON has no comments: what used to explain the values is here.
   badge), `on-accent` = on-accent-text; `size.display` = cover-title,
   `title` = slide-title, `subtitle` = cover-subline, `lead` = card-title,
   `kicker` = eyebrow. The other colors (`brand-ink`, `surface-dark`,
-  `accent-text`, `accent-on-dark`, `on-dark-body`, `on-dark-muted`, `white`)
-  are specific to the system. Charts: the system's blues (accent text,
-  cyan, navy), then their light tones. Interface: light desk (“border”
-  tint), navy ink, cyan accent; in dark, the navy desk of the
-  chapters, cyan accent.
+  `accent-text`, `on-dark-body`, `on-dark-muted`, `white`) are specific to
+  the system; `accent-on-dark` is a library color, set here to the cyan.
+  Charts: the system's blues (accent text, cyan, navy), then their light
+  tones. Interface: light desk (“border” tint), navy ink, cyan accent; in
+  dark, the navy desk of the chapters, cyan accent.
 - **Papier** takes over the tokens of the Papier design system (day). Serif
   titles (Newsreader): `script-style.display` is `"serif"`, to keep a serif
   in Japanese, Chinese and Korean. Charts: the accent first, then muted warm

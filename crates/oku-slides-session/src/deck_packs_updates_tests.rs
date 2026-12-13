@@ -74,7 +74,7 @@ fn previous_builtin_base(s: &Session) -> oku_slides_core::PackVersion {
 fn pack_updates_opening_a_file_on_the_previous_builtin_base_counts_one() {
     let (me, them) = (fresh_dir("oku-slides-updates-me-"), fresh_dir("oku-slides-updates-them-"));
     let mut other = opened_on(them.path());
-    let old = fixture_pack("packs/base-308b6f9b");
+    let old = fixture_pack("packs/base-10c074bc");
     assert_that!(old.version()).is_equal_to(previous_builtin_base(&other));
     let version = other.doc.sources.add_pack(old);
     let mut deck = other.deck().clone();
@@ -86,4 +86,31 @@ fn pack_updates_opening_a_file_on_the_previous_builtin_base_counts_one() {
     let mut s = session_on(me.path());
     s.open(&path).unwrap();
     assert_that!(s.pack_updates()).is_equal_to(1);
+}
+
+/// A deck pinning the previous base, whose widgets never read the page tokens, with an accent callout on an
+/// Essentiel slide painted on the accent: once reopened it keeps that base pinned and renders the slide with
+/// no render error (t-2142).
+#[test]
+fn old_base_renders_a_painted_slide() {
+    let (me, them) = (fresh_dir("oku-slides-old-base-me-"), fresh_dir("oku-slides-old-base-them-"));
+    let mut other = opened_on(them.path());
+    let old = fixture_pack("packs/base-10c074bc");
+    let version = other.doc.sources.add_pack(old);
+    let mut deck = other.deck().clone();
+    let base = Namespace::parse("base").unwrap();
+    deck.widgets.insert(base.clone(), PackPin { id: BASE_PACK, version: version.clone(), requires: Vec::new() });
+    let callout = serde_json::json!({ "id": "e-callout", "kind": oku_slides_core::kinds::base::CALLOUT,
+        "params": { "tone": "accent", "icon": "info", "text": [{ "runs": [{ "t": "Note" }] }] } });
+    let slide = serde_json::json!({ "id": "s-painted", "kind": oku_slides_core::kinds::essentiel::CONTENT,
+        "params": { "tone": "accent", "title": "Title", "blocks": [callout] } });
+    deck.slides.push(serde_json::from_value(slide).unwrap());
+    other.doc.sources.apply_silent(deck).unwrap();
+    let path = them.path().join("old-base.oku-slides.pdf");
+    other.handle(Request::Save { path: Some(path.clone()), overwrite: false }).unwrap();
+    let mut s = session_on(me.path());
+    s.open(&path).unwrap();
+    let pinned = s.deck().widgets.get(&base).map(|p| p.version.clone());
+    let rendered = s.compiled.as_ref().is_some_and(|c| c.layout().slides.iter().any(|p| p.slide == "s-painted"));
+    assert_that!((pinned, rendered, s.last_render_error())).is_equal_to((Some(version), true, None));
 }

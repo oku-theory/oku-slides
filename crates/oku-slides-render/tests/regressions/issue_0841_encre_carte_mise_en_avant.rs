@@ -13,15 +13,7 @@ use rstest::rstest;
 use serde_json::json;
 use speculoos::prelude::*;
 
-use crate::common::{theme_pins, theme_tokens};
-
-/// Encre de la carte mise en avant du thème Pro, lue dans ses jetons.
-fn ink() -> String {
-    let tokens = theme_tokens(Some("pro"));
-    let name = tokens["component"]["base"]["card"]["highlight-ink"].as_str().unwrap_or_else(|| panic!("highlight-ink"));
-    let hex = tokens["color"][name].as_str().unwrap_or_else(|| panic!("couleur {name}"));
-    hex.to_lowercase()
-}
+use crate::common::{component_color, theme_pins, theme_tokens};
 
 /// SVG d'une slide nue du thème Pro portant une carte au corps « Corps ».
 fn card_svg(highlight: bool) -> String {
@@ -40,5 +32,6 @@ fn card_svg(highlight: bool) -> String {
 #[case(true, true)]
 #[case(false, false)]
 fn card_body_uses_highlight_ink_only_when_highlighted(#[case] highlight: bool, #[case] inked: bool) {
-    assert_that!(card_svg(highlight).contains(&ink())).is_equal_to(inked);
+    assert_that!(card_svg(highlight).contains(&component_color("pro", "base", &["card", "highlight-ink"])))
+        .is_equal_to(inked);
 }

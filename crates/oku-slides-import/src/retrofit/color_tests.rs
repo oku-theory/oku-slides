@@ -191,6 +191,44 @@ fn color_tokens_with_accents_ranks_saturated_colors_without_a_close_token_by_usa
     ]);
 }
 
+#[rstest]
+#[case::papier(PAPIER, 2, false)]
+#[case::pro(PRO, 2, true)]
+fn color_tokens_never_project_onto_accent_on_dark(
+    #[case] theme: &str,
+    #[case] slots: usize,
+    #[case] own_projects: bool,
+) {
+    // The deck's saturated colors, by usage: the first `slots` take the theme's free accent slots
+    // (accent and accent-*, accent-text aside: each theme's accent-soft), the rest none.
+    let used = ["#ff0000", "#ff00ff", "#ffcc00", "#00c853"];
+    let deck = deck_with(&[(used[0], 9000.0), (used[1], 5000.0), (used[2], 3000.0), (used[3], 1000.0)]);
+    let tokens = colors(theme).with_accents(&deck);
+    // The filter keys on this name: a renamed token would silently disable it.
+    assert_that!(tokens.contains(DARK_PAGE_ACCENT)).is_true();
+    // The theme's own accent-on-dark value, projected too: not even the nearest token takes
+    // it. Pro's (its cyan accent) still has a near token; Papier's light blue has none.
+    let own = tokens.get(DARK_PAGE_ACCENT).unwrap().to_hex();
+    let (mut projected, mut dropped) = (used[..slots].to_vec(), used[slots..].to_vec());
+    if own_projects {
+        projected.push(own.as_str());
+    } else {
+        dropped.push(own.as_str());
+    }
+    for c in projected {
+        let p = project_color(&Styled::explicit(hex(c)), &tokens);
+        asserting(&format!("{c} projects onto a token other than {DARK_PAGE_ACCENT}: {p:?}"))
+            .that(&matches!(&p, Ok(Some(t)) if t != DARK_PAGE_ACCENT))
+            .is_true();
+    }
+    // These find no free accent slot (accent-on-dark is not one) and no token near enough
+    // once accent-on-dark is set aside: they are dropped, not projected.
+    for c in dropped {
+        assert_that!(project_color(&Styled::explicit(hex(c)), &tokens))
+            .is_equal_to(Err(LossKind::ColorDropped(c.to_owned())));
+    }
+}
+
 #[test]
 fn color_tokens_with_accents_leaves_a_theme_with_close_tokens_alone() {
     let deck = deck_with(&[("#00bef4", 5000.0), ("#00154e", 300.0)]);

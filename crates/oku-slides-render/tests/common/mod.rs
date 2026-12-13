@@ -219,6 +219,26 @@ pub fn theme_color(theme: Option<&str>, name: &str) -> String {
     theme_layer_token(theme, "color", name).as_str().unwrap_or_else(|| panic!("no color.{name} token")).to_lowercase()
 }
 
+/// The theme color `name` of `theme` (or `name` itself when it is a hex), as a lowercase `#rrggbb`.
+///
+/// With [`component_color`] and [`tone_palette`], an independent resolver written from the token files:
+/// it checks the Typst one (`color-of`), so it must never call into it.
+pub fn resolve_color(theme: &str, name: &str) -> String {
+    if name.starts_with('#') { name.to_lowercase() } else { theme_color(Some(theme), name) }
+}
+
+/// The color the component token `component.<namespace>.<path>` of `theme` names (its pack default when the
+/// theme does not set it), as a lowercase `#rrggbb`.
+pub fn component_color(theme: &str, namespace: &str, path: &[&str]) -> String {
+    let tokens = theme_tokens(Some(theme));
+    let mut v = &tokens["component"][namespace];
+    for key in path {
+        v = &v[key];
+    }
+    let name = v.as_str().unwrap_or_else(|| panic!("{theme}: no component.{namespace}.{}", path.join(".")));
+    resolve_color(theme, name)
+}
+
 /// The `#rrggbb` color as RGB bytes.
 pub fn rgb(hex: &str) -> [u8; 3] {
     let byte = |i: usize| {
@@ -226,6 +246,82 @@ pub fn rgb(hex: &str) -> [u8; 3] {
             .unwrap_or_else(|e| panic!("{hex}: {e}"))
     };
     [byte(1), byte(3), byte(5)]
+}
+
+/// The WCAG relative luminance of the `#rrggbb` color.
+///
+/// Deliberately copies the import crate's `pub(crate)` `luminance` (retrofit/color.rs, over oklab.rs's `linear`), which a test
+/// crate cannot reach; keep the two formulas equal.
+pub fn luminance(hex: &str) -> f64 {
+    let channel = |byte: u8| {
+        let c = f64::from(byte) / 255.0;
+        if c <= 0.040_45 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+    };
+    let [r, g, b] = rgb(hex);
+    0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+}
+
+/// The WCAG contrast ratio of two `#rrggbb` colors, from 1 to 21, in either order.
+///
+/// Deliberately copies the import crate's `pub(crate)` `contrast`, like [`luminance`].
+pub fn contrast(a: &str, b: &str) -> f64 {
+    let (la, lb) = (luminance(a), luminance(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+/// The colors of a slide painted with an Essentiel tone, each a lowercase `#rrggbb`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Palette {
+    /// Page fill.
+    pub bg: String,
+    /// Text and title.
+    pub ink: String,
+    /// Header and footer.
+    pub muted: String,
+    /// Kicker, title rule, list markers, links, chapter number.
+    pub accent: String,
+    /// Text on `accent`.
+    pub on_accent: String,
+    /// Rules drawn on the page.
+    pub rule: String,
+}
+
+/// The palette of the Essentiel `tone` (`dark`, `accent`) on the built-in `theme`, with the deck `deck`.
+///
+/// An independent resolver (see [`resolve_color`]) that checks the palette Typst's `_tone` resolves.
+/// Each key is the theme's `component.essentiel.tone.<tone>` override, else the Essentiel default, resolved
+/// against the global colors: the default tokens, then the theme's, then the deck's `tokens.color`.
+pub fn tone_palette(theme: &str, tone: &str, deck: Option<&Value>) -> Palette {
+    let mut colors = default_tokens()["color"].as_object().cloned().unwrap_or_else(|| panic!("no default colors"));
+    let layer = theme_tokens(Some(theme));
+    let deck_colors = deck.and_then(|d| d["tokens"]["color"].as_object());
+    for over in [layer.get("color").and_then(Value::as_object), deck_colors].into_iter().flatten() {
+        colors.extend(over.iter().map(|(k, v)| (k.clone(), v.clone())));
+    }
+    let keys = &layer["component"]["essentiel"]["tone"][tone];
+    let key = |name: &str| {
+        let mut v = keys[name].as_str().unwrap_or_else(|| panic!("{theme}: tone {tone} has no {name}")).to_owned();
+        // A color name resolves to another token until it is a hex; a cycle would not end.
+        for _ in 0..=colors.len() {
+            if v.starts_with('#') {
+                return v.to_lowercase();
+            }
+            v = colors
+                .get(&v)
+                .and_then(Value::as_str)
+                .unwrap_or_else(|| panic!("{theme}: tone {tone} key {name} names the unknown color {v}"))
+                .to_owned();
+        }
+        panic!("{theme}: tone {tone} key {name} never reaches a hex")
+    };
+    Palette {
+        bg: key("bg"),
+        ink: key("ink"),
+        muted: key("muted"),
+        accent: key("accent"),
+        on_accent: key("on-accent"),
+        rule: key("rule"),
+    }
 }
 
 /// The fill colors of the SVG, lowercase, each once.

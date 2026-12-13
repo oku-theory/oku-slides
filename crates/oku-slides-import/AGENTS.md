@@ -6,6 +6,7 @@ Read `ARCHITECTURE.md` first for what this code is. This file is how to work on 
 
 - Keep the retrofit projector deterministic (no randomness, no clock, ids s plus slide number and slide-rank) and bounded: at most MAX_SLIDE_ITEMS items per slide, the rest reported as ItemsDropped. (plan:2026-10-10-import-pptx-lot2, t-817)
 - Emit a text color token only if it reaches WCAG contrast 3:1 on its actual background, otherwise emit none. (plan:2026-10-10-import-pptx-lot2)
+- Never project an imported color onto `accent-on-dark`, neither as the nearest token nor as an accent slot. (t-2142)
 - Use Decor::skips as the single predicate for omitting decor items in both projection and coverage. (plan:2026-10-10-import-pptx-lot2)
 - Never put a shape without text into a flow slot; place it as a free element. (plan:2026-10-10-import-pptx-lot2)
 - Never copy a layout's example text into imported slides; reuse only the profile's layout and params. (plan:2026-10-10-import-pptx-lot2, plan:2026-10-19-packs-lot3-essentiel)

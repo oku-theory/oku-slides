@@ -55,6 +55,11 @@ const ACCENT_CHROMA: f64 = 0.08;
 /// Jetons d'un texte clair sur fond sombre, dans l'ordre de préférence.
 const ON_DARK: [&str; 3] = ["on-dark-body", "white", "on-accent"];
 
+/// The accent of dark pages (Essentiel's dark tone), in every theme since the
+/// library defines it: never a home for an imported color, neither as the
+/// nearest token nor as a free accent slot, or a light page would draw it.
+const DARK_PAGE_ACCENT: &str = "accent-on-dark";
+
 /// Luminance relative WCAG de `c` (opacité ignorée).
 fn luminance(c: Rgba) -> f64 {
     0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
@@ -144,11 +149,12 @@ impl ColorTokens {
         ON_DARK.into_iter().find(|t| self.get(t).is_some_and(|c| contrast(c, bg) >= MIN_CONTRAST))
     }
 
-    /// Le jeton le plus proche de `c` et son écart ; à égalité, le premier par nom.
+    /// The token nearest to `c` and its distance, ties to the first by name;
+    /// never [`DARK_PAGE_ACCENT`].
     pub(crate) fn nearest(&self, c: Rgba) -> Option<(&str, f64)> {
         let target = oklab(c);
         let mut best: Option<(&str, f64)> = None;
-        for (name, token) in &self.colors {
+        for (name, token) in self.colors.iter().filter(|(n, _)| *n != DARK_PAGE_ACCENT) {
             let d = delta_e(target, oklab(*token));
             if best.is_none_or(|(_, b)| d < b) {
                 best = Some((name, d));
@@ -162,8 +168,8 @@ impl ColorTokens {
     /// Its saturated explicit colors (OKLab chroma ≥ 0.08) with no close token
     /// (`ΔE > MAX_DELTA_E`), ranked by decreasing usage ([`usage`]; ties by hex
     /// value), take in order `accent`, then the theme's other `accent-*` keys
-    /// by name, `accent-text` aside: it is accent as text, never another hue
-    /// (t-2184). Deterministic; only existing keys are taken.
+    /// by name, except `accent-text` (accent as text, never another hue, t-2184)
+    /// and [`DARK_PAGE_ACCENT`]. Deterministic; only existing keys are taken.
     #[must_use]
     pub fn with_accents(mut self, deck: &SourceDeck) -> Self {
         let mut used: BTreeMap<String, (Rgba, f64)> = BTreeMap::new();
@@ -184,11 +190,12 @@ impl ColorTokens {
             })
             .collect();
         ranked.sort_by(|a, b| b.2.total_cmp(&a.2).then_with(|| a.0.cmp(&b.0)));
-        let keys = ["accent"]
-            .into_iter()
-            .filter(|k| self.contains(k))
-            .map(str::to_owned)
-            .chain(self.colors.keys().filter(|k| k.starts_with("accent-") && *k != "accent-text").cloned());
+        let keys = ["accent"].into_iter().filter(|k| self.contains(k)).map(str::to_owned).chain(
+            self.colors
+                .keys()
+                .filter(|k| k.starts_with("accent-") && *k != "accent-text" && *k != DARK_PAGE_ACCENT)
+                .cloned(),
+        );
         self.accents = ranked.into_iter().zip(keys).map(|((_, c, _), key)| (c, key)).collect();
         self
     }

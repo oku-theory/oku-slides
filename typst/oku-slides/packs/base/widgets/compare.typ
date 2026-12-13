@@ -1,7 +1,7 @@
 // Compare: options side by side (columns) against criteria (rows); one option can be recommended.
 
 #import "/oku-slides/lib.typ": widget, field, list-item, params as p
-#import "/oku-slides/lib.typ": color-of, size-of, space-of, radius-of, stroke-of, weight-of
+#import "/oku-slides/lib.typ": color-of, size-of, space-of, radius-of, stroke-of, weight-of, page-tokens
 #import "_commun.typ": _icons, page-ink, text-line
 
 // Fit (`grow: "fit"`): the grid keeps its own height when it fits a share of the region.
@@ -35,8 +35,9 @@
     // The first column holds the labels, the others one option each.
     let columns = (1.2fr,) + (1fr,) * n
     let tint(i) = if ink == none and recommended != none and i == recommended + 1 { color-of(t, "surface") } else { none }
-    let row(cells) = grid(columns: columns, fill: (x, _) => tint(x),
-      stroke: (x, _) => (bottom: stroke-of(t, "rule") + on("rule")), ..cells)
+    // The row rules sit on the page: they take its rule color (`page-tokens`).
+    let rule = stroke-of(t, "rule") + color-of(page-tokens(t), "rule")
+    let row(cells) = grid(columns: columns, fill: (x, _) => tint(x), stroke: (x, _) => (bottom: rule), ..cells)
     let pad(body) = block(width: 100%, inset: (x: sm, y: xs), body)
 
     let icon(v) = {

@@ -10,7 +10,8 @@
     "accent-text": "accent",
     "positive": "#1f7a4c",
     "negative": "#b3261e",
-    "rule": "#d9d6d0"
+    "rule": "#d9d6d0",
+    "accent-on-dark": "#8fb0ec"
   },
   "font": {
     "display": [
