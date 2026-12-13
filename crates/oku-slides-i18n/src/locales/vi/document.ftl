@@ -142,6 +142,10 @@ render-chart-too-many-values = quá nhiều giá trị để vẽ ({ $count }, t
 lint-at-slide = trang chiếu { $number } ({ $slide })
 lint-at-element = trang chiếu { $number } ({ $slide }), phần tử { $element }
 lint-underfilled = { $at }: nội dung chỉ lấp { $fill }% vùng thân; thêm nội dung, phóng to hoặc dùng bố cục thoáng hơn
+lint-empty-body = { $at }: { $kind ->
+    [headings] phần thân chỉ có các dòng tiêu đề, chưa có nội dung; hãy viết nội dung bên dưới, hoặc xóa slide
+   *[empty] phần thân dưới tiêu đề trống; hãy viết nội dung mà tiêu đề nêu, hoặc xóa slide
+}
 lint-overflow = { $at }: { $side ->
     [page] tràn sang trang khác; rút ngắn văn bản hoặc tách trang chiếu
     [right] vượt mép phải { $pt } pt; rút ngắn hoặc thu hẹp

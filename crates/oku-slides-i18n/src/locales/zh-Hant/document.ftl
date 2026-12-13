@@ -142,6 +142,10 @@ render-chart-too-many-values = 要繪製的值過多（{ $count }，最多{ $max
 lint-at-slide = 投影片 { $number }（{ $slide }）
 lint-at-element = 投影片 { $number }（{ $slide }）的元素 { $element }
 lint-underfilled = { $at }：內容只填滿正文區域的 { $fill }%；請新增內容、放大內容或改用較疏朗的版面
+lint-empty-body = { $at }： { $kind ->
+    [headings] 正文只有標題行，沒有內容；請在其下寫出內容，或刪除該投影片
+   *[empty] 標題下的正文為空；請寫出標題所說明的內容，或刪除該投影片
+}
 lint-overflow = { $at }：{ $side ->
     [page] 溢出到另一頁；請縮短文字或拆分投影片
     [right] 超出右邊緣 { $pt } pt；請縮短或收窄

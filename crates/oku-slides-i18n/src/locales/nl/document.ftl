@@ -151,6 +151,10 @@ render-chart-too-many-values = te veel waarden om te tekenen ({ $count }, hoogst
 lint-at-slide = dia { $number } ({ $slide })
 lint-at-element = dia { $number } ({ $slide }), element { $element }
 lint-underfilled = { $at }: de inhoud vult maar { $fill }% van het inhoudsvlak; voeg inhoud toe, vergroot hem of kies een ruimere opmaak
+lint-empty-body = { $at }: { $kind ->
+    [headings] de inhoud bestaat alleen uit kopregels zonder tekst; schrijf de inhoud eronder of verwijder de dia
+   *[empty] de inhoud onder de titel is leeg; schrijf de inhoud die de titel aankondigt, of verwijder de dia
+}
 lint-overflow = { $at }: { $side ->
     [page] loopt over op een andere pagina; kort de tekst in of splits de dia
     [right] steekt { $pt } pt over de rechterrand; kort hem in of maak hem smaller

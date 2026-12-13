@@ -142,6 +142,10 @@ render-chart-too-many-values = çizilecek çok fazla değer ({ $count }, en çok
 lint-at-slide = slayt { $number } ({ $slide })
 lint-at-element = slayt { $number } ({ $slide }), öğe { $element }
 lint-underfilled = { $at }: içerik, gövde alanının yalnızca %{ $fill } kadarını dolduruyor; içerik ekleyin, büyütün ya da daha seyrek bir düzen seçin
+lint-empty-body = { $at }: { $kind ->
+    [headings] gövdede yalnızca başlık satırları var, içerik yok; altlarına içeriği yazın ya da slaydı kaldırın
+   *[empty] başlığın altındaki gövde boş; başlığın duyurduğu içeriği yazın ya da slaydı kaldırın
+}
 lint-overflow = { $at }: { $side ->
     [page] başka bir sayfaya taşıyor; metni kısaltın ya da slaytı bölün
     [right] sağ kenarı { $pt } pt aşıyor; kısaltın ya da daraltın

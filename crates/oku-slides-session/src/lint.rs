@@ -531,6 +531,9 @@ fn line(f: &Finding, number: usize, l: &Localizer) -> String {
     let at = ("at", at.into());
     match &f.kind {
         FindingKind::Underfilled { fill_pct } => l.tr_with("lint-underfilled", &[at, ("fill", (*fill_pct).into())]),
+        FindingKind::EmptyBody { heading_only } => {
+            l.tr_with("lint-empty-body", &[at, ("kind", if *heading_only { "headings" } else { "empty" }.into())])
+        }
         FindingKind::Overflow { side, pt } => {
             l.tr_with("lint-overflow", &[at, ("side", side.as_str().into()), ("pt", (*pt).into())])
         }

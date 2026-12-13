@@ -150,6 +150,10 @@ render-chart-too-many-values = too many values to draw ({ $count }, at most { $m
 lint-at-slide = slide { $number } ({ $slide })
 lint-at-element = slide { $number } ({ $slide }), element { $element }
 lint-underfilled = { $at }: its content fills only { $fill }% of the body area; add content, enlarge it or use a sparser layout
+lint-empty-body = { $at }: { $kind ->
+    [headings] its body holds only heading lines and no content; write the content under them, or remove the slide
+   *[empty] its body is empty under the title; write the content the title announces, or remove the slide
+}
 lint-overflow = { $at }: { $side ->
     [page] spills onto another page; shorten the text or split the slide
     [right] passes the right edge by { $pt } pt; shorten or narrow it

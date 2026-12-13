@@ -152,6 +152,10 @@ render-chart-too-many-values = za dużo wartości do narysowania ({ $count }, na
 lint-at-slide = slajd { $number } ({ $slide })
 lint-at-element = slajd { $number } ({ $slide }), element { $element }
 lint-underfilled = { $at }: treść wypełnia tylko { $fill }% obszaru treści; dodaj treść, powiększ ją lub wybierz luźniejszy układ
+lint-empty-body = { $at }: { $kind ->
+    [headings] treść zawiera tylko wiersze nagłówków, bez właściwej treści; napisz treść pod nimi albo usuń slajd
+   *[empty] treść pod tytułem jest pusta; napisz treść zapowiadaną przez tytuł albo usuń slajd
+}
 lint-overflow = { $at }: { $side ->
     [page] wylewa się na kolejną stronę; skróć tekst lub podziel slajd
     [right] wychodzi { $pt } pt poza prawą krawędź; skróć go lub zwęź

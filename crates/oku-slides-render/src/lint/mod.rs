@@ -1,12 +1,13 @@
 //! Deterministic slide lint, read from the compiled [`Layout`] and the deck: body zones
-//! filled only at the top, boxes past their limit, texts over each other, bracketed
+//! filled only at the top, content slides with nothing but a title, boxes past their limit, texts over each other, bracketed
 //! placeholders left in, titles announcing a count the body does not show, widget params a
 //! widget cannot honor (it draws a fallback). Findings are data;
 //! the host words them through Fluent (`lint-<key>`). Findings come in deck order, a slide's
-//! in rule order (underfilled, overflow, overlap, placeholder, title count, params), each
+//! in rule order (underfilled, empty body, overflow, overlap, placeholder, title count, params), each
 //! rule's own order within it, and the cap keeps that prefix; equal findings are kept, one per
 //! faulty item. The render worker runs it after each deck render (t-327).
 
+mod empty_body;
 #[cfg(test)]
 mod fixture;
 mod overflow;
@@ -19,6 +20,7 @@ mod title_count;
 mod underfilled;
 
 use std::borrow::Cow;
+use std::collections::HashSet;
 
 use oku_slides_core::{Deck, ResolvedList, ResolvedLists, fill_lists};
 use serde::{Deserialize, Serialize};
@@ -46,6 +48,12 @@ pub enum FindingKind {
     Underfilled {
         /// How far down the zone the lowest element ends, in percent.
         fill_pct: u32,
+    },
+    /// A content slide shows nothing under its title: no element, empty texts or lists, or
+    /// heading lines only (`heading_only`).
+    EmptyBody {
+        /// Whether the body holds heading lines (not none at all).
+        heading_only: bool,
     },
     /// A box passes its limit on `side` by `pt` points.
     Overflow {
@@ -101,18 +109,22 @@ impl FindingKind {
     pub fn severity(&self) -> LintSeverity {
         match self {
             Self::Overflow { .. } | Self::Placeholder { .. } | Self::Param { .. } => LintSeverity::Error,
-            Self::Underfilled { .. } | Self::Overlap { .. } | Self::TitleCount { .. } => LintSeverity::Advisory,
+            Self::Underfilled { .. } | Self::EmptyBody { .. } | Self::Overlap { .. } | Self::TitleCount { .. } => {
+                LintSeverity::Advisory
+            }
         }
     }
 
     /// Keys of all kinds, as [`FindingKind::key`] gives them.
-    pub const KEYS: [&'static str; 6] = ["underfilled", "overflow", "overlap", "placeholder", "title_count", "param"];
+    pub const KEYS: [&'static str; 7] =
+        ["underfilled", "empty_body", "overflow", "overlap", "placeholder", "title_count", "param"];
 
     /// Stable key of the kind: counts, Fluent message `lint-<key>`.
     #[must_use]
     pub fn key(&self) -> &'static str {
         match self {
             Self::Underfilled { .. } => "underfilled",
+            Self::EmptyBody { .. } => "empty_body",
             Self::Overflow { .. } => "overflow",
             Self::Overlap { .. } => "overlap",
             Self::Placeholder { .. } => "placeholder",
@@ -227,7 +239,7 @@ impl OverflowSide {
 }
 
 /// The findings of `deck` as rendered into `layout`, in deck order (within a slide, in rule
-/// order: underfilled, overflow, overlap, placeholder, title count, params; then each rule's
+/// order: underfilled, empty body, overflow, overlap, placeholder, title count, params; then each rule's
 /// own order), at most [`LintThresholds::max_findings`]. `lists` are the bound lists the render
 /// of this same `deck` read ([`crate::Renderer::lists`] right after rendering it): widget params
 /// and placeholders are checked on those items, as Typst drew them. Lists read for another deck
@@ -245,6 +257,11 @@ pub fn lint(
     let filled = filled(deck, lists);
     let mut out = Vec::new();
     underfilled::check(&scope, thresholds, &mut out);
+    let first_empty = out.len();
+    empty_body::check(&filled, lists, thresholds, &mut out);
+    // A slide told to have no body needs no word about how little of the zone it fills.
+    let empty: HashSet<String> = out[first_empty..].iter().map(|f| f.slide.clone()).collect();
+    out.retain(|f| !(matches!(f.kind, FindingKind::Underfilled { .. }) && empty.contains(&f.slide)));
     overflow::check(&scope, thresholds, &mut out);
     overlap::check(&scope, thresholds, &mut out);
     placeholder::check(&filled, thresholds, &mut out);

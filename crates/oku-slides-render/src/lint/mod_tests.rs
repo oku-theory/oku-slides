@@ -8,6 +8,7 @@ use super::{Finding, FindingKind, LintSeverity, LintThresholds, OverflowSide, Pa
 fn finding_kind_keys_match_their_variants() {
     let kinds = [
         FindingKind::Underfilled { fill_pct: 1 },
+        FindingKind::EmptyBody { heading_only: false },
         FindingKind::Overflow { side: OverflowSide::Page, pt: 0 },
         FindingKind::Overlap { with: "b".into(), pct: 1 },
         FindingKind::Placeholder { field: "f".into(), text: "[t]".into() },

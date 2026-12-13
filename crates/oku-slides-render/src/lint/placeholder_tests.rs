@@ -76,7 +76,11 @@ fn placeholder_long_text_is_cut_to_the_quote_limit() {
     let long = format!("[{}]", "w".repeat(100));
     let d = deck(json!([{ "id": "s1", "kind": "essentiel/content", "params": { "title": long } }]));
     let found = lint(&d, &no_lists(), &layout(&[("s1", 1)]), &LintThresholds::DEFAULT, None);
-    let FindingKind::Placeholder { text, .. } = &found[0].kind else { panic!("{found:?}") };
+    let Some(FindingKind::Placeholder { text, .. }) =
+        found.iter().map(|f| &f.kind).find(|k| matches!(k, FindingKind::Placeholder { .. }))
+    else {
+        panic!("{found:?}")
+    };
     assert_that!(text.chars().count()).is_equal_to(40);
     assert_that!(text.ends_with('…')).is_true();
 }

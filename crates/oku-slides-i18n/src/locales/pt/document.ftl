@@ -151,6 +151,10 @@ render-chart-too-many-values = valores demais para desenhar ({ $count }, no máx
 lint-at-slide = slide { $number } ({ $slide })
 lint-at-element = slide { $number } ({ $slide }), elemento { $element }
 lint-underfilled = { $at }: o conteúdo preenche só { $fill }% da área do corpo; acrescente conteúdo, amplie-o ou use um layout mais leve
+lint-empty-body = { $at }: { $kind ->
+    [headings] o corpo tem só linhas de título e nenhum conteúdo; escreva o conteúdo abaixo delas ou remova o slide
+   *[empty] o corpo está vazio sob o título; escreva o conteúdo que o título anuncia ou remova o slide
+}
 lint-overflow = { $at }: { $side ->
     [page] transborda para outra página; encurte o texto ou divida o slide
     [right] passa da borda direita em { $pt } pt; encurte-o ou estreite-o

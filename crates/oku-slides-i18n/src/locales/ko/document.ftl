@@ -142,6 +142,10 @@ render-chart-too-many-values = 그릴 값이 너무 많습니다 ({ $count }개,
 lint-at-slide = 슬라이드 { $number }({ $slide })
 lint-at-element = 슬라이드 { $number }({ $slide })의 요소 { $element }
 lint-underfilled = { $at }: 내용이 본문 영역의 { $fill }%만 채웁니다. 내용을 추가하거나 키우거나 더 여유 있는 레이아웃을 쓰세요
+lint-empty-body = { $at }: { $kind ->
+    [headings] 본문에 제목 줄만 있고 내용이 없습니다. 그 아래에 내용을 쓰거나 슬라이드를 삭제하세요
+   *[empty] 제목 아래 본문이 비어 있습니다. 제목이 알리는 내용을 쓰거나 슬라이드를 삭제하세요
+}
 lint-overflow = { $at }: { $side ->
     [page] 다른 페이지로 넘칩니다. 텍스트를 줄이거나 슬라이드를 나누세요
     [right] 오른쪽 가장자리를 { $pt } pt 넘습니다. 줄이거나 폭을 좁히세요

@@ -141,6 +141,10 @@ render-chart-too-many-values = 描画する値が多すぎます（{ $count }、
 lint-at-slide = スライド { $number }（{ $slide }）
 lint-at-element = スライド { $number }（{ $slide }）の要素 { $element }
 lint-underfilled = { $at }：内容が本文エリアの { $fill }% しか埋めていません。内容を追加するか、拡大するか、余白の多いレイアウトにしてください
+lint-empty-body = { $at }： { $kind ->
+    [headings] 本文に見出しの行しかなく、内容がありません。その下に内容を書くか、スライドを削除してください
+   *[empty] タイトルの下の本文が空です。タイトルが示す内容を書くか、スライドを削除してください
+}
 lint-overflow = { $at }：{ $side ->
     [page] 別のページにはみ出しています。テキストを短くするかスライドを分けてください
     [right] 右端を { $pt } pt 超えています。短くするか幅を狭めてください

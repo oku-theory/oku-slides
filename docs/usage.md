@@ -238,7 +238,7 @@ deck languages are passed in its context, and it answers in yours.
   empty, a placeholder like “[Name]” left in, a title announcing “five problems” over three
   cards, a widget param drawn as a fallback, like a 2:1 column ratio on three columns), so it
   fixes them before answering. Overflow, placeholder and param findings come back as errors, the
-  others (underfilled, overlap, title count) as advisories; a finding a slide already had is not
+  others (underfilled, empty body, overlap, title count) as advisories; a finding a slide already had is not
   repeated, and the lint runs only when the agent or a replay asks for it. A write is never reported failed
   because the lint could not run: the reply then says `lint_unavailable`.
 - **What cannot be undone** (saving, opening, deleting a pack, changing an app setting
@@ -487,10 +487,10 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
       transcript.jsonl answers.json usage.json judge.json step.json
 ```
 
-Each step of `run.json` also counts the slide lint after it (`lint`: underfilled, overflow,
+Each step of `run.json` also counts the slide lint after it (`lint`: underfilled, empty body, overflow,
 overlap, placeholder, title count and param findings, the deterministic checks the agent sees in its write replies);
 the reports print them (with how many block, as the lint's own severity says: `lint_blocking`; the
-advisories, underfilled, overlap and title count, are in the per-rule counts only), and `compare`
+advisories, underfilled, empty body, overlap and title count, are in the per-rule counts only), and `compare`
 puts the last step's number of blocking findings beside each agent (advisories are not in it),
 its difference with the first run in red when it grows. A run recorded before `lint_blocking`
 existed has the counts but not that number: it is unknown, so `compare` shows `-` and the report

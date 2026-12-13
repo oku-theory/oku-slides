@@ -15,7 +15,8 @@ pub fn no_lists() -> ResolvedLists {
     ResolvedLists::new()
 }
 
-/// A body slide `id` with text elements `elements` (ids), and extra `params`.
+/// A body slide `id` with text elements `elements` (ids), and extra `params`. Without elements
+/// it is a blank slide: a content slide with no body is an `empty_body` finding of its own.
 pub fn slide(id: &str, elements: &[&str], params: Value) -> Value {
     let mut p = params;
     let body: Vec<Value> =
@@ -23,7 +24,8 @@ pub fn slide(id: &str, elements: &[&str], params: Value) -> Value {
     if !body.is_empty() {
         p["body"] = Value::Array(body);
     }
-    json!({ "id": id, "kind": "essentiel/content", "params": p })
+    let kind = if elements.is_empty() { "essentiel/blank" } else { "essentiel/content" };
+    json!({ "id": id, "kind": kind, "params": p })
 }
 
 /// A layout with the slide markers `marks` (slide, page), on a 960 × 540 page.

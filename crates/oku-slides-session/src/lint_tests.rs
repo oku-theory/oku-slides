@@ -202,9 +202,28 @@ fn lines_span_columns_names_both_counts_in_french() {
 }
 
 #[test]
+fn lines_empty_body_words_each_case_in_french_and_japanese() {
+    let finding =
+        |heading_only| Finding { slide: "a".into(), element: None, kind: FindingKind::EmptyBody { heading_only } };
+    for lang in ["fr", "ja"] {
+        let l = Localizer::new(Some(lang));
+        let said = |heading_only| lines(&[finding(heading_only)], &deck(&["a"]), &l);
+        let (empty, headings) = (said(false), said(true));
+        assert_that!(empty).has_length(1);
+        assert_that!(headings).has_length(1);
+        assert_that!(empty[0].starts_with("lint-")).is_false();
+        assert_that!(empty[0]).is_not_equal_to(&headings[0]);
+        assert_that!(empty[0])
+            .is_not_equal_to(&lines(&[finding(false)], &deck(&["a"]), &Localizer::new(Some("en")))[0]);
+    }
+}
+
+#[test]
 fn lines_every_rule_resolves_its_message() {
     let kinds = [
         FindingKind::Underfilled { fill_pct: 40 },
+        FindingKind::EmptyBody { heading_only: false },
+        FindingKind::EmptyBody { heading_only: true },
         FindingKind::Overflow { side: OverflowSide::Page, pt: 0 },
         FindingKind::Overflow { side: OverflowSide::Right, pt: 5 },
         FindingKind::Overlap { with: "e2".into(), pct: 30 },

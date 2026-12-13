@@ -43,3 +43,4 @@ mod issue_2091_stack_without_clear_body_fill;
 mod issue_2129_params_lint_bound_lists;
 mod issue_2142_tone_palettes;
 mod issue_2152_empty_device_screen;
+mod issue_2179_empty_body;

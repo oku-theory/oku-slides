@@ -150,6 +150,10 @@ render-chart-too-many-values = troppi valori da disegnare ({ $count }, al massim
 lint-at-slide = diapositiva { $number } ({ $slide })
 lint-at-element = diapositiva { $number } ({ $slide }), elemento { $element }
 lint-underfilled = { $at }: il contenuto riempie solo il { $fill }% dell’area del corpo; aggiungi contenuto, ingrandiscilo o usa un layout più arioso
+lint-empty-body = { $at }: { $kind ->
+    [headings] il corpo contiene solo righe di intestazione e nessun contenuto; scrivi il contenuto sotto di esse o rimuovi la diapositiva
+   *[empty] il corpo è vuoto sotto il titolo; scrivi il contenuto annunciato dal titolo o rimuovi la diapositiva
+}
 lint-overflow = { $at }: { $side ->
     [page] trabocca su un’altra pagina; accorcia il testo o dividi la diapositiva
     [right] supera il bordo destro di { $pt } pt; accorcialo o restringilo

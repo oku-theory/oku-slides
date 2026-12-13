@@ -150,6 +150,10 @@ render-chart-too-many-values = zu viele Werte zum Zeichnen ({ $count }, höchste
 lint-at-slide = Folie { $number } ({ $slide })
 lint-at-element = Folie { $number } ({ $slide }), Element { $element }
 lint-underfilled = { $at }: der Inhalt füllt nur { $fill } % des Inhaltsbereichs; Inhalt ergänzen, vergrößern oder ein luftigeres Layout wählen
+lint-empty-body = { $at }: { $kind ->
+    [headings] der Inhalt besteht nur aus Überschriftzeilen ohne Text; schreibe den Inhalt darunter oder entferne die Folie
+   *[empty] der Inhalt unter dem Titel ist leer; schreibe den Inhalt, den der Titel ankündigt, oder entferne die Folie
+}
 lint-overflow = { $at }: { $side ->
     [page] läuft auf eine weitere Seite über; Text kürzen oder die Folie teilen
     [right] ragt { $pt } pt über den rechten Rand; kürzen oder schmaler machen
