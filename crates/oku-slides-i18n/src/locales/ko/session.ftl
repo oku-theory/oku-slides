@@ -210,6 +210,7 @@ packs-relation-parallel = 이 프레젠테이션은 내 버전과 병행하여 �
 packs-use-mine = 내 버전 사용
 packs-make-current = 상대 버전을 내 버전으로 지정
 packs-builtin-newer = 앱에 이 팩의 더 새로운 내장 버전이 포함되어 있습니다. 모든 덱이 함께 쓰는 라이브러리는 이전 버전을 유지하고 있습니다.
+packs-theme-builtin-newer = 앱에 이 테마의 더 새로운 내장 버전이 포함되어 있습니다. 모든 덱이 함께 쓰는 라이브러리는 이전 버전을 유지하고 있습니다.
 packs-follow-builtin = 내장 버전 사용
 packs-keep-mine = 내 버전 유지
 packs-remove = 제거

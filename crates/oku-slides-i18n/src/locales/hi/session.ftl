@@ -222,6 +222,7 @@ packs-relation-parallel = यह प्रेज़ेंटेशन आपक�
 packs-use-mine = मेरा संस्करण उपयोग करें
 packs-make-current = उनके संस्करण को मेरा संस्करण बनाएँ
 packs-builtin-newer = ऐप के साथ इस पैक का नया बिल्ट-इन संस्करण आता है; आपके सभी डेक की साझा लाइब्रेरी पुराना संस्करण रखती है।
+packs-theme-builtin-newer = ऐप के साथ इस थीम का नया बिल्ट-इन संस्करण आता है; आपके सभी डेक की साझा लाइब्रेरी पुराना संस्करण रखती है।
 packs-follow-builtin = बिल्ट-इन लें
 packs-keep-mine = मेरा रखें
 packs-remove = हटाएँ

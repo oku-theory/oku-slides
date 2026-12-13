@@ -210,6 +210,7 @@ packs-relation-parallel = このプレゼンテーションは、あなたのも
 packs-use-mine = 自分のバージョンを使う
 packs-make-current = 相手のバージョンを自分のバージョンにする
 packs-builtin-newer = このパックの新しい組み込みバージョンがアプリに含まれています。すべてのデッキで共有するライブラリは古いバージョンを保持しています。
+packs-theme-builtin-newer = このテーマの新しい組み込みバージョンがアプリに含まれています。すべてのデッキで共有するライブラリは古いバージョンを保持しています。
 packs-follow-builtin = 組み込みを使う
 packs-keep-mine = 自分のを残す
 packs-remove = 削除

@@ -210,6 +210,7 @@ packs-relation-parallel = এই প্রেজেন্টেশন আপন�
 packs-use-mine = আমার সংস্করণ ব্যবহার করুন
 packs-make-current = ওনারটিকে আমার সংস্করণ করুন
 packs-builtin-newer = অ্যাপের সঙ্গে এই প্যাকের নতুন বিল্ট-ইন সংস্করণ আসে; আপনার সব ডেকের জন্য একই লাইব্রেরি পুরোনোটি রাখে।
+packs-theme-builtin-newer = অ্যাপের সঙ্গে এই থিমের নতুন বিল্ট-ইন সংস্করণ আসে; আপনার সব ডেকের জন্য একই লাইব্রেরি পুরোনোটি রাখে।
 packs-follow-builtin = বিল্ট-ইন নিন
 packs-keep-mine = আমারটি রাখুন
 packs-remove = সরান

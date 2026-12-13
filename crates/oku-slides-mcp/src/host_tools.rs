@@ -45,7 +45,9 @@ pub(crate) struct UpdateArgs {
 pub(crate) struct PackUpdateArgs {
     /// The pack: the namespace the deck pins it under (see `deck_outline`), or its id.
     pub pack: String,
-    /// `use_mine`: move the deck to my current version; `make_current`: make the deck's version mine.
+    /// `use_mine`: move the deck to my current version; `make_current`: make the deck's version
+    /// mine; `follow_builtin`: make the newer built-in my current version; `keep_mine`: keep my
+    /// version until the next built-in (the last two change the library for every deck).
     pub action: PackUpdate,
 }
 

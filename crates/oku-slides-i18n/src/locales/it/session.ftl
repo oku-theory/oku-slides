@@ -222,6 +222,7 @@ packs-relation-parallel = Questa presentazione usa una versione creata in parall
 packs-use-mine = Usa la mia versione
 packs-make-current = Rendi la sua la mia versione
 packs-builtin-newer = L'app include una versione integrata più recente di questo pacchetto; la tua libreria, condivisa da tutte le tue presentazioni, ne conserva una più vecchia.
+packs-theme-builtin-newer = L'app include una versione integrata più recente di questo tema; la tua libreria, condivisa da tutte le tue presentazioni, ne conserva una più vecchia.
 packs-follow-builtin = Usa quella integrata
 packs-keep-mine = Tieni la mia
 packs-remove = Rimuovi

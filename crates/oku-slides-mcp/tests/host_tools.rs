@@ -135,3 +135,55 @@ async fn pack_update_without_offer_refused() {
     let fr = "Le panneau des packs ne propose pas cette mise à jour pour ce pack : voir show_packs.";
     assert_refused(&h, &r, "agent-error-no-pack-update", fr);
 }
+
+/// The drift of the deck's `base` pin against the library.
+fn base_drift(h: &Harness) -> Option<oku_slides_session::Drift> {
+    on_session(h, |s| {
+        let view = s.deck_packs().unwrap_or_else(|e| panic!("deck packs: {}", e.one_line()));
+        view.widgets.iter().find(|p| p.id == oku_slides_session::BASE_PACK).and_then(|p| p.drift)
+    })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pack_update_follow_builtin_makes_the_library_take_the_builtin() {
+    let h = start().await;
+    let namespace = on_session(&h, oku_slides_session::pack_fixture::library_behind_builtin);
+    let before = base_drift(&h);
+    let shown = tokio::task::block_in_place(|| h.hub.show_packs(None)).unwrap_or_else(|e| panic!("packs panel: {e}"));
+    assert_that!(shown).is_equal_to(oku_slides_mcp::ShowOutcome::Shown);
+    let button = format!("widgets/{namespace}/follow-builtin");
+    assert_that!(packs_panel(&h).contains(&button)).is_true();
+    let c = server(&h).await;
+    let r = call(&c, "pack_update", json!({ "pack": namespace.as_str(), "action": "follow_builtin" })).await;
+    assert_that!(json_of(&r)["ok"]).is_equal_to(json!(true));
+    let behind = on_session(&h, |s| {
+        let view = s.deck_packs().unwrap_or_else(|e| panic!("deck packs: {}", e.one_line()));
+        view.widgets.iter().any(|p| p.builtin_newer)
+    });
+    assert_that!(behind).is_false();
+    // The library moved to the built-in: the deck's pin compares differently.
+    assert_that!(base_drift(&h)).is_not_equal_to(before);
+    // `prune` re-sent the panel: the offer is answered.
+    assert_that!(packs_panel(&h).contains(&button)).is_false();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pack_update_keep_mine_hides_the_offer() {
+    let h = start().await;
+    let namespace = on_session(&h, oku_slides_session::pack_fixture::library_behind_builtin);
+    let before = base_drift(&h);
+    let c = server(&h).await;
+    let r = call(&c, "pack_update", json!({ "pack": namespace.as_str(), "action": "keep_mine" })).await;
+    assert_that!(json_of(&r)["ok"]).is_equal_to(json!(true));
+    let behind = on_session(&h, |s| {
+        let view = s.deck_packs().unwrap_or_else(|e| panic!("deck packs: {}", e.one_line()));
+        view.widgets.iter().any(|p| p.builtin_newer)
+    });
+    assert_that!(behind).is_false();
+    // The library kept its version: the deck's pin compares as before.
+    assert_that!(base_drift(&h)).is_equal_to(before);
+    // Answered: a second answer is no longer offered.
+    let r = call(&c, "pack_update", json!({ "pack": namespace.as_str(), "action": "follow_builtin" })).await;
+    let fr = "Le panneau des packs ne propose pas cette mise à jour pour ce pack : voir show_packs.";
+    assert_refused(&h, &r, "agent-error-no-pack-update", fr);
+}

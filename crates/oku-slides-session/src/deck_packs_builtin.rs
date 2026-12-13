@@ -5,7 +5,8 @@
 //! the library's current version (its own versions stay; the deck then shows its pin as
 //! drifted and offers "Use mine"), `keep_mine` keeps the user's version until the next
 //! release. Both change the library, for every deck, under the same lease check as
-//! `pack_make_current`.
+//! `pack_make_current`. The deck's theme gets the same offer (t-2170,
+//! `ThemeSectionView::builtin_newer`), checked against the theme editors' leases.
 
 use oku_slides_core::{Namespace, PackKind};
 use snafu::{OptionExt, ensure};
@@ -13,6 +14,7 @@ use snafu::{OptionExt, ensure};
 use crate::agent::bounds::label;
 use crate::error::{BuiltinNotAheadSnafu, NotPinnedSnafu};
 use crate::library::draft_lock;
+use crate::pack_lease::refuse_held;
 use crate::{Result, Session};
 
 /// What to do about a library behind its built-in.
@@ -42,6 +44,59 @@ impl Session {
     /// Fails like [`Session::pack_follow_builtin`].
     pub fn pack_keep_mine(&mut self, kind: PackKind, ns: &Namespace) -> Result<()> {
         self.answer_builtin(kind, ns, Answer::Keep)
+    }
+
+    /// The library's current version of the deck's theme becomes its built-in (t-2170).
+    ///
+    /// # Errors
+    ///
+    /// Fails outside deck mode, for a theme library not behind (`BuiltinNotAhead`), a theme
+    /// another tab edits (`ThemeOpenInTab`), or a failed write.
+    pub fn theme_follow_builtin(&mut self) -> Result<()> {
+        self.answer_theme_builtin(Answer::Follow)
+    }
+
+    /// The library keeps its version of the deck's theme until the next built-in (t-2170).
+    ///
+    /// # Errors
+    ///
+    /// Fails like [`Session::theme_follow_builtin`].
+    pub fn theme_keep_mine(&mut self) -> Result<()> {
+        self.answer_theme_builtin(Answer::Keep)
+    }
+
+    /// True when the theme library is behind the built-in of the deck's theme (t-2170).
+    ///
+    /// The one test of the theme section, the rail's count and the answer. Unlike packs,
+    /// themes have no deck-only copy to exclude.
+    pub(crate) fn theme_builtin_behind(&self) -> bool {
+        self.deck_theme_pin().is_some_and(|pin| self.themes.builtin_ahead(pin.id).is_some())
+    }
+
+    fn answer_theme_builtin(&mut self, answer: Answer) -> Result<()> {
+        self.ensure_deck_mode()?;
+        let ns = self.active_theme()?;
+        // `theme_builtin_behind` holds only for a pinned theme: no pin is not behind.
+        let pin = self.deck_theme_pin().filter(|_| self.theme_builtin_behind()).cloned();
+        let pin = pin.context(BuiltinNotAheadSnafu { pack: ns.as_str() })?;
+        // The name only words a lease refusal; a theme the library lacks is not behind.
+        let name = self.themes.current_version(pin.id).map_or_else(|| ns.to_string(), |s| label(&s.manifest.name));
+        // As for packs: lease check, second look and write under one `DRAFTS` scope.
+        let lock = draft_lock();
+        let written = refuse_held(self.library.theme_scope(), pin.id, &name).and_then(|()| {
+            ensure!(self.theme_builtin_behind(), BuiltinNotAheadSnafu { pack: ns.as_str() });
+            match answer {
+                Answer::Follow => self.themes.follow_builtin(pin.id),
+                Answer::Keep => self.themes.keep_mine(pin.id),
+            }
+        });
+        drop(lock);
+        written?;
+        // The pack previews and add grid follow the deck's own pins, not the library's
+        // current theme: nothing to clear (as `edit_theme`).
+        self.theme_list = self.themes.themes();
+        self.refresh_pack_updates();
+        Ok(())
     }
 
     fn answer_builtin(&mut self, kind: PackKind, ns: &Namespace, answer: Answer) -> Result<()> {

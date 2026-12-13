@@ -1,4 +1,4 @@
-//! A deck pinning a pack the library holds a newer version of, for other crates' tests.
+//! Decks and libraries with a pack update to offer, for other crates' tests.
 #![expect(clippy::panic, reason = "a test-support fixture: a setup that fails is the calling test failing")]
 
 use oku_slides_core::{Guides, Namespace, Op, PackKind, PackPin, PackScope};
@@ -48,4 +48,34 @@ pub fn pin_behind_library(s: &mut Session) -> Namespace {
     s.library.add_version(id, &v1).unwrap_or_else(|e| panic!("test pack v1: {}", e.one_line()));
     s.library.set_current(id, &v1.version()).unwrap_or_else(|e| panic!("test pack current: {}", e.one_line()));
     namespace
+}
+
+/// Makes the library of `s` hold `base` at a local fork of its oldest shipped version.
+///
+/// The fork is the built-in's files under an older parent, made current: the packs panel
+/// then offers "Take the built-in" and "Keep mine" on `base` (t-2162). Returns `base`'s
+/// namespace.
+///
+/// # Panics
+///
+/// If the library refuses the fork: a broken test setup.
+pub fn library_behind_builtin(s: &mut Session) -> Namespace {
+    use crate::library_kind::{LibraryKind, Widgets};
+    let builtin = crate::library::builtin_versions()
+        .iter()
+        .find(|b| b.manifest.id == crate::BASE_PACK)
+        .unwrap_or_else(|| panic!("built-in base"));
+    let oldest = Widgets::shipped(crate::BASE_PACK).first().unwrap_or_else(|| panic!("base shipped history"));
+    let mut manifest = builtin.manifest.clone();
+    manifest.parent = Some(oldest.clone());
+    manifest.created = "2026-12-01T00:00:00Z".into();
+    let fork = manifest
+        .to_files(PackKind::Widgets, builtin.files.widgets().clone())
+        .unwrap_or_else(|e| panic!("base fork files: {e}"));
+    s.library.add_version(crate::BASE_PACK, &fork).unwrap_or_else(|e| panic!("base fork: {}", e.one_line()));
+    s.library
+        .set_current(crate::BASE_PACK, &fork.version())
+        .unwrap_or_else(|e| panic!("base fork current: {}", e.one_line()));
+    s.refresh_pack_updates();
+    builtin.manifest.namespace.clone()
 }

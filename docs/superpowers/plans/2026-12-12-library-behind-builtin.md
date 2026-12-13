@@ -27,8 +27,15 @@ the deck to the library, both on the fork).
   all decks.
 - Both actions refuse (`BuiltinNotAhead`, Fluent) when the library is not behind, and take the same
   lease check under `DRAFTS` as `pack_make_current`, checking again once `DRAFTS` is held.
-- Out of scope, as tickets: themes (t-2170), the agent's `pack_update` tool (t-2171), the offer
-  coming back after making the fork current again (t-2172).
+- Follow-ups, done:
+  - Themes (t-2170): the theme section offers the same answers (`theme_follow_builtin`,
+    `theme_keep_mine`) and the rail counts it, the lease check on the theme scope.
+  - The agent (t-2171): `pack_update` takes `follow_builtin` and `keep_mine`, offered whenever
+    the card shows them, drift or not. The theme's answers stay with the user, in the panel:
+    `pack_update` takes pinned packs only.
+  - Making the fork current again (t-2172) cannot happen: a fork of a built-in shares its id
+    and `pack_make_current` refuses built-ins. No `kept-builtin` is written; a regression test
+    keeps it so. A new edit from a deck still pinning the fork brings the offer back, rightly.
 
 ## Steps
 

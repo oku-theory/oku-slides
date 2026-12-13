@@ -210,6 +210,7 @@ packs-relation-parallel = Bu sunu sizinkiyle paralel yapılmış bir sürüm kul
 packs-use-mine = Benim sürümümü kullan
 packs-make-current = Onunkini benim sürümüm yap
 packs-builtin-newer = Uygulama bu paketin daha yeni bir yerleşik sürümünü içeriyor; tüm sunularınızın paylaştığı kitaplığınız daha eskisini tutuyor.
+packs-theme-builtin-newer = Uygulama bu temanın daha yeni bir yerleşik sürümünü içeriyor; tüm sunularınızın paylaştığı kitaplığınız daha eskisini tutuyor.
 packs-follow-builtin = Yerleşiği al
 packs-keep-mine = Benimkini koru
 packs-remove = Kaldır

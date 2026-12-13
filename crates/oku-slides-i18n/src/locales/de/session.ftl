@@ -222,6 +222,7 @@ packs-relation-parallel = Diese Präsentation verwendet eine parallel zu Ihrer e
 packs-use-mine = Meine Version verwenden
 packs-make-current = Diese Version zu meiner machen
 packs-builtin-newer = Eine neuere integrierte Version dieses Pakets wird mit der App geliefert; Ihre Bibliothek, die alle Ihre Decks teilen, behält eine ältere.
+packs-theme-builtin-newer = Eine neuere integrierte Version dieses Designs wird mit der App geliefert; Ihre Bibliothek, die alle Ihre Decks teilen, behält eine ältere.
 packs-follow-builtin = Integrierte übernehmen
 packs-keep-mine = Meine behalten
 packs-remove = Entfernen

@@ -210,6 +210,7 @@ packs-relation-parallel = 此演示文稿使用的版本与您的版本并行制
 packs-use-mine = 使用我的版本
 packs-make-current = 将对方的版本设为我的版本
 packs-builtin-newer = 应用附带此包更新的内置版本；您所有演示文稿共用的库保留的是旧版本。
+packs-theme-builtin-newer = 应用附带此主题更新的内置版本；您所有演示文稿共用的库保留的是旧版本。
 packs-follow-builtin = 采用内置版本
 packs-keep-mine = 保留我的版本
 packs-remove = 移除

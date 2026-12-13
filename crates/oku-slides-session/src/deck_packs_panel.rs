@@ -91,6 +91,10 @@ pub enum PacksEvent {
         /// Namespace of the pack the deck pins.
         namespace: Namespace,
     },
+    /// The library's current version of the deck's theme becomes its newer built-in (t-2170).
+    ThemeFollowBuiltin,
+    /// The library keeps its version of the deck's theme until the next built-in (t-2170).
+    ThemeKeepMine,
     /// Approve the guides of a received version the deck pins.
     ApproveGuides {
         /// Id of the pack or theme.
@@ -139,6 +143,8 @@ pub fn packs_event(name: &str, context: &Map<String, Value>) -> Option<PacksEven
         "keep_mine" => pack().map(|(kind, namespace)| PacksEvent::KeepMine { kind, namespace }),
         "theme" => picked_theme(context).map(|theme| PacksEvent::Theme { theme }),
         "theme_update" => Some(PacksEvent::ThemeUpdate),
+        "theme_follow_builtin" => Some(PacksEvent::ThemeFollowBuiltin),
+        "theme_keep_mine" => Some(PacksEvent::ThemeKeepMine),
         "approve_guides" => version().map(|(id, version)| PacksEvent::ApproveGuides { id, version }),
         "add_to_library" => version().map(|(id, version)| PacksEvent::AddToLibrary { id, version }),
         _ => None,
@@ -153,17 +159,22 @@ pub enum PackUpdate {
     UseMine,
     /// Make the deck's version my current one ("Make current").
     MakeCurrent,
+    /// Make the newer built-in my current version ("Take the built-in").
+    FollowBuiltin,
+    /// Keep my version until the next built-in ("Keep mine").
+    KeepMine,
 }
 
 /// Does the panel show the `action` button on pack `p`?
 fn offers(p: &PinnedPackView, action: PackUpdate) -> bool {
-    // A deck-only pack has no relation: no version buttons.
-    p.drift.is_some()
-        && match action {
-            // While the library is behind its built-in, its answer comes first (t-2162).
-            PackUpdate::UseMine => !p.builtin_newer,
-            PackUpdate::MakeCurrent => p.library_has_pinned && !p.builtin,
-        }
+    match action {
+        // A deck-only pack has no relation: no version buttons. While the library is
+        // behind its built-in, its answer comes first (t-2162).
+        PackUpdate::UseMine => p.drift.is_some() && !p.builtin_newer,
+        PackUpdate::MakeCurrent => p.drift.is_some() && p.library_has_pinned && !p.builtin,
+        // The library, not the deck, is behind: offered whether the deck drifts or not.
+        PackUpdate::FollowBuiltin | PackUpdate::KeepMine => p.builtin_newer,
+    }
 }
 
 /// The panel's event for `action` on pinned pack `pack`, as its button sends it.
@@ -178,6 +189,8 @@ pub fn packs_event_for(view: &DeckPacksView, pack: &str, action: PackUpdate) -> 
     Some(match action {
         PackUpdate::UseMine => PacksEvent::UseMine { kind, namespace },
         PackUpdate::MakeCurrent => PacksEvent::MakeCurrent { kind, namespace },
+        PackUpdate::FollowBuiltin => PacksEvent::FollowBuiltin { kind, namespace },
+        PackUpdate::KeepMine => PacksEvent::KeepMine { kind, namespace },
     })
 }
 
@@ -267,7 +280,7 @@ impl Builder {
         }
         // The library holds an older built-in, or a fork of one: it may follow the new one (t-2162).
         let mut actions = Vec::new();
-        if p.builtin_newer {
+        if offers(p, PackUpdate::FollowBuiltin) {
             body.push(self.push(Component::text(
                 sub("builtin-newer"),
                 l.tr("packs-builtin-newer"),
@@ -279,8 +292,11 @@ impl Builder {
                 true,
                 pack_action("follow_builtin", p),
             );
+            actions.push(self.push(follow));
+        }
+        if offers(p, PackUpdate::KeepMine) {
             let keep = Component::button(sub("keep-mine"), l.tr("packs-keep-mine"), false, pack_action("keep_mine", p));
-            actions = vec![self.push(follow), self.push(keep)];
+            actions.push(self.push(keep));
         }
         // A drifted pack opens the library's current version, not the pin: the button says so (t-1252).
         let open_key = if drift.is_some() { "packs-pack-open-mine" } else { "packs-pack-open" };
@@ -393,6 +409,20 @@ impl Builder {
         children.push(self.push(Component::new("theme-pick", pick)));
         // The buttons go in a row, as on a pack card.
         let mut actions = Vec::new();
+        // The theme library holds an older built-in, or a fork of one (t-2170): as on a pack card.
+        if t.builtin_newer {
+            let note = l.tr("packs-theme-builtin-newer");
+            children.push(self.push(Component::text("theme-builtin-newer", note, Some(TextVariant::Note))));
+            let follow = Action::named("theme_follow_builtin");
+            actions.push(self.push(Component::button(
+                "theme-follow-builtin",
+                l.tr("packs-follow-builtin"),
+                true,
+                follow,
+            )));
+            let keep = Action::named("theme_keep_mine");
+            actions.push(self.push(Component::button("theme-keep-mine", l.tr("packs-keep-mine"), false, keep)));
+        }
         if let Some(id) = t.id {
             let action = Action::event("open_theme", [("theme", lit(json!(id.to_string())))]);
             actions.push(self.push(Component::button("theme-open", l.tr("packs-theme-open"), false, action)));
@@ -406,7 +436,8 @@ impl Builder {
                 action,
             )));
         }
-        if t.outdated {
+        // While the library is behind its built-in, its answer comes first (t-2162).
+        if t.outdated && !t.builtin_newer {
             let update = Component::button("theme-update", l.tr("packs-use-mine"), true, Action::named("theme_update"));
             actions.push(self.push(update));
         }
@@ -454,6 +485,8 @@ impl Session {
             PacksEvent::KeepMine { kind, namespace } => self.pack_keep_mine(kind, &namespace),
             PacksEvent::Theme { theme } => self.pick_theme(&theme),
             PacksEvent::ThemeUpdate => self.update_deck_theme(),
+            PacksEvent::ThemeFollowBuiltin => self.theme_follow_builtin(),
+            PacksEvent::ThemeKeepMine => self.theme_keep_mine(),
             PacksEvent::ApproveGuides { id, version } => self.approve_pinned_guides(id, version),
             PacksEvent::AddToLibrary { id, version } => self.install_received(&[VersionRef { id, version }]),
         }

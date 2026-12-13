@@ -210,6 +210,7 @@ packs-relation-parallel = Bản trình bày này dùng một phiên bản đư�
 packs-use-mine = Dùng phiên bản của tôi
 packs-make-current = Đặt phiên bản đó làm phiên bản của tôi
 packs-builtin-newer = Ứng dụng đi kèm phiên bản tích hợp mới hơn của gói này; thư viện dùng chung cho mọi bản trình bày của bạn giữ phiên bản cũ hơn.
+packs-theme-builtin-newer = Ứng dụng đi kèm phiên bản tích hợp mới hơn của chủ đề này; thư viện dùng chung cho mọi bản trình bày của bạn giữ phiên bản cũ hơn.
 packs-follow-builtin = Dùng bản tích hợp
 packs-keep-mine = Giữ bản của tôi
 packs-remove = Gỡ bỏ

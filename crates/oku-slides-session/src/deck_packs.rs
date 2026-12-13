@@ -125,6 +125,9 @@ pub struct ThemeSectionView {
     pub choices: Vec<(Namespace, String)>,
     /// La version épinglée est plus ancienne que ma version courante.
     pub outdated: bool,
+    /// True when the theme library is behind the theme's built-in (t-2170): the section
+    /// offers "Take the built-in" and "Keep mine".
+    pub builtin_newer: bool,
     /// The pinned theme's use guide; `None` without one.
     pub guide: Option<PinnedGuideView>,
     /// The pinned theme version when received, lacking from the library and installable.
@@ -315,8 +318,8 @@ impl Session {
     /// Recounts the pins older than the library.
     ///
     /// A pin counts when the deck is older than the library (`Older` drift) or the
-    /// library is behind the pin's built-in (t-2162); a newer or parallel version shows
-    /// in the panel without a badge. The deck adopts its pins first; the library write
+    /// library is behind the pin's built-in (t-2162; the theme too, t-2170); a newer or
+    /// parallel version shows in the panel without a badge. The deck adopts its pins first; the library write
     /// count is then read before the library: a write landing during the count is seen
     /// next time.
     pub(crate) fn refresh_pack_updates(&mut self) {
@@ -332,7 +335,8 @@ impl Session {
         // A pin is one update, whether the deck is older or the library behind its built-in (t-2162).
         let update = |pin: &PackPin| older(self.pin_relation(pin)) || self.builtin_behind(pin);
         let packs = self.user_deck().all_pins().filter(|(_, _, pin)| update(pin)).count();
-        let count = packs + usize::from(older(self.theme_relation()));
+        let theme = older(self.theme_relation()) || self.theme_builtin_behind();
+        let count = packs + usize::from(theme);
         // Saturé : plus de 2³² épinglages n'existe pas, la pastille reste allumée.
         self.pack_updates = u32::try_from(count).unwrap_or(u32::MAX);
     }
@@ -473,6 +477,7 @@ impl Session {
             overrides,
             choices: self.theme_list.iter().map(|t| (t.namespace.clone(), t.name.clone())).collect(),
             outdated: self.theme_relation() == Some(Drift::Older),
+            builtin_newer: self.theme_builtin_behind(),
             guide: self
                 .deck_theme_pin()
                 .and_then(|pin| self.pinned_guide(pin.id, &pin.version, self.embedded_theme_files(pin), true)),

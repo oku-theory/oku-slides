@@ -210,6 +210,7 @@ packs-relation-parallel = 此簡報使用的版本與您的版本平行製作。
 packs-use-mine = 使用我的版本
 packs-make-current = 將對方的版本設為我的版本
 packs-builtin-newer = 應用程式附帶此套件較新的內建版本；您所有簡報共用的資料庫保留的是舊版本。
+packs-theme-builtin-newer = 應用程式附帶此主題較新的內建版本；您所有簡報共用的資料庫保留的是舊版本。
 packs-follow-builtin = 採用內建版本
 packs-keep-mine = 保留我的版本
 packs-remove = 移除

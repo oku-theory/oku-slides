@@ -222,6 +222,7 @@ packs-relation-parallel = This deck uses a version made in parallel with yours.
 packs-use-mine = Use my version
 packs-make-current = Make theirs my version
 packs-builtin-newer = A newer built-in version of this pack ships with the app; your library, shared by all your decks, keeps an older one.
+packs-theme-builtin-newer = A newer built-in version of this theme ships with the app; your library, shared by all your decks, keeps an older one.
 packs-follow-builtin = Take the built-in
 packs-keep-mine = Keep mine
 packs-remove = Remove

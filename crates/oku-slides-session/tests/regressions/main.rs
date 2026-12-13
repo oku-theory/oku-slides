@@ -79,3 +79,5 @@ mod issue_1937_table_switches_to_other_data;
 mod issue_2012_2011_2009_lint_on_demand;
 mod issue_2085_older_builtin_pin_is_an_update;
 mod issue_2162_library_fork_behind_builtin;
+mod issue_2170_theme_library_fork_behind_builtin;
+mod issue_2172_make_current_fork_after_follow;

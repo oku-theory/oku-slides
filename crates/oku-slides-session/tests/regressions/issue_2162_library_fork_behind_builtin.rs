@@ -27,12 +27,12 @@ fn local_fork(old: &PackFiles) -> PackFiles {
     ok(m.to_files(PackKind::Widgets, old.widgets().clone()))
 }
 
-fn library(data: &Path) -> PackLibrary {
+pub(crate) fn library(data: &Path) -> PackLibrary {
     PackLibrary::new(Some(data.join("widgets")), None, crate::common::no_user_themes(), ok(Storage::local()))
 }
 
 /// A library whose current `base` is a local fork of an old shipped version; the fork's version.
-fn forked_library(data: &Path) -> oku_slides_core::PackVersion {
+pub(crate) fn forked_library(data: &Path) -> oku_slides_core::PackVersion {
     let fork = local_fork(&old_shipped_base());
     let lib = library(data);
     ok(lib.add_version(BASE_PACK, &fork));
@@ -44,7 +44,7 @@ fn base() -> Namespace {
     Namespace::parse("base").unwrap_or_else(|| panic!("base"))
 }
 
-fn builtin_base() -> oku_slides_core::PackVersion {
+pub(crate) fn builtin_base() -> oku_slides_core::PackVersion {
     builtin_versions()
         .iter()
         .find(|b| b.manifest.id == BASE_PACK)

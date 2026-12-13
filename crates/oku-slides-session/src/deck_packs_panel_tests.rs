@@ -20,6 +20,8 @@ use crate::{Request, Session};
 #[case("make_current", json!({"kind": "widgets", "namespace": "acme"}), Some(PacksEvent::MakeCurrent { kind: PackKind::Widgets, namespace: ns("acme") }))]
 #[case("theme", json!({"theme": "pro"}), Some(PacksEvent::Theme { theme: ns("pro") }))]
 #[case("theme_update", json!({}), Some(PacksEvent::ThemeUpdate))]
+#[case("theme_follow_builtin", json!({}), Some(PacksEvent::ThemeFollowBuiltin))]
+#[case("theme_keep_mine", json!({}), Some(PacksEvent::ThemeKeepMine))]
 #[case("add_to_library", json!({"id": "00000000-0000-0000-0000-000000000001", "version": "ab".repeat(32)}), Some(PacksEvent::AddToLibrary { id: uuid::Uuid::from_u128(1), version: oku_slides_core::PackVersion::from_hex(&"ab".repeat(32)).unwrap() }))]
 #[case("add_to_library", json!({"id": "nope"}), None)]
 #[case("open_theme", json!({"theme": "00000000-0000-0000-0000-000000000000"}), None)]

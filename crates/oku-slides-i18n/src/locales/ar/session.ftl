@@ -210,6 +210,7 @@ packs-relation-parallel = يستخدم هذا العرض التقديمي إصد
 packs-use-mine = استخدام إصداري
 packs-make-current = اجعل إصداره إصداري
 packs-builtin-newer = يأتي التطبيق بإصدار مدمج أحدث من هذه الحزمة؛ ومكتبتك، المشتركة بين جميع عروضك، تحتفظ بإصدار أقدم.
+packs-theme-builtin-newer = يأتي التطبيق بإصدار مدمج أحدث من هذه السمة؛ ومكتبتك، المشتركة بين جميع عروضك، تحتفظ بإصدار أقدم.
 packs-follow-builtin = اعتماد المدمج
 packs-keep-mine = الإبقاء على نسختي
 packs-remove = إزالة
