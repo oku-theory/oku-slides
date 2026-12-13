@@ -90,6 +90,8 @@ pub struct PinnedPackView {
     pub drift: Option<Drift>,
     /// Un pack intégré à l'app.
     pub builtin: bool,
+    /// The library's current version is behind this built-in pack's newer built-in (t-2162).
+    pub builtin_newer: bool,
     /// Un pack du deck seul, que la bibliothèque n'a jamais.
     pub deck_only: bool,
     /// La bibliothèque a la version épinglée.
@@ -298,7 +300,7 @@ impl Session {
     /// Refuses a library write of `pack` while an editor holds its lease (`PackOpenInTab`).
     ///
     /// The caller holds `DRAFTS`, so no lease is taken before its write.
-    fn refuse_held(&self, pack: Uuid, name: &str) -> Result<()> {
+    pub(crate) fn refuse_held(&self, pack: Uuid, name: &str) -> Result<()> {
         match self.library.lease_scope().and_then(|scope| pack_leased(scope, pack)) {
             Some(tab) => PackOpenInTabSnafu { pack: name, tab }.fail()?,
             None => Ok(()),
@@ -312,10 +314,11 @@ impl Session {
 
     /// Recounts the pins older than the library.
     ///
-    /// Only the `Older` drift counts (the deck is older): a newer or parallel
-    /// version shows in the panel, without a badge. The deck adopts its pins
-    /// first; the library write count is then read before the library: a
-    /// write landing during the count is seen next time.
+    /// A pin counts when the deck is older than the library (`Older` drift) or the
+    /// library is behind the pin's built-in (t-2162); a newer or parallel version shows
+    /// in the panel without a badge. The deck adopts its pins first; the library write
+    /// count is then read before the library: a write landing during the count is seen
+    /// next time.
     pub(crate) fn refresh_pack_updates(&mut self) {
         // Les épinglages ont changé : le deck adopte ce qu'il épingle avant qu'on le compare.
         self.adopt_pins();
@@ -326,7 +329,9 @@ impl Session {
     fn recount_pack_updates(&mut self) {
         self.pack_updates_pins = Some(self.pins_key());
         let older = |r: Option<Drift>| r == Some(Drift::Older);
-        let packs = self.user_deck().all_pins().filter(|(_, _, pin)| older(self.pin_relation(pin))).count();
+        // A pin is one update, whether the deck is older or the library behind its built-in (t-2162).
+        let update = |pin: &PackPin| older(self.pin_relation(pin)) || self.builtin_behind(pin);
+        let packs = self.user_deck().all_pins().filter(|(_, _, pin)| update(pin)).count();
         let count = packs + usize::from(older(self.theme_relation()));
         // Saturé : plus de 2³² épinglages n'existe pas, la pastille reste allumée.
         self.pack_updates = u32::try_from(count).unwrap_or(u32::MAX);
@@ -377,10 +382,18 @@ impl Session {
         self.user_blobs().packs.get(&pin.version).is_some_and(is_deck_only)
     }
 
+    /// True when the library is behind the built-in of `pin`, a pack it installs (t-2162).
+    ///
+    /// The one test of the card, the rail's count and the answer: a deck-only pack is
+    /// never offered the built-in.
+    pub(crate) fn builtin_behind(&self, pin: &PackPin) -> bool {
+        !self.embeds_deck_only(pin) && self.library.builtin_ahead(pin.id).is_some()
+    }
+
     /// Le nom du pack `pin` épinglé sous `ns`, lu dans sa version embarquée.
     ///
     /// Une version absente ou illisible (déjà signalée au rendu) se nomme par son espace de noms.
-    fn pack_name(&self, ns: &Namespace, pin: &PackPin) -> String {
+    pub(crate) fn pack_name(&self, ns: &Namespace, pin: &PackPin) -> String {
         let files = self.user_blobs().packs.get(&pin.version);
         match files.map(PackManifest::from_files) {
             Some(Ok(m)) => m.name,
@@ -406,6 +419,7 @@ impl Session {
             version: pin.version.hex().to_owned(),
             drift: self.pin_relation(pin),
             builtin: PackLibrary::is_builtin(pin.id),
+            builtin_newer: self.builtin_behind(pin),
             deck_only,
             library_has_pinned: !deck_only && self.library.version(pin.id, &pin.version).is_some(),
             remove_refusal: remove_pack_refusal(self.deck(), kind, ns),

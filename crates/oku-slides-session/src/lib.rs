@@ -73,6 +73,7 @@ mod deck_pack_link;
 mod deck_pack_receive;
 mod deck_pack_tab;
 mod deck_packs;
+mod deck_packs_builtin;
 mod deck_packs_guide;
 mod deck_packs_panel;
 mod deck_theme;

@@ -289,6 +289,30 @@ impl PackLibrary {
         by_kind!(self, self.kind_of(id), l => l.set_current(id, v))
     }
 
+    /// The built-in version pack `id`'s current version is behind (see [`Library::builtin_ahead`]).
+    #[must_use]
+    pub fn builtin_ahead(&self, id: Uuid) -> Option<PackVersion> {
+        by_kind!(self, self.kind_of(id), l => l.builtin_ahead(id))
+    }
+
+    /// Pack `id` follows its built-in again (see [`Library::follow_builtin`]).
+    ///
+    /// # Errors
+    ///
+    /// Fails for a pack without a built-in or a failed write.
+    pub fn follow_builtin(&self, id: Uuid) -> Result<()> {
+        by_kind!(self, self.kind_of(id), l => l.follow_builtin(id))
+    }
+
+    /// Pack `id` keeps its current version until the next built-in (see [`Library::keep_mine`]).
+    ///
+    /// # Errors
+    ///
+    /// Fails for a pack without a built-in or a failed write.
+    pub fn keep_mine(&self, id: Uuid) -> Result<()> {
+        by_kind!(self, self.kind_of(id), l => l.keep_mine(id))
+    }
+
     /// Comment enregistrer le brouillon `draft` du pack `id` (voir [`Library::draft_write`]).
     pub(crate) fn draft_write(&self, lock: &DraftLock, id: Uuid, draft: Option<&PackVersion>) -> DraftWrite {
         by_kind!(self, self.kind_of(id), l => l.draft_write(lock, id, draft))

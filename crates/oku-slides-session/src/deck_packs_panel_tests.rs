@@ -162,6 +162,7 @@ fn deck_packs_panel_ids_stay_unique_for_namespaces_like_fixed_ids() {
         version: "0123456789abcdef".to_owned(),
         drift: Some(super::Drift::Newer),
         builtin: false,
+        builtin_newer: false,
         deck_only: false,
         library_has_pinned: true,
         remove_refusal: None,
@@ -535,4 +536,38 @@ fn packs_event_for_unknown_pack_is_none() {
     let (_me, _them, s, _theirs, _mine) = opened_on_newer();
     let view = s.deck_packs().unwrap();
     assert_that!(packs_event_for(&view, "nowhere", PackUpdate::UseMine)).is_none();
+}
+
+#[test]
+fn deck_packs_panel_library_behind_builtin_offers_follow_and_keep() {
+    let mut view = session().deck_packs().unwrap();
+    let base = view.widgets.iter_mut().find(|p| p.namespace == ns("base")).unwrap();
+    base.builtin_newer = true;
+    let surface = deck_packs_panel(&view, &Localizer::new(Some("en")));
+    for (id, name) in [("widgets/base/follow-builtin", "follow_builtin"), ("widgets/base/keep-mine", "keep_mine")] {
+        let event = &component(&surface, id)["action"]["event"];
+        assert_that!(event["name"].as_str()).is_equal_to(Some(name));
+        let context = event["context"].as_object().cloned().unwrap_or_default();
+        assert_that!(packs_event(name, &context)).is_some();
+    }
+    assert_that!(component_ids(&surface).contains(&"widgets/base/builtin-newer".to_owned())).is_true();
+}
+
+#[test]
+fn deck_packs_panel_library_behind_builtin_hides_use_mine() {
+    let mut view = session().deck_packs().unwrap();
+    let base = view.widgets.iter_mut().find(|p| p.namespace == ns("base")).unwrap();
+    base.builtin_newer = true;
+    base.drift = Some(super::Drift::Older);
+    let ids = component_ids(&deck_packs_panel(&view, &Localizer::new(Some("en"))));
+    assert_that!(ids.contains(&"widgets/base/use-mine".to_owned())).is_false();
+    assert_that!(packs_event_for(&view, "base", PackUpdate::UseMine)).is_none();
+}
+
+#[test]
+fn deck_packs_panel_library_following_builtin_offers_neither() {
+    let view = session().deck_packs().unwrap();
+    let ids = component_ids(&deck_packs_panel(&view, &Localizer::new(Some("en"))));
+    assert_that!(ids.contains(&"widgets/base/follow-builtin".to_owned())).is_false();
+    assert_that!(ids.contains(&"widgets/base/keep-mine".to_owned())).is_false();
 }

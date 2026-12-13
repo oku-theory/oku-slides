@@ -59,6 +59,9 @@ pub(crate) enum SessionInner {
     ChartKindShared { id: String, backtrace: Backtrace },
     #[snafu(display("built-in pack {id} cannot be deleted"))]
     BuiltinPack { id: String, backtrace: Backtrace },
+    /// The library already follows this built-in pack, or the user kept their version (t-2162).
+    #[snafu(display("the library is not behind the built-in pack {pack}"))]
+    BuiltinNotAhead { pack: String, backtrace: Backtrace },
     #[snafu(display("no folder for the user {kind} library"))]
     NoLibraryDir { kind: &'static str, backtrace: Backtrace },
     #[snafu(display("pack not found: {id}"))]
@@ -327,11 +330,11 @@ impl SessionError {
     #[expect(clippy::too_many_lines, reason = "lookup table: one kind per variant")]
     pub fn kind(&self) -> SessionErrorKind {
         use SessionInner::{
-            AgentForm, AgentWindowForbidden, AttachmentGone, BaseStale, Bases, BuiltinPack, CannotPresent,
-            CanvasSelectionInvalid, Chart, ChartKindShared, DeckJson, DeckOnly, DeckPackMismatch, EditingPack,
-            FieldNeeded, GuideApprovalsWrite, GuideHasNul, GuideTooLong, HelpDeck, HistoryNotOpen, HostKey, Import,
-            ImportPathInvalid, ImportTabChanged, ImportTargetEdited, ImportTargetNotImport, InHistory, InPackTab,
-            InvalidTokenValue, InvalidWidgetName, KnowledgeApprovalInvalid, KnowledgeApprovalsDamaged,
+            AgentForm, AgentWindowForbidden, AttachmentGone, BaseStale, Bases, BuiltinNotAhead, BuiltinPack,
+            CannotPresent, CanvasSelectionInvalid, Chart, ChartKindShared, DeckJson, DeckOnly, DeckPackMismatch,
+            EditingPack, FieldNeeded, GuideApprovalsWrite, GuideHasNul, GuideTooLong, HelpDeck, HistoryNotOpen,
+            HostKey, Import, ImportPathInvalid, ImportTabChanged, ImportTargetEdited, ImportTargetNotImport, InHistory,
+            InPackTab, InvalidTokenValue, InvalidWidgetName, KnowledgeApprovalInvalid, KnowledgeApprovalsDamaged,
             KnowledgeApprovalsWrite, KnowledgeAssetUnavailable, KnowledgeAwaiting, KnowledgeChangeAwaiting,
             KnowledgeChanged, KnowledgeDirInvalid, KnowledgeIdNotFound, KnowledgeImportBusy, KnowledgeImportFailed,
             KnowledgeImportRefused, KnowledgeNotFound, KnowledgeOpsInPreview, KnowledgePathInvalid,
@@ -388,6 +391,7 @@ impl SessionError {
             NoTable { .. } => SessionErrorKind::NoTable,
             Chart { .. } => SessionErrorKind::Chart,
             ChartKindShared { .. } => SessionErrorKind::ChartKindShared,
+            BuiltinNotAhead { .. } => SessionErrorKind::BuiltinNotAhead,
             BuiltinPack { .. } => SessionErrorKind::BuiltinPack,
             NoLibraryDir { .. } => SessionErrorKind::NoLibraryDir,
             UnknownPack { .. } => SessionErrorKind::UnknownPack,
@@ -620,11 +624,11 @@ impl Localize for SessionError {
     #[expect(clippy::too_many_lines, reason = "lookup table: one Fluent key per variant")]
     fn localize(&self, l: &Localizer) -> String {
         use SessionInner::{
-            AgentForm, AgentWindowForbidden, AttachmentGone, BaseStale, Bases, BuiltinPack, CannotPresent,
-            CanvasSelectionInvalid, Chart, ChartKindShared, DeckJson, DeckOnly, DeckPackMismatch, EditingPack,
-            FieldNeeded, GuideApprovalsWrite, GuideHasNul, GuideTooLong, HelpDeck, HistoryNotOpen, HostKey, Import,
-            ImportPathInvalid, ImportTabChanged, ImportTargetEdited, ImportTargetNotImport, InHistory, InPackTab,
-            InvalidTokenValue, InvalidWidgetName, KnowledgeApprovalInvalid, KnowledgeApprovalsDamaged,
+            AgentForm, AgentWindowForbidden, AttachmentGone, BaseStale, Bases, BuiltinNotAhead, BuiltinPack,
+            CannotPresent, CanvasSelectionInvalid, Chart, ChartKindShared, DeckJson, DeckOnly, DeckPackMismatch,
+            EditingPack, FieldNeeded, GuideApprovalsWrite, GuideHasNul, GuideTooLong, HelpDeck, HistoryNotOpen,
+            HostKey, Import, ImportPathInvalid, ImportTabChanged, ImportTargetEdited, ImportTargetNotImport, InHistory,
+            InPackTab, InvalidTokenValue, InvalidWidgetName, KnowledgeApprovalInvalid, KnowledgeApprovalsDamaged,
             KnowledgeApprovalsWrite, KnowledgeAssetUnavailable, KnowledgeAwaiting, KnowledgeChangeAwaiting,
             KnowledgeChanged, KnowledgeDirInvalid, KnowledgeIdNotFound, KnowledgeImportBusy, KnowledgeImportFailed,
             KnowledgeImportRefused, KnowledgeNotFound, KnowledgeOpsInPreview, KnowledgePathInvalid,
@@ -687,6 +691,7 @@ impl Localize for SessionError {
             ChartKindShared { id, .. } => l.tr_with("session-chart-kind-shared", &[("subject", label(id).into())]),
             NoTable { id, .. } => l.tr_with("session-no-table", &[("subject", label(id).into())]),
             Chart { source, .. } => source.localize(l),
+            BuiltinNotAhead { pack, .. } => l.tr_with("session-builtin-not-ahead", &[("pack", pack.as_str().into())]),
             BuiltinPack { .. } => l.tr("session-builtin-pack"),
             NoLibraryDir { .. } => l.tr("session-no-library-dir"),
             UnknownPack { id, .. } => l.tr_with("session-unknown-pack", &[("id", id.to_string().into())]),

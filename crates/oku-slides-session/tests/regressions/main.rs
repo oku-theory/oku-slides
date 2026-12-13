@@ -77,3 +77,4 @@ mod issue_1849_faults_at_a_tag_say_what_is_wrong;
 mod issue_1882_undone_image_keeps_its_bytes;
 mod issue_1937_table_switches_to_other_data;
 mod issue_2085_older_builtin_pin_is_an_update;
+mod issue_2162_library_fork_behind_builtin;

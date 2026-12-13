@@ -4,9 +4,11 @@
 //! localizer at each use. Three sections in order: layouts, widgets, theme.
 //! Each pinned pack is a card: name, short version, namespace, relation to
 //! my version, then its actions, or its removal refusal in place of the
-//! button; the theme section's body is a card too. Each event names its action (`add_pack`, `remove_pack`,
-//! `use_mine`, `make_current`, `theme`, `theme_update`, `open_pack`, `open_theme`); its
-//! context carries the kind and namespace, which the session checks again.
+//! button; the theme section's body is a card too. Each event names its action
+//! (`add_pack`, `remove_pack`, `use_mine`, `make_current`, `follow_builtin`, `keep_mine`,
+//! `theme`, `theme_update`, `open_pack`, `open_theme`); its context carries the kind and
+//! namespace, which the session checks again. A library behind the pack's built-in
+//! (t-2162) shows `follow_builtin` and `keep_mine` first, and no `use_mine` until answered.
 //! `open_pack` and `open_theme` are no session actions: the interface opens the tab.
 //! A pinned pack or theme with a use guide shows it folded and read-only (plain text, clipped,
 //! with its origin); one awaiting approval shows its edit guide too, since `approve_guides`,
@@ -75,6 +77,20 @@ pub enum PacksEvent {
     },
     /// Passer le deck à ma version de son thème.
     ThemeUpdate,
+    /// The library's current version of a pinned built-in pack becomes its newer built-in.
+    FollowBuiltin {
+        /// Kind of pack: elements or layouts.
+        kind: PackKind,
+        /// Namespace of the pack the deck pins.
+        namespace: Namespace,
+    },
+    /// The library keeps its version of a pinned built-in pack until the next built-in.
+    KeepMine {
+        /// Kind of pack: elements or layouts.
+        kind: PackKind,
+        /// Namespace of the pack the deck pins.
+        namespace: Namespace,
+    },
     /// Approve the guides of a received version the deck pins.
     ApproveGuides {
         /// Id of the pack or theme.
@@ -119,6 +135,8 @@ pub fn packs_event(name: &str, context: &Map<String, Value>) -> Option<PacksEven
         "remove_pack" => pack().map(|(kind, namespace)| PacksEvent::RemovePack { kind, namespace }),
         "use_mine" => pack().map(|(kind, namespace)| PacksEvent::UseMine { kind, namespace }),
         "make_current" => pack().map(|(kind, namespace)| PacksEvent::MakeCurrent { kind, namespace }),
+        "follow_builtin" => pack().map(|(kind, namespace)| PacksEvent::FollowBuiltin { kind, namespace }),
+        "keep_mine" => pack().map(|(kind, namespace)| PacksEvent::KeepMine { kind, namespace }),
         "theme" => picked_theme(context).map(|theme| PacksEvent::Theme { theme }),
         "theme_update" => Some(PacksEvent::ThemeUpdate),
         "approve_guides" => version().map(|(id, version)| PacksEvent::ApproveGuides { id, version }),
@@ -142,7 +160,8 @@ fn offers(p: &PinnedPackView, action: PackUpdate) -> bool {
     // A deck-only pack has no relation: no version buttons.
     p.drift.is_some()
         && match action {
-            PackUpdate::UseMine => true,
+            // While the library is behind its built-in, its answer comes first (t-2162).
+            PackUpdate::UseMine => !p.builtin_newer,
             PackUpdate::MakeCurrent => p.library_has_pinned && !p.builtin,
         }
 }
@@ -246,13 +265,29 @@ impl Builder {
             };
             body.push(self.push(Component::text(sub("relation"), l.tr(key), Some(TextVariant::Note))));
         }
+        // The library holds an older built-in, or a fork of one: it may follow the new one (t-2162).
+        let mut actions = Vec::new();
+        if p.builtin_newer {
+            body.push(self.push(Component::text(
+                sub("builtin-newer"),
+                l.tr("packs-builtin-newer"),
+                Some(TextVariant::Note),
+            )));
+            let follow = Component::button(
+                sub("follow-builtin"),
+                l.tr("packs-follow-builtin"),
+                true,
+                pack_action("follow_builtin", p),
+            );
+            let keep = Component::button(sub("keep-mine"), l.tr("packs-keep-mine"), false, pack_action("keep_mine", p));
+            actions = vec![self.push(follow), self.push(keep)];
+        }
         // A drifted pack opens the library's current version, not the pin: the button says so (t-1252).
         let open_key = if drift.is_some() { "packs-pack-open-mine" } else { "packs-pack-open" };
         let open = Component::button(sub("open"), l.tr(open_key), false, open_action(p));
         if let Some(g) = &p.guide {
             body.extend(self.guide(&format!("{id}/"), g, l));
         }
-        let mut actions = Vec::new();
         if let Some(r) = &p.installable {
             let action = add_action(r.id, r.version.hex());
             actions.push(self.push(Component::button(
@@ -415,6 +450,8 @@ impl Session {
             PacksEvent::RemovePack { kind, namespace } => self.remove_deck_pack(kind, &namespace),
             PacksEvent::UseMine { kind, namespace } => self.pack_use_mine(kind, &namespace),
             PacksEvent::MakeCurrent { kind, namespace } => self.pack_make_current(kind, &namespace),
+            PacksEvent::FollowBuiltin { kind, namespace } => self.pack_follow_builtin(kind, &namespace),
+            PacksEvent::KeepMine { kind, namespace } => self.pack_keep_mine(kind, &namespace),
             PacksEvent::Theme { theme } => self.pick_theme(&theme),
             PacksEvent::ThemeUpdate => self.update_deck_theme(),
             PacksEvent::ApproveGuides { id, version } => self.approve_pinned_guides(id, version),

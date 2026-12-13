@@ -37,7 +37,8 @@ async function startServer(p, port, prepare = () => {}) {
   const url = `http://127.0.0.1:${port}/`;
   const stop = () => {
     server.kill();
-    rmSync(dir, { recursive: true, force: true });
+    // The server may still write while it exits: retry a folder that fills up meanwhile.
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   };
   try {
     await until(p, () => fetch(url).then((r) => r.ok, () => false), `${url} : le second serveur ne répond pas`, 30_000);

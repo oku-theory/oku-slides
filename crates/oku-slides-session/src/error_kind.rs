@@ -26,6 +26,8 @@ pub enum SessionErrorKind {
     Chart,
     /// The new chart type needs columns a data other views show lacks.
     ChartKindShared,
+    /// The library is not behind this built-in pack (t-2162).
+    BuiltinNotAhead,
     /// Un pack intégré ne se supprime pas.
     BuiltinPack,
     /// Pas de dossier pour la bibliothèque de l'utilisateur.

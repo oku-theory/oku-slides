@@ -460,3 +460,22 @@ pub(crate) fn apply_valid(owner: &mut Session, tab: &str) -> crate::deck_pack_ta
     applied(owner, tab, &send);
     send
 }
+
+/// A local version of `base` whose parent is `parent`, made current in `lib`; its version.
+pub(crate) fn base_fork_of(lib: &PackLibrary, parent: &PackVersion) -> PackVersion {
+    let b = crate::test_support::builtin(BASE_PACK);
+    let mut m = b.manifest.clone();
+    m.parent = Some(parent.clone());
+    m.created = "2026-12-01T00:00:00Z".into();
+    let files = m.to_files(oku_slides_core::PackKind::Widgets, b.files.widgets().clone());
+    let files = files.unwrap_or_else(|e| panic!("fichiers : {e}"));
+    ok(lib.add_version(BASE_PACK, &files), "ajout");
+    ok(lib.set_current(BASE_PACK, &files.version()), "courante");
+    files.version()
+}
+
+/// The `base` shipped just before the built-in.
+pub(crate) fn previous_shipped_base() -> PackVersion {
+    let parent = crate::test_support::builtin(BASE_PACK).manifest.parent.clone();
+    parent.unwrap_or_else(|| panic!("base sans version précédente"))
+}

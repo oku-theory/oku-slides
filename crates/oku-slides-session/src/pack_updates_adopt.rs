@@ -1,10 +1,12 @@
 //! Every pack and theme update a deck can take, adopted at once.
 //!
 //! What the packs panel offers one by one: each pin older than the library's
-//! current version (`Drift::Older`, what `pack_updates` counts) goes through
+//! current version (`Drift::Older`, counted by `pack_updates`) goes through
 //! `pack_use_mine`, an outdated theme through `update_deck_theme`. No other
 //! update path: a replay opened on an old checkpoint (`replay`, unless
-//! `--keep-pins`) takes the library's versions this way.
+//! `--keep-pins`) takes the library's versions this way. A library behind its
+//! built-in (t-2162), also counted, is not adopted: following the built-in or
+//! keeping a fork changes the library, a choice only the user makes.
 
 use oku_slides_core::{Namespace, PackKind, PackVersion};
 

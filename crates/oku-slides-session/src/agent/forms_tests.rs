@@ -843,6 +843,7 @@ fn packs_view() -> crate::DeckPacksView {
         version: "f".repeat(64),
         drift: Some(crate::Drift::Newer),
         builtin: false,
+        builtin_newer: false,
         deck_only: false,
         library_has_pinned: true,
         remove_refusal: None,

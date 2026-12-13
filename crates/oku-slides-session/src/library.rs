@@ -744,6 +744,9 @@ impl<K: LibraryKind> Library<K> {
 mod draft;
 pub(crate) use draft::{DraftLock, DraftWrite, draft_lock};
 
+#[path = "library_builtin.rs"]
+mod builtin;
+
 #[cfg(test)]
 #[path = "library_tests.rs"]
 mod library_tests;
