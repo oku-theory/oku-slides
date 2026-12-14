@@ -145,6 +145,7 @@ impl Session {
         self.turn_steps = crate::agent::turn_undo::TurnSteps::default();
         // Another document: the turns' touches no longer name its elements.
         self.turn_touches.clear();
+        self.turn_baseline = None;
         if let Some(fonts) = fonts {
             self.install_fonts(fonts);
         }

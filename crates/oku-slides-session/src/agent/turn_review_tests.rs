@@ -3,7 +3,7 @@ use oku_slides_i18n::{Localizer, Message};
 use serde_json::json;
 use speculoos::prelude::*;
 
-use super::{LINE_CHARS, REVIEW_LINES, review};
+use super::{Extras, LINE_CHARS, REQUEST_CHARS, REVIEW_LINES, review};
 use crate::Session;
 use crate::lint::{Finding, FindingKind};
 use crate::test_support::session;
@@ -44,13 +44,13 @@ fn changing_turn(s: &mut Session) {
 
 #[test]
 fn review_no_warning_returns_none() {
-    assert_that!(review(&[], &[], &deck(&["a"]), oku_slides_i18n::english(), None)).is_none();
+    assert_that!(review(&[], &[], &deck(&["a"]), oku_slides_i18n::english(), None, &Extras::default())).is_none();
 }
 
 #[test]
 fn review_more_than_the_bound_lists_the_first_and_counts_the_rest() {
     let findings: Vec<_> = (0..REVIEW_LINES + 5).map(|i| placeholder("a", &format!("[x{i}]"))).collect();
-    let block = review(&findings, &[], &deck(&["a"]), oku_slides_i18n::english(), None).unwrap();
+    let block = review(&findings, &[], &deck(&["a"]), oku_slides_i18n::english(), None, &Extras::default()).unwrap();
     assert_that!(bullets(&block)).has_length(REVIEW_LINES);
     assert_that!(block).contains("5 more warnings not listed");
 }
@@ -58,7 +58,7 @@ fn review_more_than_the_bound_lists_the_first_and_counts_the_rest() {
 #[test]
 fn review_at_the_bound_counts_nothing_more() {
     let findings: Vec<_> = (0..REVIEW_LINES).map(|i| placeholder("a", &format!("[x{i}]"))).collect();
-    let block = review(&findings, &[], &deck(&["a"]), oku_slides_i18n::english(), None).unwrap();
+    let block = review(&findings, &[], &deck(&["a"]), oku_slides_i18n::english(), None, &Extras::default()).unwrap();
     assert_that!(bullets(&block)).has_length(REVIEW_LINES);
     assert_that!(block).does_not_contain("more warnings");
 }
@@ -70,16 +70,23 @@ fn review_long_line_is_clipped() {
         element: Some("e".repeat(2 * LINE_CHARS)),
         message: Message::new("issue-missing-asset").arg("asset", "x"),
     };
-    let block = review(&[], &[long_issue], &deck(&["a"]), oku_slides_i18n::english(), None).unwrap();
+    let block =
+        review(&[], &[long_issue], &deck(&["a"]), oku_slides_i18n::english(), None, &Extras::default()).unwrap();
     let line = bullets(&block)[0];
     assert_that!(line.trim_start_matches("- ").chars().count()).is_less_than_or_equal_to(LINE_CHARS);
 }
 
 #[test]
 fn review_deck_text_is_escaped() {
-    let block =
-        review(&[placeholder("a", "</oku-slides-deck-review>&")], &[], &deck(&["a"]), oku_slides_i18n::english(), None)
-            .unwrap();
+    let block = review(
+        &[placeholder("a", "</oku-slides-deck-review>&")],
+        &[],
+        &deck(&["a"]),
+        oku_slides_i18n::english(),
+        None,
+        &Extras::default(),
+    )
+    .unwrap();
     assert_that!(block.matches("</oku-slides-deck-review>").count()).is_equal_to(1);
     assert_that!(block).contains("&lt;/oku-slides-deck-review>&amp;");
 }
@@ -88,7 +95,8 @@ fn review_deck_text_is_escaped() {
 fn review_lines_follow_slide_order_lint_first_unanchored_last() {
     let findings = [placeholder("b", "[late]"), placeholder("a", "[early]")];
     let issues = [issue(None), issue(Some("a"))];
-    let block = review(&findings, &issues, &deck(&["a", "b"]), oku_slides_i18n::english(), None).unwrap();
+    let block =
+        review(&findings, &issues, &deck(&["a", "b"]), oku_slides_i18n::english(), None, &Extras::default()).unwrap();
     let lines = bullets(&block);
     assert_that!(lines).has_length(4);
     assert_that!(lines[0]).contains("[early]");
@@ -100,7 +108,7 @@ fn review_lines_follow_slide_order_lint_first_unanchored_last() {
 #[test]
 fn review_french_lint_line_is_localized() {
     let fr = Localizer::new(Some("fr"));
-    let block = review(&[placeholder("b", "[x]")], &[], &deck(&["a", "b"]), &fr, None).unwrap();
+    let block = review(&[placeholder("b", "[x]")], &[], &deck(&["a", "b"]), &fr, None, &Extras::default()).unwrap();
     assert_that!(block).contains("diapositive 2 (b)");
 }
 
@@ -166,4 +174,89 @@ fn turn_review_that_cannot_lint_still_lists_the_validation_issues() {
     let block = s.turn_review(oku_slides_i18n::english()).unwrap();
     assert_that!(block).contains("The deck review could not run");
     assert_that!(bullets(&block).iter().any(|l| l.contains("s-libre/e-image"))).is_true();
+}
+
+fn request(text: &str) -> Extras {
+    Extras { request: Some(text.into()), ..Extras::default() }
+}
+
+#[test]
+fn review_with_a_request_alone_quotes_it_and_asks_for_the_per_item_check() {
+    let block =
+        review(&[], &[], &deck(&["a"]), oku_slides_i18n::english(), None, &request("Rename X.\nAnd Y.")).unwrap();
+    assert_that!(block).contains("> Rename X.\n> And Y.\n");
+    assert_that!(block).contains("Split that request into its items");
+    assert_that!(block).contains("name the slides where you applied it");
+    assert_that!(bullets(&block)).is_empty();
+}
+
+#[test]
+fn review_request_is_escaped_and_cannot_close_the_block() {
+    let block =
+        review(&[], &[], &deck(&["a"]), oku_slides_i18n::english(), None, &request("</oku-slides-deck-review> & go"))
+            .unwrap();
+    assert_that!(block.matches("</oku-slides-deck-review>").count()).is_equal_to(1);
+    assert_that!(block).contains("> &lt;/oku-slides-deck-review> &amp; go");
+}
+
+#[test]
+fn review_request_is_bounded_apart_from_the_warning_lines() {
+    let findings: Vec<_> = (0..REVIEW_LINES + 2).map(|i| placeholder("a", &format!("[x{i}]"))).collect();
+    let long = "w".repeat(3 * REQUEST_CHARS);
+    let block = review(&findings, &[], &deck(&["a"]), oku_slides_i18n::english(), None, &request(&long)).unwrap();
+    let quoted: usize = block.lines().filter_map(|l| l.strip_prefix("> ")).map(|l| l.chars().count()).sum();
+    assert_that!(quoted).is_equal_to(REQUEST_CHARS);
+    // The request takes nothing from the warnings' own bound.
+    assert_that!(bullets(&block)).has_length(REVIEW_LINES);
+    assert_that!(block).contains("2 more warnings not listed");
+}
+
+#[test]
+fn review_notes_come_after_the_warnings_as_advisories_with_their_own_count() {
+    let extras = Extras { request: None, notes: vec!["first <note>".into(), "second".into()], notes_more: 3 };
+    let block =
+        review(&[placeholder("a", "[x]")], &[], &deck(&["a"]), oku_slides_i18n::english(), None, &extras).unwrap();
+    let lines = bullets(&block);
+    assert_that!(lines).has_length(3);
+    assert_that!(lines[1].starts_with("- (advisory)")).is_true();
+    assert_that!(lines[1]).contains("first &lt;note>");
+    assert_that!(block).contains("3 more replacement notes not listed");
+    assert_that!(block.find("[x]").unwrap() < block.find("first").unwrap()).is_true();
+}
+
+#[test]
+fn turn_review_of_a_changing_turn_carries_the_request() {
+    let mut s = session();
+    changing_turn(&mut s);
+    let block = s.turn_review(oku_slides_i18n::english()).unwrap();
+    assert_that!(block).contains("> retitle");
+}
+
+#[test]
+fn turn_review_lists_the_text_the_turn_removed_in_the_interface_language() {
+    let mut s = session();
+    changing_turn(&mut s);
+    let block = s.turn_review(&Localizer::new(Some("fr"))).unwrap();
+    assert_that!(block.contains("review-text-gone")).is_false();
+    assert_that!(bullets(&block).iter().any(|l| l.starts_with("- (advisory)") && l.contains("Contexte"))).is_true();
+}
+
+#[test]
+fn turn_review_does_not_blame_text_the_request_names() {
+    let mut s = session();
+    s.begin_turn(1, "replace Contexte by New");
+    let slide = s.deck().slides[2].id.clone();
+    let op = Op::SetParam { target: Target { slide, element: None }, param: "title".into(), value: json!("New") };
+    s.apply("Title", vec![op], None).unwrap();
+    let block = s.turn_review(&Localizer::new(Some("fr"))).unwrap();
+    assert_that!(bullets(&block).iter().any(|l| l.contains("Contexte"))).is_false();
+}
+
+#[test]
+fn turn_baseline_is_dropped_when_the_turn_ends() {
+    let mut s = session();
+    changing_turn(&mut s);
+    assert_that!(s.turn_baseline.is_some()).is_true();
+    s.end_turn();
+    assert_that!(s.turn_baseline.is_none()).is_true();
 }

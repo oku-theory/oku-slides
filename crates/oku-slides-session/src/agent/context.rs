@@ -176,6 +176,9 @@ impl Session {
         }
         self.turn_steps_begin(turn);
         self.turn_touches.begin(turn);
+        // Only a deck tab's turn is reviewed (`turn_review`): its request and the deck's text now.
+        self.turn_baseline = matches!(self.mode, Mode::Deck)
+            .then(|| super::turn_review::TurnBaseline::new(prompt, self.deck(), &self.registry));
     }
 
     /// Closes the turn's group, on the deck set aside too (pack mode, history); returns its traces.
@@ -190,6 +193,7 @@ impl Session {
             stash.sources.end_group();
         }
         self.turn_steps_end();
+        self.turn_baseline = None;
         self.agent_label = None;
         // A deck-pack tab's saves of the turn go to its owner; an owner pulls its parked ones.
         self.mark_due();

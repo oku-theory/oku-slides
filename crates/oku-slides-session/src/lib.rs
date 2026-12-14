@@ -501,6 +501,8 @@ pub struct Session {
     turn_steps: agent::turn_undo::TurnSteps,
     /// Elements the agent's tools changed, per turn (`agent::turn_touches`).
     turn_touches: agent::turn_touches::TurnTouches,
+    /// The open deck turn's request and the deck text it started from (`agent::turn_review`).
+    turn_baseline: Option<agent::turn_review::TurnBaseline>,
     /// The agent of the open turn, cleaned, as the knowledge stamp names it (`knowledge_write`).
     agent_label: Option<String>,
     /// The time and random id of each knowledge stamp (`knowledge_write`); tests replace it.
@@ -709,6 +711,7 @@ impl Session {
             canvas_selection: None,
             turn_steps: agent::turn_undo::TurnSteps::default(),
             turn_touches: agent::turn_touches::TurnTouches::default(),
+            turn_baseline: None,
             agent_label: None,
             stamp_source: knowledge_write::system_stamp_source(),
             conversation: None,
