@@ -1,7 +1,8 @@
 //! The base widgets of t-2044..t-2051 (stat, callout, bar, flow, compare, device) stay readable on a
 //! content slide painted dark or on the accent (Essentiel's `tone`): a mark drawn straight on the page
 //! takes the page's ink, never the theme's ink or accent, which can be the page's own color. Since
-//! t-2142 the callout band and the compare row rules take the page's palette (`page-tokens`).
+//! t-2142 the callout band and the compare row rules take the page's palette (`page-tokens`), since t-2190
+//! the stat figures too: the value and change in its accent.
 
 use std::collections::BTreeMap;
 
@@ -125,15 +126,16 @@ fn compare() -> Value {
 }
 
 #[rstest]
-fn stat_figures_take_the_page_ink(
+fn stat_figures_take_the_page_palette(
     #[values("neutre", "papier", "pro")] theme: &str,
     #[values("dark", "accent")] tone: &str,
 ) {
-    let ink = tone_palette(theme, tone, None).ink;
+    let palette = tone_palette(theme, tone, None);
     let params = stat();
     let fills = drawn(theme, tone, (base::STAT, &params), "fill");
     assert_that!(faint(&fills, theme, tone, &[]).join(" ")).is_empty();
-    assert_that!(fills).contains(ink);
+    assert_that!(fills).contains(palette.ink);
+    assert_that!(fills).contains(palette.accent);
 }
 
 #[rstest]

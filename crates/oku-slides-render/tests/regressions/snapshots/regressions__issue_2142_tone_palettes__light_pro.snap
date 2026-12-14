@@ -32,9 +32,10 @@ path fill #ffffff
 use fill #0072b0
 path fill #00bef4
 use fill #00154e
-use fill #00bef4
+use fill #0072b0
 use fill #3d4756
-path fill #5b6675
+path fill #0072b0
+use fill #0072b0
 use fill #5b6675
 page 4
 path fill #ffffff

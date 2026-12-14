@@ -62,11 +62,12 @@ fn four_figures_sit_left_to_right_in_equal_columns() {
 }
 
 #[test]
-fn value_is_drawn_at_the_display_size() {
+fn value_is_drawn_at_least_at_the_display_size() {
+    // Alone on a slide the value grows to fill the body (t-2190), never below the display size.
     let layout = render_stat(&json!([figure("a")]));
     let display = crate::common::token_size("display");
-    let size = field(&layout, "figures/a/value").style.as_ref().map(|s| s.size);
-    assert_that!(size).is_equal_to(Some(display));
+    let size = field(&layout, "figures/a/value").style.as_ref().map_or(0.0, |s| s.size);
+    assert_that!(size).is_greater_than_or_equal_to(display);
 }
 
 #[test]

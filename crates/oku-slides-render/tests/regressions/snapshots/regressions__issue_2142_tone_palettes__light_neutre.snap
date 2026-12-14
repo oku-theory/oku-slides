@@ -30,7 +30,8 @@ use fill #2f5fb3
 use fill #1d1c1a
 use fill #2f5fb3
 use fill #1d1c1a
-path fill #5f5b55
+path fill #2f5fb3
+use fill #2f5fb3
 use fill #5f5b55
 page 4
 path fill #ffffff
