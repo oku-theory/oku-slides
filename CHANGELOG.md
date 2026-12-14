@@ -5,6 +5,54 @@ All notable changes to Oku Slides are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [13.6.0] - 2026-12-14
+
+### Added
+
+- *(packs)* base widgets for judge fidelity: stat, callout, bar, flow, compare, device, stack grids (t-2043)
+- *(replay)* replay train --resume reuses finished judged runs (t-2123)
+- *(replay)* keep train gains past the standard error of judged noise (t-2135)
+- *(mcp)* write tool descriptions explain the unchanged, warnings and slides reply keys (t-2098)
+- *(session)* slide numbering lists the slides around the focus, not the first 60 (t-2097)
+- *(lint)* lint on demand, cheaper write marks, errors apart from advisories, title_count rankings (t-2012, t-2011, t-2009, t-2038)
+- *(typst,session)* base colors accent-text, positive and negative in every theme (t-2184)
+- *(lint)* report content slides left with an empty or heading-only body (t-2179)
+- *(session,mcp)* answer a library left behind its built-in, for the theme and the agent (t-2170, t-2171, t-2172)
+- *(session)* review carries the request and checks vanished and stale text (t-2178, t-2180, t-2181)
+- *(base,papier)* stat figures fill their region, in the accent (t-2190)
+
+### Fixed
+
+- *(render)* render timeouts count CPU time and errors keep their cause (t-2122)
+- *(render)* lint widget params on the bound lists the render resolved (t-2129)
+- *(packs)* base/stack no longer calls clear-body-fill, in a new base version (t-2091)
+- *(replay)* localize the reasons replay train --resume refuses a training for (t-2132)
+- *(ci)* bump serde_json past RUSTSEC-2026-0649/0650/0659 and split serve_tests (t-2140)
+- *(packs)* base/flow routes touching links apart; base widget tests no longer vacuous (t-2141)
+- *(i18n)* ar and zh-Hant lint-unchanged lines use each locale's own terms (t-2099)
+- *(packs)* device draws a pictogram when empty; lint reads bound placeholders; short base guide lines (t-2130)
+- *(widgets)* base widget debts: data guard saves only touched slides, stable lint order, plural Fluent, shared base helpers (t-2143)
+- *(session)* a write after a failed undo render is never reported unchanged (t-2096)
+- *(replay)* adopt the library's pack and theme versions by default, --keep-pins freezes them (t-2065)
+- *(core)* validate reports a stored key figure that is not a number (t-2007, t-2036)
+- *(render,cli)* Essentiel chrome contrast, cover title descenders, CLI render loads pinned packs (t-2014, t-2142, t-2013)
+- *(session,typst)* accent-soft base color; refuse agent widgets naming a theme-only color (t-2163)
+- *(session)* offer the built-in to a library left behind it (t-2162)
+- *(base,essentiel)* tone palettes for painted slides (t-2142, t-2159, t-2160)
+- *(typst,ui)* Papier names its display font as Typst reads it, no more unknown font warnings (t-2196)
+- *(e2e)* 020 expects the 18 base widgets; e2e config names agent.simple/complex (t-2229)
+- *(typst,session)* Pro rule a step darker than surface (t-2218)
+
+### Performance
+
+- *(mcp)* trim apply's schema and give the agent a compact slide view (t-1995, t-1996)
+
+### Other
+
+- *(render-worker)* bound worker memory across differing renders (t-2092)
+- *(session)* bound scenario deadlocks by CPU time, not wall time (t-2134)
+- bump release-plz/action from 0.5.148 to 0.5.149 in the actions group (#39)
+
 ## [13.5.0] - 2026-12-06
 
 ### Added
