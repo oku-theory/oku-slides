@@ -380,6 +380,75 @@
           ]
         },
         {
+          "name": "gauge",
+          "label": null,
+          "description": null,
+          "category": "element",
+          "grow": true,
+          "typography": false,
+          "params": [
+            {
+              "name": "form",
+              "type": "choice",
+              "label": null,
+              "default": "ring",
+              "values": [
+                "ring",
+                "half"
+              ]
+            },
+            {
+              "name": "gauges",
+              "type": "list",
+              "label": null,
+              "default": null,
+              "item-label": null,
+              "item": [
+                {
+                  "name": "value",
+                  "type": "number",
+                  "label": null,
+                  "default": null,
+                  "min": null,
+                  "max": null
+                },
+                {
+                  "name": "min",
+                  "type": "number",
+                  "label": null,
+                  "default": null,
+                  "min": null,
+                  "max": null
+                },
+                {
+                  "name": "max",
+                  "type": "number",
+                  "label": null,
+                  "default": null,
+                  "min": null,
+                  "max": null
+                },
+                {
+                  "name": "label",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "unit",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                }
+              ],
+              "min": 1,
+              "max": 4
+            }
+          ]
+        },
+        {
           "name": "icon",
           "label": null,
           "description": null,
@@ -740,6 +809,13 @@
                 },
                 {
                   "name": "context",
+                  "type": "plain",
+                  "label": null,
+                  "default": null,
+                  "bind": null
+                },
+                {
+                  "name": "trend",
                   "type": "plain",
                   "label": null,
                   "default": null,

@@ -319,7 +319,8 @@ impl Planner<'_> {
         }
     }
 
-    /// `issue-chart-row-color-stale`: series `rowColors` keys of chart `value` its data's rows lack.
+    /// `issue-chart-row-color-stale` and `issue-chart-annotation-stale`: series `rowColors` and `annotations`
+    /// keys of chart `value` its data's rows lack.
     ///
     /// An op checks only the keys it adds (`ops/refs.rs`); a row removed or replaced since, or a
     /// merge, leaves keys the render refuses (`check_row_ids`, on every series, like here). The
@@ -343,12 +344,26 @@ impl Planner<'_> {
             .flat_map(|s| s.row_colors.keys())
             .filter(|id| !table.rows.contains(id.as_str()))
             .collect();
-        let Some(first) = stale.first() else { return };
-        let message = Message::new("issue-chart-row-color-stale")
-            .arg("element", element)
-            .arg("id", first.as_str())
-            .arg("count", stale.len());
-        self.push(plan, message);
+        if let Some(first) = stale.first() {
+            let message = Message::new("issue-chart-row-color-stale")
+                .arg("element", element)
+                .arg("id", first.as_str())
+                .arg("count", stale.len());
+            self.push(plan, message);
+        }
+        let stale: BTreeSet<&String> = option
+            .series
+            .iter()
+            .flat_map(|s| s.annotations.keys())
+            .filter(|id| !table.rows.contains(id.as_str()))
+            .collect();
+        if let Some(first) = stale.first() {
+            let message = Message::new("issue-chart-annotation-stale")
+                .arg("element", element)
+                .arg("id", first.as_str())
+                .arg("count", stale.len());
+            self.push(plan, message);
+        }
     }
 
     /// Records `message` on the slide and element of `plan`'s view.

@@ -18,6 +18,7 @@ use crate::option::{Axis, ChartOption, Series, SeriesType};
 /// Refuses `rowColors` off a bar series, a bad color, an excess, a malformed id, an id naming no row of
 /// `dataset` (when it has one), and an axis `name` on a category axis or a chart without axes.
 pub(crate) fn check(option: &ChartOption) -> Result<()> {
+    check_annotations(option)?;
     for s in &option.series {
         let rows = &s.row_colors;
         if rows.is_empty() {
@@ -57,19 +58,58 @@ pub(crate) fn check(option: &ChartOption) -> Result<()> {
     Ok(())
 }
 
+/// Most annotations of a chart.
+const MAX_ANNOTATIONS: usize = 4;
+/// Most characters of an annotation.
+const MAX_ANNOTATION_CHARS: usize = 60;
+
+/// Refuses `annotations` off the bar and line series of a vertical chart, more than
+/// [`MAX_ANNOTATIONS`] of them in all, a malformed id, and a text empty or over [`MAX_ANNOTATION_CHARS`].
+fn check_annotations(option: &ChartOption) -> Result<()> {
+    let total: usize = option.series.iter().map(|s| s.annotations.len()).sum();
+    if total == 0 {
+        return Ok(());
+    }
+    let drawable = |s: &Series| matches!(s.kind, SeriesType::Bar | SeriesType::Line);
+    ensure!(
+        option.series.iter().all(|s| s.annotations.is_empty() || drawable(s)) && !is_horizontal(option),
+        InconsistentSnafu { reason: Message::new("chart-annotations-unsupported") }
+    );
+    let limits =
+        || Message::new("chart-annotations-limits").arg("max", MAX_ANNOTATIONS).arg("chars", MAX_ANNOTATION_CHARS);
+    ensure!(total <= MAX_ANNOTATIONS, InconsistentSnafu { reason: limits() });
+    for (id, text) in option.series.iter().flat_map(|s| &s.annotations) {
+        ensure!(valid_id(id), InconsistentSnafu { reason: Message::new("chart-malformed-series-row-id") });
+        let chars = text.trim().chars().count();
+        ensure!((1..=MAX_ANNOTATION_CHARS).contains(&chars), InconsistentSnafu { reason: limits() });
+    }
+    Ok(())
+}
+
 /// Most row ids an error lists.
 const LISTED_IDS: usize = 20;
 
-/// Refuses a `series[].rowColors` key naming none of the rows `ids` (header excluded).
+/// Refuses a `series[].rowColors` or `annotations` key naming none of the rows `ids` (header excluded).
 ///
 /// The error names the key and lists the row ids, the first [`LISTED_IDS`] of them.
 ///
 /// # Errors
 ///
-/// `chart-bad-series-row-id` when a key names no row of `ids`.
+/// `chart-bad-series-row-id` when a `rowColors` key names no row of `ids`, `chart-bad-annotation-row-id`
+/// when an `annotations` key does.
 pub fn check_row_ids(option: &ChartOption, ids: &[String]) -> Result<()> {
     let unknown = option.series.iter().flat_map(|s| s.row_colors.keys()).find(|id| !ids.contains(id));
-    let Some(id) = unknown else { return Ok(()) };
+    let Some(id) = unknown else {
+        let annotated = option.series.iter().flat_map(|s| s.annotations.keys()).find(|id| !ids.contains(id));
+        return match annotated {
+            None => Ok(()),
+            Some(id) => {
+                Err(InconsistentSnafu { reason: Message::new("chart-bad-annotation-row-id").arg("id", id.as_str()) }
+                    .build()
+                    .into())
+            }
+        };
+    };
     let mut reason = Message::new("chart-bad-series-row-id").arg("id", id.as_str()).arg("count", ids.len());
     if let Some(listed) = listed_row_ids(ids) {
         reason = reason.arg("ids", listed);
@@ -103,14 +143,24 @@ pub(crate) fn row_colors(s: &Series, ids: &[String], count: usize) -> Vec<Option
     (0..count).map(|i| hex_color(s.row_colors.get(ids.get(i + 1)?)?)).collect()
 }
 
-/// Does the JSON chart `option` color bars by row id (a non-empty `series[].rowColors`)?
+/// The annotation of each of `count` rows of series `s`, for rows of ids `ids[1..]`.
+///
+/// Takes texts [`check`] accepted, trimmed. A row whose id is not in `annotations` has none.
+pub(crate) fn annotations(s: &Series, ids: &[String], count: usize) -> Vec<Option<String>> {
+    (0..count).map(|i| s.annotations.get(ids.get(i + 1)?).map(|t| t.trim().to_owned())).collect()
+}
+
+/// Does the JSON chart `option` key rows by id (a non-empty `series[].rowColors` or `annotations`)?
 pub(crate) fn colors_series_rows(option: &serde_json::Map<String, serde_json::Value>) -> bool {
+    let keyed = |s: &serde_json::Value, key: &str| {
+        s.get(key).and_then(serde_json::Value::as_object).is_some_and(|m| !m.is_empty())
+    };
     option
         .get("series")
         .and_then(serde_json::Value::as_array)
         .into_iter()
         .flatten()
-        .any(|s| s.get("rowColors").and_then(serde_json::Value::as_object).is_some_and(|m| !m.is_empty()))
+        .any(|s| keyed(s, "rowColors") || keyed(s, "annotations"))
 }
 
 #[cfg(test)]

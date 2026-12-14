@@ -107,6 +107,8 @@ pub struct CartesianSeries {
     pub color: Option<String>,
     /// Color of single bars, by dataset row (the category's); empty without any.
     pub row_colors: Vec<Option<String>>,
+    /// Comment pointing at single data points, by dataset row (the category's); empty without any.
+    pub annotations: Vec<Option<String>>,
 }
 
 /// Waterfall: one change per category; `totals[i]` makes bar `i` a total that
@@ -425,6 +427,7 @@ fn cartesian(option: &ChartOption, table: Option<&Table<'_>>, labels: &ChartLabe
             stack: s.stack.clone(),
             color: series_color(s),
             row_colors: emphasis::row_colors(s, ids, categories.len()),
+            annotations: emphasis::annotations(s, ids, categories.len()),
         });
     }
 

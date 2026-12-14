@@ -528,6 +528,19 @@ fn plan_chart_stale_row_colors_name_the_first_and_count_each_key_once() {
 }
 
 #[test]
+fn plan_chart_stale_annotations_name_the_first_and_count_each_key_once() {
+    let option = json!({ "data": "d", "xAxis": { "type": "category" }, "series": [
+        { "type": "bar", "annotations": { "r1": "ok", "x2": "gone", "x1": "gone" } },
+        { "type": "bar", "annotations": { "x1": "gone" } }
+    ] });
+    let deck = with_stored_option(deck(table(2, 2, None), vec![view("g", "base/chart", chart("d"))]), option);
+    let (_, issues) = plan_views(&deck, &registry());
+    let expected =
+        Message::new("issue-chart-annotation-stale").arg("element", "g").arg("id", "x1").arg("count", 2_usize);
+    assert_that!(issues.iter().map(|i| i.message.clone()).collect::<Vec<_>>()).is_equal_to(vec![expected]);
+}
+
+#[test]
 fn plan_projected_chart_option_unreadable_reports_it_once() {
     let option = json!({ "data": "d", "columns": ["c0", "c1"], "series": "bar" });
     let deck = with_stored_option(deck(table(1, 2, None), vec![view("g", "base/chart", chart("d"))]), option);

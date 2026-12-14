@@ -758,6 +758,44 @@ fn render_row_colors_paint_the_named_rows_with_a_plain_and_a_stacked_series_hori
     assert_that!(red[0].contains("data-series=\"A\"") && red[0].contains("data-category=\"T2\"")).is_true();
 }
 
+#[test]
+fn render_annotations_draw_a_comment_and_an_arrow_for_a_bar_and_a_line_point() {
+    for kind in ["bar", "line"] {
+        let plain = sales("en", &json!({ "series": [{ "type": kind }] }));
+        let noted = sales("en", &json!({ "series": [{ "type": kind, "annotations": { "r-c": "Launch" } }] }));
+        assert_that!(noted.matches(">Launch</text>").count()).is_equal_to(1);
+        assert_that!(noted.matches("<path d=\"M").count()).is_equal_to(plain.matches("<path d=\"M").count() + 1);
+        assert_that!(plain.contains("Launch")).is_false();
+    }
+}
+
+#[test]
+fn render_annotations_stay_in_the_chart_and_stack_when_crowded() {
+    let svg = sales(
+        "en",
+        &json!({ "series": [{ "type": "bar", "annotations": {
+            "r-a": "A rather long comment", "r-b": "Another quite long comment", "r-d": "Third long comment here"
+        } }] }),
+    );
+    for text in ["A rather long comment", "Another quite long comment", "Third long comment here"] {
+        assert_that!(svg.matches(&format!(">{text}</text>")).count()).is_equal_to(1);
+    }
+}
+
+#[test]
+fn render_annotations_refuse_an_unknown_row() {
+    let option = parse_option(&json!({
+        "dataset": { "source": [["Y", "S"], ["a", 1]], "ids": ["h", "r-a"] },
+        "xAxis": { "type": "category" },
+        "series": [{ "type": "bar", "annotations": { "r-zz": "x" } }]
+    }));
+    let err = match option {
+        Err(e) => e,
+        Ok(o) => ChartsRsRenderer::default().render(&o, SIZE).unwrap_err(),
+    };
+    assert_that!(err.kind()).is_equal_to(ChartErrorKind::Inconsistent);
+}
+
 /// The texts a chart of `kind` draws for quarterly sales, in French, its values labelled.
 fn french_quarter_texts(kind: &str, axes: &serde_json::Value) -> Vec<String> {
     let mut option = json!({

@@ -281,7 +281,7 @@ Two packs are built in, and the app embeds and renders them like any pack:
   `base/image`, `base/shape`, `base/chart`, `base/table`, `base/stack`,
   `base/icon` (Lucide pictograms, ISC license in `packs/base/LICENSE-lucide.txt`) and the
   structure widgets `base/timeline`, `base/process`, `base/team` and `base/before-after`,
-  the key figures `base/stat`, the closing band `base/callout`, the bar `base/bar`,
+  the key figures `base/stat` (each with an optional `trend` sparkline), the gauge `base/gauge` (a value within a range, as a ring or half ring), the closing band `base/callout`, the bar `base/bar`,
   the flow `base/flow` (nodes joined by arrows), the comparison `base/compare` (options by criteria)
   and the device frame `base/device` (an image in a phone, laptop or browser);
 - **`essentiel`** (`packs/essentiel`, layouts) holds the six slide layouts

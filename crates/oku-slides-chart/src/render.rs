@@ -21,7 +21,7 @@ use crate::numbers::{NumberFormat, PROTECT, numeric_texts, protect_categories};
 use crate::option::ChartOption;
 use crate::theme::{ChartTheme, color, transparent};
 use crate::waterfall_colors::{self, effective_palette};
-use crate::{bar_fill, bar_gap};
+use crate::{annotations, bar_fill, bar_gap};
 
 /// Share of the chart's size left around its plot area, as in LibreOffice (t-1514).
 const PLOT_INSET: f32 = 0.02;
@@ -81,9 +81,47 @@ impl ChartsRsRenderer {
     }
 
     /// Rend un modèle ; les textes de `keep` (saisis en texte) ne sont pas réécrits.
+    ///
+    /// With annotations, the chart is drawn twice: the first pass fixes where the points are across
+    /// the chart, so how many rows of comments the band above the plot needs; the second draws the
+    /// plot below that band, and the comments and arrows in it.
     fn draw(&self, model: &ChartModel, size: Size, keep: &HashSet<String>) -> Result<String> {
         // Numeric categories (years) stay as written: marked, so the number pass skips them.
         let model = &protect_categories(model);
+        let first = match self.pass(model, size, keep, 0.0)? {
+            Pass::Done(svg) => return Ok(svg),
+            Pass::Open(drawn) => drawn,
+        };
+        // A chart without annotations is never read back: its SVG stays what charts-rs drew.
+        let ChartKind::Cartesian(c) = &model.kind else { return Ok(self.finish(&first, "", keep)) };
+        if c.series.iter().all(|s| s.annotations.iter().all(Option::is_none)) {
+            return Ok(self.finish(&first, "", keep));
+        }
+        let band = Self::band(size);
+        let anchors = annotations::anchors(&first.svg, c, &self.theme)?;
+        let layout = annotations::layout(&anchors, &self.theme, band);
+        let Pass::Open(second) = self.pass(model, size, keep, layout.height)? else {
+            return Ok(self.finish(&first, "", keep));
+        };
+        let anchors = annotations::anchors(&second.svg, c, &self.theme)?;
+        let notes = annotations::draw(&anchors, &layout, &self.theme, band, second.band_top);
+        Ok(self.finish(&second, &notes, keep))
+    }
+
+    /// The horizontal span of the plot area, `(left, width)`, which the band shares.
+    fn band(size: Size) -> (f32, f32) {
+        let inset = (size.width * PLOT_INSET).max(MIN_PLOT_MARGIN);
+        (inset, (size.width - 2.0 * inset).max(0.0))
+    }
+
+    /// `drawn` with `notes` added to its header, its numbers in the deck language.
+    fn finish(&self, drawn: &Drawn, notes: &str, keep: &HashSet<String>) -> String {
+        append(self.localize(&drawn.svg, keep), &format!("{}{notes}", drawn.header))
+    }
+
+    /// One pass over `model`, with `reserve` points left under its header for annotations.
+    fn pass(&self, model: &ChartModel, size: Size, keep: &HashSet<String>, reserve: f32) -> Result<Pass> {
+        let mut band_top = 0.0;
         let (svg, header) = match &model.kind {
             ChartKind::Cartesian(c) if c.horizontal => {
                 let series = c.series.iter().map(cartesian_series).collect();
@@ -93,7 +131,8 @@ impl ChartsRsRenderer {
                 self.series_colors(&mut chart.base, model, c.series.iter().map(|s| s.color.as_deref()));
                 set_bounds(&mut axes, c.value_min, c.value_max, c.value_splits);
                 chart.y_axis_configs = axes;
-                let header = self.header(&mut chart.base, model);
+                let (header, top) = self.header_reserving(&mut chart.base, model, reserve);
+                band_top = top;
                 (chart.svg(), header)
             }
             ChartKind::Cartesian(c) if c.series.iter().all(|s| s.mark == CartesianMark::Line) => {
@@ -106,7 +145,8 @@ impl ChartsRsRenderer {
                 chart.y_axis_configs = axes;
                 chart.series_smooth = c.smooth;
                 chart.series_fill = c.area;
-                let header = self.header(&mut chart.base, model);
+                let (header, top) = self.header_reserving(&mut chart.base, model, reserve);
+                band_top = top;
                 (chart.svg(), header)
             }
             ChartKind::Cartesian(c) => {
@@ -119,7 +159,8 @@ impl ChartsRsRenderer {
                 chart.y_axis_configs = axes;
                 chart.series_smooth = c.smooth;
                 chart.series_fill = c.area;
-                let header = self.header(&mut chart.base, model);
+                let (header, top) = self.header_reserving(&mut chart.base, model, reserve);
+                band_top = top;
                 (chart.svg(), header)
             }
             ChartKind::Pie(p) => self.pie(p, model, size),
@@ -148,14 +189,14 @@ impl ChartsRsRenderer {
                 (chart.svg(), header)
             }
             ChartKind::Radar(r) => self.radar(r, model, size),
-            ChartKind::Waterfall(w) => return self.waterfall(w, model, size, keep),
+            ChartKind::Waterfall(w) => return self.waterfall(w, model, size, keep).map(Pass::Done),
         };
         let svg = svg.context(RenderSnafu)?;
         let svg = match &model.kind {
             ChartKind::Cartesian(c) => bar_fill::paint_rows(bar_gap::narrow(svg, c)?, c)?,
             _ => svg,
         };
-        Ok(append(self.localize(&svg, keep), &header))
+        Ok(Pass::Open(Drawn { svg, header, band_top }))
     }
 
     /// `svg` with its numbers in the deck language, thousands grouped from 1 000
@@ -277,15 +318,23 @@ impl ChartsRsRenderer {
     /// En-tête (titre, sous-titre, légende) dessiné hors de charts-rs, une
     /// fois les séries et leurs couleurs posées ; à ajouter au SVG.
     fn header(&self, base: &mut ChartBase, model: &ChartModel) -> String {
-        Header {
+        self.header_reserving(base, model, 0.0).0
+    }
+
+    /// [`Self::header`] leaving `reserve` points under it for the annotations; also gives the
+    /// top of that band.
+    fn header_reserving(&self, base: &mut ChartBase, model: &ChartModel, reserve: f32) -> (String, f32) {
+        let svg = Header {
             title: &model.title,
             subtitle: &model.subtitle,
             title_align: model.title_align,
             legend: model.legend_show,
             legend_align: model.legend_align,
             axis_name: &model.axis_name,
+            reserve,
         }
-        .place(base, &self.theme)
+        .place(base, &self.theme);
+        (svg, base.margin.top - reserve)
     }
 
     /// Taille, axes, séries et thème, communs à tous les graphiques.
@@ -328,6 +377,24 @@ impl ChartsRsRenderer {
         a.axis_font_color = color(&self.theme.text_muted);
         a.axis_stroke_color = color(&self.theme.axis);
     }
+}
+
+/// A chart drawn by charts-rs, before its numbers are localized.
+struct Drawn {
+    /// The charts-rs SVG, its bars sized and painted.
+    svg: String,
+    /// What is added over it: the header.
+    header: String,
+    /// Top of the band under the header that the annotations take; meaningful for a cartesian chart.
+    band_top: f32,
+}
+
+/// What a pass gives.
+enum Pass {
+    /// A finished SVG (a waterfall, which takes no annotations).
+    Done(String),
+    /// A chart still to finish.
+    Open(Drawn),
 }
 
 impl ChartRenderer for ChartsRsRenderer {

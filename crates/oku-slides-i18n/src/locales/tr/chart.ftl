@@ -62,3 +62,6 @@ chart-row-ids-more = { $list } ve { $rest } tane daha
 chart-malformed-series-row-id = serinin rowColors anahtarı bir satır kimliği değil (1–64 harf, rakam, - veya _): kimlikleri data_read ile okuyun
 chart-axis-interval-fine = 1’den küçük bir eksen aralığı 1000’den sonra işaretleri etiketleyemez: daha büyük bir aralık seçin ya da değerleri ölçekleyip birimi adlandırın
 chart-axis-name-no-axis = bu grafik türünün ekseni yok: eksen adı verilemez
+chart-annotations-unsupported = ek açıklamalar yalnızca dikey bir grafiğin çubuk veya çizgi serisine konur
+chart-annotations-limits = ek açıklamalar: grafik başına en çok { $max }, her biri 1 ila { $chars } karakterlik bir metin
+chart-bad-annotation-row-id = serinin ek açıklamaları grafiğin satırı olmayan “{ $id }” adını veriyor; satır kimliklerini data_read ile oku

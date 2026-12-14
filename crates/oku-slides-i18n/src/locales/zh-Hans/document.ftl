@@ -189,3 +189,5 @@ lint-count-10 = 十个, 十大, 十项, 十种, 十步
 lint-count-measures = 个月, 月, 年, 天, 日, 周, 星期, 小时, 时, 分钟, 分, 秒, 万, 亿, 千, 百, 倍, %, 元, 美元, 欧元, 人, 号, 学
 lint-count-labels = 第, 步骤, 阶段, 之
 lint-count-ranks = 前, 最佳, 最好
+lint-param-short-trend = { $at }：{ $param } 中的趋势只有一个数字，因此不绘制迷你折线；请至少给出两个数字，或删除它
+lint-param-gauge-range = { $at }：{ $param } 中的仪表最大值不大于最小值，因此只绘制其轨道；请把最大值设为大于最小值

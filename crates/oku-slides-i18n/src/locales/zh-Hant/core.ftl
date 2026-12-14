@@ -412,3 +412,4 @@ issue-list-lift-ids-redrawn = 清單「{ $param }」：{ $count ->
    *[other] 已取代{ $count }個項目 ID
 }
 op-replica-full = 簡報的歷史接近 { $max } MiB，即可重新開啟的上限：請先移除內容再新增。
+issue-chart-annotation-stale = 無法繪製 { $element }：其數列的註解指向列「{ $id }」，而資料中已沒有該列（過期的鍵：{ $count }）；請刪除它們，或用 data_read 讀取列 ID

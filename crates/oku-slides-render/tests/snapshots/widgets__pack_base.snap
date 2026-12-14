@@ -1,5 +1,6 @@
 ---
 source: crates/oku-slides-render/tests/widgets.rs
+assertion_line: 214
 expression: registry
 ---
 {
@@ -381,6 +382,78 @@ expression: registry
         }
       ]
     },
+    "base/gauge": {
+      "name": "base/gauge",
+      "label": null,
+      "category": "element",
+      "grow": true,
+      "params": [
+        {
+          "name": "form",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "ring",
+            "half"
+          ],
+          "default": "ring",
+          "bind": null
+        },
+        {
+          "name": "gauges",
+          "label": null,
+          "type": "list",
+          "item": [
+            {
+              "name": "value",
+              "label": null,
+              "type": "number",
+              "min": null,
+              "max": null,
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "min",
+              "label": null,
+              "type": "number",
+              "min": null,
+              "max": null,
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "max",
+              "label": null,
+              "type": "number",
+              "min": null,
+              "max": null,
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "label",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "unit",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            }
+          ],
+          "item-label": null,
+          "min": 1,
+          "max": 4,
+          "default": null,
+          "bind": null
+        }
+      ]
+    },
     "base/icon": {
       "name": "base/icon",
       "label": null,
@@ -739,6 +812,13 @@ expression: registry
             },
             {
               "name": "context",
+              "label": null,
+              "type": "plain",
+              "default": null,
+              "bind": null
+            },
+            {
+              "name": "trend",
               "label": null,
               "type": "plain",
               "default": null,

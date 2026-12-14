@@ -189,3 +189,5 @@ lint-count-10 = 열 가지, 10가지, 열 개, 10개
 lint-count-measures = 년, 개월, 달, 주, 일, 시간, 분, 초, 만, 억, 천, 백, 배, 퍼센트, 원, 달러, 유로, kg, km, gb, usd, krw, 월
 lint-count-labels = 단계, 제, 파트, 장, 페이지, 슬라이드, 섹션, 레벨, 라운드, 버전, 분기, 번, 중
 lint-count-ranks = 톱, 탑, 베스트, 상위, 최고
+lint-param-short-trend = { $at }: { $param }의 추이에 숫자가 하나뿐이어서 스파크라인을 그리지 않습니다. 숫자를 두 개 이상 주거나 삭제하세요
+lint-param-gauge-range = { $at }: { $param }의 게이지는 최댓값이 최솟값보다 크지 않아 트랙만 그려집니다. 최솟값보다 큰 최댓값을 설정하세요

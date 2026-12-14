@@ -62,3 +62,6 @@ chart-row-ids-more = { $list } 외 { $rest }개
 chart-malformed-series-row-id = 시리즈 rowColors의 키가 행 ID가 아닙니다(1~64자의 영문자, 숫자, - 또는 _). data_read로 행 ID를 읽으세요
 chart-axis-interval-fine = 1보다 작은 축 간격으로는 1000부터 눈금에 레이블을 붙일 수 없습니다. 간격을 키우거나 값의 단위를 바꿔 단위 이름을 적으세요
 chart-axis-name-no-axis = 이 차트 유형에는 축이 없으므로 축 이름을 붙일 수 없습니다
+chart-annotations-unsupported = 주석은 세로 차트의 막대 또는 선 계열에만 붙일 수 있습니다
+chart-annotations-limits = 주석: 차트당 최대 { $max }개, 각각 1~{ $chars}자의 텍스트
+chart-bad-annotation-row-id = 계열의 주석이 가리키는 “{ $id }”는 차트의 행이 아닙니다. data_read로 행 ID를 확인하세요

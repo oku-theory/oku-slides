@@ -62,3 +62,6 @@ chart-row-ids-more = { $list } i jeszcze { $rest }
 chart-malformed-series-row-id = klucz w rowColors serii nie jest identyfikatorem wiersza (od 1 do 64 liter, cyfr, - lub _): odczytaj identyfikatory przez data_read
 chart-axis-interval-fine = odstęp osi mniejszy niż 1 nie opisze podziałek od 1000: użyj większego odstępu albo przeskaluj wartości i nazwij jednostkę
 chart-axis-name-no-axis = ten typ wykresu nie ma osi: nie może mieć nazwy osi
+chart-annotations-unsupported = adnotacje dotyczą tylko serii słupkowej lub liniowej wykresu pionowego
+chart-annotations-limits = adnotacje: co najwyżej { $max } na wykres, każda to tekst od 1 do { $chars } znaków
+chart-bad-annotation-row-id = adnotacje serii wskazują „{ $id }”, które nie jest wierszem wykresu; odczytaj identyfikatory wierszy przez data_read

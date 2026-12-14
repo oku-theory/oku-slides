@@ -412,3 +412,4 @@ issue-list-lift-ids-redrawn = 列表“{ $param }”：{ $count ->
    *[other] 已替换{ $count }个条目 ID
 }
 op-replica-full = 演示文稿的历史接近 { $max } MiB，即可重新打开的上限：请先删除内容再添加。
+issue-chart-annotation-stale = 无法绘制 { $element }：其系列的批注指向行“{ $id }”，而数据中已没有该行（过期的键：{ $count }）；请删除它们，或用 data_read 读取行 ID

@@ -204,6 +204,10 @@ pub enum ParamFault {
         /// Items marked.
         count: usize,
     },
+    /// A `base/stat` trend with a single number: no sparkline is drawn.
+    ShortTrend,
+    /// A `base/gauge` whose maximum is not above its minimum: only its track is drawn.
+    GaugeRange,
     /// A first cell set to span `span` columns of a grid of `columns`, fewer: it is drawn
     /// one cell wide and one cell high.
     SpanColumns {

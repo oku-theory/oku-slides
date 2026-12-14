@@ -1,7 +1,7 @@
 // Stat: one to four key figures side by side, each value large in the accent with its label.
 
 #import "/oku-slides/lib.typ": widget, field, fields-stack, list-item, params as p
-#import "/oku-slides/lib.typ": color-of, size-of, space-of, font-of, weight-of, body-fill, sit
+#import "/oku-slides/lib.typ": color-of, size-of, space-of, font-of, weight-of, stroke-of, body-fill, sit
 #import "/oku-slides/lib.typ": page-tokens
 #import "_commun.typ": blank, text-line, unit-line
 
@@ -11,10 +11,15 @@
 #let figure-share = 0.6
 
 // Grows (`grow: true`): in a stretched region the figures center vertically in its height, their
-// values grown to fill it.
+// values grown to fill it. A figure's `trend` (numbers, oldest first, in a text split by blanks or
+// `;`, the decimal point or comma allowed, other words skipped) draws a sparkline under its value,
+// in the accent with a dot on the last point. It needs two numbers: fewer draw nothing, but the
+// line keeps its height when any figure has a trend, so the labels stay aligned. The lint rule
+// (`lint/params.rs`) reports a one-number trend.
 #let widget = widget("stat", grow: true,
   params: (figures: p.list(min: 1, max: 4, item: (value: p.plain(figure: true), unit: p.plain(),
-    label: p.plain(), delta: p.plain(), "context": p.plain()))),
+    label: p.plain(), delta: p.plain(), "context": p.plain(),
+    trend: p.plain()))),
   (args, ctx) => context {
     let t = ctx.tokens
     // The figures sit straight on the page: on a painted slide they take its palette, the value
@@ -59,6 +64,34 @@
       let arrow = if not blank(v) { arrow-of(v) }
       if arrow == none { shown } else { grid(columns: 2, align: horizon, column-gutter: xs, arrow, shown) }
     }
+    // The numbers of a figure's trend text.
+    let trend-of(e) = {
+      let raw = at(e, "trend")
+      if blank(raw) { return () }
+      let words = raw.split(regex("[\\s;]+")).map(w => w.trim(",").replace(",", "."))
+      words.filter(w => w.match(regex("^-?\\d+(\\.\\d+)?$")) != none).map(float)
+    }
+    let spark-h = size-of(t, "title")
+    // The sparkline in a box of `w` by `spark-h`: the series spans the box from its least to its
+    // greatest value (a flat series runs through the middle), the last point wears a dot.
+    let spark(values, w) = {
+      let dot = size-of(t, "small") / 3
+      let (lo, hi) = (calc.min(..values), calc.max(..values))
+      let inner = (w - 2 * dot, spark-h - 2 * dot)
+      let at-x(i) = dot + inner.at(0) * i / (values.len() - 1)
+      let at-y(v) = if hi == lo { spark-h / 2 } else { dot + inner.at(1) * (1 - (v - lo) / (hi - lo)) }
+      let points = values.enumerate().map(((i, v)) => (at-x(i), at-y(v)))
+      box(width: w, height: spark-h, {
+        place(top + left, curve(stroke: (paint: accent, thickness: stroke-of(t, "rule"), cap: "round", join: "round"),
+          curve.move(points.first()), ..points.slice(1).map(curve.line)))
+        let (x, y) = points.last()
+        place(top + left, dx: x - dot, dy: y - dot, circle(radius: dot, fill: accent, stroke: none))
+      })
+    }
+    let trend-line(e, w) = {
+      let values = trend-of(e)
+      box(width: 100%, height: spark-h, align(center + horizon, if values.len() >= 2 { spark(values, w) }))
+    }
     let rest(c, e) = fields-stack(spacing: sm,
       line-of(c, "label", at(e, "label"), label-style),
       delta-line(c, at(e, "delta")),
@@ -76,10 +109,13 @@
         ..figures.map(e => measure(value-row(none-ctx, e, k), width: w).height))
       // In a region of fixed height the values grow, as far as the widest still fits its column
       // and the tallest figure keeps to its share of the height, never past `max-scale`.
+      // A sparkline takes 60 % of its column; every figure keeps its height when one has a trend.
+      let trended = figures.any(e => trend-of(e).len() >= 2)
+      let trend-h = if trended { spark-h + md } else { 0pt }
       let h1 = row-h(1.0)
       let k = if region == none or figures.len() == 0 { 1.0 } else {
         let widest = calc.max(..figures.map(e => measure(value-row(none-ctx, e, 1.0)).width))
-        let rest-h = calc.max(..figures.map(e => measure(rest(none-ctx, e), width: w).height))
+        let rest-h = trend-h + calc.max(..figures.map(e => measure(rest(none-ctx, e), width: w).height))
         let by-width = w / widest
         // The row's height is affine in `k` (its line edges do not all scale): solve from two
         // measures rather than scale one.
@@ -89,7 +125,9 @@
       }
       let h = if k == 1.0 { h1 } else { row-h(k) }
       let one(c, e) = align(center, stack(spacing: md,
-        box(height: h, align(bottom, value-row(c, e, k))), rest(c, e)))
+        box(height: h, align(bottom, value-row(c, e, k))),
+        ..if trended { (trend-line(e, 0.6 * w),) },
+        rest(c, e)))
       let body = if figures.len() == 0 {
         // Without a figure the widget keeps one figure's height: it stays selectable.
         hide(one(none-ctx, (value: "0", label: "0")))

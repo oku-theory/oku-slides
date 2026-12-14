@@ -36,6 +36,7 @@ fn widget_pack_working_deck_has_one_preview_slide_per_widget() {
         "widget-compare",
         "widget-device",
         "widget-flow",
+        "widget-gauge",
         "widget-icon",
         "widget-image",
         "widget-process",
@@ -65,7 +66,7 @@ fn preview_slide_is_a_content_slide_holding_one_block_of_its_widget() {
 #[test]
 fn widget_pack_working_deck_renders_its_preview_slides() {
     let (_data, s) = editing_base();
-    assert_that!(s.compiled.as_ref().map(oku_slides_render_worker::RemoteCompiled::page_count)).is_equal_to(Some(18));
+    assert_that!(s.compiled.as_ref().map(oku_slides_render_worker::RemoteCompiled::page_count)).is_equal_to(Some(19));
 }
 
 #[test]
@@ -155,6 +156,7 @@ fn reorder_widgets_in_a_widget_pack_reorders_the_preview_slides() {
         "flow",
         "compare",
         "device",
+        "gauge",
     ];
     s.reorder_widgets(None, &order.map(String::from)).unwrap();
     let previews: Vec<String> = slide_ids(&s).into_iter().filter(|id| id.starts_with("widget-")).collect();
@@ -177,6 +179,7 @@ fn reorder_widgets_in_a_widget_pack_reorders_the_preview_slides() {
         "widget-flow",
         "widget-compare",
         "widget-device",
+        "widget-gauge",
     ];
     assert_that!(previews).is_equal_to(want.map(String::from).to_vec());
 }

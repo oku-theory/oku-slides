@@ -62,3 +62,6 @@ chart-row-ids-more = { $list } und { $rest } weitere
 chart-malformed-series-row-id = ein Schlüssel in rowColors einer Serie ist keine Zeilen-ID (1 bis 64 Buchstaben, Ziffern, - oder _): lies die Zeilen-IDs mit data_read
 chart-axis-interval-fine = Ein Achsenintervall unter 1 kann ab 1000 keine Teilstriche beschriften: ein größeres Intervall wählen oder die Werte skalieren und die Einheit benennen
 chart-axis-name-no-axis = Dieser Diagrammtyp hat keine Achsen: ein Achsenname ist nicht möglich
+chart-annotations-unsupported = Anmerkungen gehören nur an eine Balken- oder Linienreihe eines vertikalen Diagramms
+chart-annotations-limits = Anmerkungen: höchstens { $max } je Diagramm, jede ein Text von 1 bis { $chars } Zeichen
+chart-bad-annotation-row-id = die Anmerkungen der Reihe nennen „{ $id }“, das keine Zeile des Diagramms ist; lies die Zeilen-IDs mit data_read

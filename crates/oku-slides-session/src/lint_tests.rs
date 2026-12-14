@@ -178,6 +178,8 @@ fn lines_compare_faults_are_worded_in_french_with_their_counts() {
         ("criteria", ParamFault::MissingCells { found: 1, expected: 3 }, "dessinées vides"),
         ("criteria", ParamFault::ExtraCells { found: 5, expected: 3 }, "ne sont donc pas dessinées"),
         ("options", ParamFault::SeveralRecommended { count: 2 }, "seul le premier"),
+        ("figures", ParamFault::ShortTrend, "aucune courbe"),
+        ("gauges", ParamFault::GaugeRange, "seule sa piste"),
     ] {
         let kind = FindingKind::Param { param: param.into(), fault };
         let finding = Finding { slide: "a".into(), element: Some("w".into()), kind };

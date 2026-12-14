@@ -12,6 +12,7 @@
 //!
 //! This crate depends on neither Typst nor Tauri.
 
+mod annotations;
 mod bar_fill;
 mod bar_gap;
 mod canonical;

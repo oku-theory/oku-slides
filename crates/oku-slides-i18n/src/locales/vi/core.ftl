@@ -412,3 +412,4 @@ issue-list-lift-ids-redrawn = Danh sách “{ $param }”: { $count ->
    *[other] đã thay { $count } mã mục
 }
 op-replica-full = Lịch sử của bản trình bày gần đạt { $max } MiB, mức tối đa để mở lại: hãy xóa bớt nội dung trước khi thêm.
+issue-chart-annotation-stale = Không thể vẽ { $element }: chú thích của chuỗi nêu dòng “{ $id }” mà dữ liệu không còn (khóa cũ: { $count }); hãy xóa chúng hoặc đọc mã dòng bằng data_read

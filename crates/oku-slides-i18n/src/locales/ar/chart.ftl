@@ -62,3 +62,6 @@ chart-row-ids-more = { $list }، وعددٌ آخر: { $rest }
 chart-malformed-series-row-id = مفتاح في rowColors الخاص بالسلسلة ليس معرّف صف (من 1 إلى 64 حرفًا أو رقمًا أو - أو _): اقرأ المعرّفات باستخدام data_read
 chart-axis-interval-fine = لا يمكن لفاصل محور أصغر من 1 أن يُسمّي العلامات ابتداءً من 1000: استخدم فاصلاً أكبر، أو غيّر مقياس القيم وسمِّ الوحدة
 chart-axis-name-no-axis = هذا النوع من المخططات بلا محاور: لا يمكن تسمية محور
+chart-annotations-unsupported = تُوضع التعليقات على سلسلة أعمدة أو خطوط في مخطط عمودي فقط
+chart-annotations-limits = التعليقات: { $max } كحد أقصى لكل مخطط، وكل تعليق نص من 1 إلى { $chars } حرفًا
+chart-bad-annotation-row-id = تذكر تعليقات السلسلة «{ $id }» وهو ليس صفًا في المخطط؛ اقرأ معرّفات الصفوف عبر data_read

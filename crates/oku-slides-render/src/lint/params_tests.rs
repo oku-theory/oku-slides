@@ -435,3 +435,41 @@ fn a_bound_list_missing_from_the_lists_is_a_caller_bug() {
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [bar] } }]));
     check(&filled(&d, &no_lists()), &no_lists(), &mut Vec::new());
 }
+
+/// The param findings of one element `kind` with `params`, alone in a content slide.
+fn element_findings(kind: &str, params: &Value) -> Vec<Finding> {
+    let element = json!({ "id": "w", "kind": kind, "params": params });
+    let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [element] } }]));
+    let mut out = Vec::new();
+    check(&d, &no_lists(), &mut out);
+    out
+}
+
+fn fault(param: &str, fault: ParamFault) -> Finding {
+    Finding { slide: "s".into(), element: Some("w".into()), kind: FindingKind::Param { param: param.into(), fault } }
+}
+
+fn figure(trend: &str) -> Value {
+    json!({ "figures": [{ "id": "i0", "value": "1", "trend": trend }] })
+}
+
+#[test]
+fn a_trend_of_fewer_than_two_numbers_is_a_finding_and_two_numbers_are_fine() {
+    for short in ["3", "3 words", "words only", "84 inf", "1e3 2e3", "+3 +4", ".5 .6", "5. 6."] {
+        let out = element_findings("base/stat", &figure(short));
+        assert_that!(out).is_equal_to(vec![fault("figures", ParamFault::ShortTrend)]);
+    }
+    for ok in ["3 4", "3, 4", "3;4,5", "1,5 2,5", ""] {
+        assert_that!(element_findings("base/stat", &figure(ok))).is_empty();
+    }
+}
+
+#[test]
+fn a_gauge_with_max_not_above_min_is_a_finding_and_defaults_are_fine() {
+    let ok = json!({ "gauges": [{ "id": "i0", "value": 5 }, { "id": "i1", "value": 5, "min": 10, "max": 20 }] });
+    assert_that!(element_findings("base/gauge", &ok)).is_empty();
+    let flat = json!({ "gauges": [{ "id": "i0", "value": 5, "min": 10, "max": 10 }] });
+    assert_that!(element_findings("base/gauge", &flat)).is_equal_to(vec![fault("gauges", ParamFault::GaugeRange)]);
+    let low = json!({ "gauges": [{ "id": "i0", "value": 5, "min": 150 }] });
+    assert_that!(element_findings("base/gauge", &low)).is_equal_to(vec![fault("gauges", ParamFault::GaugeRange)]);
+}

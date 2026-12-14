@@ -414,3 +414,4 @@ issue-list-lift-ids-redrawn = “{ $param }” listesi: { $count ->
    *[other] { $count } öğe kimliği değiştirildi
 }
 op-replica-full = Sunumun geçmişi neredeyse { $max } MiB'a ulaştı, yeniden açılabileceği en büyük boyut: daha fazla eklemeden önce içerik kaldırın.
+issue-chart-annotation-stale = { $element } çizilemiyor: serisinin ek açıklamaları verilerde artık olmayan “{ $id }” satırını adlandırıyor (eski anahtarlar: { $count }); onları kaldır veya satır kimliklerini data_read ile oku

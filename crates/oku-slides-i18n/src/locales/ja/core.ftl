@@ -412,3 +412,4 @@ issue-list-lift-ids-redrawn = リスト「{ $param }」：{ $count ->
    *[other] 項目IDを{ $count }件置き換えました
 }
 op-replica-full = プレゼンテーションの履歴が再び開ける上限の { $max } MiB に近づいています：追加する前に内容を削除してください。
+issue-chart-annotation-stale = { $element }は描画できません。系列の注釈が指す行「{ $id }」はデータにありません（古いキー：{ $count }）。削除するか、data_readで行IDを確認してください

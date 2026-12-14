@@ -190,3 +190,5 @@ lint-count-10 = mười
 lint-count-measures = năm, tháng, tuần, ngày, giờ, phút, giây, triệu, tỷ, nghìn, ngàn, lần, phần trăm, kg, km, gb, tb, mb, usd, eur, đồng, vnd, đô
 lint-count-labels = bước, giai đoạn, phần, chương, trang, slide, mục, cấp, vòng, phiên bản, ngày, tuần, năm, quý, số, trên, mô-đun, bài, phụ lục, hình, bảng, điểm
 lint-count-ranks = top, tốt nhất, hàng đầu
+lint-param-short-trend = { $at }: xu hướng trong { $param } chỉ có một số nên không vẽ biểu đồ mini; hãy cho ít nhất hai số hoặc xóa nó
+lint-param-gauge-range = { $at }: đồng hồ đo trong { $param } có mức tối đa không lớn hơn mức tối thiểu nên chỉ vẽ rãnh của nó; hãy đặt mức tối đa lớn hơn mức tối thiểu

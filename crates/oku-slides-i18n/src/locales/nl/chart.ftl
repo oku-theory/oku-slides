@@ -62,3 +62,6 @@ chart-row-ids-more = { $list } en nog { $rest }
 chart-malformed-series-row-id = een sleutel in rowColors van een reeks is geen rij-id (1 tot 64 letters, cijfers, - of _): lees de rij-id’s met data_read
 chart-axis-interval-fine = een asinterval kleiner dan 1 kan vanaf 1000 geen streepjes labelen: gebruik een groter interval, of schaal de waarden en benoem de eenheid
 chart-axis-name-no-axis = dit grafiektype heeft geen assen: een aasnaam is niet mogelijk
+chart-annotations-unsupported = annotaties horen alleen bij een staaf- of lijnreeks van een verticale grafiek
+chart-annotations-limits = annotaties: hoogstens { $max } per grafiek, elk een tekst van 1 tot { $chars } tekens
+chart-bad-annotation-row-id = de annotaties van de reeks noemen “{ $id }”, wat geen rij van de grafiek is; lees de rij-id’s met data_read

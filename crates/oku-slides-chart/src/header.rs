@@ -32,6 +32,8 @@ pub(crate) struct Header<'a> {
     pub legend_align: HAlign,
     /// Name of the value axis (its unit), written at the left above the plot; may be empty.
     pub axis_name: &'a str,
+    /// Height reserved under the header for the annotations of the chart (0 without any).
+    pub reserve: f32,
 }
 
 impl Header<'_> {
@@ -89,7 +91,7 @@ impl Header<'_> {
         if y > base.margin.top {
             y += theme.legend_size * BOTTOM_GAP;
         }
-        base.margin.top = y;
+        base.margin.top = y + self.reserve;
         if svg.is_empty() { svg } else { format!("<g>\n{svg}</g>\n") }
     }
 }
@@ -190,13 +192,13 @@ fn count(n: usize) -> f32 {
 }
 
 /// Largeur d'un texte ; sans police enregistrée, une estimation.
-fn text_width(family: &str, size: f32, text: &str) -> f32 {
+pub(crate) fn text_width(family: &str, size: f32, text: &str) -> f32 {
     measure_text_width_family(family, size, text)
         .map_or_else(|_| count(text.chars().count()) * size * 0.55, |b| b.width())
 }
 
 /// Le texte, coupé avec « … » s'il dépasse `width`.
-fn ellipsis(family: &str, size: f32, text: &str, width: f32) -> String {
+pub(crate) fn ellipsis(family: &str, size: f32, text: &str, width: f32) -> String {
     if text_width(family, size, text) <= width {
         return text.to_owned();
     }
@@ -212,7 +214,7 @@ fn ellipsis(family: &str, size: f32, text: &str, width: f32) -> String {
 }
 
 #[expect(clippy::too_many_arguments, reason = "un <text> SVG : position, taille, ancre, couleur, graisse, police")]
-fn text_tag(
+pub(crate) fn text_tag(
     svg: &mut String,
     x: f32,
     y: f32,

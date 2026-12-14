@@ -39,6 +39,8 @@ pub(crate) enum ChartInner {
     Render { source: charts_rs::Error, backtrace: Backtrace },
     #[snafu(display("charts-rs drew {found} bars, {expected} expected"))]
     BarLayout { expected: usize, found: usize, backtrace: Backtrace },
+    #[snafu(display("charts-rs drew {found} line dots, {expected} expected"))]
+    PointLayout { expected: usize, found: usize, backtrace: Backtrace },
     /// A `<rect>` a post-pass edits lacks the attribute `what`: charts-rs changed its output.
     #[snafu(display("a charts-rs <rect> has no `{what}` attribute"))]
     SvgShape { what: &'static str, backtrace: Backtrace },
@@ -51,9 +53,10 @@ impl ChartError {
             ChartInner::InvalidOption { .. } | ChartInner::InvalidPatch { .. } => ChartErrorKind::InvalidOption,
             ChartInner::Inconsistent { .. } => ChartErrorKind::Inconsistent,
             ChartInner::PatchTouchesDataset { .. } => ChartErrorKind::PatchTouchesDataset,
-            ChartInner::Render { .. } | ChartInner::BarLayout { .. } | ChartInner::SvgShape { .. } => {
-                ChartErrorKind::Render
-            }
+            ChartInner::Render { .. }
+            | ChartInner::BarLayout { .. }
+            | ChartInner::PointLayout { .. }
+            | ChartInner::SvgShape { .. } => ChartErrorKind::Render,
         }
     }
 }
@@ -68,9 +71,10 @@ impl Localize for ChartError {
             }
             ChartInner::InvalidPatch { reason, .. } | ChartInner::Inconsistent { reason, .. } => reason.localize(l),
             ChartInner::PatchTouchesDataset { .. } => l.tr("chart-patch-dataset"),
-            ChartInner::Render { .. } | ChartInner::BarLayout { .. } | ChartInner::SvgShape { .. } => {
-                l.tr("chart-render")
-            }
+            ChartInner::Render { .. }
+            | ChartInner::BarLayout { .. }
+            | ChartInner::PointLayout { .. }
+            | ChartInner::SvgShape { .. } => l.tr("chart-render"),
         }
     }
 }

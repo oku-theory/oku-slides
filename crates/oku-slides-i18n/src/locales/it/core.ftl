@@ -434,3 +434,4 @@ issue-list-lift-ids-redrawn = Elenco «{ $param }»: { $count ->
    *[other] { $count } id di elementi sono stati sostituiti
 }
 op-replica-full = La cronologia della presentazione sta per raggiungere { $max } MiB, il massimo per riaprirla: rimuovi contenuti prima di aggiungerne altri.
+issue-chart-annotation-stale = { $element } non può essere disegnato: le annotazioni della sua serie nominano la riga «{ $id }», che i suoi dati non hanno più (chiavi obsolete: { $count }); rimuovile o leggi gli identificatori di riga con data_read

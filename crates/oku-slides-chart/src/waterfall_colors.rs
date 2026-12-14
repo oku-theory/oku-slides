@@ -116,7 +116,7 @@ pub(crate) fn check_style(option: &ChartOption) -> Result<()> {
     check_hex(rows.values())
 }
 
-/// Does the JSON chart `option` color rows by id (a non-empty `waterfall.rowColors` or `series[].rowColors`)?
+/// Does the JSON chart `option` key rows by id (a non-empty `waterfall.rowColors`, `series[].rowColors` or `annotations`)?
 ///
 /// Only such an option needs its dataset's row ids to be drawn.
 #[must_use]

@@ -62,3 +62,6 @@ chart-row-ids-more = { $list }ほか{ $rest }件
 chart-malformed-series-row-id = シリーズの rowColors のキーが行 ID ではありません (1〜64 文字の英数字、- または _)。data_read で行 ID を読んでください
 chart-axis-interval-fine = 1 未満の軸の間隔では、1000 以上の目盛りにラベルを付けられません。間隔を大きくするか、値の単位を変えて単位名を付けてください
 chart-axis-name-no-axis = このグラフの種類には軸がないため、軸の名前は付けられません
+chart-annotations-unsupported = 注釈は縦向きグラフの棒または折れ線の系列にのみ付けられます
+chart-annotations-limits = 注釈：1つのグラフにつき最大{ $max }個、それぞれ1〜{ $chars }文字のテキスト
+chart-bad-annotation-row-id = 系列の注釈が指す「{ $id }」はグラフの行ではありません。data_readで行IDを確認してください

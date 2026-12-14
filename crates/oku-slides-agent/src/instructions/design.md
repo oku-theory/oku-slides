@@ -13,7 +13,7 @@ Choose the form from the content, not by habit. First name what orders the conte
 - the people behind a project, or who reports to whom: `base/team` (photo or initials, leads on top as an org chart), never a list of names;
 - a comparison: two columns, or a table when there are several criteria;
 - options placed on two criteria: a two-by-two matrix;
-- a trend, a share or a ranking: a chart, with the one series that carries the message emphasized and its takeaway in the title;
+- a trend, a share or a ranking: a chart, with the one series that carries the message emphasized (`rowColors`) and its takeaway in the title; to say "look here" at one point (a launch, a drop), an `annotations` comment on its row id (a bar or line series of a vertical chart, at most 4, each a few words);
 - things contained in others: a nested diagram, not flat cards;
 - a cover: the whole page is composed, title at display size near the optical centre, then subtitle, goal and byline as separate groups with clear gaps between them, never a tight block with half the page empty;
 - a strong statement or a quote: a centered or quote layout, alone on its slide, at display size;
@@ -30,7 +30,7 @@ A row of cards hides whatever orders the content: use one only for that last cas
 Rhythm. A deck where every slide sits on the same light background reads as one long page. When a layout offers a dark or accent tone, put chapter slides, statements, quotes and key-number slides on it: about one slide in four, never two in a row, and the rest on the light background. On a dark slide the text follows the layout's on-dark colors; the accent still marks only the one thing to look at.
 
 Show the data, do not write it. A number in a sentence is read; a number drawn is seen.
-- A key number gets display size or larger (`base/stat` grows its values to fill the space it is given), in the accent, and, when the content gives it, a visual cue of its direction or level: an arrow and the change (+38 %, a `base/stat` `delta`, whose sign draws the arrow), or, when `widgets` lists one, a trend line, a gauge or a bar against its target.
+- A key number gets display size or larger (`base/stat` grows its values to fill the space it is given), in the accent, and, when the content gives it, a visual cue of its direction or level: an arrow and the change (+38 %, a `base/stat` `delta`, whose sign draws the arrow), a sparkline (the figure's `trend`, a text of at least two numbers, oldest first: "84 86 85 89 92"), a `base/gauge` when the number sits within a known range (a rate, a score), or a `base/bar` in progress mode against its target.
 - A chart carries its message in the title, puts the one bar that makes it in the accent and the others muted, labels values directly on the marks and drops the value axis they make redundant, names the unit (in the axis name or the title), and formats every number as the deck language writes it (1 900 in French, 1,900 in English), never mixing 1900 and 2k in one chart.
 - A table highlights the cell, row or column that makes the point, not every row alike.
 - A category, a step or a role can carry an icon when `widgets` lists an icon widget: one icon per item, the same set and color across the deck, always next to its word, never in place of it and never as decoration.

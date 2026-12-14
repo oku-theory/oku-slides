@@ -434,3 +434,4 @@ issue-list-lift-ids-redrawn = List “{ $param }”: { $count ->
    *[other] { $count } item ids were
 } replaced
 op-replica-full = The deck's history is nearly { $max } MiB, the most it can reopen: remove content before adding more.
+issue-chart-annotation-stale = { $element } cannot be drawn: its series annotations name the row “{ $id }”, which its data no longer has (stale keys: { $count }); remove them, or read the row ids with data_read

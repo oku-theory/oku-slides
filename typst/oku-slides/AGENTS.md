@@ -41,5 +41,6 @@
 - Do not wrap the cover author and date in field(); they share one line and field() renders a block. (plan:2026-09-28-champs-editables)
 - Do not wrap base/flow graph keys (key, from, to) in field(); they are never drawn, only matched to join nodes. (t-2048)
 - Do not turn a base/compare cell into markup: a cell is a plain string, and only exactly `✓` or `✗` (trimmed) becomes an icon. (t-2049)
+- Keep a base/stat `trend` a plain text of numbers (a figure column forbids a list column beside it): read it with one regex, draw nothing under two numbers, and let lint/params.rs report that case; a gauge arc draws from p.number params. (t-2189)
 - Declare each widget's params in its own .typ file as the single source of truth; add no JSON manifest. (spec:2026-09-27-widgets-typst-design, t-270)
 - Fix a slot's flow or free mode in the schema, never through another param's value. (spec:2026-09-27-widgets-typst-design)

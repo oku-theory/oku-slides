@@ -65,3 +65,6 @@ chart-row-ids-more = { $rest ->
 chart-malformed-series-row-id = une clé de rowColors d’une série n’est pas un identifiant de ligne (1 à 64 lettres, chiffres, - ou _) : lisez les identifiants avec data_read
 chart-axis-interval-fine = un intervalle d’axe inférieur à 1 ne peut pas graduer à partir de 1000 : prendre un intervalle plus grand, ou changer l’échelle des valeurs et nommer l’unité
 chart-axis-name-no-axis = ce type de graphique n’a pas d’axes : il ne peut pas avoir de nom d’axe
+chart-annotations-unsupported = les annotations vont sur une série de barres ou de courbe d’un graphique vertical uniquement
+chart-annotations-limits = annotations : { $max } au plus par graphique, chacune un texte de 1 à { $chars } caractères
+chart-bad-annotation-row-id = les annotations de la série nomment « { $id } », qui n’est pas une ligne du graphique ; lisez les identifiants de lignes avec data_read

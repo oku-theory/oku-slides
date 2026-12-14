@@ -238,6 +238,8 @@ fn waterfall_style_serializes_camel_case_and_skips_empties() {
 #[case::kind_colors_only(json!({ "waterfall": { "colors": { "total": "#000" } } }), false)]
 #[case::empty_row_colors(json!({ "waterfall": { "rowColors": {} } }), false)]
 #[case::no_waterfall(json!({ "series": [{ "type": "bar" }] }), false)]
+#[case::annotations(json!({ "series": [{ "type": "bar", "annotations": { "r-a": "Peak" } }] }), true)]
+#[case::empty_annotations(json!({ "series": [{ "type": "bar", "annotations": {} }] }), false)]
 #[case::malformed(json!({ "waterfall": { "rowColors": "r-a" } }), false)]
 fn colors_rows_option_says_whether_row_ids_are_needed(#[case] option: Value, #[case] expected: bool) {
     let map = option.as_object().cloned().unwrap_or_default();

@@ -108,3 +108,35 @@ fn check_row_ids_leaving_one_id_out_agrees_in_french() {
     let err = check_row_ids(&o, &row_ids(21)).err().unwrap_or_else(|| panic!("x names no row"));
     assert_that!(err.localize(&Localizer::new(Some("fr"))).as_str()).ends_with("t19, t20 et 1 autre");
 }
+
+#[rstest]
+#[case::kept(json!({ "annotations": { "r-b": "Peak" } }), None)]
+#[case::five_of_them(json!({ "annotations": { "r-a": "1", "r-b": "2", "r-c": "3", "h": "4", "x": "5" } }), Some(ChartErrorKind::Inconsistent))]
+#[case::empty_text(json!({ "annotations": { "r-b": "  " } }), Some(ChartErrorKind::Inconsistent))]
+#[case::long_text(json!({ "annotations": { "r-b": "x".repeat(61) } }), Some(ChartErrorKind::Inconsistent))]
+#[case::malformed_id(json!({ "annotations": { "r b": "Peak" } }), Some(ChartErrorKind::Inconsistent))]
+fn annotations_are_checked_by_count_text_and_id(#[case] extra: Value, #[case] expected: Option<ChartErrorKind>) {
+    assert_that!(refusal(&bars(&extra)).0).is_equal_to(expected);
+}
+
+#[test]
+fn annotations_off_a_pie_or_a_horizontal_chart_are_refused_in_french() {
+    let mut pie = bars(&json!({ "annotations": { "r-b": "Peak" } }));
+    pie.series[0].kind = SeriesType::Pie;
+    let (kind, fr) = refusal(&pie);
+    assert_that!(kind).is_equal_to(Some(ChartErrorKind::Inconsistent));
+    let en = normalize(&pie, ChartLabels::english())
+        .err()
+        .map(|e| e.localize(&Localizer::new(Some("en"))))
+        .unwrap_or_default();
+    assert_that!(fr).is_not_equal_to(en);
+}
+
+#[test]
+fn annotation_keys_naming_no_row_are_refused_by_the_row_check() {
+    let o = bars(&json!({ "annotations": { "r-zz": "Peak" } }));
+    let ids = ["h", "r-a", "r-b", "r-c"].map(String::from);
+    let err = check_row_ids(&o, &ids).unwrap_err();
+    assert_that!(err.kind()).is_equal_to(ChartErrorKind::Inconsistent);
+    assert_that!(err.localize(&Localizer::new(Some("de"))).contains("r-zz")).is_true();
+}

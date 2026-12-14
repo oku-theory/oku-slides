@@ -46,3 +46,4 @@ mod issue_1959_stale_row_colors;
 mod issue_1972_key_figure_not_number;
 mod issue_2007_stored_key_figure_not_number;
 mod issue_2060_key_figure_list_cell;
+mod issue_2189_chart_annotations;

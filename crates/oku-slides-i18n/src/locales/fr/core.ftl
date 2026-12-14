@@ -434,3 +434,4 @@ issue-list-lift-ids-redrawn = Liste « { $param } » : { $count ->
    *[other] { $count } identifiants d'items ont été remplacés
 }
 op-replica-full = L'historique du deck approche { $max } Mio, le maximum qu'il peut rouvrir : retirez du contenu avant d'en ajouter.
+issue-chart-annotation-stale = { $element } ne peut pas être dessiné : les annotations de sa série nomment la ligne « { $id } », que ses données n’ont plus (clés périmées : { $count }) ; supprimez-les, ou lisez les identifiants de lignes avec data_read

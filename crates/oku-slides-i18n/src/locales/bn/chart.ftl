@@ -62,3 +62,6 @@ chart-row-ids-more = { $list } এবং আরও { $rest }টি
 chart-malformed-series-row-id = সিরিজের rowColors-এর একটি কী সারির শনাক্তকারী নয় (১ থেকে ৬৪টি অক্ষর, অঙ্ক, - বা _): data_read দিয়ে শনাক্তকারী পড়ুন
 chart-axis-interval-fine = 1-এর কম অক্ষ ব্যবধান 1000 থেকে চিহ্নে লেবেল দিতে পারে না: বড় ব্যবধান নিন, বা মানের স্কেল বদলে একক নাম লিখুন
 chart-axis-name-no-axis = এই চার্ট ধরনে কোনো অক্ষ নেই: অক্ষের নাম দেওয়া যায় না
+chart-annotations-unsupported = টীকা শুধু খাড়া চার্টের বার বা রেখা সিরিজে বসে
+chart-annotations-limits = টীকা: প্রতি চার্টে সর্বোচ্চ { $max }টি, প্রতিটি ১ থেকে { $chars } অক্ষরের লেখা
+chart-bad-annotation-row-id = সিরিজের টীকা “{ $id }” নাম দিচ্ছে, যা চার্টের সারি নয়; data_read দিয়ে সারির আইডি পড়ুন

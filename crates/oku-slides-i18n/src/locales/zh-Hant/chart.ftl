@@ -62,3 +62,6 @@ chart-row-ids-more = { $list }，另有{ $rest }個
 chart-malformed-series-row-id = 系列 rowColors 的鍵不是列 ID（1到64個字母、數字、- 或 _）：請用 data_read 讀取列 ID
 chart-axis-interval-fine = 小於 1 的座標軸間隔無法為 1000 以上的刻度加標籤：請用較大的間隔，或改變數值的比例並寫明單位
 chart-axis-name-no-axis = 此圖表類型沒有座標軸：不能設定座標軸名稱
+chart-annotations-unsupported = 註解只能加在直向圖表的長條或折線數列上
+chart-annotations-limits = 註解：每個圖表最多 { $max }則，每則為 1 到 { $chars }個字元的文字
+chart-bad-annotation-row-id = 數列的註解指向「{ $id }」，它不是圖表的列；請用 data_read 讀取列 ID

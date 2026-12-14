@@ -48,8 +48,10 @@ pub mod base {
     pub const COMPARE: &str = "base/compare";
     /// An image in a phone, laptop or browser frame, with an optional caption.
     pub const DEVICE: &str = "base/device";
+    /// One to four values within a range, each a ring or half ring with its value and label.
+    pub const GAUGE: &str = "base/gauge";
     /// Every widget of the pack, in declaration order.
-    pub const ALL: [&str; 18] = [
+    pub const ALL: [&str; 19] = [
         TEXT,
         CARD,
         IMAGE,
@@ -68,6 +70,7 @@ pub mod base {
         FLOW,
         COMPARE,
         DEVICE,
+        GAUGE,
     ];
 
     /// L'espace de noms `base`.

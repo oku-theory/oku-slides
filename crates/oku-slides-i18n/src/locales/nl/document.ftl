@@ -228,3 +228,5 @@ lint-count-10 = tien
 lint-count-measures = jaar, jaren, maanden, maand, weken, week, dagen, dag, uur, uren, minuten, minuut, seconden, miljoen, miljard, duizend, keer, maal, procent, kg, km, gb, tb, mb, usd, eur, euro, dollar, januari, februari, maart, april, mei, juni, juli, augustus, september, oktober, november, december
 lint-count-labels = stap, fase, deel, hoofdstuk, pagina, dia, sectie, niveau, ronde, versie, dag, week, jaar, kwartaal, nr, van, module, les, bijlage, figuur, tabel, punt, nummer
 lint-count-ranks = top, beste, slechtste
+lint-param-short-trend = { $at }: een trend in { $param } heeft maar één getal, dus er wordt geen sparkline getekend; geef minstens twee getallen of verwijder hem
+lint-param-gauge-range = { $at }: een meter in { $param } heeft een maximum dat niet boven het minimum ligt, dus alleen het spoor wordt getekend; stel een maximum boven het minimum in

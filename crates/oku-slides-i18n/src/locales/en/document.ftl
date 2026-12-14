@@ -227,3 +227,5 @@ lint-count-10 = ten
 lint-count-measures = years, year, months, month, weeks, week, days, day, hours, hour, minutes, minute, seconds, million, millions, billion, billions, thousand, thousands, hundred, percent, times, k, m, bn, kg, km, gb, tb, mb, usd, eur, gbp, dollars, euros, pounds, january, february, march, april, may, june, july, august, september, october, november, december, jan, feb, mar, apr, jun, jul, aug, sep, sept, oct, nov, dec, am, pm
 lint-count-labels = step, phase, part, chapter, page, slide, section, stage, level, round, version, day, week, year, quarter, q, no, nr, of, module, lesson, unit, appendix, figure, table, item, number
 lint-count-ranks = top, best, worst
+lint-param-short-trend = { $at }: a trend in { $param } has one number, so no sparkline is drawn; give at least two numbers, or remove it
+lint-param-gauge-range = { $at }: a gauge of { $param } has a maximum not above its minimum, so only its track is drawn; set a maximum above the minimum

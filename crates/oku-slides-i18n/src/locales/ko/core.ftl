@@ -412,3 +412,4 @@ issue-list-lift-ids-redrawn = 목록 “{ $param }”: { $count ->
    *[other] 항목 ID { $count }개를 교체했습니다
 }
 op-replica-full = 프레젠테이션 기록이 다시 열 수 있는 최대 크기인 { $max } MiB에 가까워졌습니다: 더 추가하기 전에 콘텐츠를 제거하세요.
+issue-chart-annotation-stale = { $element }을(를) 그릴 수 없습니다. 계열의 주석이 가리키는 행 “{ $id }”가 데이터에 더 이상 없습니다(오래된 키: { $count }). 삭제하거나 data_read로 행 ID를 확인하세요

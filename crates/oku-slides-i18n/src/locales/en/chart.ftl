@@ -62,3 +62,6 @@ chart-row-ids-more = { $list } and { $rest } more
 chart-malformed-series-row-id = a series rowColors key is not a row id (1 to 64 letters, digits, - or _): read the row ids with data_read
 chart-axis-interval-fine = an axis interval below 1 cannot label ticks from 1000: use a larger interval, or scale the values and name the unit
 chart-axis-name-no-axis = this chart type has no axes: it cannot have an axis name
+chart-annotations-unsupported = annotations go on a bar or line series of a vertical chart only
+chart-annotations-limits = annotations: at most { $max } per chart, each a text of 1 to { $chars } characters
+chart-bad-annotation-row-id = series annotations names “{ $id }”, which is no row of the chart; read the row ids with data_read

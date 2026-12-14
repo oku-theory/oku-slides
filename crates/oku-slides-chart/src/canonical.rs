@@ -159,6 +159,7 @@ pub(crate) fn fresh_series(template: &Series) -> Series {
         label: None,
         item_style: None,
         row_colors: BTreeMap::new(),
+        annotations: BTreeMap::new(),
         ..template.clone()
     }
 }

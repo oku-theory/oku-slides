@@ -189,7 +189,7 @@ fn check_ref(deck: &Deck, subject: &str, data: &str, view: &View, prev: Option<&
     Ok(())
 }
 
-/// Refuses `series[].rowColors` keys, new since `prev`, naming no row of the chart's data.
+/// Refuses `series[].rowColors` and `annotations` keys, new since `prev`, naming no row of the chart's data.
 ///
 /// The chart's own check cannot: a stored view has no `dataset`, only the ref. A query data's
 /// rows are a result, minted anew at each run: no row of it can be named. A key `prev` already
@@ -207,12 +207,13 @@ fn check_row_colors(
     let kept: BTreeSet<String> = prev
         .and_then(|p| parse_option(&p.value).ok())
         .into_iter()
-        .flat_map(|o| o.series.into_iter().flat_map(|s| s.row_colors.into_keys()))
+        .flat_map(|o| o.series.into_iter().flat_map(|s| s.row_colors.into_keys().chain(s.annotations.into_keys())))
         .collect();
     for series in &mut option.series {
         series.row_colors.retain(|id, _| !kept.contains(id));
+        series.annotations.retain(|id, _| !kept.contains(id));
     }
-    if option.series.iter().all(|s| s.row_colors.is_empty()) {
+    if option.series.iter().all(|s| s.row_colors.is_empty() && s.annotations.is_empty()) {
         return Ok(());
     }
     let Some(table) = table else { return Err(OpError::data_derived(data)) };

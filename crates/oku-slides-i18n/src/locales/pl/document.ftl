@@ -249,3 +249,5 @@ lint-count-10 = dziesięć, dziesięciu
 lint-count-measures = lat, lata, rok, roku, miesięcy, miesiące, miesiąc, tygodni, tygodnie, tydzień, dni, dzień, godzin, godziny, minut, minuty, sekund, mln, milionów, miliony, milion, mld, miliardów, tys, tysięcy, tysiące, razy, procent, kg, km, gb, tb, mb, usd, eur, zł, pln, euro, dolarów, stycznia, lutego, marca, kwietnia, maja, czerwca, lipca, sierpnia, września, października, listopada, grudnia
 lint-count-labels = krok, etap, faza, część, rozdział, strona, slajd, sekcja, poziom, runda, wersja, dzień, tydzień, rok, kwartał, nr, z, moduł, lekcja, załącznik, rysunek, tabela, punkt
 lint-count-ranks = top, najlepsze, najlepszych, najgorsze
+lint-param-short-trend = { $at }: trend w { $param } ma tylko jedną liczbę, więc nie rysuje się wykresu liniowego; podaj co najmniej dwie liczby lub go usuń
+lint-param-gauge-range = { $at }: wskaźnik w { $param } ma maksimum nie większe od minimum, więc rysuje się tylko jego tor; ustaw maksimum powyżej minimum

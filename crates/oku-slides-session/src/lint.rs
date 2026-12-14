@@ -554,6 +554,8 @@ fn line(f: &Finding, number: usize, l: &Localizer) -> String {
                     &[at, param, ("parts", (*parts).into()), ("columns", (*columns).into())],
                 ),
                 ParamFault::ZeroTotal => l.tr_with("lint-param-zero-total", &[at, param]),
+                ParamFault::ShortTrend => l.tr_with("lint-param-short-trend", &[at, param]),
+                ParamFault::GaugeRange => l.tr_with("lint-param-gauge-range", &[at, param]),
                 ParamFault::NegativeValue => l.tr_with("lint-param-negative-value", &[at, param]),
                 ParamFault::MissingTarget => l.tr_with("lint-param-missing-target", &[at, param]),
                 ParamFault::TargetNotPositive => l.tr_with("lint-param-target-not-positive", &[at, param]),

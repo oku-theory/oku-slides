@@ -1,7 +1,7 @@
 //! `params`: widget params a widget cannot honor, so it draws a visible fallback (equal
 //! columns for a ratio of the wrong length, one cell for a first cell spanning more columns
 //! than the grid has, an empty bar for a bar with nothing to share, a flow link left
-//! undrawn, a comparison cell with no column).
+//! undrawn, a comparison cell with no column, a one-number sparkline, an empty gauge range).
 //! The rule reads the deck model and applies the same test as the widget's Typst code,
 //! so the finding names what the slide shows.
 //!
@@ -33,6 +33,8 @@ pub(super) fn check(filled: &Deck, lists: &ResolvedLists, out: &mut Vec<Finding>
                 base::BAR => bar(&e.params, &pending),
                 base::FLOW => flow(&e.params, &pending),
                 base::COMPARE => compare(&e.params, &pending),
+                base::STAT => stat(&e.params, &pending),
+                base::GAUGE => gauge(&e.params, &pending),
                 _ => continue,
             };
             out.extend(faults.into_iter().map(|(param, fault)| Finding {
@@ -194,6 +196,41 @@ fn compare(params: &Params, pending: &Pending<'_>) -> Vec<(&'static str, ParamFa
         }
     }
     out
+}
+
+/// `base/stat` (`stat.typ`): a figure's `trend` needs two numbers to draw a sparkline; with
+/// fewer, nothing is drawn. The numbers are those the widget reads: words split by blanks or
+/// `;`, a decimal comma allowed, other words skipped.
+fn stat(params: &Params, pending: &Pending<'_>) -> Vec<(&'static str, ParamFault)> {
+    let Some(figures) = items(params, "figures", pending) else { return Vec::new() };
+    let short = figures.iter().any(|f| {
+        let text = f.values.text("trend").unwrap_or_default();
+        !text.trim().is_empty() && trend_numbers(text) < 2
+    });
+    if short { vec![("figures", ParamFault::ShortTrend)] } else { Vec::new() }
+}
+
+/// How many numbers the trend `text` holds, as `stat.typ` reads it: `-?digits` with an optional
+/// `.digits` part (a comma stands for the point); `inf`, `1e3`, `+3` and `.5` are not numbers.
+fn trend_numbers(text: &str) -> usize {
+    let is_number = |w: &str| {
+        let w = w.strip_prefix('-').unwrap_or(w);
+        let (whole, frac) = w.split_once('.').map_or((w, None), |(a, b)| (a, Some(b)));
+        let digits = |d: &str| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit());
+        digits(whole) && frac.is_none_or(digits)
+    };
+    text.split(|c: char| c.is_whitespace() || c == ';')
+        .filter(|w| is_number(&w.trim_matches(',').replace(',', ".")))
+        .count()
+}
+
+/// `base/gauge` (`gauge.typ`): `min` defaults to 0 and `max` to 100; a `max` not above `min`
+/// leaves no range to fill, so only the track is drawn.
+fn gauge(params: &Params, pending: &Pending<'_>) -> Vec<(&'static str, ParamFault)> {
+    let Some(gauges) = items(params, "gauges", pending) else { return Vec::new() };
+    let bad =
+        gauges.iter().any(|g| number(&g.values, "max").unwrap_or(100.0) <= number(&g.values, "min").unwrap_or(0.0));
+    if bad { vec![("gauges", ParamFault::GaugeRange)] } else { Vec::new() }
 }
 
 /// Whether list param `name` of the element being checked is pending in the render's lists.

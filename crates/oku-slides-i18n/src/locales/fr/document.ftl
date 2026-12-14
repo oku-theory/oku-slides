@@ -228,3 +228,5 @@ lint-count-10 = dix
 lint-count-measures = ans, an, années, année, mois, semaines, semaine, jours, jour, heures, heure, h, minutes, minute, min, secondes, millions, million, milliards, milliard, mille, k, m, md, fois, kg, km, go, to, mo, eur, euros, euro, usd, dollars, janvier, février, mars, avril, mai, juin, juillet, août, septembre, octobre, novembre, décembre
 lint-count-labels = étape, phase, partie, chapitre, page, slide, diapositive, section, niveau, tour, version, jour, semaine, année, trimestre, n°, no, sur, module, leçon, annexe, figure, tableau, point, numéro, acte, saison, épisode
 lint-count-ranks = top, meilleur, meilleurs, meilleures, pires
+lint-param-short-trend = { $at } : une tendance de { $param } n’a qu’un nombre, donc aucune courbe n’est dessinée ; donnez au moins deux nombres, ou retirez-la
+lint-param-gauge-range = { $at } : une jauge de { $param } a un maximum qui n’est pas au-dessus de son minimum, donc seule sa piste est dessinée ; fixez un maximum au-dessus du minimum

@@ -431,3 +431,4 @@ issue-list-lift-ids-redrawn = Liste „{ $param }“: { $count ->
    *[other] { $count } Eintrags-IDs wurden
 } ersetzt
 op-replica-full = Der Verlauf der Präsentation erreicht fast { $max } MiB, das Maximum zum erneuten Öffnen: Entfernen Sie Inhalte, bevor Sie weitere hinzufügen.
+issue-chart-annotation-stale = { $element } kann nicht gezeichnet werden: die Anmerkungen seiner Reihe nennen die Zeile „{ $id }“, die seine Daten nicht mehr haben (veraltete Schlüssel: { $count }); entferne sie oder lies die Zeilen-IDs mit data_read

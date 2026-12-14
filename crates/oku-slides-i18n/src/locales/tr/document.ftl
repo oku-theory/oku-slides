@@ -190,3 +190,5 @@ lint-count-10 = { "" }
 lint-count-measures = yıl, yil, ay, hafta, gün, gun, saat, dakika, saniye, milyon, milyar, bin, kez, kat, defa, kg, km, gb, tb, mb, usd, eur, tl, try, dolar, euro, ocak, şubat, mart, nisan, mayıs, haziran, temmuz, ağustos, eylül, ekim, kasım, aralık
 lint-count-labels = adım, aşama, faz, bölüm, kısım, sayfa, slayt, seviye, tur, sürüm, versiyon, gün, hafta, yıl, çeyrek, no, modül, ders, ek, şekil, tablo, madde, yüzde
 lint-count-ranks = en iyi, en kötü, ilk, top
+lint-param-short-trend = { $at }: { $param } içindeki bir eğilimde tek sayı var, bu yüzden mini grafik çizilmez; en az iki sayı ver veya kaldır
+lint-param-gauge-range = { $at }: { $param } içindeki bir göstergenin maksimumu minimumunun üstünde değil, bu yüzden yalnızca yolu çizilir; minimumun üstünde bir maksimum ayarla

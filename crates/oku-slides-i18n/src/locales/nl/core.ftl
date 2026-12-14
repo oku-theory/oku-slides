@@ -431,3 +431,4 @@ issue-list-lift-ids-redrawn = Lijst ‘{ $param }’: { $count ->
    *[other] { $count } item-id's zijn
 } vervangen
 op-replica-full = De geschiedenis van de presentatie nadert { $max } MiB, het maximum om haar te heropenen: verwijder inhoud voordat je meer toevoegt.
+issue-chart-annotation-stale = { $element } kan niet getekend worden: de annotaties van de reeks noemen de rij “{ $id }”, die de gegevens niet meer hebben (verouderde sleutels: { $count }); verwijder ze of lees de rij-id’s met data_read

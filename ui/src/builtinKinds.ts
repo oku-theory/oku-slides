@@ -25,6 +25,7 @@ export const BASE = {
   flow: "base/flow",
   compare: "base/compare",
   device: "base/device",
+  gauge: "base/gauge",
 } as const;
 
 /** Le nom d'un widget de `base`. */

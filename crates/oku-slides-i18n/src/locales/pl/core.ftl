@@ -452,3 +452,4 @@ issue-list-lift-ids-redrawn = Lista „{ $param }”: { $count ->
    *[other] zastąpiono { $count } identyfikatora elementów
 }
 op-replica-full = Historia prezentacji zbliża się do { $max } MiB, maksimum pozwalającego ją ponownie otworzyć: usuń zawartość, zanim dodasz więcej.
+issue-chart-annotation-stale = { $element } nie może zostać narysowany: adnotacje jego serii wskazują wiersz „{ $id }”, którego dane już nie mają (nieaktualne klucze: { $count }); usuń je lub odczytaj identyfikatory wierszy przez data_read

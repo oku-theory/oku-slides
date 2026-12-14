@@ -286,6 +286,13 @@ pub struct Series {
     /// data, and an id the data lacks is refused, the error listing the row ids.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub row_colors: BTreeMap<String, String>,
+    /// Bars or lines of a vertical chart: a short comment and an arrow pointing at single data points,
+    /// by row id (`dataset.ids`), drawn above the plot.
+    ///
+    /// At most 4 per chart, each text of 1 to 60 characters. `data_read` gives the row ids of the
+    /// chart's data, and an id the data lacks is refused.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub annotations: BTreeMap<String, String>,
     /// Bars: free space of each category band, `"40%"` of it or points.
     ///
     /// The engine's own spacing if absent; the first bar series that sets it decides.

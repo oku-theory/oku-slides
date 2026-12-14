@@ -62,3 +62,6 @@ chart-row-ids-more = { $list } và { $rest } ID khác
 chart-malformed-series-row-id = một khóa trong rowColors của chuỗi không phải mã dòng (1 đến 64 chữ cái, chữ số, - hoặc _): hãy đọc mã dòng bằng data_read
 chart-axis-interval-fine = khoảng chia trục nhỏ hơn 1 không thể ghi nhãn vạch từ 1000: hãy dùng khoảng lớn hơn, hoặc đổi tỷ lệ giá trị và đặt tên đơn vị
 chart-axis-name-no-axis = loại biểu đồ này không có trục: không thể đặt tên trục
+chart-annotations-unsupported = chú thích chỉ đặt trên chuỗi cột hoặc đường của biểu đồ dọc
+chart-annotations-limits = chú thích: tối đa { $max } mỗi biểu đồ, mỗi chú thích là văn bản từ 1 đến { $chars } ký tự
+chart-bad-annotation-row-id = chú thích của chuỗi nêu “{ $id }”, không phải dòng của biểu đồ; hãy đọc mã dòng bằng data_read
