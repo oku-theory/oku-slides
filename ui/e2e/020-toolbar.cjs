@@ -27,8 +27,11 @@ const state = (p) => p.evaluate(() => ({
   await p.getByRole('button', { name: 'Ajouter sur la slide' }).click();
   const picker = p.getByRole('dialog', { name: 'Ajouter sur la slide' });
   await picker.waitFor();
-  // La section « Base » : les sept widgets du pack de base, dans l'ordre du registre lu une fois dans la session.
-  const BASE = ['Texte', 'Carte', 'Image', 'Forme', 'Graphique', 'Tableau', 'Pile'];
+  // The "Base" section: the base pack's 18 widgets as a set; their order is checked against the registry below.
+  const BASE = [
+    'Texte', 'Carte', 'Image', 'Forme', 'Graphique', 'Tableau', 'Pile', 'Barre', 'Avant/après', 'Encadré',
+    'Comparatif', 'Appareil', 'Flux', 'Icône', 'Processus', 'Chiffres clés', 'Équipe', 'Frise',
+  ];
   const registry = (await activeSnapshot(p)).add_packs.find((pack) => pack.namespace === 'base');
   assert.ok(registry, 'add_packs sans le pack base');
   const order = registry.widgets.map((w) => w.label);
