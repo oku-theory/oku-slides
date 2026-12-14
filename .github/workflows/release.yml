@@ -163,7 +163,7 @@ jobs:
         with:
           key: release
 
-      - uses: taiki-e/install-action@8cca0918f8471c33515202b73f56ab27f2bed283 # v2
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         if: runner.os != 'macOS' || runner.arch != 'ARM64'
         with:
           tool: tauri-cli@${{ env.TAURI_CLI_VERSION }}
