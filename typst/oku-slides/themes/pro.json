@@ -3,7 +3,7 @@
   "name": "Pro",
   "namespace": "pro",
   "description": "",
-  "parent": "sha256:b3b42ce603fd424bfeac5d72faed90a74bbfa5320b37df4aaee7eef16fb3652f",
+  "parent": "sha256:4fe6670f006500bf4bbdb676d2b63cdd068bbb3e1752f2f8914e7ecfa0fdcc0e",
   "created": "2026-10-05T00:00:00Z",
   "guides": {
     "edit": "# Editing Pro\n\nPro is built on two blues: navy (`brand-ink`, `surface-dark`) for weight, cyan (`accent`) for fills and rules. Keep the pairs that read:\n\n- ink and brand-ink on bg and surface; `accent-text` for colored text on light fills; `on-accent` (dark navy) on accent; white, on-dark-body, on-dark-muted and accent-on-dark on surface-dark. Never set a text color to accent on a light fill.\n- The extra colors (brand-ink, surface-dark, accent-text, accent-on-dark, on-dark-body, on-dark-muted, white) are named by component tokens, the chart palette, kicker, list and app: rename one and every reference breaks.\n- Inter for display and body; weights display and title 800, strong and label 700.\n- Sizes (display 104, title 56, body 21), leading, space, page margins (128 sides, 112 top, 160 bottom), radius and stroke are tuned together: change them as a set, then check the band cover, a chapter, a content slide with cards and a table, and the footer.\n- component.essentiel: title (brand-ink, tracking -1, accent rule 64 by 5), title-slide (band layout, band-ratio 0.62, surface-dark band, white title, \"Confidential\" badge), chapter and end-slide (surface-dark, white), tone.dark (surface-dark page, white ink, on-dark-muted header and footer, accent-on-dark kicker, surface-dark on-accent), tone.accent (surface-dark accent and white on-accent: the kicker and rule read on cyan), toc (accent-text numbers), quote (brand-ink, accent bar), columns (gap 24).\n- component.base: card (white, hairline rule border, accent top rule, padding 32 by 36, brand-ink title, highlight on surface-dark), table (brand-ink header, white text, #f3f5f7 stripes) and bar (accent-text fill: accent does not read on the surface track).\n- Frame: footer `{n} · {title}` left and `{confidential}` right, header empty, kicker uppercase, list marker • in accent-text.\n- `app` and `app-dark` give the app a navy tint; keep app-dark's ink readable on its desk, sheet and piece.",
@@ -20,7 +20,7 @@
       "accent-soft": "#d6f5fd",
       "positive": "#166b40",
       "negative": "#c0262d",
-      "rule": "#e1e5ea",
+      "rule": "#cbd2db",
       "brand-ink": "#00154e",
       "surface-dark": "#00154e",
       "accent-text": "#0072b0",
@@ -95,7 +95,7 @@
     },
     "app": {
       "scheme": "light",
-      "desk": "rule",
+      "desk": "#e1e5ea",
       "sheet": "#eef1f5",
       "piece": "white",
       "ink": "brand-ink",

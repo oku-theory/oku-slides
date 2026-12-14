@@ -44,14 +44,11 @@ fn color_tokens_of_papier_carry_the_theme_over_the_defaults() {
     assert_that!(papier.contains("accent-soft")).is_true();
 }
 
-/// Pro : `accent` et `accent-on-dark` valent tous deux `#00bef4` ; `rule` et
-/// `surface` tous deux `#e1e5ea`. À égalité, le premier par nom l'emporte.
-#[rstest]
-#[case("#00bef4", "accent")]
-#[case("#e7e6e6", "rule")]
-fn color_tokens_nearest_on_a_tie_takes_the_first_name(#[case] c: &str, #[case] expected: &str) {
+/// Pro: `accent` and `accent-on-dark` are both `#00bef4`; on a tie the first name wins.
+#[test]
+fn color_tokens_nearest_on_a_tie_takes_the_first_name() {
     let pro = colors(PRO);
-    assert_that!(pro.nearest(hex(c)).map(|(n, _)| n)).is_equal_to(Some(expected));
+    assert_that!(pro.nearest(hex("#00bef4")).map(|(n, _)| n)).is_equal_to(Some("accent"));
 }
 
 #[test]
