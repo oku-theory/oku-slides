@@ -1,7 +1,7 @@
 //! Two key figures on a dark slide came out white, at the display size in a mostly empty body,
 //! their label, change and context packed together (t-2190). In a region of fixed height the
 //! values now grow to fill it (within their column and a cap) and the lines under the value keep a
-//! gap. Their colors on a painted slide are checked with the other widgets' (`issue_2043`).
+//! gap, widened in t-2232 (`lg` under the value, `md` between the lines). Their colors on a painted slide are checked with the other widgets' (`issue_2043`).
 
 use oku_slides_core::kinds::base;
 use oku_slides_render::{FieldBox, Layout};
@@ -95,7 +95,7 @@ fn a_stat_in_a_stack_keeps_the_display_size() {
 }
 
 #[test]
-fn label_change_and_context_keep_a_gap_between_them() {
+fn the_value_and_the_lines_under_it_keep_a_gap() {
     let layout =
         render_with_packs(&[], &json!([{ "id": "w", "kind": base::STAT, "params": { "figures": two_figures() } }]));
     let lines = ["label", "delta", "context"].map(|n| field(&layout, &format!("figures/b/{n}")));
@@ -103,6 +103,10 @@ fn label_change_and_context_keep_a_gap_between_them() {
         let gap = pair[1].y - (pair[0].y + pair[0].h);
         asserting(&format!("{} to {}: {gap}", pair[0].field, pair[1].field))
             .that(&gap)
-            .is_greater_than_or_equal_to(space_token("sm") - 0.5);
+            .is_greater_than_or_equal_to(space_token("md") - 0.5);
     }
+    // The value stands apart from its label (t-2232).
+    let (value, label) = (field(&layout, "figures/b/value"), field(&layout, "figures/b/label"));
+    let under = label.y - (value.y + value.h);
+    asserting(&format!("value to label: {under}")).that(&under).is_greater_than_or_equal_to(space_token("lg") - 0.5);
 }

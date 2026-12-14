@@ -29,7 +29,8 @@
     let on(name) = color-of(pt, name)
     let accent = if pt != t { on("accent") } else { color-of(t, "accent-text") }
     let muted = on("ink-muted")
-    let (xs, sm, md) = (space-of(t, "xs"), space-of(t, "sm"), space-of(t, "md"))
+    let (xs, md) = (space-of(t, "xs"), space-of(t, "md"))
+    // Between the columns and under the value: the figure reads apart from its lines.
     let gap = space-of(t, "lg")
     // The value and unit styles at `k` times their base sizes.
     let value-style(k) = (size: k * size-of(t, "display"), font: font-of(t, "display"),
@@ -92,7 +93,7 @@
       let values = trend-of(e)
       box(width: 100%, height: spark-h, align(center + horizon, if values.len() >= 2 { spark(values, w) }))
     }
-    let rest(c, e) = fields-stack(spacing: sm,
+    let rest(c, e) = fields-stack(spacing: md,
       line-of(c, "label", at(e, "label"), label-style),
       delta-line(c, at(e, "delta")),
       line-of(c, "context", at(e, "context"), context-style))
@@ -111,7 +112,7 @@
       // and the tallest figure keeps to its share of the height, never past `max-scale`.
       // A sparkline takes 60 % of its column; every figure keeps its height when one has a trend.
       let trended = figures.any(e => trend-of(e).len() >= 2)
-      let trend-h = if trended { spark-h + md } else { 0pt }
+      let trend-h = if trended { spark-h + gap } else { 0pt }
       let h1 = row-h(1.0)
       let k = if region == none or figures.len() == 0 { 1.0 } else {
         let widest = calc.max(..figures.map(e => measure(value-row(none-ctx, e, 1.0)).width))
@@ -120,11 +121,11 @@
         // The row's height is affine in `k` (its line edges do not all scale): solve from two
         // measures rather than scale one.
         let slope = row-h(max-scale) - h1
-        let by-height = 1.0 + (max-scale - 1.0) * (figure-share * size.height - md - rest-h - h1) / slope
+        let by-height = 1.0 + (max-scale - 1.0) * (figure-share * size.height - gap - rest-h - h1) / slope
         calc.max(1.0, calc.min(max-scale, by-width, by-height))
       }
       let h = if k == 1.0 { h1 } else { row-h(k) }
-      let one(c, e) = align(center, stack(spacing: md,
+      let one(c, e) = align(center, stack(spacing: gap,
         box(height: h, align(bottom, value-row(c, e, k))),
         ..if trended { (trend-line(e, 0.6 * w),) },
         rest(c, e)))
