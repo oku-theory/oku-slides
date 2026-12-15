@@ -116,6 +116,7 @@ agent-error-denied = El usuario lo rechazó.
 agent-error-no-turn = No hay ningún turno en curso: { $tool } solo se muestra durante un turno.
 agent-error-tab-no-turn = Abre, muestra o mueve una pestaña solo mientras respondes al usuario.
 agent-error-tab-limit = Ya abriste, mostraste o moviste una pestaña en este turno; termina allí o pregunta al usuario antes de otra.
+agent-error-doctor-limit = `slide_doctor` solo se usa durante un turno y como máximo dos veces; comprueba tus arreglos con `render_slide`, o di qué dejaste.
 agent-error-continue-in-other-tab = Esta petición continúa en la pestaña que abriste o mostraste: pide al usuario que siga allí; esta pestaña no modifica ningún widget por ahora.
 agent-error-pack-open-in-tab = Este paquete se está editando en otra pestaña: pide al usuario que termine allí primero.
 agent-pack-opened-in-tab = { $shown ->

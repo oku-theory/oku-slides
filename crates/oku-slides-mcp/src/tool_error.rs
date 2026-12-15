@@ -60,6 +60,8 @@ pub(crate) enum ToolError {
     HistoryNotOpened { backtrace: Backtrace },
     #[snafu(display("the deck pins no pack"))]
     NoPack { backtrace: Backtrace },
+    #[snafu(display("slide_doctor outside a turn, or its calls for this turn are used"))]
+    DoctorLimit { backtrace: Backtrace },
     #[snafu(display("the turn already opened, showed or moved a tab"))]
     TabLimit { backtrace: Backtrace },
     #[snafu(display("a tab opens, shows or moves only during a turn"))]
@@ -152,12 +154,13 @@ impl Localize for ToolError {
     fn localize(&self, l: &Localizer) -> String {
         use ToolError::{
             A2uiElsewhere, A2uiHostOnly, A2uiUnknown, AfterTurnTaken, App, Arguments, ContinueInOtherTab, DataUnknown,
-            Denied, EmptyDictationChange, EmptyInterface, EmptySpeechChange, HistoryIndex, HistoryNotOpened, Hub,
-            ImportExtension, ImportHifiTarget, LastWindow, LayoutMin, LayoutRange, NoBoxTurn, NoFile, NoPack,
-            NoPackUpdate, NoTurn, NotPresenting, NotShown, OpenElsewhere, PackChange, PackId, PacksDeckMode,
-            Paragraphs, PathParent, PathRelative, Photo, Playbook, PresentSlide, QuitUnsaved, Response, RewriteText,
-            Session, Setting, SettingLocked, TabIndex, TabLimit, TabNoTurn, TabUnused, Task, ThemesDeckMode, TurnOver,
-            UndoOpenTurn, UnexpectedAction, UnknownLocale, UnknownTool, UsageBadRange, UsageNoDeck, Voice, Workspace,
+            Denied, DoctorLimit, EmptyDictationChange, EmptyInterface, EmptySpeechChange, HistoryIndex,
+            HistoryNotOpened, Hub, ImportExtension, ImportHifiTarget, LastWindow, LayoutMin, LayoutRange, NoBoxTurn,
+            NoFile, NoPack, NoPackUpdate, NoTurn, NotPresenting, NotShown, OpenElsewhere, PackChange, PackId,
+            PacksDeckMode, Paragraphs, PathParent, PathRelative, Photo, Playbook, PresentSlide, QuitUnsaved, Response,
+            RewriteText, Session, Setting, SettingLocked, TabIndex, TabLimit, TabNoTurn, TabUnused, Task,
+            ThemesDeckMode, TurnOver, UndoOpenTurn, UnexpectedAction, UnknownLocale, UnknownTool, UsageBadRange,
+            UsageNoDeck, Voice, Workspace,
         };
         match self {
             Arguments { source, .. } => {
@@ -185,6 +188,7 @@ impl Localize for ToolError {
             HistoryNotOpened { .. } => l.tr("agent-error-history-not-opened"),
             NoPack { .. } => l.tr("agent-error-no-pack"),
             TabLimit { .. } => l.tr("agent-error-tab-limit"),
+            DoctorLimit { .. } => l.tr("agent-error-doctor-limit"),
             TabNoTurn { .. } => l.tr("agent-error-tab-no-turn"),
             ContinueInOtherTab { .. } => l.tr("agent-error-continue-in-other-tab"),
             HistoryIndex { .. } => l.tr("agent-error-history-index"),

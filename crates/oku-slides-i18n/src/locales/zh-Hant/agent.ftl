@@ -108,6 +108,7 @@ agent-error-denied = 使用者已拒絕。
 agent-error-no-turn = 目前沒有進行中的回合：{ $tool } 只會在回合中顯示。
 agent-error-tab-no-turn = 只在回答使用者時開啟、顯示或移動分頁。
 agent-error-tab-limit = 你在本輪已經開啟、顯示或移動過一個分頁；請在那裡完成，或在處理另一個之前詢問使用者。
+agent-error-doctor-limit = `slide_doctor` 只能在一輪中使用，且最多兩次；請用 `render_slide` 檢查你的修改，或說明你保留了什麼。
 agent-error-continue-in-other-tab = 此請求會在你已開啟或顯示的分頁中繼續：請讓使用者在那裡繼續；此分頁暫時不會修改任何小工具。
 agent-error-pack-open-in-tab = 此套件正在另一個分頁中編輯：請讓使用者先在那裡完成。
 agent-pack-opened-in-tab = { $shown ->

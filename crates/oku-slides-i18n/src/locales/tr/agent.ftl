@@ -110,6 +110,7 @@ agent-error-denied = Kullanıcı reddetti.
 agent-error-no-turn = Devam eden bir tur yok: { $tool } yalnızca bir tur sırasında gösterilir.
 agent-error-tab-no-turn = Bir sekmeyi yalnızca kullanıcıya yanıt verirken açın, gösterin ya da taşıyın.
 agent-error-tab-limit = Bu turda zaten bir sekme açtınız, gösterdiniz ya da taşıdınız; orada bitirin ya da bir başkasından önce kullanıcıya sorun.
+agent-error-doctor-limit = `slide_doctor` yalnızca bir tur sırasında ve en fazla iki kez çalışır; düzeltmelerinizi `render_slide` ile kontrol edin ya da neyi bıraktığınızı söyleyin.
 agent-error-continue-in-other-tab = Bu istek açtığınız veya gösterdiğiniz sekmede sürüyor: kullanıcıdan orada devam etmesini isteyin; bu sekme şimdilik hiçbir widget'ı değiştirmez.
 agent-error-pack-open-in-tab = Bu paket başka bir sekmede düzenleniyor: kullanıcıdan önce orada bitirmesini isteyin.
 agent-pack-opened-in-tab = { $shown ->

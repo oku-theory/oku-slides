@@ -116,6 +116,7 @@ agent-error-denied = O usuário recusou.
 agent-error-no-turn = Nenhum turno em andamento: { $tool } só é mostrado durante um turno.
 agent-error-tab-no-turn = Abra, mostre ou mova uma aba só enquanto responde ao usuário.
 agent-error-tab-limit = Você já abriu, mostrou ou moveu uma aba neste turno; termine lá, ou pergunte ao usuário antes de outra.
+agent-error-doctor-limit = `slide_doctor` só roda durante um turno e no máximo duas vezes; confira suas correções com `render_slide`, ou diga o que deixou.
 agent-error-continue-in-other-tab = Este pedido continua na aba que você abriu ou mostrou: peça ao usuário que continue lá; esta aba não altera nenhum widget por enquanto.
 agent-error-pack-open-in-tab = Este pacote está sendo editado em outra aba: peça ao usuário que termine lá primeiro.
 agent-pack-opened-in-tab = { $shown ->

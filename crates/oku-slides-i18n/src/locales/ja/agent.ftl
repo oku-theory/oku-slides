@@ -108,6 +108,7 @@ agent-error-denied = ユーザーが拒否しました。
 agent-error-no-turn = 進行中のターンがありません。{ $tool } はターン中にのみ表示されます。
 agent-error-tab-no-turn = タブを開く・表示する・移動するのは、ユーザーに応答している間だけにしてください。
 agent-error-tab-limit = このターンではすでにタブを開いた・表示した・移動しました。そちらで終えるか、別のタブの前にユーザーに確認してください。
+agent-error-doctor-limit = `slide_doctor` はターン中にのみ、しかも最大2回まで使えます。修正は `render_slide` で確認するか、残したものを伝えてください。
 agent-error-continue-in-other-tab = この依頼は、開いたか表示したタブで続きます。ユーザーにそのタブで続けるよう伝えてください。このタブは当面ウィジェットを変更しません。
 agent-error-pack-open-in-tab = このパックは別のタブで編集中です。先にそこで終えるようユーザーに伝えてください。
 agent-pack-opened-in-tab = { $shown ->

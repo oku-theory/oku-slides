@@ -321,6 +321,7 @@ const DECK_TOOLS: &[&str] = &[
     "show_usage",
     "show_variants",
     "slide",
+    "slide_doctor",
     "tab",
     "tabs",
     "tags_list",
@@ -376,6 +377,7 @@ const PACK_TOOLS: &[&str] = &[
     "show_usage",
     "show_variants",
     "slide",
+    "slide_doctor",
     "tab",
     "tabs",
     "theme_tokens",
@@ -421,6 +423,7 @@ const THEME_TOOLS: &[&str] = &[
     "show_usage",
     "show_variants",
     "slide",
+    "slide_doctor",
     "tab",
     "tabs",
     "theme_tokens",
@@ -653,7 +656,7 @@ fn apply_tool_stays_within_its_size_budget() {
     assert_that!(tool_bytes(&apply)).is_less_than(APPLY_BUDGET);
 }
 
-/// The whole tool list, every kind included. Measured 109,100 bytes (t-1996, t-2188, t-2189).
+/// The whole tool list, every kind included. Measured under `LIST_BUDGET` (t-1996, t-2186, t-2188, t-2189).
 #[test]
 fn tool_list_stays_within_its_size_budget() {
     const LIST_BUDGET: usize = 109_600;

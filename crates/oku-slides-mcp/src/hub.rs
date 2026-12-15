@@ -225,6 +225,8 @@ struct HubState {
     traces: HashMap<u32, Vec<Trace>>,
     /// The one tab move a turn may make, once claimed (`reserve_tab`).
     tab_claim: Option<turns::TabClaim>,
+    /// The turn's `slide_doctor` calls so far, as (turn, count) (`reserve_doctor`).
+    doctor: Option<(u32, u32)>,
     /// The turn that moved to another tab (`note_elsewhere`).
     elsewhere: Option<u32>,
     /// Shown with every permission request of the turn (it carries a received guide).

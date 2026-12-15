@@ -97,6 +97,9 @@ enum Admit {
     InThread,
 }
 
+/// `slide_doctor` calls a turn may make: the second confirms the fixes of the first.
+pub(crate) const DOCTOR_CALLS: u32 = 2;
+
 /// Surfaces figées gardées au plus par tour (`render`, questions répondues) : contre un agent qui en empile.
 pub const STATIC_PER_TURN: usize = 8;
 
@@ -181,6 +184,33 @@ impl SurfaceHub {
                 Reserve::Granted
             }
         }
+    }
+
+    /// Whether `turn` is the open turn with a [`DOCTOR_CALLS`] call left: read only, so a refused
+    /// call is known before its slides are rendered. [`Self::reserve_doctor`] is the claim.
+    #[must_use]
+    pub(crate) fn doctor_open(&self, turn: u32) -> bool {
+        let state = self.state();
+        Self::doctor_used(&state, turn).is_some_and(|used| used < DOCTOR_CALLS)
+    }
+
+    /// Claims one `slide_doctor` call of `turn`: false when `turn` is not the open turn or its
+    /// [`DOCTOR_CALLS`] are used. The check and the count are one step under the state lock.
+    #[must_use]
+    pub(crate) fn reserve_doctor(&self, turn: u32) -> bool {
+        let mut state = self.state();
+        match Self::doctor_used(&state, turn) {
+            Some(used) if used < DOCTOR_CALLS => {
+                state.doctor = Some((turn, used + 1));
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Calls `turn` has made, or `None` when it is not the open turn.
+    fn doctor_used(state: &HubState, turn: u32) -> Option<u32> {
+        Self::admits(state, turn, Admit::Open).then(|| state.doctor.filter(|(t, _)| *t == turn).map_or(0, |(_, n)| n))
     }
 
     /// Gives back one claim of `target` in `turn`, if still held.

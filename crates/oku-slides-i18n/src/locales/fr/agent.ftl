@@ -116,6 +116,7 @@ agent-error-denied = L'utilisateur a refusé.
 agent-error-no-turn = Aucun tour en cours : { $tool } ne s'affiche que pendant un tour.
 agent-error-tab-no-turn = N'ouvrez, n'affichez ou ne déplacez un onglet qu'en répondant à l'utilisateur.
 agent-error-tab-limit = Vous avez déjà ouvert, affiché ou déplacé un onglet dans ce tour ; terminez-y, ou demandez à l'utilisateur avant d'en changer.
+agent-error-doctor-limit = `slide_doctor` ne s'utilise que pendant un tour, au plus deux fois ; vérifiez vos corrections avec `render_slide`, ou dites ce que vous avez laissé.
 agent-error-continue-in-other-tab = Cette demande se poursuit dans l'onglet que vous avez ouvert ou affiché : demandez à l'utilisateur d'y continuer ; cet onglet ne modifie plus de widget pour l'instant.
 agent-error-pack-open-in-tab = Ce pack est en cours d'édition dans un autre onglet : demandez à l'utilisateur d'y terminer d'abord.
 agent-pack-opened-in-tab = { $shown ->

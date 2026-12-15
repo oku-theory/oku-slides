@@ -20,6 +20,7 @@ mod caller;
 mod data_tools;
 mod diagnose_tools;
 mod diagnosis;
+mod doctor_tools;
 mod draft;
 mod edit_tools;
 mod error;

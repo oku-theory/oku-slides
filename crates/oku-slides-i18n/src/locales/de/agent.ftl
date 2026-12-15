@@ -116,6 +116,7 @@ agent-error-denied = Der Benutzer hat abgelehnt.
 agent-error-no-turn = Kein Durchgang läuft: { $tool } wird nur während eines Durchgangs angezeigt.
 agent-error-tab-no-turn = Öffne, zeige oder verschiebe einen Tab nur, während du dem Nutzer antwortest.
 agent-error-tab-limit = Du hast in dieser Runde schon einen Tab geöffnet, gezeigt oder verschoben; mach dort weiter oder frag den Nutzer vor einem weiteren.
+agent-error-doctor-limit = `slide_doctor` läuft nur während einer Runde und höchstens zweimal darin; prüfe deine Korrekturen mit `render_slide` oder sag, was du gelassen hast.
 agent-error-continue-in-other-tab = Diese Anfrage geht in dem Tab weiter, den du geöffnet oder gezeigt hast: Bitte den Nutzer, dort fortzufahren; dieser Tab ändert vorerst kein Widget.
 agent-error-pack-open-in-tab = Dieses Paket wird in einem anderen Tab bearbeitet: Bitte den Nutzer, zuerst dort fertig zu werden.
 agent-pack-opened-in-tab = { $shown ->

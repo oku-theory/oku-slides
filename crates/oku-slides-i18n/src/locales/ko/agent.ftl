@@ -108,6 +108,7 @@ agent-error-denied = 사용자가 거절했습니다.
 agent-error-no-turn = 진행 중인 턴이 없습니다. { $tool }은(는) 턴 중에만 표시됩니다.
 agent-error-tab-no-turn = 탭을 열거나 표시하거나 옮기는 것은 사용자에게 답하는 동안에만 하세요.
 agent-error-tab-limit = 이번 차례에 이미 탭을 열거나 표시하거나 옮겼습니다. 그곳에서 마치거나, 다른 탭 전에 사용자에게 물어보세요.
+agent-error-doctor-limit = `slide_doctor`는 차례 중에만, 최대 두 번 사용할 수 있습니다. 수정은 `render_slide`로 확인하거나 남긴 것을 알려 주세요.
 agent-error-continue-in-other-tab = 이 요청은 열었거나 표시한 탭에서 이어집니다. 사용자에게 그곳에서 계속하도록 안내하세요. 이 탭은 당분간 위젯을 변경하지 않습니다.
 agent-error-pack-open-in-tab = 이 팩은 다른 탭에서 편집 중입니다. 사용자에게 먼저 그곳에서 마치도록 안내하세요.
 agent-pack-opened-in-tab = { $shown ->

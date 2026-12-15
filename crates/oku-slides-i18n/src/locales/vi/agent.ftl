@@ -108,6 +108,7 @@ agent-error-denied = Người dùng đã từ chối.
 agent-error-no-turn = Không có lượt nào đang diễn ra: { $tool } chỉ được hiển thị trong một lượt.
 agent-error-tab-no-turn = Chỉ mở, hiển thị hoặc di chuyển một thẻ khi đang trả lời người dùng.
 agent-error-tab-limit = Bạn đã mở, hiển thị hoặc di chuyển một thẻ trong lượt này; hãy hoàn tất ở đó, hoặc hỏi người dùng trước khi làm thẻ khác.
+agent-error-doctor-limit = `slide_doctor` chỉ chạy trong một lượt và tối đa hai lần; hãy kiểm tra các sửa đổi bằng `render_slide`, hoặc nói bạn đã bỏ lại điều gì.
 agent-error-continue-in-other-tab = Yêu cầu này tiếp tục trong thẻ bạn đã mở hoặc hiển thị: hãy bảo người dùng tiếp tục ở đó; thẻ này tạm thời không thay đổi widget nào.
 agent-error-pack-open-in-tab = Gói này đang được chỉnh sửa trong một thẻ khác: hãy bảo người dùng hoàn tất ở đó trước.
 agent-pack-opened-in-tab = { $shown ->

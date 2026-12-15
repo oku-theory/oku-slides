@@ -117,6 +117,7 @@ agent-error-denied = The user declined.
 agent-error-no-turn = No turn in progress: { $tool } is only shown during a turn.
 agent-error-tab-no-turn = Open, show or move a tab only while answering the user.
 agent-error-tab-limit = You already opened, showed or moved a tab in this turn; finish there, or ask the user before another.
+agent-error-doctor-limit = `slide_doctor` runs only during a turn and at most twice in it; check your fixes with `render_slide`, or say what you left.
 agent-error-continue-in-other-tab = This request continues in the tab you opened or showed: ask the user to go on there; this tab changes no widget for now.
 agent-error-pack-open-in-tab = This pack is being edited in another tab: ask the user to finish there first.
 agent-pack-opened-in-tab = { $shown ->

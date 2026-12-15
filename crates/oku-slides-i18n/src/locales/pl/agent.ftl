@@ -124,6 +124,7 @@ agent-error-denied = Użytkownik odmówił.
 agent-error-no-turn = Żadna tura nie trwa: { $tool } jest wyświetlany tylko podczas tury.
 agent-error-tab-no-turn = Otwieraj, pokazuj lub przenoś kartę tylko podczas odpowiadania użytkownikowi.
 agent-error-tab-limit = W tej turze już otworzyłeś, pokazałeś lub przeniosłeś kartę; dokończ tam albo zapytaj użytkownika przed kolejną.
+agent-error-doctor-limit = `slide_doctor` działa tylko w trakcie tury i najwyżej dwa razy; sprawdź poprawki przez `render_slide` albo powiedz, co zostawiłeś.
 agent-error-continue-in-other-tab = To żądanie jest kontynuowane w karcie, którą otwarto lub pokazano: poproś użytkownika, aby tam kontynuował; ta karta na razie nie zmienia żadnego widżetu.
 agent-error-pack-open-in-tab = Ten pakiet jest edytowany w innej karcie: poproś użytkownika, aby najpierw skończył tam.
 agent-pack-opened-in-tab = { $shown ->

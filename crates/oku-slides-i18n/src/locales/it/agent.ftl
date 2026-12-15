@@ -116,6 +116,7 @@ agent-error-denied = L'utente ha rifiutato.
 agent-error-no-turn = Nessun turno in corso: { $tool } viene mostrato solo durante un turno.
 agent-error-tab-no-turn = Apri, mostra o sposta una scheda solo mentre rispondi all'utente.
 agent-error-tab-limit = In questo turno hai già aperto, mostrato o spostato una scheda; finisci lì, o chiedi all'utente prima di un'altra.
+agent-error-doctor-limit = `slide_doctor` si usa solo durante un turno e al massimo due volte; controlla le correzioni con `render_slide`, oppure di' cosa hai lasciato.
 agent-error-continue-in-other-tab = Questa richiesta prosegue nella scheda che hai aperto o mostrato: chiedi all'utente di continuare lì; per ora questa scheda non modifica alcun widget.
 agent-error-pack-open-in-tab = Questo pacchetto è in modifica in un'altra scheda: chiedi all'utente di terminare prima lì.
 agent-pack-opened-in-tab = { $shown ->

@@ -46,6 +46,7 @@ impl Tools {
     /// A tool the tab's kind does not list is `UnknownTool`, as the agent never saw it.
     /// The call's turn is read here, before any work: the thread surfaces it creates are
     /// filed in it, even if another turn opened since (see `SurfaceHub::turn`).
+    #[expect(clippy::too_many_lines, reason = "dispatch table: one arm per tool")]
     pub(crate) async fn call(&self, name: &str, args: Value) -> CallToolResult {
         if !kinds_of(name).is_some_and(|k| k.has(self.kind)) {
             return self.fail_with(&UnknownToolSnafu { name }.build());
@@ -60,6 +61,7 @@ impl Tools {
             "photo_use" => self.photo_use(args).await,
             "slide" => self.slide(args).await,
             "render_slide" => self.render_slide(args).await,
+            "slide_doctor" => self.slide_doctor(turn, args).await,
             "packs" => self.packs(args).await,
             "layouts" => self.layouts().await,
             "knowledge_list" => self.knowledge_list(args).await,

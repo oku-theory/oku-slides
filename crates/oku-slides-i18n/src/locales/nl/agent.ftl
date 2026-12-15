@@ -116,6 +116,7 @@ agent-error-denied = De gebruiker heeft geweigerd.
 agent-error-no-turn = Geen beurt bezig: { $tool } wordt alleen tijdens een beurt getoond.
 agent-error-tab-no-turn = Open, toon of verplaats een tabblad alleen terwijl je de gebruiker antwoordt.
 agent-error-tab-limit = Je hebt in deze beurt al een tabblad geopend, getoond of verplaatst; rond het daar af, of vraag de gebruiker vóór een volgend.
+agent-error-doctor-limit = `slide_doctor` werkt alleen tijdens een beurt en hooguit twee keer; controleer je correcties met `render_slide`, of zeg wat je liet staan.
 agent-error-continue-in-other-tab = Dit verzoek gaat verder in het tabblad dat je opende of toonde: vraag de gebruiker daar verder te gaan; dit tabblad wijzigt voorlopig geen widget.
 agent-error-pack-open-in-tab = Dit pakket wordt in een ander tabblad bewerkt: vraag de gebruiker eerst daar af te ronden.
 agent-pack-opened-in-tab = { $shown ->

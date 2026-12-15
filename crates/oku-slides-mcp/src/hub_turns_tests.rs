@@ -335,3 +335,23 @@ async fn turn_ended_waits_for_end_turn() {
     hub.end_turn(turn, "Fait.");
     assert_that!(hub.turn_ended(turn, within).await).is_true();
 }
+
+#[test]
+fn reserve_doctor_grants_two_calls_per_open_turn() {
+    let hub = hub();
+    let turn = hub.begin_turn();
+    assert_that!(hub.reserve_doctor(turn)).is_true();
+    assert_that!(hub.reserve_doctor(turn)).is_true();
+    assert_that!(hub.reserve_doctor(turn)).is_false();
+    let next = hub.begin_turn();
+    assert_that!(hub.reserve_doctor(next)).is_true();
+}
+
+#[test]
+fn reserve_doctor_refuses_outside_the_open_turn() {
+    let hub = hub();
+    let turn = hub.begin_turn();
+    assert_that!(hub.reserve_doctor(turn + 1)).is_false();
+    hub.end_turn(turn, "");
+    assert_that!(hub.reserve_doctor(turn)).is_false();
+}
