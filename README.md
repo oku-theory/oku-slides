@@ -92,6 +92,202 @@ Oku Slides improves with them, without giving up control of your documents.
 
 Press **⌘?** in the app for the built-in help.
 
+## Configuration
+
+Settings live in an optional `config.toml` in the app data folder
+(`~/Library/Application Support/me.dartiguenave.oku-slides/` on macOS, the XDG data folder on
+Linux, `APPDATA` on Windows). Write only the keys you change: everything else keeps the
+embedded default, and tables merge key by key. The file is read at launch; a key that does
+not parse stops the launch and names the key. Any key can also be set by an environment
+variable, `OKU_SLIDES_<SECTION>__<KEY>` (e.g. `OKU_SLIDES_AGENT__COMPLEX=codex`).
+
+```toml
+[paths]
+decks = "/Users/julie/Slides"    # where new decks are saved (absolute path, no ~)
+fonts = "/Users/julie/Fonts"     # extra TTF/OTF fonts
+
+[i18n]
+locale = "en"                    # absent: the system language
+
+[author]
+name = "Julie"                   # recorded in each deck's history
+
+[stt.vad]
+pause = 1.0                      # longer pause before a dictated sentence ends (s)
+```
+
+### A single agent
+
+An agent turn goes to one of two targets, `simple` and `complex`. Each is `preset` or
+`preset:model`, where `preset` is a key of `[agent.presets]` (`claude`, `codex`, `gemini` and
+`omp` are built in) and `model` is a value of that agent's ACP model option. When both are
+equal (the default), that agent handles every turn:
+
+```toml
+[agent]
+simple = "codex"
+complex = "codex"
+```
+
+Any agent speaking ACP can be added as a preset; it gets only the Oku Slides tools:
+
+```toml
+[agent]
+simple = "mine"
+complex = "mine"
+
+[agent.presets.mine]
+name = "My agent"                # shown in the app
+command = "/usr/local/bin/my-acp-agent"
+args = ["--acp"]
+```
+
+### A simple and a complex agent
+
+When `simple` and `complex` differ, a local turn router sends each turn to one of them: quick
+edits to a fast, cheap model, the rest to a stronger one. A turn whose probability of being
+simple exceeds `router_threshold` (strictly between 0 and 1) goes to `simple`; a turn the
+router cannot decide goes to `complex`.
+
+```toml
+[agent]
+simple = "claude:claude-haiku-5-5"
+complex = "claude:claude-sonnet-5-5"
+router_threshold = 0.168         # default; higher sends fewer turns to `simple`
+```
+
+The two targets may use different agents (`simple = "gemini"`, `complex = "claude"`). A model
+may contain `/` and `:`: the split is at the first `:` (`omp:deepseek/deepseek-chat:v3`).
+
+### The judge agent
+
+> **In development** (t-2183): the `judge` key below is not accepted by the current release.
+
+After a turn that changed the deck in answer to a request listing several items, a fast
+*fulfilment judge* compares the request with a text outline of the deck and names the items
+missing or only partly applied. The agent then gets those findings to fix before the turn
+ends; when nothing is missing, it gets no review at all. The judge is a third target, in the
+same `preset[:model]` form, run with no tools, no files and one call per turn at most (20 s
+budget). Empty (the default) turns it off:
+
+```toml
+[agent]
+simple = "claude:claude-haiku-5-5"
+complex = "claude:claude-sonnet-5-5"
+judge = "claude:claude-haiku-5-5"   # fulfilment judge; "" = off
+```
+
+`OKU_SLIDES_AGENT__JUDGE` overrides it. A judge that fails to start is given up until the
+app restarts; a timeout or an invalid answer only skips that turn's check. In both cases the
+agent falls back to checking the request item by item itself, as without a judge. Its tokens
+and cost are recorded apart from the agent's, in the deck's usage.
+
+### The replay judge
+
+The replay bench (`oku-slides replay`) has its own judge: a multimodal LLM that scores each
+replayed step, chosen per command rather than in `config.toml`. The replayed agents are
+presets of `config.toml`; the replay judge is a command line, by default `claude -p` confined
+to the run folder with the Read tool only, on model `opus`:
+
+```sh
+# replay the settings' agents, judged by the default judge
+oku-slides replay run scn/scenario.toml
+
+# compare two agents and a routed pair, with a judge model none of them uses
+oku-slides replay run scn/scenario.toml \
+  --agent claude:claude-sonnet-5-5 --agent codex \
+  --agent claude:claude-haiku-5-5+claude:claude-sonnet-5-5 \
+  --judge-model claude-opus-5-5 --judge-samples 2 --final-judge-samples 4
+
+# re-judge an existing run with a custom judge command (split like a shell line, no shell)
+oku-slides replay judge --scenario scn/scenario.toml scn/runs/<stamp>/claude \
+  --judge "/usr/local/bin/my-judge --json"
+```
+
+`--judge-model` applies to the default judge; a custom `--judge` command gets none of its
+flags or confinement, so it can read and write anything your user can. To measure the
+fulfilment judge, `replay run` will take `--judge-agent claude:claude-haiku-5-5` (t-2183),
+and `compare` will report its cost and findings beside the agent's. Timeouts, cost and
+privacy: [Replay and judge](docs/usage.md#replay-and-judge).
+
+### Tuning the system prompts
+
+The agent's instructions are ten Markdown files built into the app
+([`crates/oku-slides-agent/src/instructions/`](crates/oku-slides-agent/src/instructions/)):
+`agent.md` (core), `deck.md`, `knowledge.md`, `pack.md`, `theme.md`, `widgets.md`,
+`design.md`, `import.md`, plus `router.md` (the turn router's prompt) and `recap.md` (how a
+target reads the turns the other one ran). The last two count only when `simple` and
+`complex` differ.
+
+**Overrides, without rebuilding.** A file of the same name in the instructions folder
+replaces the built-in text; the others keep theirs. It is read again at each new
+conversation; an unreadable or non-UTF-8 file is ignored and logged. Lay the folder out as a
+replay *variant* (`instructions/*.md`, optional `packs/<name>/`), so the same files serve the
+app and the bench:
+
+```toml
+[paths]
+instructions = "/Users/julie/oku-tuning/instructions"   # e.g. design.md, widgets.md
+```
+
+```
+oku-tuning/
+  instructions/
+    design.md        # copy of the built-in file, then edited
+    widgets.md
+```
+
+Start from the built-in text (`crates/oku-slides-agent/src/instructions/<name>.md`), edit,
+open a new conversation in the app and try a turn.
+
+**Measure an override with `replay`.** Replays never read your own instructions folder: each
+run gets a fresh one, and `--variant` installs the override in it. Replay the same range with
+and without it, from the same checkpoints, then compare the judged scores:
+
+```sh
+oku-slides replay run scn/scenario.toml --steps 1..40 --no-judge        # base run: checkpoints
+oku-slides replay run scn/scenario.toml --from 21 --base scn/runs/<base>/claude   # built-in
+oku-slides replay run scn/scenario.toml --from 21 --base scn/runs/<base>/claude \
+  --variant /Users/julie/oku-tuning                                      # with the override
+oku-slides replay compare scn/runs/<built-in>/claude scn/runs/<override>/claude   # compare.html
+```
+
+**Fine-tune it with `replay train`.** Starting from your override (`--variant`; default: the
+built-in text), an optimizer agent (`claude -p`, confined to its variant folder) edits a copy
+of the best variant at each iteration. Each copy is replayed on a train range and kept only if
+its judged score beats the best by more than the measured noise, with no regression on a
+holdout range or on any agent:
+
+```sh
+oku-slides replay train scn/scenario.toml --base scn/runs/<base>/claude \
+  --agent claude:claude-sonnet-5-5 --variant /Users/julie/oku-tuning \
+  --train 21..40 --holdout 41..50 --max-cost 40 --iterations 8      # --resume after a stop
+```
+
+The training folder (`train/` beside the scenario) holds `train.json`, `report.html` (score
+curve, diff of the best variant against the start) and each `variant-NN/`. Confirm the best
+one on steps training never scored (`replay run --from 21 --variant train/variant-NN`, then
+`compare`), then adopt it as your override:
+
+```sh
+cp train/variant-NN/instructions/*.md /Users/julie/oku-tuning/instructions/
+```
+
+Only `instructions/` acts as an override: the app does not read a variant's `packs/<name>/`
+from that folder (a replay installs it as a new version of the pack in its own temporary
+library). Ship a tuned pack through `typst/oku-slides/packs/`, below.
+
+The app uses it from the next conversation. Training never changes the repository; to ship a
+tuned text to everyone, copy it into `crates/oku-slides-agent/src/instructions/` (packs into
+`typst/oku-slides/packs/`). Editing `router.md` shifts the router's probabilities: refit
+`router_threshold` and judge the routed pair (`--agent <simple>+<complex>`) against each side
+alone. Training costs real money and hours: set `--max-cost`, and never replay client material
+with an agent, judge or optimizer its owner has not cleared. Full procedure:
+[docs/agents/prompt-tuning.md](docs/agents/prompt-tuning.md).
+
+Every section and key, with defaults: [Configuration](docs/configuration.md) and the commented
+[`config.default.toml`](crates/oku-slides-platform/src/config.default.toml).
+
 ## Documentation
 
 | Guide | Contents |
