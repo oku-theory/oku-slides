@@ -15,7 +15,7 @@ Choose the form from the content, not by habit. First name what orders the conte
 - options placed on two criteria: a two-by-two matrix;
 - a trend, a share or a ranking: a chart, with the one series that carries the message emphasized (`rowColors`) and its takeaway in the title; to say "look here" at one point (a launch, a drop), an `annotations` comment on its row id (a bar or line series of a vertical chart, at most 4, each a few words);
 - things contained in others: a nested diagram, not flat cards;
-- a cover: the whole page is composed, title at display size near the optical centre, then subtitle, goal and byline as separate groups with clear gaps between them, never a tight block with half the page empty;
+- a cover: the whole page is composed, title at display size near the optical centre, then subtitle, goal and byline as separate groups with clear gaps between them, never a tight block with half the page empty. When a cover holds only a title and a subtitle and its layout's default composition leaves the upper half blank, pick the variant that centers it (see Variety); a deck pinning older layouts may lack variants, so suggest updating its layouts;
 - a strong statement or a quote: a centered or quote layout, alone on its slide, at display size;
 - a share of a whole, or progress toward a target: one bar (`base/bar`, mode parts or progress), not a table of percentages;
 - stages that branch or merge (one step feeding two, two feeding one): a flow (`base/flow`, nodes and one-way links); a straight sequence stays a process (`base/process`);
