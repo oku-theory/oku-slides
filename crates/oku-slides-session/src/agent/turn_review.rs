@@ -1,9 +1,10 @@
 //! The deck-wide review a turn that changed the deck ends with (t-1974): the installed render's
 //! lint findings ([`crate::lint`]) and the deck's validation issues, in one bounded block the
 //! agent stack sends once, after the agent's reply, in the same turn. It also carries the turn's
-//! request, for the agent to check item by item (t-2178), and two advisory checks of the turn's
-//! text changes: text removed unasked (`gone_text`, t-2180) and a replacement left on some slides
-//! only (`replaced_text`, t-2181).
+//! request, for the agent to check item by item (t-2178), when the request has several items or a
+//! text check found something (t-2194), and two advisory checks of the turn's text changes: text
+//! removed unasked (`gone_text`, t-2180) and a replacement left on some slides only
+//! (`replaced_text`, t-2181).
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -23,6 +24,8 @@ pub const REVIEW_LINES: usize = 12;
 pub const LINE_CHARS: usize = 300;
 /// Longest request the review quotes, ellipsis included: its own bound, apart from the warnings'.
 pub const REQUEST_CHARS: usize = 1500;
+/// Shortest request that counts as several items whatever its punctuation (t-2194).
+pub const MULTI_ITEM_CHARS: usize = 150;
 
 /// What the open turn started from: its request and the deck's text then, for the review's
 /// checks of the turn's text changes. Kept from `begin_turn` to `end_turn`, in deck mode only.
@@ -37,16 +40,38 @@ impl TurnBaseline {
         Self { request: request.to_owned(), text: DeckText::of(deck, registry) }
     }
 
-    /// The request and the advisory lines of the turn's text changes on `deck` now.
+    /// The advisory lines of the turn's text changes on `deck` now, and the request when it has
+    /// several items or a line was found: a one-item request alone is not worth the check (t-2194).
     fn extras(&self, deck: &Deck, registry: &WidgetRegistry, l: &Localizer) -> Extras {
         let now = DeckText::of(deck, registry);
         let mut notes: Vec<String> =
             gone_text::gone(&self.text, &now, &self.request).iter().map(|g| gone_text::line(g, l)).collect();
         let (stale, notes_more) = replaced_text::stale(&self.text, &now);
         notes.extend(stale.iter().map(|s| replaced_text::line(s, l)));
-        let request = Some(self.request.trim()).filter(|r| !r.is_empty()).map(str::to_owned);
+        let request = Some(self.request.trim())
+            .filter(|r| !r.is_empty() && (!notes.is_empty() || several_items(r)))
+            .map(str::to_owned);
         Extras { request, notes, notes_more }
     }
+}
+
+/// Whether `request` reads as several items: [`MULTI_ITEM_CHARS`] or more, several non-blank
+/// lines, or a sentence end (`.`, `?`, `!` before a space, or a full-width `。`, `？`, `！`)
+/// followed by more text. Language-blind on purpose: no word lists, so a compound sentence ("x and
+/// y") reads as one item and an abbreviation ("e.g. x") as two; a text note still brings the check.
+fn several_items(request: &str) -> bool {
+    if request.chars().count() >= MULTI_ITEM_CHARS || request.lines().filter(|l| !l.trim().is_empty()).count() > 1 {
+        return true;
+    }
+    let chars: Vec<char> = request.trim().chars().collect();
+    chars.iter().enumerate().any(|(i, c)| {
+        let ends = match c {
+            '。' | '？' | '！' => true,
+            '.' | '?' | '!' => chars.get(i + 1).is_some_and(|n| n.is_whitespace()),
+            _ => false,
+        };
+        ends && chars[i + 1..].iter().any(|n| n.is_alphanumeric())
+    })
 }
 
 /// What the review carries besides lint findings and validation issues.
@@ -62,8 +87,9 @@ pub(crate) struct Extras {
 
 impl Session {
     /// The review block of the open turn: `None` outside deck mode, when the turn added no undo
-    /// step to the deck. Otherwise it always carries the turn's request (t-2178), with the lint
-    /// findings, validation issues and text-change notes when there are any. When the
+    /// step to the deck, or when there is nothing to review. It carries the lint findings,
+    /// validation issues and text-change notes, and the turn's request (t-2178) when that has
+    /// several items or a note was found (t-2194). When the
     /// installed render cannot be linted ([`Session::linted`]), the block says so: the agent is
     /// not told the deck is clean when nobody looked.
     pub fn turn_review(&mut self, l: &Localizer) -> Option<String> {

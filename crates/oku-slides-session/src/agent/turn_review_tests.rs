@@ -1,9 +1,10 @@
-use oku_slides_core::{Deck, Issue, Op, Target};
+use oku_slides_core::{Deck, Issue, Op, Slide, Target, kinds};
 use oku_slides_i18n::{Localizer, Message};
+use rstest::rstest;
 use serde_json::json;
 use speculoos::prelude::*;
 
-use super::{Extras, LINE_CHARS, REQUEST_CHARS, REVIEW_LINES, review};
+use super::{Extras, LINE_CHARS, MULTI_ITEM_CHARS, REQUEST_CHARS, REVIEW_LINES, TurnBaseline, review, several_items};
 use crate::Session;
 use crate::lint::{Finding, FindingKind};
 use crate::test_support::session;
@@ -259,4 +260,64 @@ fn turn_baseline_is_dropped_when_the_turn_ends() {
     assert_that!(s.turn_baseline.is_some()).is_true();
     s.end_turn();
     assert_that!(s.turn_baseline.is_none()).is_true();
+}
+
+#[rstest]
+#[case::one_short_sentence("Make the title bold.", false)]
+#[case::no_punctuation("retitle", false)]
+#[case::a_decimal_number("Set the growth to 3.5 percent", false)]
+#[case::two_sentences("Rename X. And add a logo.", true)]
+#[case::a_question_then_more("Is it wide? Then shrink it", true)]
+#[case::two_lines("rename X\nadd a logo", true)]
+#[case::full_width_stops("标题改短。加一个标志", true)]
+#[case::blank_lines_only_once("rename X\n\n  ", false)]
+#[case::a_final_stop_alone("Rename X.  ", false)]
+// Accepted limits of a language-blind test: a compound sentence is one item, an abbreviation two.
+#[case::a_compound_sentence_is_missed("Make the title bold and add a logo", false)]
+#[case::an_abbreviation_is_counted("Use e.g. a blue theme", true)]
+fn several_items_reads_the_request_shape(#[case] request: &str, #[case] expected: bool) {
+    assert_that!(several_items(request)).is_equal_to(expected);
+}
+
+#[test]
+fn several_items_long_request_counts_whatever_its_punctuation() {
+    assert_that!(several_items(&"w".repeat(MULTI_ITEM_CHARS))).is_true();
+    assert_that!(several_items(&"w".repeat(MULTI_ITEM_CHARS - 1))).is_false();
+}
+
+#[test]
+fn extras_one_item_request_without_notes_is_not_quoted() {
+    let s = session();
+    let baseline = TurnBaseline::new("Make the title bold.", s.deck(), &s.registry);
+    let extras = baseline.extras(s.deck(), &s.registry, oku_slides_i18n::english());
+    assert_that!(extras.notes).is_empty();
+    assert_that!(extras.request).is_none();
+}
+
+#[test]
+fn extras_several_item_request_without_notes_is_quoted() {
+    let s = session();
+    let baseline = TurnBaseline::new("Make the title bold. Add a logo.", s.deck(), &s.registry);
+    let extras = baseline.extras(s.deck(), &s.registry, oku_slides_i18n::english());
+    assert_that!(extras.request).is_equal_to(Some("Make the title bold. Add a logo.".to_owned()));
+}
+
+#[test]
+fn turn_review_of_a_one_item_turn_with_a_text_note_still_carries_the_request() {
+    let mut s = session();
+    // "retitle" is one item, but the turn removed "Contexte": the gone-text note brings the check.
+    changing_turn(&mut s);
+    let block = s.turn_review(oku_slides_i18n::english()).unwrap();
+    assert_that!(block).contains("Split that request into its items");
+}
+
+#[test]
+fn turn_review_of_a_one_item_turn_without_notes_keeps_only_the_warnings() {
+    let mut s = session();
+    s.begin_turn(1, "Add a slide.");
+    let op = Op::AddSlide { index: None, defaults: false, slide: Slide::new("neuve", kinds::essentiel::BLANK) };
+    s.apply("Slide", vec![op], None).unwrap();
+    let block = s.turn_review(oku_slides_i18n::english()).unwrap();
+    assert_that!(block).does_not_contain("Add a slide.");
+    assert_that!(bullets(&block).iter().any(|l| l.contains("s-libre/e-image"))).is_true();
 }
