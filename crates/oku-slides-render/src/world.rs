@@ -24,6 +24,7 @@ use crate::error::{DeckJsonSnafu, PathSnafu, RenderError};
 use crate::fonts::Fonts;
 use crate::palette::{body_font, chart_palette};
 use crate::registry::PackSet;
+use crate::tints::{Colors, TINT_FIELD, Tints};
 
 macro_rules! lib_files {
     ($($path:literal),* $(,)?) => {
@@ -92,7 +93,7 @@ fn main_source<'a>(has_theme: bool, packs: &PackSet, assets: impl Iterator<Item 
 {pack_import}#let available = {available}
 #let fallback(label) = rect(width: 100%, height: 100%, fill: luma(230),
   align(center + horizon, text(size: 20pt, fill: luma(90), label)))
-#let load-image(e, asset: none, fit: "cover", chart: false, flow: false) = {{
+#let load-image(e, asset: none, fit: "cover", chart: false, flow: false, focus: (50, 50), zoom: 100) = {{
   if chart {{
     if "{svg_field}" not in e {{ fallback(e.at("{error_field}", default: {chart_failed})) }}
     else if "frame" in e {{
@@ -108,15 +109,22 @@ fn main_source<'a>(has_theme: bool, packs: &PackSet, assets: impl Iterator<Item 
   }} else {{
     let hex = if asset == none {{ "" }} else {{ asset.trim("sha256:", at: start) }}
     if hex in available {{
-      let path = "/assets/" + hex
+      // A recolored copy (made by the host before the render) replaces the asset itself.
+      let path = if "{tint_field}" in e {{ "/tints/" + e.at("{tint_field}") + ".png" }} else {{ "/assets/" + hex }}
+      // A focal point or a zoom crops a `cover` image; the default framing draws it as is.
+      let crops = fit == "cover" and (focus != (50, 50) or zoom != 100)
       if flow {{
         // Le widget le demande : dans le flux, à ses proportions (toute la largeur,
         // sans dépasser la hauteur disponible).
         layout(size => {{
           let h = measure(image(path, width: size.width)).height
           if size.height < h {{ h = size.height }}
-          image(path, width: 100%, height: h, fit: fit)
+          if crops {{
+            crop-image((..a) => image(path, ..a), (width: size.width, height: h), focus-x: focus.at(0), focus-y: focus.at(1), zoom: zoom)
+          }} else {{ image(path, width: 100%, height: h, fit: fit) }}
         }})
+      }} else if crops {{
+        layout(size => crop-image((..a) => image(path, ..a), size, focus-x: focus.at(0), focus-y: focus.at(1), zoom: zoom))
       }} else {{ image(path, width: 100%, height: 100%, fit: fit) }}
     }} else {{ fallback({missing}) }}
   }}
@@ -125,6 +133,7 @@ fn main_source<'a>(has_theme: bool, packs: &PackSet, assets: impl Iterator<Item 
   widgets: by-name({registry}))
 "#,
         svg_field = SVG_FIELD,
+        tint_field = TINT_FIELD,
         error_field = ERROR_FIELD,
         aspect = DEFAULT_SIZE.height / DEFAULT_SIZE.width,
     )
@@ -185,6 +194,8 @@ pub(crate) struct OkuSlidesWorld {
     /// Widgets des packs : fichiers sous /packs/<id>/<dossier>/, assemblage sous /packs/<id>/<dossier>.typ.
     packs: PackSet,
     charts: Charts,
+    /// Recolored copies of assets (`/tints/<key>.png`), made by the render worker.
+    tints: Tints,
     /// Assets par fichier (`/assets/<hex>`). Leur identifiant est l'empreinte
     /// de leur contenu : un asset déjà là n'est jamais recopié.
     assets: HashMap<FileId, Bytes>,
@@ -217,6 +228,7 @@ impl OkuSlidesWorld {
             labels: Labels::default(),
             packs: PackSet::default(),
             charts: Charts::default(),
+            tints: Tints::default(),
             assets: HashMap::new(),
             data,
         })
@@ -251,6 +263,7 @@ impl OkuSlidesWorld {
         }
         crate::tables::sanitize(&mut json, registry);
         self.charts.attach(&mut json, &self.fonts, registry)?;
+        self.attach_tints(&mut json, registry)?;
         self.deck = Bytes::new(serde_json::to_vec(&json).context(DeckJsonSnafu)?);
 
         self.hexes = hexes.into_iter().map(str::to_owned).collect();
@@ -298,9 +311,21 @@ impl OkuSlidesWorld {
     fn redraw_charts(&mut self, registry: &WidgetRegistry) -> Result<(), RenderError> {
         let mut json: serde_json::Value = serde_json::from_slice(&self.deck).context(DeckJsonSnafu)?;
         self.charts.attach(&mut json, &self.fonts, registry)?;
+        self.attach_tints(&mut json, registry)?;
         self.deck = Bytes::new(serde_json::to_vec(&json).context(DeckJsonSnafu)?);
         self.refresh_main();
         Ok(())
+    }
+
+    /// One warning per element whose recolor failed in the last attach.
+    pub(crate) fn tint_diagnostics(&self) -> Vec<Diagnostic> {
+        self.tints.diagnostics()
+    }
+
+    /// Makes the recolored copies the deck asks for, in the theme's colors.
+    fn attach_tints(&mut self, json: &mut serde_json::Value, registry: &WidgetRegistry) -> Result<(), RenderError> {
+        let assets = &self.assets;
+        self.tints.attach(json, registry, |hex| assets.get(&file_id(&format!("/assets/{hex}")).ok()?))
     }
 
     /// Jetons du thème (ou aucun) ; les graphiques du deck courant sont redessinés.
@@ -332,7 +357,8 @@ impl OkuSlidesWorld {
             | self.charts.set_font(font)
             | self.charts.set_text_sizes(tokens.and_then(text_sizes));
         let resized = self.charts.set_measured(boxes);
-        if !(repainted || resized) {
+        let recolored = self.tints.set_colors(tokens.and_then(Colors::of_tokens));
+        if !(repainted || resized || recolored) {
             return Ok(false);
         }
         self.redraw_charts(registry)?;
@@ -396,6 +422,7 @@ impl OkuSlidesWorld {
             message: d.message.to_string(),
             hints: d.hints.iter().map(|h| h.v.to_string()).collect(),
             at,
+            cause: None,
         }
     }
 }
@@ -426,7 +453,7 @@ impl World for OkuSlidesWorld {
         {
             return Ok(theme.clone());
         }
-        if let Some(b) = self.assets.get(&id).or_else(|| self.charts.file(id)) {
+        if let Some(b) = self.assets.get(&id).or_else(|| self.charts.file(id)).or_else(|| self.tints.file(id)) {
             return Ok(b.clone());
         }
         if let Some(b) = self.data.get(&id) {

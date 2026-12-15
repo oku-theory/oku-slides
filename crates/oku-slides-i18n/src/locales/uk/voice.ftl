@@ -51,6 +51,7 @@ voice-action-edit-theme = змінити тему
 voice-action-change-setting = змінити налаштування
 voice-action-change-dictation = змінити диктування
 voice-action-download = завантажити модель
+voice-action-photos = шукати фото в інтернеті
 voice-say-permission = Агент просить дозволу: скажіть «так», щоб дозволити один раз, або «ні».
 voice-say-agent-refused = Агент відхилив запит.
 voice-say-agent-stopped = Агент зупинився.

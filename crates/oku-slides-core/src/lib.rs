@@ -44,6 +44,7 @@ pub mod error;
 mod fields;
 mod figure;
 mod heading_level;
+pub mod illustrations;
 pub mod kinds;
 pub mod knowledge;
 mod layout_profile;

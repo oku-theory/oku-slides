@@ -51,6 +51,7 @@ voice-action-edit-theme = 修改主題
 voice-action-change-setting = 變更設定
 voice-action-change-dictation = 變更聽寫
 voice-action-download = 下載模型
+voice-action-photos = 線上搜尋照片
 voice-say-permission = 代理要求一項權限：說「是」允許一次，或說「不」。
 voice-say-agent-refused = AI 代理拒絕了請求。
 voice-say-agent-stopped = AI 代理已停止。

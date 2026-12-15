@@ -16,6 +16,7 @@ diagnostic = { $level }（{ $place }）：{ $message }
 diagnostic-unplaced = { $level }：{ $message }
 diagnostic-hint = 提示：{ $hint }
 diagnostic-unknown-color = 主题中没有颜色“{ $name }”：改用 ink-muted 绘制
+diagnostic-recolor-failed = 无法为图片重新着色（{ $mode }）：按原样绘制
 render-chart-failed = 无法绘制图表
 
 registry-bad-pack-id = 包标识符无效: { $id }

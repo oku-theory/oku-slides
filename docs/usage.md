@@ -57,6 +57,15 @@ deck's widget packs.
   mode, the Widgets section of the pile opens their code next to a live preview. Rendering runs in a
   separate worker process, bounded in time and memory (`[render]` settings); past
   the limit, the faulty pack is disabled.
+- **Images**: the `base/image` widget frames a picture (`focus_x`, `focus_y`, `zoom`
+  crop around a point), masks it (`circle`, `rounded`, `pill`, `arch`) and recolors it
+  (`duotone` or `soft`, in the theme's colors, cached by image and colors). Instead of a
+  picture it draws one of 11 bundled illustrations (original CC0 drawings in the theme's
+  colors, listed by the agent's `illustrations` tool). The agent can also look for a free
+  photo on Openverse (`photo_search`, `photo_use`; CC0, public domain, or CC BY when it
+  asks): each call first asks you, naming `api.openverse.org` and the words of the search
+  that leave the app, and nothing else is ever contacted. A photo is saved like a pasted
+  image; a CC BY photo keeps its credit line (title, author, license) shown under it.
 
 ## Grid, packs, themes
 

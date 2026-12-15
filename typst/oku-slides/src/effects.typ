@@ -48,3 +48,18 @@
     place(top + left, body)
   })
 })
+
+// An image drawn to fill `size` (a dictionary with `width` and `height`), cropped around a focal
+// point and zoomed. `img` is a function `(..args) => image(…, ..args)`. The image first covers
+// the size (as `fit: "cover"` does), then grows by `zoom` percent (100 to 400), then is placed so
+// that the focal point (`focus-x`, `focus-y`, percent of its width and height, 0 to 100) lies as
+// near the middle of the size as the edges allow: the crop never shows past the image. Call in a
+// context (a `layout` callback).
+#let crop-image(img, size, focus-x: 50, focus-y: 50, zoom: 100) = {
+  let nat = measure(img())
+  let k = calc.max(size.width / nat.width, size.height / nat.height) * calc.clamp(zoom, 100, 400) / 100
+  let (w, h) = (nat.width * k, nat.height * k)
+  let dx = calc.min(calc.max(size.width / 2 - w * calc.clamp(focus-x, 0, 100) / 100, size.width - w), 0pt)
+  let dy = calc.min(calc.max(size.height / 2 - h * calc.clamp(focus-y, 0, 100) / 100, size.height - h), 0pt)
+  box(width: size.width, height: size.height, clip: true, place(top + left, dx: dx, dy: dy, img(width: w, height: h)))
+}

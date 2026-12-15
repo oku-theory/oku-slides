@@ -57,10 +57,19 @@ impl Session {
         let name = self.document_name(doc);
         let mut all: Vec<Warning> = compiled
             .map(|c| {
-                let typst = c.warnings.iter().map(|w| w.localize(&self.localizer));
+                let typst = c.warnings.iter().map(|w| {
+                    // A warning of the renderer about an element is shown on its slide.
+                    let element = w.cause.as_ref().map(oku_slides_render::Cause::element);
+                    let slide = element.and_then(|id| deck.slides.iter().find(|s| s.locate(id).is_some()));
+                    Warning {
+                        slide: slide.map(|s| s.id.clone()),
+                        element: slide.and(element).map(str::to_owned),
+                        text: w.localize(&self.localizer),
+                    }
+                });
                 let tokens = c.layout().tokens.as_ref();
                 let colors = color_warnings::unknown_color_warnings(deck, tokens, &self.localizer);
-                typst.chain(colors).map(|text| Warning { slide: None, element: None, text }).collect()
+                typst.chain(colors.into_iter().map(|text| Warning { slide: None, element: None, text })).collect()
             })
             .unwrap_or_default();
         all.extend(self.deck_issues().into_iter().map(|i| Warning {

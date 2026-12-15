@@ -286,6 +286,7 @@ fn diagnostic_localize_formats_place_and_hints() {
         message: "unknown font".into(),
         hints: vec!["check the family".into()],
         at: None,
+        cause: None,
     };
     let fr = d.localize(&Localizer::new(Some("fr")));
     assert_that!(fr).is_equal_to(

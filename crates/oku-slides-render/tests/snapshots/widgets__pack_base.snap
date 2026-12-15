@@ -610,6 +610,87 @@ expression: registry
           ],
           "default": "cover",
           "bind": null
+        },
+        {
+          "name": "illustration",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "none",
+            "growth",
+            "team",
+            "idea",
+            "launch",
+            "network",
+            "target",
+            "path",
+            "shield",
+            "cloud",
+            "mountains",
+            "waves"
+          ],
+          "default": "none",
+          "bind": null
+        },
+        {
+          "name": "focus_x",
+          "label": null,
+          "type": "number",
+          "min": 0.0,
+          "max": 100.0,
+          "default": 50,
+          "bind": null
+        },
+        {
+          "name": "focus_y",
+          "label": null,
+          "type": "number",
+          "min": 0.0,
+          "max": 100.0,
+          "default": 50,
+          "bind": null
+        },
+        {
+          "name": "zoom",
+          "label": null,
+          "type": "number",
+          "min": 100.0,
+          "max": 400.0,
+          "default": 100,
+          "bind": null
+        },
+        {
+          "name": "mask",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "none",
+            "rounded",
+            "pill",
+            "circle",
+            "arch"
+          ],
+          "default": "none",
+          "bind": null
+        },
+        {
+          "name": "recolor",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "none",
+            "duotone",
+            "soft"
+          ],
+          "default": "none",
+          "bind": null
+        },
+        {
+          "name": "credit",
+          "label": null,
+          "type": "plain",
+          "default": null,
+          "bind": null
         }
       ]
     },

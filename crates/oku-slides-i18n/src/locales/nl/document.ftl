@@ -16,6 +16,7 @@ diagnostic = { $level } ({ $place }): { $message }
 diagnostic-unplaced = { $level }: { $message }
 diagnostic-hint = tip: { $hint }
 diagnostic-unknown-color = het thema heeft geen kleur ‘{ $name }’: die wordt in ink-muted getekend
+diagnostic-recolor-failed = de afbeelding kan niet worden omgekleurd ({ $mode }): ze wordt ongewijzigd getekend
 render-chart-failed = grafiek kon niet worden getekend
 
 registry-bad-pack-id = Ongeldige id van pakket: { $id }

@@ -16,6 +16,7 @@ diagnostic = { $level } ({ $place }): { $message }
 diagnostic-unplaced = { $level }: { $message }
 diagnostic-hint = ইঙ্গিত: { $hint }
 diagnostic-unknown-color = থিমে “{ $name }” রং নেই: এটি ink-muted রঙে আঁকা হয়েছে
+diagnostic-recolor-failed = ছবির রং বদলানো যায়নি ({ $mode }): ছবিটি যেমন আছে তেমনই আঁকা হয়েছে
 render-chart-failed = চার্ট আঁকা যায়নি
 
 registry-bad-pack-id = অবৈধ প্যাক শনাক্তকারী: { $id }

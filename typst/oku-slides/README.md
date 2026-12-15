@@ -236,9 +236,9 @@ slide) are read from the deck's `params`, not from the slide's.
 `render-deck(data, theme: none, image-loader: none, widgets: none)` :
 
 - `image-loader`: function `(element, asset: none, fit: "cover", chart: false,
-  flow: false) => content`, supplied by the host for images (`asset`, `fit`;
+  flow: false, focus: (50, 50), zoom: 100) => content`, supplied by the host for images (`asset`, `fit`;
   `flow: true` sizes a flow image at its proportions, within the available
-  height) and for the charts it draws (`chart: true`); without it, a gray frame.
+  height; `focus` and `zoom` crop a `cover` image with `crop-image`) and for the charts it draws (`chart: true`); without it, a gray frame.
 - `widgets` (required): name → widget dictionary, typically
   `by-name(essentiel + base + pack)`; the core declares no widget, and `none`
   fails with “render-deck: widgets is required”. A `kind`
@@ -350,13 +350,19 @@ the deck warnings.
 `zone-marker`, `grid-frame`, `default-grid`, `_paragraphs`, `_text-args`,
 `_text-over`, the token readers (`color-of`, `size-of`, `space-of`,
 `radius-of`, `stroke-of`, `weight-of`, `font-of`, `leading-of`,
-`list-marker`), `format-number`, `deck-lang` and `soft-shadow`.
+`list-marker`), `format-number`, `deck-lang`, `soft-shadow` and `crop-image`.
 
 `soft-shadow(t, body, color:, blur:, spread:, dx:, dy:, radius:, opacity:)`
 draws a smooth shadow or glow under `body` without changing its size in the
 flow. Typst has no blur, so it stacks translucent layers whose outsets close
 in on the body's edge. `color` is a color or a color token (`ink` by
 default); the shadow shows through a translucent body.
+
+`crop-image(img, size, focus-x:, focus-y:, zoom:)` draws an image over `size`
+(a dictionary with `width` and `height`), cropped as `fit: "cover"` does,
+grown by `zoom` percent (100 to 400) and placed so the focal point (percent of
+the image, default 50, 50) sits as near the middle as the edges allow. `img` is
+a function `(..args) => image(…, ..args)`; call it inside `layout`.
 
 ### Parameter descriptors (`p.*`)
 

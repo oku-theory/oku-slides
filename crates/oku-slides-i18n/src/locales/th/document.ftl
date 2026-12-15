@@ -16,6 +16,7 @@ diagnostic = { $level } ({ $place }): { $message }
 diagnostic-unplaced = { $level }: { $message }
 diagnostic-hint = คำแนะนำ: { $hint }
 diagnostic-unknown-color = ธีมไม่มีสี “{ $name }”: จึงวาดด้วย ink-muted แทน
+diagnostic-recolor-failed = ไม่สามารถเปลี่ยนสีรูปภาพได้ ({ $mode }): จึงวาดตามเดิม
 render-chart-failed = วาดแผนภูมิไม่ได้
 
 registry-bad-pack-id = รหัสแพ็กไม่ถูกต้อง: { $id }

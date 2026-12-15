@@ -139,6 +139,13 @@ pub(crate) enum ToolError {
     Response { source: serde_json::Error, backtrace: Backtrace },
     #[snafu(display("no data has the id {data}"))]
     DataUnknown { data: String, backtrace: Backtrace },
+    /// The photo bank refused or failed: told by kind, never with the service's own words.
+    #[snafu(display("the photo bank refused the call"))]
+    Photo {
+        #[snafu(source(from(crate::PhotoError, Box::new)))]
+        source: Box<crate::PhotoError>,
+        backtrace: Backtrace,
+    },
 }
 
 impl Localize for ToolError {
@@ -148,8 +155,8 @@ impl Localize for ToolError {
             Denied, EmptyDictationChange, EmptyInterface, EmptySpeechChange, HistoryIndex, HistoryNotOpened, Hub,
             ImportExtension, ImportHifiTarget, LastWindow, LayoutMin, LayoutRange, NoBoxTurn, NoFile, NoPack,
             NoPackUpdate, NoTurn, NotPresenting, NotShown, OpenElsewhere, PackChange, PackId, PacksDeckMode,
-            Paragraphs, PathParent, PathRelative, Playbook, PresentSlide, QuitUnsaved, Response, RewriteText, Session,
-            Setting, SettingLocked, TabIndex, TabLimit, TabNoTurn, TabUnused, Task, ThemesDeckMode, TurnOver,
+            Paragraphs, PathParent, PathRelative, Photo, Playbook, PresentSlide, QuitUnsaved, Response, RewriteText,
+            Session, Setting, SettingLocked, TabIndex, TabLimit, TabNoTurn, TabUnused, Task, ThemesDeckMode, TurnOver,
             UndoOpenTurn, UnexpectedAction, UnknownLocale, UnknownTool, UsageBadRange, UsageNoDeck, Voice, Workspace,
         };
         match self {
@@ -237,7 +244,22 @@ impl Localize for ToolError {
             },
             Response { .. } => l.tr("session-response"),
             DataUnknown { data, .. } => l.tr_with("mcp-data-unknown", &[("data", strip_controls(data).into())]),
+            Photo { source, .. } => l.tr(photo_key(source)),
         }
+    }
+}
+
+/// The Fluent key telling the agent why the photo bank said no.
+fn photo_key(e: &crate::PhotoError) -> &'static str {
+    use crate::PhotoError::{
+        BadId, Client, EmptyQuery, LicenseNotAllowed, Malformed, Mismatch, Network, Status, TooLarge,
+    };
+    match e {
+        EmptyQuery { .. } => "mcp-photo-empty-query",
+        BadId { .. } => "mcp-photo-bad-id",
+        TooLarge { .. } => "mcp-photo-too-large",
+        LicenseNotAllowed { .. } => "mcp-photo-license",
+        Network { .. } | Status { .. } | Malformed { .. } | Mismatch { .. } | Client { .. } => "mcp-photo-unavailable",
     }
 }
 

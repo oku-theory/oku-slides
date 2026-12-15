@@ -108,11 +108,13 @@ pub enum ConfirmAction {
     ChangeDictation,
     /// Download a model.
     Download,
+    /// Search or download photos online.
+    Photos,
 }
 
 impl ConfirmAction {
     /// Every action, in declaration order.
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Open,
         Self::Save,
         Self::SaveCopy,
@@ -124,6 +126,7 @@ impl ConfirmAction {
         Self::ChangeSetting,
         Self::ChangeDictation,
         Self::Download,
+        Self::Photos,
     ];
 
     /// The Fluent key of this action's spoken infinitive phrase.
@@ -141,6 +144,7 @@ impl ConfirmAction {
             Self::ChangeSetting => "voice-action-change-setting",
             Self::ChangeDictation => "voice-action-change-dictation",
             Self::Download => "voice-action-download",
+            Self::Photos => "voice-action-photos",
         }
     }
 }

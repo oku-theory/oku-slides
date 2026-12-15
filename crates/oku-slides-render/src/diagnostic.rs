@@ -40,6 +40,31 @@ pub struct Diagnostic {
     /// Fichier, ligne et colonne, s'ils sont connus.
     #[serde(default)]
     pub at: Option<SourceAt>,
+    /// What the renderer itself reports, told in the user's language; `None` for Typst's own.
+    #[serde(default)]
+    pub cause: Option<Cause>,
+}
+
+/// A thing the renderer reports about the deck, beside what Typst says.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Cause {
+    /// The image of an element could not be recolored and is drawn as it is.
+    RecolorFailed {
+        /// The element.
+        element: String,
+        /// The `recolor` choice it asked for.
+        mode: String,
+    },
+}
+
+impl Cause {
+    /// The element the cause is about.
+    #[must_use]
+    pub fn element(&self) -> &str {
+        match self {
+            Self::RecolorFailed { element, .. } => element,
+        }
+    }
 }
 
 impl Localize for Diagnostic {
@@ -48,12 +73,16 @@ impl Localize for Diagnostic {
             Severity::Error => "diagnostic-error",
             Severity::Warning => "diagnostic-warning",
         });
-        let mut out = match &self.place {
-            Some(place) => l.tr_with(
+        let mut out = match (&self.cause, &self.place) {
+            (Some(Cause::RecolorFailed { mode, .. }), _) => {
+                let message = l.tr_with("diagnostic-recolor-failed", &[("mode", mode.as_str().into())]);
+                l.tr_with("diagnostic-unplaced", &[("level", level.into()), ("message", message.into())])
+            }
+            (None, Some(place)) => l.tr_with(
                 "diagnostic",
                 &[("level", level.into()), ("place", place.as_str().into()), ("message", self.message.as_str().into())],
             ),
-            None => {
+            (None, None) => {
                 l.tr_with("diagnostic-unplaced", &[("level", level.into()), ("message", self.message.as_str().into())])
             }
         };
@@ -90,6 +119,7 @@ impl Diagnostic {
             message: message.into(),
             hints: Vec::new(),
             at: None,
+            cause: None,
         }
     }
 }

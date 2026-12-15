@@ -11,6 +11,7 @@ fn diag() -> Diagnostic {
         message: "boom".into(),
         hints: vec!["h".into()],
         at: None,
+        cause: None,
     }
 }
 

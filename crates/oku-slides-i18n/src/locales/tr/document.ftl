@@ -16,6 +16,7 @@ diagnostic = { $level } ({ $place }): { $message }
 diagnostic-unplaced = { $level }: { $message }
 diagnostic-hint = ipucu: { $hint }
 diagnostic-unknown-color = temada “{ $name }” rengi yok: ink-muted ile çiziliyor
+diagnostic-recolor-failed = görsel yeniden renklendirilemiyor ({ $mode }): olduğu gibi çiziliyor
 render-chart-failed = grafik çizilemedi
 
 registry-bad-pack-id = Geçersiz paket tanımlayıcısı: { $id }

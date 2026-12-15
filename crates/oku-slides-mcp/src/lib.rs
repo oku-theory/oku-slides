@@ -36,6 +36,8 @@ mod limits;
 mod lint_reply;
 mod open_tools;
 mod paths;
+mod photo_tools;
+mod photos;
 mod read_tools;
 mod schema_trim;
 mod server;
@@ -65,6 +67,7 @@ pub use hub::{
     HubErrorKind, McpEvent, STATIC_PER_TURN, ShowOutcome, SurfaceAction, SurfaceHub, THREAD_BYTES,
 };
 pub use lexicon::{ConfirmAction, ConfirmAsk, ConfirmVerb, Lexicon, Nav, YesNo};
+pub use photos::{Fetched, Licenses, Openverse, Photo, PhotoError, PhotoSource};
 pub use server::{MAX_TOOL_REQUEST_BYTES, ToolServer};
 pub use settings::{Applied, SettingsPort};
 #[cfg(any(test, feature = "test-support"))]

@@ -270,6 +270,7 @@ const DECK_TOOLS: &[&str] = &[
     "focus",
     "help",
     "history",
+    "illustrations",
     "import",
     "import_diff",
     "import_report",
@@ -292,6 +293,8 @@ const DECK_TOOLS: &[&str] = &[
     "open_theme",
     "pack_update",
     "packs",
+    "photo_search",
+    "photo_use",
     "present",
     "preview_widget",
     "query_preview",
@@ -461,7 +464,7 @@ fn list_for_no_tool_approves_or_postpones_guides(#[case] kind: DocumentKind) {
 }
 
 /// A help tab lists the deck's tools but the usage ones (it belongs to no deck), the undo ones
-/// (read-only) and the knowledge ones (the help has no knowledge base).
+/// (read-only) and the knowledge ones (the help has no knowledge base) and the image ones (it has no slide to fill).
 #[test]
 fn list_for_help_is_the_deck_tools_without_usage_undo_or_knowledge() {
     let mut names: Vec<String> = list_for(DocumentKind::Help).into_iter().map(|t| t.name).collect();
@@ -472,6 +475,7 @@ fn list_for_help_is_the_deck_tools_without_usage_undo_or_knowledge() {
             !matches!(**n, "usage" | "show_usage" | "undo" | "redo" | "undo_turn")
                 && !n.starts_with("knowledge_")
                 && **n != "open_knowledge"
+                && !matches!(**n, "illustrations" | "photo_search" | "photo_use")
         })
         .map(|n| (*n).to_owned())
         .collect();
@@ -649,10 +653,10 @@ fn apply_tool_stays_within_its_size_budget() {
     assert_that!(tool_bytes(&apply)).is_less_than(APPLY_BUDGET);
 }
 
-/// The whole tool list, every kind included. Measured 104,587 bytes (t-1996).
+/// The whole tool list, every kind included. Measured 109,100 bytes (t-1996, t-2188, t-2189).
 #[test]
 fn tool_list_stays_within_its_size_budget() {
-    const LIST_BUDGET: usize = 107_800;
+    const LIST_BUDGET: usize = 109_600;
     let total: usize = list().iter().map(tool_bytes).sum();
     assert_that!(total).is_less_than(LIST_BUDGET);
 }

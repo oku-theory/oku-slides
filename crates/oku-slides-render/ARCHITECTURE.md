@@ -38,7 +38,7 @@ library (no deck text is Typst code); one compiled document gives SVG, PNG and P
   becomes an SVG drawn by `oku-slides-chart`, `/charts/<fingerprint>.svg` (option, resolved dataset, size, font, palette, labels), at its box size (measured at compilation), never scaled, numbers grouped with a separator its font draws; `undrawn_charts` lists those that fail, with a localized reason.
 - `lint` (`lint/`): `lint(deck, lists, layout, thresholds, lang)`, `Finding`s in deck order, a slide's in the rule order below, each rule's own order within (the cap keeps that prefix; equal findings are kept): `underfilled`, `empty_body` (an `essentiel/content` slide whose leaf elements show no text, picture or item, or heading lines only, never in a sparse layout; replaces its `underfilled`; advisory), `overflow`, `overlap`, `placeholder`,
   `title_count`: words from Fluent `lint-count-*` (number words, measures, labels, ranks such as top; digits of any script, also glued to a counter: 5つ) in the deck's language, else `lang`; `param`: a widget param drawn as a fallback, a `ParamFault` per element kind, `lint-param-*`; `placeholder` and `param` read bound lists as the render's `lists` filled them, a pending one skipped); thresholds in `LintThresholds::DEFAULT`.
-- `tables` (private): guard pass before Typst (canonical form, or `null` if invalid); Typst draws the table, no Rust pass. `diagnostic`: localized Typst messages; `palette`: colors.
+- `tables` (private): guard pass before Typst (canonical form, or `null` if invalid); Typst draws the table, no Rust pass. `tints` (private): an `image` element asking a `recolor` (duotone, soft) gets a PNG recolored in Rust with the theme colors (decode limits, asset bytes untrusted), `/tints/<sha256 of asset, mode, colors>.png`, cached, dropped when unasked; piggybacks on `fit_charts` and recompiles if the palette moved. `diagnostic`: localized Typst messages; `palette`: colors.
 
 ## Extension points
 
@@ -47,4 +47,4 @@ library (no deck text is Typst code); one compiled document gives SVG, PNG and P
 
 ## Dependencies
 
-`oku-slides-core`, `oku-slides-i18n`, `oku-slides-chart`, `typst` and its family (`typst-pdf`, `typst-svg`, `typst-render`, `typst-layout`, `typst-assets`); dev: `oku-slides-data`, `oku-slides-pdf`, `speculoos`, `insta`.
+`oku-slides-core`, `oku-slides-i18n`, `oku-slides-chart`, `typst` and its family (`typst-pdf`, `typst-svg`, `typst-render`, `typst-layout`, `typst-assets`), `image`; dev: `oku-slides-data`, `oku-slides-pdf`, `speculoos`, `insta`.

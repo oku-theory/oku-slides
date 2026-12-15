@@ -605,6 +605,81 @@
                 "contain",
                 "stretch"
               ]
+            },
+            {
+              "name": "illustration",
+              "type": "choice",
+              "label": null,
+              "default": "none",
+              "values": [
+                "none",
+                "growth",
+                "team",
+                "idea",
+                "launch",
+                "network",
+                "target",
+                "path",
+                "shield",
+                "cloud",
+                "mountains",
+                "waves"
+              ]
+            },
+            {
+              "name": "focus_x",
+              "type": "number",
+              "label": null,
+              "default": 50,
+              "min": 0,
+              "max": 100
+            },
+            {
+              "name": "focus_y",
+              "type": "number",
+              "label": null,
+              "default": 50,
+              "min": 0,
+              "max": 100
+            },
+            {
+              "name": "zoom",
+              "type": "number",
+              "label": null,
+              "default": 100,
+              "min": 100,
+              "max": 400
+            },
+            {
+              "name": "mask",
+              "type": "choice",
+              "label": null,
+              "default": "none",
+              "values": [
+                "none",
+                "rounded",
+                "pill",
+                "circle",
+                "arch"
+              ]
+            },
+            {
+              "name": "recolor",
+              "type": "choice",
+              "label": null,
+              "default": "none",
+              "values": [
+                "none",
+                "duotone",
+                "soft"
+              ]
+            },
+            {
+              "name": "credit",
+              "type": "plain",
+              "label": null,
+              "default": null,
+              "bind": null
             }
           ]
         },

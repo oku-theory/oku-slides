@@ -77,6 +77,55 @@ impl SettingsPort for MemorySettings {
     }
 }
 
+/// A photo bank with two photos, one CC0 and one CC BY, that notes what it is asked.
+#[derive(Debug, Default)]
+pub struct FakePhotos {
+    /// `(query, licenses)` of each search.
+    pub searches: Mutex<Vec<(String, oku_slides_mcp::Licenses)>>,
+    /// The id of each download.
+    pub fetched: Mutex<Vec<String>>,
+}
+
+/// The id of the CC BY photo of [`FakePhotos`].
+pub const BY_PHOTO: &str = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+
+/// A 1x1 PNG.
+pub fn tiny_png() -> Vec<u8> {
+    use base64::Engine as _;
+    base64::engine::general_purpose::STANDARD
+        .decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+        .unwrap_or_else(|e| panic!("png: {e}"))
+}
+
+#[async_trait::async_trait]
+impl oku_slides_mcp::PhotoSource for FakePhotos {
+    async fn search(
+        &self,
+        query: &str,
+        licenses: oku_slides_mcp::Licenses,
+    ) -> Result<Vec<oku_slides_mcp::Photo>, oku_slides_mcp::PhotoError> {
+        lock(&self.searches).push((query.to_owned(), licenses));
+        Ok(vec![photo(BY_PHOTO, "by")])
+    }
+
+    async fn fetch(&self, id: &str) -> Result<oku_slides_mcp::Fetched, oku_slides_mcp::PhotoError> {
+        lock(&self.fetched).push(id.to_owned());
+        Ok(oku_slides_mcp::Fetched { photo: photo(id, "by"), bytes: tiny_png() })
+    }
+}
+
+fn photo(id: &str, license: &str) -> oku_slides_mcp::Photo {
+    oku_slides_mcp::Photo {
+        id: id.to_owned(),
+        title: "Sunrise".into(),
+        creator: Some("Ana".into()),
+        license: license.to_owned(),
+        credit: "Sunrise / Ana / CC BY 4.0".into(),
+        credit_required: license == "by",
+        landing_url: Some("https://example.org/p/1".into()),
+    }
+}
+
 /// Verrouille un mutex de test, même empoisonné.
 pub fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -197,6 +246,8 @@ pub struct Harness {
     pub localizer: Arc<oku_slides_i18n::Localizer>,
     /// La langue courante de l'interface, à changer à chaud.
     pub live: oku_slides_i18n::LiveLocalizer,
+    /// The photo bank the tools search and download from: a fake, never the network.
+    pub photos: Arc<FakePhotos>,
     /// Le dossier de données : dernier champ, supprimé après la session.
     data: tempfile::TempDir,
 }
@@ -293,6 +344,7 @@ async fn start_on(
     let settings = Arc::new(MemorySettings::default());
     let tabs = Arc::new(RecordingTabs::default());
     let kind = kinds::kind_of(&tab, &session).await;
+    let photos = Arc::new(FakePhotos::default());
     let app = Arc::new(app::FakeApp::default());
     let port: Arc<dyn oku_slides_session::agent::AppPort> = match serve {
         Host::App => app.clone(),
@@ -304,10 +356,11 @@ async fn start_on(
         HostPorts { settings: settings.clone(), tabs: tabs.clone(), workspace, app: port },
         &platform,
         kind,
-    );
+    )
+    .with_photos(photos.clone());
     let cancel = CancellationToken::new();
     let server = ToolServer::start(tools, cancel.clone()).await.unwrap_or_else(|e| panic!("serveur de test : {e}"));
-    Harness { server, hub, voice, session, tab, settings, tabs, cancel, app, localizer, live, data }
+    Harness { server, hub, voice, session, tab, settings, tabs, cancel, app, localizer, live, photos, data }
 }
 
 /// Which host the tools run in: the app (a [`app::FakeApp`]) or the dev server.

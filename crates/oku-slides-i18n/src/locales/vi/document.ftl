@@ -16,6 +16,7 @@ diagnostic = { $level } ({ $place }): { $message }
 diagnostic-unplaced = { $level }: { $message }
 diagnostic-hint = gợi ý: { $hint }
 diagnostic-unknown-color = chủ đề không có màu “{ $name }”: màu này được vẽ bằng ink-muted
+diagnostic-recolor-failed = không thể đổi màu hình ảnh ({ $mode }): hình được vẽ nguyên trạng
 render-chart-failed = không thể vẽ biểu đồ
 
 registry-bad-pack-id = Định danh gói không hợp lệ: { $id }

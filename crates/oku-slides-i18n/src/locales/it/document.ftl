@@ -15,6 +15,7 @@ diagnostic = { $level } ({ $place }): { $message }
 diagnostic-unplaced = { $level }: { $message }
 diagnostic-hint = suggerimento: { $hint }
 diagnostic-unknown-color = il tema non ha il colore «{ $name }»: viene disegnato in ink-muted
+diagnostic-recolor-failed = l’immagine non può essere ricolorata ({ $mode }): viene disegnata così com’è
 render-chart-failed = impossibile disegnare il grafico
 
 registry-bad-pack-id = Identificatore del pacchetto non valido: { $id }

@@ -35,6 +35,7 @@ mod palette;
 mod probe_cache;
 mod registry;
 mod tables;
+mod tints;
 mod views;
 mod widget_probe;
 mod wire;
@@ -55,7 +56,7 @@ use oku_slides_core::{Deck, ResolvedLists, WidgetRegistry};
 
 pub use builtin_packs::{BuiltinPack, builtin_component_defaults, builtin_pack_set, is_never_blamed, is_trusted_pack};
 pub use charts::UndrawnChart;
-pub use diagnostic::{Diagnostic, Severity, SourceAt};
+pub use diagnostic::{Cause, Diagnostic, Severity, SourceAt};
 use error::{BaseRegistrySnafu, CompileSnafu, ImageSnafu, NoPageSnafu, PdfSnafu};
 pub use error::{RegistryError, RegistryErrorKind, RenderError, RenderErrorKind};
 pub use fonts::Fonts;
@@ -427,7 +428,8 @@ impl Renderer {
     /// Fails with the Typst diagnostics if the compilation returns errors.
     pub fn compile(&self) -> Result<Compiled, RenderError> {
         let result = typst::compile::<PagedDocument>(&self.world);
-        let warnings = result.warnings.iter().map(|d| self.world.diagnostic(d)).collect();
+        let mut warnings: Vec<Diagnostic> = result.warnings.iter().map(|d| self.world.diagnostic(d)).collect();
+        warnings.extend(self.world.tint_diagnostics());
         // The memo cache is global and the worker lives on: without eviction it
         // keeps every past render's layouts, and adopting new pack versions ran
         // the worker out of memory (t-2090). Keep what this compile used, which
@@ -608,6 +610,7 @@ impl Compiled {
                     message: d.message.to_string(),
                     hints: d.hints.iter().map(|h| h.v.to_string()).collect(),
                     at: None,
+                    cause: None,
                 })
                 .collect::<Vec<_>>();
             PdfSnafu { diagnostics }.build().into()
