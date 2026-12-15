@@ -5,6 +5,19 @@ All notable changes to Oku Slides are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [13.7.0] - 2026-12-15
+
+### Added
+
+- *(typst,chart,session)* stat sparklines, base/gauge and chart annotations (t-2189, t-2207, t-2208, t-2209, t-2210)
+- *(base)* more space in stat, under the value and between its lines (t-2232)
+- *(session)* quote the request in the deck review only for several items (t-2194)
+- *(render,mcp,session)* images beyond icons, framing, recolor, bundled illustrations and photo bank (t-2188, t-2211, t-2212, t-2213, t-2214, t-2215, t-2216, t-2217)
+
+### Other
+
+- bump install-action past the missing unzip on Windows (t-2231)
+
 ## [13.6.0] - 2026-12-14
 
 ### Added
