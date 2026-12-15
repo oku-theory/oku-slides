@@ -31,6 +31,7 @@ render-page-too-large = Questa slide è troppo grande per l'anteprima (più di {
 render-stale = Il rendering è stato sostituito; riprova
 render-pack-disabled = I widget del pacchetto «{ $pack }» sono disattivati per questa sessione
 render-protocol = Il processo di rendering appartiene a un'altra versione di Oku Slides; riavvia l'applicazione
+render-chart-ink = Questo tema scuro non definisce un colore «{ $color }» utilizzabile: i suoi grafici sarebbero illeggibili
 render-remote = Il processo di rendering non è riuscito a completare la richiesta: { $reason }
 registry-schema-remote = Registro dei widget non valido: { $message }
 probe-not-probed = Non ancora verificato: il tempo concesso ai widget del pacchetto è scaduto. Verrà verificato al prossimo rendering.

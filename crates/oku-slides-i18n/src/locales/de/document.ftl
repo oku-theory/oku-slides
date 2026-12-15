@@ -31,6 +31,7 @@ render-page-too-large = Diese Folie ist zu groß für die Vorschau (mehr als { $
 render-stale = Das Rendern wurde ersetzt; bitte erneut versuchen
 render-pack-disabled = Die Widgets des Pakets „{ $pack }“ sind für diese Sitzung deaktiviert
 render-protocol = Der Rendering-Prozess gehört zu einer anderen Version von Oku Slides; starten Sie die Anwendung neu
+render-chart-ink = Diesem dunklen Design fehlt die nutzbare Farbe „{ $color }“; seine Diagramme wären unleserlich
 render-remote = Der Rendering-Prozess konnte die Anfrage nicht ausführen: { $reason }
 registry-schema-remote = Ungültige Widget-Registry: { $message }
 probe-not-probed = Noch nicht geprüft: Die Zeit für die Widgets des Pakets ist abgelaufen. Die Prüfung folgt beim nächsten Rendern.

@@ -110,9 +110,10 @@
 /// zone : contenu posé en haut à gauche de la zone de corps (repère pour l'app).
 /// grow : corps qui prennent la hauteur restante (voir `_layout`).
 /// tone : "default" | "dark" | "accent" ; la page est peinte en conséquence (fond, textes, en-tête et pied).
+/// variant : "default" | "centered" (titre centré) | "sidebar" (titre dans une colonne à gauche, corps à droite).
 /// wrap : (nom, contenu, style) => contenu ; le widget y pose ses champs.
 #let slide(ctx, title: none, kicker: none, layout: "default", ratio: none, id: none, zone: none, grow: (),
-  tone: "default", wrap: (name, body, style) => body, ..bodies) = context {
+  tone: "default", variant: "default", wrap: (name, body, style) => body, ..bodies) = context {
   let c = config()
   let t = c.tokens
   let tn = _tone(ctx, t, tone)
@@ -127,10 +128,17 @@
     set list(marker: list-marker(t, t.list.marker, tn.accent)) if tn != none
     show link: set text(fill: tn.accent) if tn != none
     show link: it => if tn != none { underline(it) } else { it }
+    let side = variant == "sidebar" and title != none
+    let head = if title != none {
+      let h = _slide-title(ctx, t, title, kicker, wrap, tone: tn)
+      if variant == "centered" { align(center, h) } else { h }
+    }
     grid(
-      rows: if title != none { (auto, 1fr) } else { (1fr,) },
+      rows: if title != none and not side { (auto, 1fr) } else { (1fr,) },
+      columns: if side { (2fr, 3fr) } else { (1fr,) },
       row-gutter: space-of(t, ctx.component.title.gap),
-      ..if title != none { (_slide-title(ctx, t, title, kicker, wrap, tone: tn),) },
+      column-gutter: space-of(t, "xl"),
+      ..if title != none { (head,) },
       block(width: 100%, height: 100%, {
         if zone != none { place(top + left, zone) }
         // Sans titre, surtitre et titre restent atteignables : marqueurs hors flux.
@@ -153,8 +161,9 @@
 
 /// Slide de titre du deck. Les valeurs par défaut viennent des paramètres du deck.
 /// Deux mises en page, choisies par le jeton title-slide.layout du pack.
+/// variant : "default" | "centered" (tout centré) | "top" (titre en haut, bloc de texte en bas).
 #let title-slide(ctx, title: auto, subtitle: auto, author: auto, date: auto, kicker: auto, body: none, id: none,
-  wrap: (name, body, style) => body) = context {
+  variant: "default", wrap: (name, body, style) => body) = context {
   let c = config()
   let t = c.tokens
   let p = c.params
@@ -192,13 +201,14 @@
   if not band {
     page(fill: color-of(t, k.bg), foreground: none, {
       _mark(id)
+      set align(center) if variant == "centered"
       // Colonne pleine largeur (et non `auto`, taillée sur le plus large) : la
       // zone des champs (`aw`) est celle où le titre peut s'étendre en tapant.
       grid(
         columns: (100%,),
         rows: (1fr, auto),
         row-gutter: space-of(t, "xl"),
-        align(bottom + start, fields-stack(
+        align(if variant == "top" { top + start } else if variant == "centered" { horizon + center } else { bottom + start }, fields-stack(
           spacing: space-of(t, "md"),
           bar,
           wrap("kicker", if not _is-empty(kick) { styled(t, t.kicker, kick) },
@@ -244,7 +254,8 @@
 }
 
 /// Slide de chapitre : ouvre une section, alimente le sommaire et l'en-tête.
-#let chapter(ctx, title, subtitle: none, id: none, tone: "default", wrap: (name, body, style) => body) = context {
+/// variant : "default" | "centered" (centré) | "side" (numéro dans une colonne à gauche, titre à droite).
+#let chapter(ctx, title, subtitle: none, id: none, tone: "default", variant: "default", wrap: (name, body, style) => body) = context {
   let c = config()
   let t = c.tokens
   let k = ctx.component.chapter
@@ -259,14 +270,12 @@
   page(fill: bg, foreground: none, _painted(tn, {
     _mark(id)
     set text(fill: ink)
-    align(start + horizon, fields-stack(
-      spacing: space-of(t, "lg"),
-      chapter-counter.step(),
-      ..if pattern != none {
-        (text(size: size-of(t, k.number-size), font: font-of(t, "display"),
-          weight: weight-of(t, "display"),
-          fill: number-color.transparentize(100% - k.number-opacity * 100%), numbering(pattern, chapter-counter.get().first() + 1)),)
-      },
+    let num = if pattern != none {
+      text(size: size-of(t, k.number-size), font: font-of(t, "display"),
+        weight: weight-of(t, "display"),
+        fill: number-color.transparentize(100% - k.number-opacity * 100%), numbering(pattern, chapter-counter.get().first() + 1))
+    }
+    let head = (
       wrap("title", {
         set par(leading: leading-of(t, "tight"))
         _heading(1, title, size: size-of(t, k.title-size), font: font-of(t, "display"),
@@ -275,7 +284,23 @@
         fill: ink, tracking: k.at("title-tracking", default: 0) * 1pt, leading: leading-of(t, "tight"))),
       wrap("subtitle", if not _is-empty(subtitle) { text(size: size-of(t, k.subtitle-size), interp(subtitle, c.vars)) },
         (size: size-of(t, k.subtitle-size))),
-    ))
+    )
+    if variant == "side" {
+      // The number sits alone in a left column, the title and subtitle to its right.
+      align(horizon, grid(columns: (auto, 1fr), column-gutter: space-of(t, "xl"), align: (start + horizon, start + horizon),
+        {
+          chapter-counter.step()
+          num
+        },
+        fields-stack(spacing: space-of(t, "lg"), ..head)))
+    } else {
+      align(if variant == "centered" { center + horizon } else { start + horizon }, fields-stack(
+        spacing: space-of(t, "lg"),
+        chapter-counter.step(),
+        ..if num != none { (num,) },
+        ..head,
+      ))
+    }
   }))
 }
 

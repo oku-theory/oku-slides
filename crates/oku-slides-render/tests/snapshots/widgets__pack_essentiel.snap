@@ -60,6 +60,18 @@ expression: registry
           ],
           "default": "default",
           "bind": null
+        },
+        {
+          "name": "variant",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "default",
+            "centered",
+            "side"
+          ],
+          "default": "default",
+          "bind": null
         }
       ]
     },
@@ -104,6 +116,18 @@ expression: registry
             "default",
             "dark",
             "accent"
+          ],
+          "default": "default",
+          "bind": null
+        },
+        {
+          "name": "variant",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "default",
+            "centered",
+            "sidebar"
           ],
           "default": "default",
           "bind": null
@@ -191,6 +215,18 @@ expression: registry
           "type": "plain",
           "default": null,
           "bind": "organization"
+        },
+        {
+          "name": "variant",
+          "label": null,
+          "type": "choice",
+          "values": [
+            "default",
+            "centered",
+            "top"
+          ],
+          "default": "default",
+          "bind": null
         }
       ]
     },

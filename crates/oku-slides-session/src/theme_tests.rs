@@ -29,20 +29,24 @@ fn theme(name: &str, namespace: &str, created: &str) -> ThemeManifest {
 #[test]
 fn builtin_themes_have_constant_ids_in_order() {
     let ids: Vec<Uuid> = Themes::builtins().iter().map(|b| b.manifest.id).collect();
-    assert_that!(ids).is_equal_to(vec![PAPIER_THEME, PRO_THEME, NEUTRE_THEME]);
+    assert_that!(ids).is_equal_to(vec![PAPIER_THEME, PRO_THEME, NEUTRE_THEME, EDITORIAL_THEME, NOCTURNE_THEME]);
 }
 
 #[test]
-fn builtin_themes_are_papier_pro_neutre_with_namespaces() {
+fn builtin_themes_are_papier_pro_neutre_editorial_nocturne_with_namespaces() {
     let ns: Vec<_> =
         ThemeLibrary::builtin_only().themes().into_iter().map(|t| t.namespace.as_str().to_owned()).collect();
-    assert_that!(ns).is_equal_to(vec!["papier".to_owned(), "pro".to_owned(), "neutre".to_owned()]);
+    assert_that!(ns).is_equal_to(
+        vec!["papier", "pro", "neutre", "editorial", "nocturne"].into_iter().map(str::to_owned).collect::<Vec<_>>(),
+    );
 }
 
 #[rstest::rstest]
 #[case::papier(PAPIER_NAMESPACE, PAPIER_THEME)]
 #[case::pro(PRO_NAMESPACE, PRO_THEME)]
 #[case::neutre(NEUTRE_NAMESPACE, NEUTRE_THEME)]
+#[case::editorial(EDITORIAL_NAMESPACE, EDITORIAL_THEME)]
+#[case::nocturne(NOCTURNE_NAMESPACE, NOCTURNE_THEME)]
 fn builtin_namespace_constants_name_their_builtin(#[case] namespace: &str, #[case] id: Uuid) {
     let found = ThemeLibrary::builtin_only().by_namespace(&ns(namespace)).map(|s| s.manifest.id);
     assert_that!(found).is_equal_to(Some(id));
@@ -51,21 +55,21 @@ fn builtin_namespace_constants_name_their_builtin(#[case] namespace: &str, #[cas
 #[test]
 fn builtin_themes_extend_nothing() {
     let extends: Vec<usize> = Themes::builtins().iter().map(|b| b.manifest.extends.len()).collect();
-    assert_that!(extends).is_equal_to(vec![0, 0, 0]);
+    assert_that!(extends).is_equal_to(vec![0, 0, 0, 0, 0]);
 }
 
 #[test]
 fn builtin_theme_is_current_and_listed_first() {
     let (lib, _dir) = temp_theme_library();
     let names: Vec<String> = lib.themes().into_iter().map(|t| t.name).collect();
-    assert_that!(names).is_equal_to(vec!["Papier".to_owned(), "Pro".to_owned(), "Neutre".to_owned()]);
+    assert_that!(names).is_equal_to(["Papier", "Pro", "Neutre", "Editorial", "Nocturne"].map(str::to_owned).to_vec());
 }
 
 #[test]
 fn themes_flags_builtin_and_default() {
     let (lib, _dir) = temp_theme_library();
     let flags: Vec<(bool, bool)> = lib.themes().iter().map(|t| (t.builtin, t.default)).collect();
-    assert_that!(flags).is_equal_to(vec![(true, true), (true, false), (true, false)]);
+    assert_that!(flags).is_equal_to(vec![(true, true), (true, false), (true, false), (true, false), (true, false)]);
 }
 
 #[test]
@@ -86,9 +90,9 @@ fn themes_lists_user_themes_after_builtins_by_lowercase_name() {
     }
     let infos = lib.themes();
     let names: Vec<&str> = infos.iter().map(|t| t.name.as_str()).collect();
-    assert_that!(names).is_equal_to(vec!["Papier", "Pro", "Neutre", "Abeille", "zèbre"]);
-    assert_that!(infos[3].builtin).is_false();
-    assert_that!(infos[3].namespace.as_str()).is_equal_to("abeille");
+    assert_that!(names).is_equal_to(vec!["Papier", "Pro", "Neutre", "Editorial", "Nocturne", "Abeille", "zèbre"]);
+    assert_that!(infos[5].builtin).is_false();
+    assert_that!(infos[5].namespace.as_str()).is_equal_to("abeille");
 }
 
 #[test]
@@ -143,6 +147,8 @@ fn shipped_of(ns: &str) -> Vec<&'static str> {
 #[case::papier(PAPIER_NAMESPACE)]
 #[case::pro(PRO_NAMESPACE)]
 #[case::neutre(NEUTRE_NAMESPACE)]
+#[case::editorial(EDITORIAL_NAMESPACE)]
+#[case::nocturne(NOCTURNE_NAMESPACE)]
 fn builtin_theme_current_version_is_listed_as_shipped(#[case] ns: &str) {
     let current = Themes::builtins().iter().find(|b| b.manifest.namespace.as_str() == ns).unwrap();
     let hex = current.version.hex().to_owned();
@@ -155,7 +161,7 @@ fn builtin_theme_current_version_is_listed_as_shipped(#[case] ns: &str) {
 fn shipped_theme_versions_every_line_is_a_builtin_namespace_and_a_digest() {
     let text = include_str!("../../../typst/oku-slides/themes/versions.txt");
     let lines: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
-    let builtin = [PAPIER_NAMESPACE, PRO_NAMESPACE, NEUTRE_NAMESPACE];
+    let builtin = [PAPIER_NAMESPACE, PRO_NAMESPACE, NEUTRE_NAMESPACE, EDITORIAL_NAMESPACE, NOCTURNE_NAMESPACE];
     let well_formed = |l: &&&str| {
         l.split_once(' ').is_some_and(|(ns, hex)| {
             builtin.contains(&ns) && hex.len() == 64 && hex.bytes().all(|b| b.is_ascii_hexdigit())
@@ -184,6 +190,8 @@ fn builtin_themes_have_the_previous_shipped_version_as_parent() {
 #[case::papier(PAPIER_NAMESPACE)]
 #[case::pro(PRO_NAMESPACE)]
 #[case::neutre(NEUTRE_NAMESPACE)]
+#[case::editorial(EDITORIAL_NAMESPACE)]
+#[case::nocturne(NOCTURNE_NAMESPACE)]
 fn relation_of_shipped_theme_versions_is_ancestor_of_the_current(#[case] namespace: &str) {
     let lib = ThemeLibrary::builtin_only();
     let current = Themes::builtins().iter().find(|b| b.manifest.namespace.as_str() == namespace).unwrap();
@@ -201,7 +209,12 @@ fn relation_of_shipped_theme_versions_is_ancestor_of_the_current(#[case] namespa
 fn relation_of_another_namespace_shipped_theme_version_is_sibling() {
     let lib = ThemeLibrary::builtin_only();
     let pro = Themes::builtins().iter().find(|b| b.manifest.id == PRO_THEME).unwrap();
-    for hex in shipped_of(PAPIER_NAMESPACE).into_iter().chain(shipped_of(NEUTRE_NAMESPACE)) {
+    for hex in shipped_of(PAPIER_NAMESPACE)
+        .into_iter()
+        .chain(shipped_of(NEUTRE_NAMESPACE))
+        .chain(shipped_of(EDITORIAL_NAMESPACE))
+        .chain(shipped_of(NOCTURNE_NAMESPACE))
+    {
         let other = PackVersion::from_hex(hex).unwrap();
         asserting(&format!("{hex} under pro"))
             .that(&lib.relation(PRO_THEME, &other, &pro.version))

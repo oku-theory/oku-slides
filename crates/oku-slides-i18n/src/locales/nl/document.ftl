@@ -32,6 +32,7 @@ render-page-too-large = Deze dia is te groot voor de voorvertoning (meer dan { $
 render-stale = De render is vervangen; probeer het opnieuw
 render-pack-disabled = De widgets van pakket “{ $pack }” zijn uitgeschakeld voor deze sessie
 render-protocol = Het renderproces hoort bij een andere versie van Oku Slides; start de applicatie opnieuw
+render-chart-ink = Dit donkere thema heeft geen bruikbare kleur “{ $color }”, dus de grafieken zouden onleesbaar zijn
 render-remote = Het renderproces kon het verzoek niet uitvoeren: { $reason }
 registry-schema-remote = Ongeldig widgetregister: { $message }
 probe-not-probed = Nog niet gecontroleerd: de tijd voor de widgets van het pakket is op. Dit gebeurt bij de volgende weergave.

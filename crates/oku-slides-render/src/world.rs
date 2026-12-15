@@ -18,7 +18,7 @@ use snafu::ResultExt;
 use oku_slides_chart::ChartLabels;
 use oku_slides_i18n::Localizer;
 
-use crate::charts::{Charts, DEFAULT_SIZE, ERROR_FIELD, SVG_FIELD, UndrawnChart, text_sizes};
+use crate::charts::{Charts, DEFAULT_SIZE, ERROR_FIELD, SVG_FIELD, UndrawnChart, chart_ink, text_sizes};
 use crate::diagnostic::{Diagnostic, Severity, SourceAt};
 use crate::error::{DeckJsonSnafu, PathSnafu, RenderError};
 use crate::fonts::Fonts;
@@ -53,6 +53,8 @@ const LIBRARY_DATA: &[(&str, &[u8])] = &[
     ("themes/papier.json", include_bytes!("../../../typst/oku-slides/themes/papier.json")),
     ("themes/pro.json", include_bytes!("../../../typst/oku-slides/themes/pro.json")),
     ("themes/neutre.json", include_bytes!("../../../typst/oku-slides/themes/neutre.json")),
+    ("themes/editorial.json", include_bytes!("../../../typst/oku-slides/themes/editorial.json")),
+    ("themes/nocturne.json", include_bytes!("../../../typst/oku-slides/themes/nocturne.json")),
 ];
 
 pub(crate) fn file_id(path: &str) -> Result<FileId, RenderError> {
@@ -353,9 +355,11 @@ impl OkuSlidesWorld {
     ) -> Result<bool, RenderError> {
         let palette = tokens.map(chart_palette).unwrap_or_default();
         let font = tokens.and_then(body_font);
+        let ink = tokens.map(chart_ink).transpose()?.flatten();
         let repainted = self.charts.set_palette(palette)
             | self.charts.set_font(font)
-            | self.charts.set_text_sizes(tokens.and_then(text_sizes));
+            | self.charts.set_text_sizes(tokens.and_then(text_sizes))
+            | self.charts.set_ink(ink);
         let resized = self.charts.set_measured(boxes);
         let recolored = self.tints.set_colors(tokens.and_then(Colors::of_tokens));
         if !(repainted || resized || recolored) {

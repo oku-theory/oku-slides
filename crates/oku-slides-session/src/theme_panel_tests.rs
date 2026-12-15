@@ -375,7 +375,12 @@ fn host_theme_add_select_excludes_listed_and_own() {
     let add = &c["extends-add"];
     let options: Vec<String> =
         add["options"].as_array().unwrap().iter().map(|o| o["id"].as_str().unwrap().to_owned()).collect();
-    assert_that!(options).is_equal_to(vec!["pro".to_owned(), "neutre".to_owned()]);
+    assert_that!(options).is_equal_to(vec![
+        "pro".to_owned(),
+        "neutre".to_owned(),
+        "editorial".to_owned(),
+        "nocturne".to_owned(),
+    ]);
     assert_that!(add["action"]["event"]["context"].clone())
         .is_equal_to(json!({"edit": "add", "theme": {"path": "/extends_add"}}));
 }

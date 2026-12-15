@@ -87,7 +87,7 @@ async fn deck_outline_names_the_deck_theme_and_lists_the_themes() {
     assert_that!(outline["theme"])
         .is_equal_to(serde_json::json!({ "namespace": oku_slides_session::PAPIER_NAMESPACE, "name": "Papier" }));
     let names: Vec<&str> = outline["themes"].as_array().unwrap().iter().filter_map(|t| t["name"].as_str()).collect();
-    assert_that!(names).is_equal_to(vec!["Papier", "Pro", "Neutre"]);
+    assert_that!(names).is_equal_to(vec!["Papier", "Pro", "Neutre", "Editorial", "Nocturne"]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

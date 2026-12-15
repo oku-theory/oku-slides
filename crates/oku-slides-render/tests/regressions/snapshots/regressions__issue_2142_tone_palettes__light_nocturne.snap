@@ -1,0 +1,69 @@
+---
+source: crates/oku-slides-render/tests/regressions/issue_2142_tone_palettes.rs
+expression: "pages.join(\"\\n\")"
+---
+page 0
+path fill #0f1115
+use fill #c8a45d
+path fill #c8a45d
+use fill #ece7dc
+path fill #c8a45d
+use fill #14110a
+use fill #9d9a92
+page 1
+path fill #0f1115
+use fill #c8a45d
+path fill #c8a45d
+use fill #ece7dc
+path fill #ece7dc
+use fill #181b22
+use fill #9d9a92
+page 2
+path fill #0f1115
+use fill #c8a45d
+path fill #c8a45d
+use fill #ece7dc
+path fill #181b22
+path fill #c8a45d
+use fill #ece7dc
+use fill #9d9a92
+page 3
+path fill #0f1115
+use fill #c8a45d
+path fill #c8a45d
+use fill #ece7dc
+use fill #c8a45d
+use fill #ece7dc
+path fill #c8a45d
+use fill #c8a45d
+use fill #9d9a92
+page 4
+path fill #0f1115
+use fill #c8a45d
+path fill #c8a45d
+use fill #ece7dc
+use fill #c8a45d
+path fill #181b22
+path fill #c8a45d
+use fill #9d9a92
+page 5
+path fill #0f1115
+use fill #c8a45d
+path fill #c8a45d
+use fill #ece7dc
+path fill #181b22
+path stroke #2a2e38
+path fill #c8a45d
+use fill #ece7dc
+path fill #181b22
+path stroke #2a2e38
+use fill #9d9a92
+page 6
+path fill #0f1115
+use fill #c8a45d
+path fill #c8a45d
+use fill #ece7dc
+path fill #ece7dc
+path fill #181b22
+path fill #ece7dc
+use fill #9d9a92

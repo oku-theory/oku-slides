@@ -250,8 +250,9 @@ pub use search::SearchHit;
 pub use tab_document::TabDocument;
 pub use tag_rows::{TagListed, TagRead};
 pub use theme::{
-    DEFAULT_THEME, NEUTRE_NAMESPACE, NEUTRE_THEME, PAPIER_NAMESPACE, PAPIER_THEME, PRO_NAMESPACE, PRO_THEME, ThemeInfo,
-    ThemeLibrary, ThemeManifest, Themes,
+    DEFAULT_THEME, EDITORIAL_NAMESPACE, EDITORIAL_THEME, NEUTRE_NAMESPACE, NEUTRE_THEME, NOCTURNE_NAMESPACE,
+    NOCTURNE_THEME, PAPIER_NAMESPACE, PAPIER_THEME, PRO_NAMESPACE, PRO_THEME, ThemeInfo, ThemeLibrary, ThemeManifest,
+    Themes,
 };
 pub use theme_edit::{ThemeEdit, ThemeEditView, ThemeParentView};
 pub use theme_extends::ExtendsEdit;

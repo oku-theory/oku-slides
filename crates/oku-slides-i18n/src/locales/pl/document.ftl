@@ -32,6 +32,7 @@ render-page-too-large = Ten slajd jest za duży na podgląd (ponad { $mib } MiB,
 render-stale = Renderowanie zostało zastąpione; spróbuj ponownie
 render-pack-disabled = Widżety pakietu „{ $pack }” są wyłączone w tej sesji
 render-protocol = Proces renderowania pochodzi z innej wersji Oku Slides; uruchom aplikację ponownie
+render-chart-ink = Ten ciemny motyw nie ma użytecznego koloru „{ $color }”, więc jego wykresy byłyby nieczytelne
 render-remote = Proces renderowania nie mógł wykonać żądania: { $reason }
 registry-schema-remote = Nieprawidłowy rejestr widżetów: { $message }
 probe-not-probed = Jeszcze niesprawdzony: skończył się czas przeznaczony na widżety pakietu. Zostanie sprawdzony przy następnym renderowaniu.

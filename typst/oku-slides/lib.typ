@@ -13,6 +13,8 @@
 #let papier = json("themes/papier.json").tokens
 #let pro = json("themes/pro.json").tokens
 #let neutre = json("themes/neutre.json").tokens
+#let editorial = json("themes/editorial.json").tokens
+#let nocturne = json("themes/nocturne.json").tokens
 
 // Widgets : pour déclarer ceux d'un pack (`#import "/oku-slides/lib.typ": widget, field, fields-stack, list-item, params as p`).
 #import "src/params.typ" as params

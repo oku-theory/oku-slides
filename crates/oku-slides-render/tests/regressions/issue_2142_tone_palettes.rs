@@ -67,14 +67,18 @@ fn titled(tone: &str) -> Value {
 }
 
 /// The marks a titled slide (`titled`) of `theme` draws with the palette `p`, as `marks` lists them: page,
-/// kicker, title rule (pro only), title, then header and footer.
+/// kicker, title rule (pro, editorial and nocturne), title, then header and footer (editorial rules them).
 fn chrome_marks(theme: &str, p: &Palette) -> Vec<String> {
     let mut want = vec![format!("path fill {}", p.bg), format!("use fill {}", p.accent)];
-    if theme == "pro" {
+    if matches!(theme, "pro" | "editorial" | "nocturne") {
         want.push(format!("path fill {}", p.accent));
     }
     want.push(format!("use fill {}", p.ink));
     want.push(format!("use fill {}", p.muted));
+    if theme == "editorial" {
+        want.push(format!("path stroke {}", p.muted));
+        want.push(format!("use fill {}", p.muted));
+    }
     // `marks` merges consecutive equal marks: a palette whose keys share a color draws fewer runs.
     want.dedup();
     want
@@ -97,7 +101,7 @@ fn contrast_of_black_on_white_is_21() {
 
 #[rstest]
 fn tone_palette_meets_the_targets(
-    #[values("neutre", "papier", "pro")] theme: &str,
+    #[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str,
     #[values("dark", "accent")] tone: &str,
 ) {
     let p = tone_palette(theme, tone, None);
@@ -112,14 +116,14 @@ fn tone_palette_meets_the_targets(
 }
 
 #[rstest]
-fn panel_pairs_meet_the_targets(#[values("neutre", "papier", "pro")] theme: &str) {
+fn panel_pairs_meet_the_targets(#[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str) {
     let (ink, surface) = (theme_color(Some(theme), "ink"), theme_color(Some(theme), "surface"));
     asserting(&format!("{theme} panels")).that(&failing_pairs(&[("ink on surface", &ink, &surface, TEXT)])).is_empty();
 }
 
 #[rstest]
 fn rendered_chrome_matches_the_palette(
-    #[values("neutre", "papier", "pro")] theme: &str,
+    #[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str,
     #[values("dark", "accent")] tone: &str,
 ) {
     let svg = render(theme, &titled(tone), None).remove(0);
@@ -143,7 +147,7 @@ fn deck_token_override_flows_into_the_palette(#[values("dark", "accent")] tone: 
 
 #[rstest]
 fn painted_slide_without_title_renders(
-    #[values("neutre", "papier", "pro")] theme: &str,
+    #[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str,
     #[values("dark", "accent")] tone: &str,
 ) {
     let body = json!([{ "runs": [{ "t": "Un" }], "list": "bullet" }, { "runs": [{ "t": "Deux" }], "list": "bullet" }]);
@@ -157,7 +161,7 @@ fn painted_slide_without_title_renders(
 
 #[rstest]
 fn painted_chapter_uses_the_palette(
-    #[values("neutre", "papier", "pro")] theme: &str,
+    #[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str,
     #[values("dark", "accent")] tone: &str,
 ) {
     let slides = json!([{ "id": "c", "kind": essentiel::CHAPTER, "params": { "tone": tone, "title": "Chapitre" } }]);
@@ -168,7 +172,7 @@ fn painted_chapter_uses_the_palette(
 }
 
 #[rstest]
-fn bar_fill_reads_on_its_track(#[values("neutre", "papier", "pro")] theme: &str) {
+fn bar_fill_reads_on_its_track(#[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str) {
     // The fill the theme's `component.base.bar.fill` resolves to: the render must draw it on the track.
     let (fill, track) = (component_color(theme, "base", &["bar", "fill"]), theme_color(Some(theme), "surface"));
     let mut failing: Vec<String> = Vec::new();
@@ -191,7 +195,7 @@ fn bar_fill_reads_on_its_track(#[values("neutre", "papier", "pro")] theme: &str)
 }
 
 #[rstest]
-fn light_slide_colours_are_unchanged(#[values("neutre", "papier", "pro")] theme: &str) {
+fn light_slide_colours_are_unchanged(#[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str) {
     let rich = |t: &str| json!([{ "runs": [{ "t": t }] }]);
     let widgets = [
         (base::CALLOUT, json!({ "tone": "accent", "icon": "info", "text": rich("Accent") })),
@@ -233,7 +237,7 @@ fn light_slide_colours_are_unchanged(#[values("neutre", "papier", "pro")] theme:
 
 #[rstest]
 fn surface_panels_are_edged_in_the_page_ink(
-    #[values("neutre", "papier", "pro")] theme: &str,
+    #[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str,
     #[values("dark", "accent")] tone: &str,
     #[values("flow", "process", "before-after", "chart", "callout-accent", "callout-dark")] widget: &str,
 ) {
@@ -255,7 +259,7 @@ fn surface_panels_are_edged_in_the_page_ink(
 
 #[rstest]
 fn the_before_after_arrow_takes_the_page_ink(
-    #[values("neutre", "papier", "pro")] theme: &str,
+    #[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str,
     #[values("dark", "accent")] tone: &str,
 ) {
     let rich = |t: &str| json!([{ "runs": [{ "t": t }] }]);

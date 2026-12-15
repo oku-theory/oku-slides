@@ -15,7 +15,8 @@ use crate::library_kind::LibraryKind;
 use crate::pack::{BASE_PACK, ESSENTIEL_PACK, PackManifest};
 use crate::test_support::{builtin, fresh_dir, ns, opened_on};
 use crate::theme::{
-    NEUTRE_NAMESPACE, PAPIER_NAMESPACE, PAPIER_THEME, PRO_NAMESPACE, ThemeManifest, Themes, shipped_theme_versions,
+    EDITORIAL_NAMESPACE, NEUTRE_NAMESPACE, NOCTURNE_NAMESPACE, PAPIER_NAMESPACE, PAPIER_THEME, PRO_NAMESPACE,
+    ThemeManifest, Themes, shipped_theme_versions,
 };
 
 /// The manifest of built-in pack `id`.
@@ -46,6 +47,8 @@ fn builtin_pack_has_both_guides(#[case] id: Uuid) {
 #[case::papier("papier")]
 #[case::pro("pro")]
 #[case::neutre("neutre")]
+#[case::editorial("editorial")]
+#[case::nocturne("nocturne")]
 fn builtin_theme_has_both_guides(#[case] ns: &str) {
     let m = builtin_theme_manifest(ns);
     assert_that!((m.guides.edit.is_empty(), m.guides.use_.is_empty())).is_equal_to((false, false));
@@ -58,6 +61,8 @@ fn builtin_theme_has_both_guides(#[case] ns: &str) {
 #[case::papier(builtin_theme_manifest(PAPIER_NAMESPACE).guides)]
 #[case::pro(builtin_theme_manifest(PRO_NAMESPACE).guides)]
 #[case::neutre(builtin_theme_manifest(NEUTRE_NAMESPACE).guides)]
+#[case::editorial(builtin_theme_manifest(EDITORIAL_NAMESPACE).guides)]
+#[case::nocturne(builtin_theme_manifest(NOCTURNE_NAMESPACE).guides)]
 fn builtin_guides_fit_the_default_limit(#[case] guides: oku_slides_core::Guides) {
     let longest = guides.edit.chars().count().max(guides.use_.chars().count());
     assert_that!(longest).is_less_than(5500);

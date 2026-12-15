@@ -86,7 +86,7 @@ deck's widget packs.
   written to the layout's example at once (one undo step), and saving only saves the
   pack's name. Slides cannot be added, removed or moved there. A built-in pack is saved as a copy; a deck-only pack's tab is linked to its deck; “Done” closes the tab.
 - **Themes**: a theme is a set of design tokens (colors, fonts, sizes, margins, components),
-  versioned like packs. Papier, Pro and Neutre are built in (`typst/oku-slides/themes/*.json`);
+  versioned like packs. Papier, Pro, Neutre, Editorial and Nocturne are built in (`typst/oku-slides/themes/*.json`);
   user themes go to the `themes/` folder of the app data. A theme has a namespace and an ordered
   `extends` list (parents first, later ones win, cycles refused). The agent picks the deck's
   theme; the deck pins it and its whole `extends` closure, and a received file keeps its own

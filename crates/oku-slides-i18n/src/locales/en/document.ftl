@@ -31,6 +31,7 @@ render-page-too-large = This slide is too large to preview (more than { $mib } M
 render-stale = The render was replaced; try again
 render-pack-disabled = The widgets of pack “{ $pack }” are disabled for this session
 render-protocol = The rendering process belongs to another version of Oku Slides; restart the application
+render-chart-ink = This dark theme sets no usable color “{ $color }”, so its charts would be unreadable
 render-remote = The rendering process could not complete the request: { $reason }
 registry-schema-remote = Invalid widget registry: { $message }
 probe-not-probed = Not checked yet: the time allowed for the pack's widgets ran out. It will be checked at the next render.

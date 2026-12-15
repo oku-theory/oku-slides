@@ -186,7 +186,7 @@ fn import_hifi_leaves_the_pack_and_theme_libraries_untouched() {
     let id = imported.sources.deck().layouts.get(&Namespace::deck_layouts()).unwrap().id;
     assert_that!(library.current_version(id)).is_none();
     let themes = ThemeLibrary::user(&platform(settings_on(data.path())));
-    assert_that!(themes.entries().len()).is_equal_to(3);
+    assert_that!(themes.entries().len()).is_equal_to(5);
 }
 
 #[test]

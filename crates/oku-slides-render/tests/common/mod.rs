@@ -348,7 +348,7 @@ pub fn fills(svg: &str) -> Vec<String> {
 }
 
 /// Les thèmes intégrés, par espace de noms (fichiers `typst/oku-slides/themes/<nom>.json`).
-pub const BUILTIN_THEMES: [&str; 3] = ["papier", "pro", "neutre"];
+pub const BUILTIN_THEMES: [&str; 5] = ["papier", "pro", "neutre", "editorial", "nocturne"];
 
 /// Le `theme.json` d'un thème intégré (`papier`, `pro`, `neutre`), lu dans la bibliothèque Typst.
 fn theme_json(name: &str) -> String {

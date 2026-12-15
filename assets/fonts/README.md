@@ -10,7 +10,8 @@ ne contient que des pointeurs texte et le rendu n'a plus ses polices.
 | --- | --- | --- |
 | Newsreader | `newsreader-latin-standard-*.ttf` | papier (titres, contenu) |
 | Instrument Sans | `instrument-sans-latin-standard-*.ttf` | papier (texte) |
-| Inter | `inter-*.ttf` | pro |
+| Inter | `inter-*.ttf` | pro, nocturne |
+| Playfair Display | `playfair-display-{400,700,900,400-italic,700-italic}.ttf` (SIL OFL: `playfair-display-OFL.txt`) | editorial (titres) |
 | Noto Sans Arabic | `noto-sans-arabic-{400,700}.ttf` | tous (alphabet arabe) |
 | Noto Sans Devanagari, Bengali, Thai | `noto-sans-{devanagari,bengali,thai}-{400,700}.ttf` | tous (hindi, bengali, thaï) |
 | Noto Sans JP, SC, TC, KR | `noto-sans-{jp,sc,tc,kr}-{400,700}.otf` | tous (japonais, chinois, coréen) |

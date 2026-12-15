@@ -30,7 +30,7 @@ Design decisions: [`adr/`](adr/README.md). Contributor and agent rules: [`AGENTS
 | `src-tauri` | Tauri 2 desktop app |
 | `ui` | React + TypeScript interface (Papier design system) |
 | `assets/fonts` | Bundled fonts (Newsreader, Instrument Sans, Inter; Noto Sans/Serif for non-Latin scripts; Carlito, Caladea, Liberation as metric-compatible substitutes for imports), in Git LFS |
-| `typst/oku-slides` | Typst slide library (structure, default tokens, built-in packs `base` (widgets) and `essentiel` (slide layouts), built-in `papier`, `pro` and `neutre` themes as JSON, each with a namespace and an ordered `extends`) |
+| `typst/oku-slides` | Typst slide library (structure, default tokens, built-in packs `base` (widgets) and `essentiel` (slide layouts), built-in `papier`, `pro`, `neutre`, `editorial` and `nocturne` themes as JSON, each with a namespace and an ordered `extends`) |
 | `fixtures/` | Sample decks, agent scripts, import, dictation and widget samples |
 | `docs/aide/` | In-app help: one JSON deck per language (fr, en), compiled into the app, opened read-only (⌘?) |
 | `docs/adr/` | Architecture decision records |

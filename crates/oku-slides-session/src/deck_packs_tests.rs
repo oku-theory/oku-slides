@@ -477,7 +477,7 @@ fn deck_packs_theme_lists_the_library_themes() {
     let s = session();
     let view = s.deck_packs().unwrap();
     let choices: Vec<&str> = view.theme.choices.iter().map(|(n, _)| n.as_str()).collect();
-    assert_that!(choices).is_equal_to(vec!["papier", "pro", "neutre"]);
+    assert_that!(choices).is_equal_to(vec!["papier", "pro", "neutre", "editorial", "nocturne"]);
     assert_that!((view.theme.active.as_str(), view.theme.overrides)).is_equal_to(("papier", 0));
 }
 

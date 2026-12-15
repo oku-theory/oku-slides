@@ -61,6 +61,30 @@ static REGISTERED: Mutex<Option<HashSet<String>>> = Mutex::new(None);
 /// Police des graphiques quand les jetons n'en donnent pas.
 const DEFAULT_FONT: &str = "Libertinus Serif";
 
+/// Text and line colors of a chart on a dark deck, taken from the theme's colors.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ChartInk {
+    text: String,
+    muted: String,
+    axis: String,
+}
+
+/// Chart ink of tokens whose `app.scheme` is `dark`; `None` keeps the engine's dark-on-light colors.
+///
+/// A dark deck needs light chart text, or titles, ticks and labels vanish on the page. Light themes
+/// set no scheme or `light` and keep the defaults, so their charts do not change. A dark theme
+/// without a usable `ink`, `ink-muted` or `rule` color is an error, never a dark-on-dark chart.
+pub(crate) fn chart_ink(tokens: &Json) -> Result<Option<ChartInk>, RenderError> {
+    if tokens.pointer("/app/scheme").and_then(Json::as_str) != Some("dark") {
+        return Ok(None);
+    }
+    let colors = tokens.get("color").and_then(Json::as_object);
+    let pick = |name: &str| {
+        colors.and_then(|c| crate::palette::resolve_color(c, c.get(name)?)).ok_or_else(|| RenderError::chart_ink(name))
+    };
+    Ok(Some(ChartInk { text: pick("ink")?, muted: pick("ink-muted")?, axis: pick("rule")? }))
+}
+
 /// Tailles des textes des graphiques, en pt, tirées des jetons `size`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct TextSizes {
@@ -94,6 +118,8 @@ pub(crate) struct Charts {
     font: Option<String>,
     /// Tailles de texte du thème ; aucune = celles par défaut du moteur.
     text: Option<TextSizes>,
+    /// Light text and lines of a dark theme; none = the engine's defaults.
+    ink: Option<ChartInk>,
     /// Taille de la boîte des graphiques sans cadre, relevée à la compilation.
     measured: HashMap<String, Size>,
     /// Taille du dessin de chaque graphique du deck courant, par élément.
@@ -146,6 +172,13 @@ impl Charts {
     pub(crate) fn set_text_sizes(&mut self, text: Option<TextSizes>) -> bool {
         let changed = text != self.text;
         self.text = text;
+        changed
+    }
+
+    /// Chart ink of a dark theme (`chart_ink`). It enters the fingerprint; `true` if it changed.
+    pub(crate) fn set_ink(&mut self, ink: Option<ChartInk>) -> bool {
+        let changed = ink != self.ink;
+        self.ink = ink;
         changed
     }
 
@@ -263,6 +296,12 @@ impl Charts {
             theme.legend_size = t.body;
             theme.axis_size = t.body;
             theme.label_size = t.body;
+        }
+        if let Some(ink) = &self.ink {
+            theme.text.clone_from(&ink.text);
+            theme.text_muted.clone_from(&ink.muted);
+            theme.axis.clone_from(&ink.axis);
+            theme.grid.clone_from(&ink.axis);
         }
         theme
     }

@@ -32,6 +32,7 @@ render-page-too-large = 此幻灯片过大，无法预览（超过 { $mib } MiB�
 render-stale = 渲染已被替换，请重试
 render-pack-disabled = “{ $pack }”包的小组件在本次会话中已停用
 render-protocol = 渲染进程属于另一个版本的 Oku Slides，请重新启动应用程序
+render-chart-ink = 此深色主题没有可用的颜色“{ $color }”，其图表将无法阅读
 render-remote = 渲染进程无法完成该请求：{ $reason }
 registry-schema-remote = 小组件注册表无效：{ $message }
 probe-not-probed = 尚未检查：分配给该包小组件的时间已用完，将在下次渲染时检查。

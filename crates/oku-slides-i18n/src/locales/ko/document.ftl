@@ -32,6 +32,7 @@ render-page-too-large = 이 슬라이드는 미리 보기에 너무 큽니다({ 
 render-stale = 렌더링이 다른 요청으로 대체되었습니다. 다시 시도하세요
 render-pack-disabled = '{ $pack }' 팩의 위젯은 이 세션에서 비활성화되었습니다
 render-protocol = 렌더링 프로세스가 다른 버전의 Oku Slides에 속합니다. 애플리케이션을 다시 시작하세요
+render-chart-ink = 이 어두운 테마에는 사용할 수 있는 색 “{ $color }”이(가) 없어 차트를 읽을 수 없습니다
 render-remote = 렌더링 프로세스가 요청을 완료하지 못했습니다: { $reason }
 registry-schema-remote = 위젯 레지스트리가 올바르지 않습니다: { $message }
 probe-not-probed = 아직 확인되지 않음: 팩의 위젯에 할당된 시간이 끝났습니다. 다음 렌더링 때 확인합니다.

@@ -84,6 +84,8 @@ pub(crate) enum RenderInner {
     Stale { backtrace: Backtrace },
     #[snafu(display("the widgets of pack {pack} are disabled"))]
     PackDisabled { pack: String, backtrace: Backtrace },
+    #[snafu(display("the dark theme has no usable color {color} for its charts"))]
+    ChartInk { color: String, backtrace: Backtrace },
     #[snafu(display("rendering failed: {message}"))]
     Remote { message: String, backtrace: Backtrace },
     #[snafu(display("the rendering process speaks protocol {found}, expected {expected}"))]
@@ -108,6 +110,7 @@ impl RenderError {
             RenderInner::Path { .. }
             | RenderInner::DeckJson { .. }
             | RenderInner::BaseRegistry { .. }
+            | RenderInner::ChartInk { .. }
             | RenderInner::Remote { .. } => RenderErrorKind::Setup,
         }
     }
@@ -160,6 +163,11 @@ impl RenderError {
         ProtocolSnafu { expected, found }.build().into()
     }
 
+    /// A dark theme lacks the usable color `color` its charts need.
+    pub fn chart_ink(color: impl Into<String>) -> Self {
+        ChartInkSnafu { color: color.into() }.build().into()
+    }
+
     /// Messages de Typst (compilation ou export), un par problème.
     pub fn diagnostics(&self) -> &[Diagnostic] {
         match &self.0 {
@@ -195,6 +203,9 @@ impl Localize for RenderError {
             }
             RenderInner::Remote { message, .. } => {
                 return l.tr_with("render-remote", &[("reason", message.as_str().into())]);
+            }
+            RenderInner::ChartInk { color, .. } => {
+                return l.tr_with("render-chart-ink", &[("color", color.as_str().into())]);
             }
             RenderInner::Stale { .. } => "render-stale",
             RenderInner::Protocol { .. } => "render-protocol",

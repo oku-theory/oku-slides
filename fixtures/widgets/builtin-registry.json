@@ -1089,6 +1089,17 @@
                 "dark",
                 "accent"
               ]
+            },
+            {
+              "name": "variant",
+              "type": "choice",
+              "label": null,
+              "default": "default",
+              "values": [
+                "default",
+                "centered",
+                "side"
+              ]
             }
           ]
         },
@@ -1136,6 +1147,17 @@
                 "default",
                 "dark",
                 "accent"
+              ]
+            },
+            {
+              "name": "variant",
+              "type": "choice",
+              "label": null,
+              "default": "default",
+              "values": [
+                "default",
+                "centered",
+                "sidebar"
               ]
             },
             {
@@ -1224,6 +1246,17 @@
               "label": null,
               "default": null,
               "bind": "organization"
+            },
+            {
+              "name": "variant",
+              "type": "choice",
+              "label": null,
+              "default": "default",
+              "values": [
+                "default",
+                "centered",
+                "top"
+              ]
             }
           ]
         },

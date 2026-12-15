@@ -180,11 +180,15 @@ pub fn no_user_themes() -> oku_slides_session::ThemeLibrary {
     oku_slides_session::ThemeLibrary::new(None, storage)
 }
 
-/// Le nom court (`papier`, `pro`, `neutre`) d'un thème intégré, depuis son espace de noms.
+/// Le nom court (`papier`, `pro`, `neutre`, `editorial`, `nocturne`) d'un thème intégré, depuis son espace de noms.
 #[allow(dead_code, reason = "pas utilisée par tous les binaires de test")]
 pub fn theme_name(ns: &oku_slides_core::Namespace) -> Option<&'static str> {
-    use oku_slides_session::{NEUTRE_NAMESPACE, PAPIER_NAMESPACE, PRO_NAMESPACE};
-    [PAPIER_NAMESPACE, PRO_NAMESPACE, NEUTRE_NAMESPACE].into_iter().find(|n| *n == ns.as_str())
+    use oku_slides_session::{
+        EDITORIAL_NAMESPACE, NEUTRE_NAMESPACE, NOCTURNE_NAMESPACE, PAPIER_NAMESPACE, PRO_NAMESPACE,
+    };
+    [PAPIER_NAMESPACE, PRO_NAMESPACE, NEUTRE_NAMESPACE, EDITORIAL_NAMESPACE, NOCTURNE_NAMESPACE]
+        .into_iter()
+        .find(|n| *n == ns.as_str())
 }
 
 #[allow(dead_code, reason = "lu par certains binaires de test seulement")]

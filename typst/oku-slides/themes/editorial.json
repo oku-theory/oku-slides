@@ -1,0 +1,257 @@
+{
+  "id": "5d2f8a41-7c3e-4b9a-a6d0-1e8f3c7b2a95",
+  "name": "Editorial",
+  "namespace": "editorial",
+  "description": "",
+  "created": "2026-12-13T00:00:00Z",
+  "guides": {
+    "edit": "# Editing Editorial\n\nEditorial is a printed-page theme: cream paper, near-black ink, one oxblood accent, a high-contrast serif for titles and big type. Keep what makes it Editorial:\n\n- Paper palette: `bg` and `surface` warm and light, `ink` near-black brown, `ink-muted` readable on both. `accent` (oxblood) reads on bg and surface and carries `on-accent`; `accent-text` is accent itself. `accent-soft` stays a light tint of accent. `positive` (green) and `negative` (brick red) read on bg and surface and stay apart from accent.\n- The extra colors (surface-dark, on-dark-body, on-dark-muted, accent-on-dark) are named by component tokens and by tone.dark: rename one and every reference breaks. Keep `on-dark-body`, `on-dark-muted` and `accent-on-dark` at 4.5:1 or more on `surface-dark`.\n- Fonts: Playfair Display for display, Newsreader then Libertinus Serif for body; `script-style` is serif for both so other scripts fall back to a serif. Display and title are bold (700); keep them heavy, the contrast with the light body is the look.\n- Big type and rules: display 136, title 76, body 30; margins 144 on the sides; the title carries a short ink rule above it, header and footer are ruled in ink and set in capitals. Change sizes, space and page margins as a set, then check the cover, a chapter, and a content slide with cards and a table.\n- Square corners: radius sm, md and lg are 0 to 2; cards and tables are edged in ink, not rounded and shadowed.\n- component.essentiel: title (ink, tracking -1, ink rule 96 by 4), title-slide (plain, big ink title, ink bar), chapter and end-slide (surface-dark page, bg text, accent-on-dark number), tone.dark (surface-dark page, bg ink, on-dark-muted chrome, accent-on-dark kicker), quote (ink, accent bar). component.base: card (bg, ink hairline border, ink top rule, highlight on surface-dark) and table (ink header with bg text, surface stripes).\n- Frame: header `{chapter-label}` and `{organization}`, footer `{author} · {date}` and `{page-label}`, both ruled; kicker uppercase in accent with wide tracking; list marker an em dash in accent.\n- `chart.palette` starts with accent; keep six distinct colors that read on bg. `app` and `app-dark` tint the app in the same warm tones; keep app-dark's ink readable on its desk, sheet and piece.",
+    "use": "# Using Editorial\n\nEditorial is for decks that read like a magazine: a keynote, an essay, a report with a point of view. Cream paper (`bg` #f5efe3, `surface` #e9e0cc), near-black `ink` (#1a1612), a single oxblood `accent` (#9b2c1d). Titles are Playfair Display bold at 76 (the cover at 136), body is Newsreader at 30. Margins are wide and the type is large: keep to a short title, three or four lines of body or one visual per slide.\n\n- Colors by name: bg, surface, ink, ink-muted, accent, on-accent, accent-soft, accent-text, positive, negative, rule, and, for dark surfaces, surface-dark, on-dark-body, on-dark-muted, accent-on-dark. Use accent for the one thing to look at; on surface-dark write in `bg`, `on-dark-body` or `on-dark-muted` and mark with `accent-on-dark`. Gains and losses take positive and negative.\n- The look is built on rules: a short ink rule above each slide title, a ruled header and footer, cards edged in ink with an ink top rule, tables with an ink header. Do not add shadows, gradients or rounded corners.\n- The cover is plain on paper: an ink bar, the title at display size, a muted subtitle, byline below. Chapter and end slides are near-black with a cream title and a salmon chapter number; a dark or accent content slide takes the same near-black or the oxblood.\n- Quotes and statements suit this theme: the quote layout sets large serif text behind an oxblood bar, and a centered statement at display size carries a slide alone.\n- A highlighted card turns near-black with cream text and a salmon kicker: at most one per slide. Tables have an ink header row and surface stripes; charts start with accent, then ochre, blue, olive, plum and ink-muted.\n- Headings in text blocks are serif; keep emphasis to italics and the accent, never colored backgrounds.\n- A change for this deck only belongs in the deck tokens; a lasting variant is a theme that extends Editorial."
+  },
+  "tokens": {
+    "color": {
+      "bg": "#f5efe3",
+      "surface": "#e9e0cc",
+      "ink": "#1a1612",
+      "ink-muted": "#5a5143",
+      "accent": "#9b2c1d",
+      "on-accent": "#fbf5ea",
+      "accent-soft": "#efd8cb",
+      "accent-text": "accent",
+      "positive": "#2e6b3c",
+      "negative": "#a5271b",
+      "rule": "#cdc3ad",
+      "surface-dark": "#1a1612",
+      "on-dark-body": "#e6dccb",
+      "on-dark-muted": "#b8ad97",
+      "accent-on-dark": "#e59a82"
+    },
+    "font": {
+      "display": [
+        "Playfair Display",
+        "Newsreader",
+        "Libertinus Serif"
+      ],
+      "body": [
+        "Newsreader",
+        "Newsreader 16pt",
+        "Libertinus Serif"
+      ]
+    },
+    "script-style": {
+      "display": "serif",
+      "body": "serif"
+    },
+    "size": {
+      "display": 136,
+      "title": 76,
+      "subtitle": 40,
+      "lead": 34,
+      "body": 30,
+      "small": 25,
+      "caption": 21,
+      "kicker": 21
+    },
+    "weight": {
+      "display": 700,
+      "title": 700,
+      "body": 400,
+      "strong": 600,
+      "label": 600
+    },
+    "leading": {
+      "tight": 0.18,
+      "normal": 0.6
+    },
+    "space": {
+      "xs": 8,
+      "sm": 16,
+      "md": 28,
+      "lg": 44,
+      "xl": 64,
+      "xxl": 100
+    },
+    "page": {
+      "margin-x": 144,
+      "margin-top": 170,
+      "margin-bottom": 150,
+      "header-y": 60,
+      "footer-y": 64
+    },
+    "radius": {
+      "sm": 0,
+      "md": 0,
+      "lg": 2
+    },
+    "stroke": {
+      "hairline": 1,
+      "rule": 2,
+      "accent": 4
+    },
+    "chart": {
+      "palette": [
+        "accent",
+        "#c08a1e",
+        "#2f5d8a",
+        "#6b7d2f",
+        "#7a4a73",
+        "ink-muted"
+      ]
+    },
+    "app": {
+      "scheme": "light",
+      "desk": "#e4dcc8",
+      "sheet": "#ece4d1",
+      "piece": "#f5efe3",
+      "ink": "ink",
+      "ink-muted": "ink-muted",
+      "rule": "rule",
+      "edge": "#8a8070",
+      "accent": "accent",
+      "accent-text": "accent",
+      "on-accent": "on-accent",
+      "accent-soft": "accent-soft",
+      "danger": "#a5271b",
+      "shadow": "#1a1612"
+    },
+    "app-dark": {
+      "desk": "#16130f",
+      "sheet": "#211d17",
+      "piece": "#2b2620",
+      "ink": "#f1e9d9",
+      "ink-muted": "#b0a692",
+      "rule": "#3d3629",
+      "edge": "#6e644f",
+      "accent": "accent",
+      "accent-text": "accent-on-dark",
+      "on-accent": "on-accent",
+      "accent-soft": "#3b2620",
+      "danger": "#ef7b6c",
+      "shadow": "#000000"
+    },
+    "header": {
+      "left": "{chapter-label}",
+      "right": "{organization}",
+      "size": "caption",
+      "color": "ink-muted",
+      "weight": "label",
+      "tracking": 2,
+      "case": "upper",
+      "rule": true,
+      "rule-color": "ink"
+    },
+    "footer": {
+      "left": "{author} · {date}",
+      "right": "{page-label}",
+      "size": "caption",
+      "color": "ink-muted",
+      "weight": "label",
+      "tracking": 2,
+      "case": "upper",
+      "rule": true,
+      "rule-color": "ink"
+    },
+    "kicker": {
+      "size": "kicker",
+      "color": "accent-text",
+      "weight": 700,
+      "tracking": 3,
+      "case": "upper"
+    },
+    "list": {
+      "marker": "—",
+      "marker-color": "accent-text"
+    },
+    "component": {
+      "essentiel": {
+        "title": {
+          "size": "title",
+          "color": "ink",
+          "weight": 700,
+          "tracking": -1,
+          "gap": 44,
+          "rule": {
+            "width": 96,
+            "height": 4,
+            "color": "ink"
+          }
+        },
+        "title-slide": {
+          "layout": "plain",
+          "bg": "bg",
+          "title-size": "display",
+          "title-tracking": -3,
+          "subtitle-size": "subtitle",
+          "meta-size": "small",
+          "bar": true,
+          "bar-color": "ink",
+          "bar-width": 160,
+          "bar-height": 4
+        },
+        "chapter": {
+          "bg": "surface-dark",
+          "ink": "bg",
+          "number-color": "accent-on-dark",
+          "number-opacity": 1,
+          "title-tracking": -2,
+          "number-size": 220
+        },
+        "toc": {
+          "number-color": "accent-text",
+          "size": 34
+        },
+        "quote": {
+          "size": 54,
+          "color": "ink",
+          "bar-color": "accent"
+        },
+        "columns": {
+          "gap": 40
+        },
+        "end-slide": {
+          "bg": "surface-dark",
+          "color": "bg"
+        },
+        "tone": {
+          "dark": {
+            "bg": "surface-dark",
+            "ink": "bg",
+            "muted": "on-dark-muted",
+            "accent": "accent-on-dark"
+          }
+        }
+      },
+      "base": {
+        "card": {
+          "bg": "bg",
+          "border-color": "ink",
+          "border-width": "hairline",
+          "radius": "sm",
+          "top-rule-color": "ink",
+          "top-rule-width": 4,
+          "padding-x": 36,
+          "padding-y": 36,
+          "title-size": "lead",
+          "title-weight": 700,
+          "title-color": "ink",
+          "gap": "sm",
+          "highlight-bg": "surface-dark",
+          "highlight-ink": "on-dark-body",
+          "highlight-title": "bg",
+          "highlight-kicker": "accent-on-dark"
+        },
+        "table": {
+          "size": "small",
+          "header-bg": "ink",
+          "header-color": "bg",
+          "header-weight": 700,
+          "stripe-bg": "surface",
+          "rule-color": "ink",
+          "rule-width": "hairline",
+          "padding-x": "sm",
+          "padding-y": "xs"
+        }
+      }
+    }
+  }
+}

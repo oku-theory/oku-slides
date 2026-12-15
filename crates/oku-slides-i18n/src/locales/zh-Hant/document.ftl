@@ -32,6 +32,7 @@ render-page-too-large = 此投影片過大，無法預覽（超過 { $mib } MiB�
 render-stale = 算繪已被取代，請重試
 render-pack-disabled = 「{ $pack }」套件的小工具在本次工作階段中已停用
 render-protocol = 算繪程序屬於另一個版本的 Oku Slides，請重新啟動應用程式
+render-chart-ink = 此深色主題沒有可用的顏色「{ $color }」，其圖表將無法閱讀
 render-remote = 算繪程序無法完成該請求：{ $reason }
 registry-schema-remote = 小工具登錄表無效：{ $message }
 probe-not-probed = 尚未檢查：分配給此套件小工具的時間已用完，將於下次轉譯時檢查。

@@ -127,7 +127,7 @@ fn compare() -> Value {
 
 #[rstest]
 fn stat_figures_take_the_page_palette(
-    #[values("neutre", "papier", "pro")] theme: &str,
+    #[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str,
     #[values("dark", "accent")] tone: &str,
 ) {
     let palette = tone_palette(theme, tone, None);
@@ -140,7 +140,7 @@ fn stat_figures_take_the_page_palette(
 
 #[rstest]
 fn bar_labels_and_outline_take_the_page_ink(
-    #[values("neutre", "papier", "pro")] theme: &str,
+    #[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str,
     #[values("dark", "accent")] tone: &str,
     #[values("parts", "progress")] mode: &str,
 ) {
@@ -164,7 +164,7 @@ fn bar_labels_and_outline_take_the_page_ink(
 
 #[rstest]
 fn flow_arrows_take_the_page_ink(
-    #[values("neutre", "papier", "pro")] theme: &str,
+    #[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str,
     #[values("dark", "accent")] tone: &str,
 ) {
     let ink = tone_palette(theme, tone, None).ink;
@@ -180,7 +180,7 @@ fn flow_arrows_take_the_page_ink(
 
 #[rstest]
 fn compare_texts_marks_and_edge_take_the_page_ink(
-    #[values("neutre", "papier", "pro")] theme: &str,
+    #[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str,
     #[values("dark", "accent")] tone: &str,
 ) {
     let ink = tone_palette(theme, tone, None).ink;
@@ -192,7 +192,7 @@ fn compare_texts_marks_and_edge_take_the_page_ink(
 
 #[rstest]
 fn device_frame_and_caption_take_the_page_ink(
-    #[values("neutre", "papier", "pro")] theme: &str,
+    #[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str,
     #[values("dark", "accent")] tone: &str,
     #[values("phone", "laptop", "browser")] frame: &str,
 ) {
@@ -217,7 +217,7 @@ fn callout_colors(theme: &str, band: &str, p: &crate::common::Palette) -> (Strin
 
 #[rstest]
 fn callout_band_reads_on_the_page(
-    #[values("neutre", "papier", "pro")] theme: &str,
+    #[values("neutre", "papier", "pro", "editorial", "nocturne")] theme: &str,
     #[values("dark", "accent")] tone: &str,
     #[values("accent", "dark", "soft")] band: &str,
 ) {

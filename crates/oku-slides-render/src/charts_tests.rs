@@ -1,6 +1,7 @@
 use oku_slides_chart::ChartLabels;
-use oku_slides_i18n::Localizer;
-use serde_json::json;
+use oku_slides_i18n::{Localize, Localizer};
+use rstest::rstest;
+use serde_json::{Value, json};
 use speculoos::prelude::*;
 
 use oku_slides_core::{
@@ -8,7 +9,8 @@ use oku_slides_core::{
     kinds::{base, essentiel},
 };
 
-use super::{Charts, ERROR_FIELD, MAX_REASON_CHARS, MAX_VALUES, SVG_FIELD, TextSizes, bounded, text_sizes};
+use super::{Charts, ERROR_FIELD, MAX_REASON_CHARS, MAX_VALUES, SVG_FIELD, TextSizes, bounded, chart_ink, text_sizes};
+use crate::error::RenderErrorKind;
 use crate::fonts::Fonts;
 use crate::world::file_id;
 
@@ -317,4 +319,43 @@ fn attach_drawn_chart_clears_the_undrawn_list() {
 #[case::long("é".repeat(MAX_REASON_CHARS + 5), format!("{}…", "é".repeat(MAX_REASON_CHARS)))]
 fn bounded_cuts_a_long_reason_on_a_char_boundary(#[case] reason: String, #[case] expected: String) {
     assert_that!(bounded(reason)).is_equal_to(expected);
+}
+
+#[test]
+fn chart_ink_of_a_dark_scheme_follows_ink_muted_and_rule() {
+    let tokens = json!({
+        "app": { "scheme": "dark" },
+        "color": { "ink": "#ece7dc", "ink-muted": "#9d9a92", "rule": "#2a2e38" }
+    });
+    let ink = chart_ink(&tokens).unwrap().unwrap();
+    assert_that!(ink.text.to_lowercase()).is_equal_to("#ece7dc".to_owned());
+    assert_that!(ink.muted.to_lowercase()).is_equal_to("#9d9a92".to_owned());
+    assert_that!(ink.axis.to_lowercase()).is_equal_to("#2a2e38".to_owned());
+    let mut charts = Charts::default();
+    assert_that!(charts.set_ink(Some(ink))).is_true();
+    assert_that!(charts.set_ink(chart_ink(&tokens).unwrap())).is_false();
+}
+
+#[test]
+fn chart_ink_of_a_light_or_unset_scheme_is_none() {
+    let colors = json!({ "ink": "#111111", "ink-muted": "#666666", "rule": "#cccccc" });
+    assert_that!(chart_ink(&json!({ "app": { "scheme": "light" }, "color": colors })).unwrap()).is_none();
+    assert_that!(chart_ink(&json!({ "color": colors })).unwrap()).is_none();
+}
+
+#[rstest]
+#[case::no_rule(json!({ "ink": "#ece7dc", "ink-muted": "#9d9a92" }), "rule")]
+#[case::no_muted(json!({ "ink": "#ece7dc", "rule": "#2a2e38" }), "ink-muted")]
+#[case::not_a_color(json!({ "ink": "nope", "ink-muted": "#9d9a92", "rule": "#2a2e38" }), "ink")]
+fn chart_ink_of_a_dark_scheme_without_a_usable_color_is_an_error(#[case] colors: Value, #[case] missing: &str) {
+    let err = chart_ink(&json!({ "app": { "scheme": "dark" }, "color": colors })).unwrap_err();
+    assert_that!(err.kind()).is_equal_to(RenderErrorKind::Setup);
+    let fr = err.localize(&Localizer::new(Some("fr")));
+    assert_that!(fr.contains(missing)).is_true();
+    assert_that!(fr).is_not_equal_to(err.localize(&Localizer::new(Some("en"))));
+}
+
+#[test]
+fn chart_ink_of_a_dark_scheme_without_colors_is_an_error() {
+    assert_that!(chart_ink(&json!({ "app": { "scheme": "dark" } })).is_err()).is_true();
 }

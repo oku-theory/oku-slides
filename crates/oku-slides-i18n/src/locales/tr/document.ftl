@@ -32,6 +32,7 @@ render-page-too-large = Bu slayt önizleme için çok büyük ({ $mib } MiB'den 
 render-stale = Oluşturma değiştirildi; yeniden deneyin
 render-pack-disabled = “{ $pack }” paketinin widget'ları bu oturum için devre dışı
 render-protocol = Oluşturma işlemi Oku Slides'ın başka bir sürümüne ait; uygulamayı yeniden başlatın
+render-chart-ink = Bu koyu temada kullanılabilir “{ $color }” rengi yok; grafikleri okunamaz olurdu
 render-remote = Oluşturma işlemi isteği tamamlayamadı: { $reason }
 registry-schema-remote = Geçersiz widget kaydı: { $message }
 probe-not-probed = Henüz denetlenmedi: paketin widget'larına ayrılan süre doldu. Bir sonraki işlemede denetlenecek.

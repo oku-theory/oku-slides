@@ -32,6 +32,7 @@ render-page-too-large = Trang chiếu này quá lớn để xem trước (hơn {
 render-stale = Bản kết xuất đã bị thay thế; hãy thử lại
 render-pack-disabled = Các widget của gói “{ $pack }” bị tắt trong phiên này
 render-protocol = Tiến trình kết xuất thuộc về một phiên bản Oku Slides khác; hãy khởi động lại ứng dụng
+render-chart-ink = Giao diện tối này không có màu “{ $color }” dùng được, nên biểu đồ của nó sẽ không đọc được
 render-remote = Tiến trình kết xuất không thể hoàn tất yêu cầu: { $reason }
 registry-schema-remote = Sổ đăng ký widget không hợp lệ: { $message }
 probe-not-probed = Chưa kiểm tra: đã hết thời gian dành cho các widget của gói. Sẽ kiểm tra ở lần hiển thị tiếp theo.

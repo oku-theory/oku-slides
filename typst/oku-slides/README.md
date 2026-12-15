@@ -135,11 +135,14 @@ Each theme is a file `themes/<name>.json`:
 `{ id, name, namespace, extends, description, parent, created, tokens }`
 (`extends`: ordered parent namespaces, omitted when empty; the app applies each
 parent first, later ones winning). `lib.typ` exports its `tokens` under the
-theme's name: `theme: papier`, `theme: pro` and `theme: neutre`; merge them over
+theme's name: `theme: papier`, `theme: pro`, `theme: neutre`, `theme: editorial` and `theme: nocturne`; merge them over
 `pack-tokens(…)` for the pack components (see `examples/from-json.typ`), and any
 token dictionary works too.
 
 - `papier`: the Papier design system (Newsreader, Instrument Sans, sage green).
+- `editorial`: magazine look (Playfair Display titles, Newsreader text, warm paper,
+  oxblood accent, ruled header and footer, big type).
+- `nocturne`: premium dark (near-black page, ivory Inter Light, one gold accent).
 - `pro`: the Template Pro design system (Inter, navy and cyan, banded cover,
   uppercase kickers, footer “n · title” and “CONFIDENTIAL”).
   See `examples/pro.typ`.

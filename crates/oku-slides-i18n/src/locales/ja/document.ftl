@@ -31,6 +31,7 @@ render-page-too-large = このスライドはプレビューするには大き�
 render-stale = レンダリングは置き換えられました。もう一度お試しください
 render-pack-disabled = パック「{ $pack }」のウィジェットはこのセッションでは無効です
 render-protocol = レンダリングプロセスは別のバージョンの Oku Slides のものです。アプリケーションを再起動してください
+render-chart-ink = このダークテーマには使える色「{ $color }」がないため、グラフが読めなくなります
 render-remote = レンダリングプロセスは要求を完了できませんでした：{ $reason }
 registry-schema-remote = ウィジェットレジストリが無効です: { $message }
 probe-not-probed = 未確認：パックのウィジェットに割り当てられた時間を使い切りました。次の描画時に確認します。

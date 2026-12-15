@@ -1,0 +1,249 @@
+{
+  "id": "b3e6a1d8-4f27-4c95-8a1e-6d0c9b5f7e24",
+  "name": "Nocturne",
+  "namespace": "nocturne",
+  "description": "",
+  "created": "2026-12-13T00:00:00Z",
+  "guides": {
+    "edit": "# Editing Nocturne\n\nNocturne is a premium dark theme: a near-black page, warm ivory text, one gold accent, light Inter type with wide tracking. It is dark by itself: `bg` is the dark page, so the colors below read the other way round than in a light theme. Keep what makes it Nocturne:\n\n- Dark palette: `bg` near-black, `surface` a step lighter, `surface-raised` lighter again (table header, cards), `ink` warm ivory, `ink-muted` grey, all readable on bg and surface (4.5:1). `accent` (gold) reads on bg and on surface; `on-accent` is a near-black that reads on accent. `accent-text` is accent itself. `accent-soft` is a dark tint of accent (a fill behind ivory text). `positive` and `negative` are light, so they read on the dark page and on surface.\n- Light type: Inter for display and body, display and title at weight 300, strong 600, label 500. Do not make titles bold: thin large type on black is the look. Keep tracking on the kicker, header and footer.\n- component.essentiel: title (ink, tracking -1, short gold rule), title-slide (plain, big light title, gold bar), chapter (surface-deep page, giant gold number), end-slide (surface-deep), tone.dark (the deeper surface-deep page, ink text, muted chrome, accent kicker; the `accent` tone is the gold page with on-accent text), quote (ink, gold bar), toc (gold numbers).\n- component.base: card (surface, hairline rule border, gold top rule, highlighted card in gold with on-accent text) and table (surface-raised header with gold text, surface stripes).\n- Extra colors (surface-deep, surface-raised) are named by component tokens: rename one and every reference breaks. Keep ivory on surface-deep at 4.5:1.\n- Sizes (display 120, title 64, body 28), space, page margins (136 sides) and radius (small, 4) are tuned together: change them as a set and check the cover, a chapter, and a slide with cards and a table.\n- `chart.palette` starts with accent and keeps six colors that read on bg; `app` and `app-dark` are both dark, keep their ink readable on desk, sheet and piece.",
+    "use": "# Using Nocturne\n\nNocturne is for decks shown in a dark room or meant to feel premium: a product launch, an investor update, a design review. The page is near-black (`bg` #0f1115, `surface` #181b22), the text warm ivory (`ink` #ece7dc), the accent a single gold (#c8a45d). Titles are Inter Light at 64 (the cover at 120), body Inter at 28, and kickers are tracked capitals in gold.\n\n- Colors by name: bg, surface, surface-raised, surface-deep, ink, ink-muted, accent, on-accent, accent-soft, accent-text, positive, negative, rule. The page is already dark: write in `ink` and `ink-muted`, mark with `accent` (gold) once per slide, and put text on a gold fill in `on-accent` (near-black), never ivory. Gains and losses take positive (green) and negative (coral), both light.\n- Never put dark text on bg or surface, and never use accent for a long text: gold is for a kicker, a number, a rule, a series.\n- The cover is plain on the page: a thin gold bar, the title in light type, a muted subtitle. Chapter and end slides use the deeper surface-deep black with a giant gold chapter number. The dark content tone is that deeper black; the accent tone is the gold page with near-black text, for one statement or key number.\n- Cards sit on `surface` with a hairline edge and a gold top rule; a highlighted card turns gold with near-black text, at most one per slide. Tables have a raised header with gold text and surface stripes; charts start with gold, then steel blue, coral, sage, lilac and grey.\n- Prefer big numbers (`base/stat`), a single chart, or one image to long text; keep a lot of empty page around them. Keep body text short and at most three lines of cards or bullets.\n- A change for this deck only belongs in the deck tokens; a lasting variant is a theme that extends Nocturne."
+  },
+  "tokens": {
+    "color": {
+      "bg": "#0f1115",
+      "surface": "#181b22",
+      "ink": "#ece7dc",
+      "ink-muted": "#9d9a92",
+      "accent": "#c8a45d",
+      "on-accent": "#14110a",
+      "accent-soft": "#2b2619",
+      "accent-text": "accent",
+      "positive": "#6fbf8b",
+      "negative": "#ef7b6c",
+      "rule": "#2a2e38",
+      "surface-raised": "#232733",
+      "surface-deep": "#050608"
+    },
+    "font": {
+      "display": [
+        "Inter"
+      ],
+      "body": [
+        "Inter"
+      ]
+    },
+    "size": {
+      "display": 120,
+      "title": 64,
+      "subtitle": 34,
+      "lead": 30,
+      "body": 28,
+      "small": 23,
+      "caption": 20,
+      "kicker": 20
+    },
+    "weight": {
+      "display": 300,
+      "title": 300,
+      "body": 400,
+      "strong": 600,
+      "label": 500
+    },
+    "leading": {
+      "tight": 0.16,
+      "normal": 0.62
+    },
+    "space": {
+      "xs": 8,
+      "sm": 16,
+      "md": 28,
+      "lg": 44,
+      "xl": 68,
+      "xxl": 110
+    },
+    "page": {
+      "margin-x": 136,
+      "margin-top": 130,
+      "margin-bottom": 150,
+      "header-y": 60,
+      "footer-y": 64
+    },
+    "radius": {
+      "sm": 2,
+      "md": 4,
+      "lg": 6
+    },
+    "stroke": {
+      "hairline": 1,
+      "rule": 2,
+      "accent": 3
+    },
+    "chart": {
+      "palette": [
+        "accent",
+        "#7fa6c9",
+        "#e08a7a",
+        "#8fbf9f",
+        "#a99bd6",
+        "ink-muted"
+      ]
+    },
+    "app": {
+      "scheme": "dark",
+      "desk": "#07080b",
+      "sheet": "#0f1115",
+      "piece": "#181b22",
+      "ink": "#ece7dc",
+      "ink-muted": "#9d9a92",
+      "rule": "#2a2e38",
+      "edge": "#575b66",
+      "accent": "accent",
+      "accent-text": "accent",
+      "on-accent": "on-accent",
+      "accent-soft": "#2b2619",
+      "danger": "#ef7b6c",
+      "shadow": "#000000"
+    },
+    "app-dark": {
+      "desk": "#07080b",
+      "sheet": "#0f1115",
+      "piece": "#181b22",
+      "ink": "#ece7dc",
+      "ink-muted": "#9d9a92",
+      "rule": "#2a2e38",
+      "edge": "#575b66",
+      "accent": "accent",
+      "accent-text": "accent",
+      "on-accent": "on-accent",
+      "accent-soft": "#2b2619",
+      "danger": "#ef7b6c",
+      "shadow": "#000000"
+    },
+    "header": {
+      "left": "{chapter-label}",
+      "right": "{organization}",
+      "size": "caption",
+      "color": "ink-muted",
+      "weight": "label",
+      "tracking": 3,
+      "case": "upper",
+      "rule": false,
+      "rule-color": "rule"
+    },
+    "footer": {
+      "left": "{author} · {date}",
+      "right": "{page-label}",
+      "size": "caption",
+      "color": "ink-muted",
+      "weight": "label",
+      "tracking": 3,
+      "case": "upper",
+      "rule": false,
+      "rule-color": "rule"
+    },
+    "kicker": {
+      "size": "kicker",
+      "color": "accent-text",
+      "weight": 500,
+      "tracking": 4,
+      "case": "upper"
+    },
+    "list": {
+      "marker": "•",
+      "marker-color": "accent-text"
+    },
+    "component": {
+      "essentiel": {
+        "title": {
+          "size": "title",
+          "color": "ink",
+          "weight": 300,
+          "tracking": -1,
+          "gap": 44,
+          "rule": {
+            "width": 64,
+            "height": 3,
+            "color": "accent"
+          }
+        },
+        "title-slide": {
+          "layout": "plain",
+          "bg": "bg",
+          "title-size": "display",
+          "title-tracking": -3,
+          "subtitle-size": "subtitle",
+          "meta-size": "small",
+          "bar": true,
+          "bar-color": "accent",
+          "bar-width": 96,
+          "bar-height": 3
+        },
+        "chapter": {
+          "bg": "surface-deep",
+          "ink": "ink",
+          "number-color": "accent",
+          "number-opacity": 1,
+          "title-tracking": -2,
+          "number-size": 240
+        },
+        "toc": {
+          "number-color": "accent-text",
+          "size": 32
+        },
+        "quote": {
+          "size": 48,
+          "color": "ink",
+          "bar-color": "accent"
+        },
+        "columns": {
+          "gap": 36
+        },
+        "end-slide": {
+          "bg": "surface-deep",
+          "color": "ink"
+        },
+        "tone": {
+          "dark": {
+            "bg": "surface-deep",
+            "ink": "ink",
+            "muted": "ink-muted",
+            "accent": "accent",
+            "on-accent": "on-accent",
+            "rule": "ink-muted"
+          }
+        }
+      },
+      "base": {
+        "card": {
+          "bg": "surface",
+          "border-color": "rule",
+          "border-width": "hairline",
+          "radius": "md",
+          "top-rule-color": "accent",
+          "top-rule-width": 2,
+          "padding-x": 36,
+          "padding-y": 36,
+          "title-size": "lead",
+          "title-weight": 500,
+          "title-color": "ink",
+          "gap": "sm",
+          "highlight-bg": "accent",
+          "highlight-ink": "on-accent",
+          "highlight-title": "on-accent",
+          "highlight-kicker": "on-accent"
+        },
+        "table": {
+          "size": "small",
+          "header-bg": "surface-raised",
+          "header-color": "accent",
+          "header-weight": 600,
+          "stripe-bg": "surface",
+          "rule-color": "rule",
+          "rule-width": "hairline",
+          "padding-x": "sm",
+          "padding-y": "xs"
+        }
+      }
+    }
+  }
+}

@@ -26,6 +26,10 @@ pub const PAPIER_THEME: Uuid = Uuid::from_u128(0x2a7d4c91_5e3b_4f08_b6a1_8c9e0d1
 pub const PRO_THEME: Uuid = Uuid::from_u128(0x7e1b9c3d_2f4a_4d6e_a8b0_5c7d9e1f3b42);
 /// Thème intégré Neutre, celui des imports hi-fi : id constant.
 pub const NEUTRE_THEME: Uuid = Uuid::from_u128(0x9c4e2b7a_1d3f_4a6b_8e5c_2f7a0b9d4c61);
+/// Thème intégré Editorial : id constant.
+pub const EDITORIAL_THEME: Uuid = Uuid::from_u128(0x5d2f8a41_7c3e_4b9a_a6d0_1e8f3c7b2a95);
+/// Thème intégré Nocturne, le thème sombre haut de gamme : id constant.
+pub const NOCTURNE_THEME: Uuid = Uuid::from_u128(0xb3e6a1d8_4f27_4c95_8a1e_6d0c9b5f7e24);
 /// Thème d'un deck neuf.
 pub const DEFAULT_THEME: Uuid = PAPIER_THEME;
 /// Espace de noms du thème intégré Papier, celui d'un deck neuf.
@@ -34,6 +38,10 @@ pub const PAPIER_NAMESPACE: &str = "papier";
 pub const PRO_NAMESPACE: &str = "pro";
 /// Espace de noms du thème intégré Neutre.
 pub const NEUTRE_NAMESPACE: &str = "neutre";
+/// Espace de noms du thème intégré Editorial.
+pub const EDITORIAL_NAMESPACE: &str = "editorial";
+/// Espace de noms du thème intégré Nocturne.
+pub const NOCTURNE_NAMESPACE: &str = "nocturne";
 
 /// L'espace de noms intégré `name` (une des constantes ci-dessus).
 ///
@@ -120,6 +128,8 @@ static BUILTIN_THEME_VERSIONS: LazyLock<Vec<StoredVersion<ThemeManifest>>> = Laz
         include_str!("../../../typst/oku-slides/themes/papier.json"),
         include_str!("../../../typst/oku-slides/themes/pro.json"),
         include_str!("../../../typst/oku-slides/themes/neutre.json"),
+        include_str!("../../../typst/oku-slides/themes/editorial.json"),
+        include_str!("../../../typst/oku-slides/themes/nocturne.json"),
     ]
     .iter()
     .filter_map(|json| {
