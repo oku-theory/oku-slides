@@ -22,7 +22,7 @@ mod underfilled;
 use std::borrow::Cow;
 use std::collections::HashSet;
 
-use oku_slides_core::{Deck, ResolvedList, ResolvedLists, fill_lists};
+use oku_slides_core::{Deck, ParamType, ResolvedList, ResolvedLists, Slide, WidgetRegistry, fill_lists};
 use serde::{Deserialize, Serialize};
 
 use crate::Layout;
@@ -247,25 +247,26 @@ impl OverflowSide {
 /// own order), at most [`LintThresholds::max_findings`]. `lists` are the bound lists the render
 /// of this same `deck` read ([`crate::Renderer::lists`] right after rendering it): widget params
 /// and placeholders are checked on those items, as Typst drew them. Lists read for another deck
-/// check items it does not show.
+/// check items it does not show. `registry` holds the widgets the render drew with: layouts and
+/// elements are read through their schema.
 /// `lang`, the interface language, reads title counts when the deck sets no language of its own.
 #[must_use]
 pub fn lint(
     deck: &Deck,
     lists: &ResolvedLists,
     layout: &Layout,
+    registry: &WidgetRegistry,
     thresholds: &LintThresholds,
     lang: Option<&str>,
 ) -> Vec<Finding> {
     let scope = Scope::new(deck, layout);
     let filled = filled(deck, lists);
     let mut out = Vec::new();
-    underfilled::check(&scope, thresholds, &mut out);
-    let first_empty = out.len();
-    empty_body::check(&filled, lists, thresholds, &mut out);
+    let empty = empty_body::check(&filled, registry, thresholds);
     // A slide told to have no body needs no word about how little of the zone it fills.
-    let empty: HashSet<String> = out[first_empty..].iter().map(|f| f.slide.clone()).collect();
-    out.retain(|f| !(matches!(f.kind, FindingKind::Underfilled { .. }) && empty.contains(&f.slide)));
+    let skip: HashSet<&str> = empty.iter().map(|f| f.slide.as_str()).collect();
+    underfilled::check(&scope, registry, thresholds, &skip, &mut out);
+    out.extend(empty);
     overflow::check(&scope, thresholds, &mut out);
     overlap::check(&scope, thresholds, &mut out);
     placeholder::check(&filled, thresholds, &mut out);
@@ -279,6 +280,17 @@ pub fn lint(
         out.truncate(thresholds.max_findings);
     }
     out
+}
+
+/// Whether `slide` is drawn in a sparse layout ([`LintThresholds::sparse_layouts`]): its
+/// `layout` choice as Typst reads it, the schema default when unset or not one of its values.
+/// A slide whose kind declares no `layout` choice is not sparse.
+fn sparse(slide: &Slide, registry: &WidgetRegistry, thresholds: &LintThresholds) -> bool {
+    let Some(param) = registry.get(&slide.kind).and_then(|s| s.param("layout")) else { return false };
+    let ParamType::Choice { values } = &param.ty else { return false };
+    let set = slide.params.text("layout").filter(|l| values.iter().any(|v| v == l));
+    let layout = set.or_else(|| param.default.as_ref().and_then(|d| d.as_str()));
+    layout.is_some_and(|l| thresholds.sparse_layouts.contains(&l))
 }
 
 /// `deck` with each bound flat list replaced by the items the render read. A pending list

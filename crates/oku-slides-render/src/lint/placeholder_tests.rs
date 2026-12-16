@@ -1,7 +1,7 @@
 use serde_json::json;
 use speculoos::prelude::*;
 
-use super::super::fixture::{deck, layout, no_lists};
+use super::super::fixture::{deck, layout, no_lists, registry};
 use super::super::{Finding, FindingKind, LintThresholds, lint};
 use super::find;
 
@@ -62,7 +62,7 @@ fn placeholder_in_slide_rich_and_list_params_is_reported_once_per_param() {
             { "id": "l", "kind": "base/steps", "params": { "items": items } },
         ]
     }}]));
-    let found = lint(&d, &no_lists(), &layout(&[("s1", 1)]), &LintThresholds::DEFAULT, None);
+    let found = lint(&d, &no_lists(), &layout(&[("s1", 1)]), &registry(), &LintThresholds::DEFAULT, None);
     assert_that!(found).contains_all_of(&[
         &placeholder(None, "title", "[Title]"),
         &placeholder(Some("a"), "text", "[TBD]"),
@@ -75,7 +75,7 @@ fn placeholder_in_slide_rich_and_list_params_is_reported_once_per_param() {
 fn placeholder_long_text_is_cut_to_the_quote_limit() {
     let long = format!("[{}]", "w".repeat(100));
     let d = deck(json!([{ "id": "s1", "kind": "essentiel/content", "params": { "title": long } }]));
-    let found = lint(&d, &no_lists(), &layout(&[("s1", 1)]), &LintThresholds::DEFAULT, None);
+    let found = lint(&d, &no_lists(), &layout(&[("s1", 1)]), &registry(), &LintThresholds::DEFAULT, None);
     let Some(FindingKind::Placeholder { text, .. }) =
         found.iter().map(|f| &f.kind).find(|k| matches!(k, FindingKind::Placeholder { .. }))
     else {
@@ -93,7 +93,7 @@ fn bound_bar_findings(list: oku_slides_core::ResolvedList) -> Vec<Finding> {
     let d = deck(json!([{ "id": "s1", "kind": "essentiel/content", "params": { "blocks": [bar] } }]));
     let key = oku_slides_core::ViewKey { slide: "s1".into(), element: "w".into(), param: "segments".into() };
     let lists = oku_slides_core::ResolvedLists::from([(key, list)]);
-    lint(&d, &lists, &layout(&[("s1", 1)]), &LintThresholds::DEFAULT, None)
+    lint(&d, &lists, &layout(&[("s1", 1)]), &registry(), &LintThresholds::DEFAULT, None)
 }
 
 fn segment(id: &str, label: &str) -> oku_slides_core::params::ListItem {

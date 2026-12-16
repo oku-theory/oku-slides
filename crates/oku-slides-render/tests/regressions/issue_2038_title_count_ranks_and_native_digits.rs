@@ -8,13 +8,15 @@ use rstest::rstest;
 use serde_json::json;
 use speculoos::prelude::*;
 
+use crate::common::frozen_registry;
+
 /// The `(said, shown)` counts announced by `title` over three cards, in `lang`.
 fn said(lang: &str, title: &str) -> Vec<(u32, u32)> {
     let cards: Vec<_> =
         (1..=3).map(|i| json!({ "id": format!("c{i}"), "kind": "base/card", "params": { "title": "x" } })).collect();
     let slide = json!({ "id": "s1", "kind": "essentiel/content", "params": { "title": title, "blocks": cards } });
     let deck = Deck::from_json(&json!({ "slides": [slide] }).to_string()).unwrap_or_else(|e| panic!("{e}"));
-    lint(&deck, &ResolvedLists::new(), &Layout::default(), &LintThresholds::DEFAULT, Some(lang))
+    lint(&deck, &ResolvedLists::new(), &Layout::default(), &frozen_registry(), &LintThresholds::DEFAULT, Some(lang))
         .into_iter()
         .filter_map(|f| match f.kind {
             FindingKind::TitleCount { said, shown } => Some((said, shown)),

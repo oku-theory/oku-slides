@@ -1,7 +1,7 @@
 use serde_json::json;
 use speculoos::prelude::*;
 
-use super::super::fixture::{deck, field, layout, no_lists, slide};
+use super::super::fixture::{deck, field, layout, no_lists, registry, slide};
 use super::super::{Finding, FindingKind, LintThresholds, lint};
 
 fn overlap(element: Option<&str>, with: &str, pct: u32) -> Finding {
@@ -16,7 +16,7 @@ fn run(fields: Vec<crate::FieldBox>) -> Vec<Finding> {
     let d = deck(json!([slide("s1", &["a", "b"], json!({}))]));
     let mut l = layout(&[("s1", 1)]);
     l.fields = fields;
-    lint(&d, &no_lists(), &l, &LintThresholds::DEFAULT, None)
+    lint(&d, &no_lists(), &l, &registry(), &LintThresholds::DEFAULT, None)
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn overlap_with_a_slide_field_names_the_element_and_the_field() {
 fn overlap_nested_elements_report_nothing() {
     let card = json!({ "id": "card", "kind": "base/card", "params": {
         "title": "t",
-        "body": [{ "id": "inner", "kind": "base/text", "params": { "text": "x" } }]
+        "body": [{ "id": "inner", "kind": "base/text", "params": { "body": "x" } }]
     }});
     let d = deck(json!([{ "id": "s1", "kind": "essentiel/content", "params": { "body": [card] } }]));
     let mut l = layout(&[("s1", 1)]);
@@ -60,7 +60,7 @@ fn overlap_nested_elements_report_nothing() {
         field("card", "title", 1, (100.0, 100.0, 300.0, 100.0)),
         field("inner", "text", 1, (100.0, 120.0, 300.0, 40.0)),
     ];
-    assert_that!(lint(&d, &no_lists(), &l, &LintThresholds::DEFAULT, None)).is_empty();
+    assert_that!(lint(&d, &no_lists(), &l, &registry(), &LintThresholds::DEFAULT, None)).is_empty();
 }
 
 #[test]
@@ -86,5 +86,5 @@ fn overlap_beyond_the_per_page_cap_is_not_compared() {
     let mut l = layout(&[("s1", 1)]);
     l.fields =
         vec![field("a", "text", 1, (100.0, 100.0, 100.0, 20.0)), field("b", "text", 1, (100.0, 100.0, 100.0, 20.0))];
-    assert_that!(lint(&d, &no_lists(), &l, &t, None)).is_empty();
+    assert_that!(lint(&d, &no_lists(), &l, &registry(), &t, None)).is_empty();
 }

@@ -44,7 +44,7 @@ fn stored_deck(kind: &str, params: &Value) -> Deck {
 fn param_findings(deck: &Deck) -> Vec<Finding> {
     let mut r = renderer();
     let compiled = r.render(deck, &BTreeMap::new()).unwrap_or_else(|e| panic!("{e}"));
-    lint(deck, r.lists(), compiled.layout(), &LintThresholds::DEFAULT, None)
+    lint(deck, r.lists(), compiled.layout(), r.registry(), &LintThresholds::DEFAULT, None)
         .into_iter()
         .filter(|f| matches!(f.kind, FindingKind::Param { .. }))
         .collect()

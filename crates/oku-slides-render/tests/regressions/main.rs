@@ -48,4 +48,5 @@ mod issue_2187_essentiel_layout_variants;
 mod issue_2188_recolor_failure_shown;
 mod issue_2189_visual_data;
 mod issue_2190_stat_fills_its_region;
+mod issue_2192_empty_body_gaps;
 mod issue_2196_theme_fonts_all_known;

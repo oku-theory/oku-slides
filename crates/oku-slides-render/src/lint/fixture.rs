@@ -1,6 +1,6 @@
 //! Synthetic decks and layouts for the lint unit tests: a 960 × 540 page, 40 pt margins.
 
-use oku_slides_core::{Deck, ResolvedLists};
+use oku_slides_core::{Deck, ResolvedLists, WidgetRegistry};
 use serde_json::{Value, json};
 
 use crate::{ElementBox, FieldBox, Layout, SlidePage, ZoneBox};
@@ -8,6 +8,32 @@ use crate::{ElementBox, FieldBox, Layout, SlidePage, ZoneBox};
 /// A deck from its slides, as JSON.
 pub fn deck(slides: Value) -> Deck {
     serde_json::from_value(Value::Object([("slides".to_owned(), slides)].into_iter().collect())).unwrap()
+}
+
+/// The built-in packs' registry (`base` and `essentiel`), read from their frozen probe.
+pub fn registry() -> WidgetRegistry {
+    registry_with(&[])
+}
+
+/// [`registry`] with the probed `packs` (`{namespace, kind, widgets}`) added.
+pub fn registry_with(packs: &[Value]) -> WidgetRegistry {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/widgets/builtin-registry.json");
+    let mut probe: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    probe["packs"].as_array_mut().unwrap().extend(packs.iter().cloned());
+    WidgetRegistry::from_probe(probe).unwrap()
+}
+
+/// The layouts pack `acme`, as probed: `page`, a content layout (a flow slot) centered unless
+/// its `layout` says otherwise, and `cover`, a layout without a flow slot.
+pub fn acme() -> Value {
+    json!({ "namespace": "acme", "kind": "layouts", "widgets": [
+        { "name": "page", "category": "slide", "params": [
+            { "name": "title", "type": "plain" },
+            { "name": "layout", "type": "choice", "values": ["center", "default"], "default": "center" },
+            { "name": "body", "type": "slot", "mode": "flow" }] },
+        { "name": "cover", "category": "slide", "params": [
+            { "name": "title", "type": "plain" },
+            { "name": "elements", "type": "slot", "mode": "free" }] }] })
 }
 
 /// No bound list: the render read none.
@@ -20,7 +46,7 @@ pub fn no_lists() -> ResolvedLists {
 pub fn slide(id: &str, elements: &[&str], params: Value) -> Value {
     let mut p = params;
     let body: Vec<Value> =
-        elements.iter().map(|e| json!({ "id": e, "kind": "base/text", "params": { "text": "x" } })).collect();
+        elements.iter().map(|e| json!({ "id": e, "kind": "base/text", "params": { "body": "x" } })).collect();
     if !body.is_empty() {
         p["body"] = Value::Array(body);
     }

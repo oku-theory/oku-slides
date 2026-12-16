@@ -21,7 +21,7 @@ fn findings(slides: &Value) -> Vec<Finding> {
     let assets = BTreeMap::from([("sha256:2179".to_owned(), SVG.to_vec())]);
     let mut r = renderer();
     let compiled = r.render(&deck, &assets).unwrap_or_else(|e| panic!("{e}"));
-    lint(&deck, r.lists(), compiled.layout(), &LintThresholds::DEFAULT, None)
+    lint(&deck, r.lists(), compiled.layout(), r.registry(), &LintThresholds::DEFAULT, None)
 }
 
 fn content(blocks: &Value) -> Value {

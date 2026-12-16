@@ -2,103 +2,113 @@
 
 use std::collections::HashSet;
 
-use oku_slides_core::kinds::{base, essentiel};
 use oku_slides_core::params::{ParamValue, Params};
-use oku_slides_core::{Deck, ListBinding, ResolvedList, ResolvedLists, Slide};
+use oku_slides_core::{Deck, ListBinding, ParamType, Slide, SlotMode, WidgetRegistry, WidgetSchema};
 
-use super::{Finding, FindingKind, LintThresholds};
+use super::{Finding, FindingKind, LintThresholds, sparse};
 
-/// What one element of a body shows.
-#[derive(Clone, Copy, PartialEq, Eq)]
+/// What one element of a body shows, from least to most.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Shows {
-    /// Something a reader takes in: text, a picture, a chart, items.
-    Content,
+    /// Nothing: no text, no item, no child.
+    Nothing,
     /// Only heading lines: a title with nothing under it.
     Headings,
-    /// Nothing: no text, or a list with no item.
-    Nothing,
+    /// Something a reader takes in: text, a picture, a chart, items.
+    Content,
 }
 
-/// Every `essentiel/content` slide of `filled` (the deck with its read lists filled in) whose
-/// elements show no content, a body with no element at all included. Cover, title, contents,
-/// chapter, end and blank slides are other layouts and not checked; a slide with a picture, a
-/// chart or any other widget has content. Heading-only text is let through in the sparse
-/// layouts ([`LintThresholds::sparse_layouts`]), which center a single statement on purpose.
-pub(super) fn check(filled: &Deck, lists: &ResolvedLists, thresholds: &LintThresholds, out: &mut Vec<Finding>) {
-    for slide in filled.slides.iter().filter(|s| s.kind == essentiel::CONTENT) {
-        let shown = shown(slide, lists);
-        let heading_only = match shown {
-            Shows::Content => continue,
-            Shows::Headings => true,
-            Shows::Nothing => false,
-        };
-        let sparse = slide.params.text("layout").is_some_and(|l| thresholds.sparse_layouts.contains(&l));
-        if !(heading_only && sparse) {
-            out.push(Finding { slide: slide.id.clone(), element: None, kind: FindingKind::EmptyBody { heading_only } });
-        }
-    }
+/// Every content slide of `filled` (the deck with its read lists filled in) whose elements show
+/// no content, a body with no element at all included. A content slide is one whose layout
+/// declares a laid-out (flow) slot: cover, contents, chapter, end and blank slides declare none
+/// and are not checked, nor is a slide of an unknown layout. Heading-only text is let through in
+/// a sparse layout ([`sparse`]), which centers a single statement on purpose.
+pub(super) fn check(filled: &Deck, registry: &WidgetRegistry, thresholds: &LintThresholds) -> Vec<Finding> {
+    filled
+        .slides
+        .iter()
+        .filter(|s| registry.get(&s.kind).is_some_and(lays_out))
+        .filter_map(|slide| {
+            let heading_only = match shown(slide, registry) {
+                Shows::Content => return None,
+                Shows::Headings => true,
+                Shows::Nothing => false,
+            };
+            (!(heading_only && sparse(slide, registry, thresholds))).then(|| Finding {
+                slide: slide.id.clone(),
+                element: None,
+                kind: FindingKind::EmptyBody { heading_only },
+            })
+        })
+        .collect()
+}
+
+/// Whether the layout `schema` declares a laid-out body: a flow slot.
+fn lays_out(schema: &WidgetSchema) -> bool {
+    schema.params.iter().any(|p| matches!(p.ty, ParamType::Slot { mode: SlotMode::Flow, .. }))
 }
 
 /// The best of what the leaf elements of `slide` show: a container is judged by its children.
-fn shown(slide: &Slide, lists: &ResolvedLists) -> Shows {
+fn shown(slide: &Slide, registry: &WidgetRegistry) -> Shows {
     let parents: HashSet<&str> = slide.walk().filter_map(|l| l.owner).collect();
     slide
         .walk()
         .filter(|l| !parents.contains(l.element.id.as_str()))
-        .map(|l| {
-            let emptied = emptied_list(lists, &slide.id, &l.element.id);
-            element(&l.element.kind, &l.element.params, emptied)
-        })
-        .fold(Shows::Nothing, |best, s| match (best, s) {
-            (Shows::Content, _) | (_, Shows::Content) => Shows::Content,
-            (Shows::Headings, _) | (_, Shows::Headings) => Shows::Headings,
-            _ => Shows::Nothing,
-        })
+        .map(|l| element(&l.element.kind, &l.element.params, registry))
+        .max()
+        .unwrap_or(Shows::Nothing)
 }
 
-/// Whether a bound list of the element resolved to no item.
-fn emptied_list(lists: &ResolvedLists, slide: &str, element: &str) -> bool {
-    lists
-        .iter()
-        .any(|(k, l)| k.slide == slide && k.element == element && matches!(l, ResolvedList::Items(i) if i.is_empty()))
-}
+/// The icon widget: it always draws the glyph its `name` choice picks (`star` by default), label
+/// or not. No schema trait tells a glyph choice from a tone or color one, so it is named.
+const ICON: &str = "base/icon";
 
-/// What a leaf element shows. `emptied`: one of its bound lists has no item. Text is read from
-/// any param of a `base/text` (its body); another widget shows content unless every list it
-/// holds is a bound one that came out empty, with no other list, binding or child left.
-fn element(kind: &str, params: &Params, emptied: bool) -> Shows {
-    if kind == base::TEXT {
-        return text(params);
+/// What an element shows, read through the params its widget declares. A widget that draws a
+/// picture, a chart or a table (an asset or a host param) shows content, even with no asset set
+/// (Typst draws a placeholder); so does an icon ([`ICON`]), and one with no text, list or slot
+/// to read, or an unknown one. Any other shows its best text or list, a plain text counting as
+/// body text (never as a heading); its slots are judged through its children.
+fn element(kind: &str, params: &Params, registry: &WidgetRegistry) -> Shows {
+    if kind == ICON {
+        return Shows::Content;
     }
-    let holds = params.iter().any(|(_, v)| match v {
-        ParamValue::List(_) | ParamValue::Slot(_) => true,
-        ParamValue::Value(v) => ListBinding::from_value(v).is_some(),
-        _ => false,
-    });
-    if emptied && !holds { Shows::Nothing } else { Shows::Content }
+    let Some(schema) = registry.get(kind) else { return Shows::Content };
+    let mut read = None;
+    for p in &schema.params {
+        let shows = match p.ty {
+            ParamType::Asset | ParamType::Host { .. } => return Shows::Content,
+            ParamType::Plain | ParamType::Rich => text(params.get(&p.name)),
+            ParamType::List { .. } => list(params.get(&p.name)),
+            ParamType::Slot { .. } => Shows::Nothing,
+            ParamType::Flag | ParamType::Number { .. } | ParamType::Choice { .. } | ParamType::Grid => continue,
+        };
+        read = read.max(Some(shows));
+    }
+    read.unwrap_or(Shows::Content)
 }
 
-/// What the text params of a `base/text` show: heading lines only, or nothing, or a body.
-fn text(params: &Params) -> Shows {
-    let mut shows = Shows::Nothing;
-    for (_, value) in params.iter() {
-        match value {
-            ParamValue::Text(s) if !s.trim().is_empty() => return Shows::Content,
-            ParamValue::Rich(paragraphs) => {
-                for p in paragraphs {
-                    if p.runs.iter().all(|r| r.t.trim().is_empty()) {
-                        continue;
-                    }
-                    if p.heading.is_none() {
-                        return Shows::Content;
-                    }
-                    shows = Shows::Headings;
-                }
-            }
-            _ => {}
-        }
+/// What a text param shows: heading lines only, or nothing, or a body.
+fn text(value: Option<&ParamValue>) -> Shows {
+    match value {
+        Some(ParamValue::Text(s)) if !s.trim().is_empty() => Shows::Content,
+        Some(ParamValue::Rich(paragraphs)) => paragraphs
+            .iter()
+            .filter(|p| !p.runs.iter().all(|r| r.t.trim().is_empty()))
+            .map(|p| if p.heading.is_none() { Shows::Content } else { Shows::Headings })
+            .max()
+            .unwrap_or(Shows::Nothing),
+        _ => Shows::Nothing,
     }
-    shows
+}
+
+/// What a list param shows: items, or a bound list still pending (read lists are filled in,
+/// an empty one dropped), or nothing.
+fn list(value: Option<&ParamValue>) -> Shows {
+    match value {
+        Some(ParamValue::List(items)) if !items.is_empty() => Shows::Content,
+        Some(ParamValue::Value(v)) if ListBinding::from_value(v).is_some() => Shows::Content,
+        _ => Shows::Nothing,
+    }
 }
 
 #[cfg(test)]

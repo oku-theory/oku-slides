@@ -59,7 +59,7 @@ fn param_findings(params: &Value) -> Vec<Finding> {
     let d = deck(params);
     let mut r = renderer();
     let c = r.render(&d, &BTreeMap::new()).unwrap_or_else(|e| panic!("{e}"));
-    lint(&d, r.lists(), c.layout(), &LintThresholds::DEFAULT, None)
+    lint(&d, r.lists(), c.layout(), r.registry(), &LintThresholds::DEFAULT, None)
         .into_iter()
         .filter(|f| matches!(f.kind, FindingKind::Param { .. }))
         .collect()

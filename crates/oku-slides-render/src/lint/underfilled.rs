@@ -1,16 +1,26 @@
 //! `underfilled`: a body zone whose elements all end high up in it.
 
+use std::collections::HashSet;
+
+use oku_slides_core::WidgetRegistry;
 use oku_slides_core::num::round_u32;
 
 use super::scope::{Scope, sound};
-use super::{Finding, FindingKind, LintThresholds};
+use super::{Finding, FindingKind, LintThresholds, sparse};
 
 /// Slides with a body zone and elements in it, none reaching [`LintThresholds::min_fill`].
-/// Slides without a zone (title, chapter, end, toc) and sparse layouts are not checked.
-pub(super) fn check(scope: &Scope<'_>, thresholds: &LintThresholds, out: &mut Vec<Finding>) {
+/// Slides without a zone (title, chapter, end, toc), sparse layouts ([`sparse`]) and the
+/// slides of `skip` are not checked.
+pub(super) fn check(
+    scope: &Scope<'_>,
+    registry: &WidgetRegistry,
+    thresholds: &LintThresholds,
+    skip: &HashSet<&str>,
+    out: &mut Vec<Finding>,
+) {
     for (i, placed) in scope.slides.iter().enumerate() {
         let Some(page) = placed.page else { continue };
-        if placed.slide.params.text("layout").is_some_and(|l| thresholds.sparse_layouts.contains(&l)) {
+        if skip.contains(placed.slide.id.as_str()) || sparse(placed.slide, registry, thresholds) {
             continue;
         }
         let Some(zone) = scope.layout.zone_on(page).filter(|z| sound(z.x, z.y, z.w, z.h) && z.h > 0.0) else {

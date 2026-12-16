@@ -1,7 +1,7 @@
 use serde_json::json;
 use speculoos::prelude::*;
 
-use super::fixture::{deck, elem, layout, no_lists, slide, zone};
+use super::fixture::{deck, elem, layout, no_lists, registry, slide, zone};
 use super::{Finding, FindingKind, LintSeverity, LintThresholds, OverflowSide, ParamFault, lint};
 
 #[test]
@@ -79,17 +79,18 @@ fn lint_findings_come_in_deck_order_and_are_capped() {
     let mut l = layout(&[("s2", 1), ("s1", 2)]);
     l.zones = vec![zone(1), zone(2)];
     l.boxes = vec![elem("a", 1, (40.0, 100.0, 100.0, 20.0)), elem("a", 2, (40.0, 100.0, 100.0, 20.0))];
-    let all = lint(&d, &no_lists(), &l, &LintThresholds::DEFAULT, None);
+    let all = lint(&d, &no_lists(), &l, &registry(), &LintThresholds::DEFAULT, None);
     let slides: Vec<&str> = all.iter().map(|f| f.slide.as_str()).collect();
     assert_that!(slides).is_equal_to(vec!["s2", "s2", "s1", "s1"]);
-    let capped = lint(&d, &no_lists(), &l, &LintThresholds { max_findings: 3, ..LintThresholds::DEFAULT }, None);
+    let capped =
+        lint(&d, &no_lists(), &l, &registry(), &LintThresholds { max_findings: 3, ..LintThresholds::DEFAULT }, None);
     assert_that!(capped).has_length(3);
 }
 
 #[test]
 fn lint_empty_layout_reports_only_placeholders() {
     let d = deck(json!([slide("s1", &["a"], json!({ "title": "[A]" }))]));
-    let found = lint(&d, &no_lists(), &crate::Layout::default(), &LintThresholds::DEFAULT, None);
+    let found = lint(&d, &no_lists(), &crate::Layout::default(), &registry(), &LintThresholds::DEFAULT, None);
     assert_that!(found.iter().map(|f| f.kind.key()).collect::<Vec<_>>()).is_equal_to(vec!["placeholder"]);
 }
 
@@ -170,8 +171,14 @@ fn param_faults(found: &[Finding]) -> Vec<ParamFault> {
 fn lint_flow_link_faults_come_in_declaration_order() {
     // A duplicate link, then an unknown endpoint: the variant order would put them the other way.
     let d = flow_deck(&["a", "b"], &[("a", "b"), ("a", "b"), ("z", "b")]);
-    let found =
-        lint(&d, &oku_slides_core::ResolvedLists::new(), &crate::Layout::default(), &LintThresholds::DEFAULT, None);
+    let found = lint(
+        &d,
+        &oku_slides_core::ResolvedLists::new(),
+        &crate::Layout::default(),
+        &registry(),
+        &LintThresholds::DEFAULT,
+        None,
+    );
     assert_that!(param_faults(&found)).is_equal_to(vec![
         ParamFault::DuplicateLink { from: "a".into(), to: "b".into() },
         ParamFault::UnknownEndpoint { from: "z".into(), to: "b".into() },
@@ -191,8 +198,14 @@ fn lint_repeated_param_faults_are_all_reported() {
         },
     });
     let d = deck(json!([{ "id": "s", "kind": "essentiel/content", "params": { "blocks": [compare] } }]));
-    let found =
-        lint(&d, &oku_slides_core::ResolvedLists::new(), &crate::Layout::default(), &LintThresholds::DEFAULT, None);
+    let found = lint(
+        &d,
+        &oku_slides_core::ResolvedLists::new(),
+        &crate::Layout::default(),
+        &registry(),
+        &LintThresholds::DEFAULT,
+        None,
+    );
     assert_that!(param_faults(&found)).is_equal_to(vec![
         ParamFault::MissingCells { found: 1, expected: 3 },
         ParamFault::MissingCells { found: 1, expected: 3 },
@@ -212,14 +225,16 @@ fn lint_findings_of_one_slide_come_in_rule_order() {
     let mut d = deck(json!([slide("s1", &["a"], json!({ "title": "[A]" }))]));
     d.slides[0].params = serde_json::from_value(json!({
         "title": "[A]",
-        "body": [{ "id": "a", "kind": "base/text", "params": { "text": "x" } }, flow],
+        "body": [{ "id": "a", "kind": "base/text", "params": { "body": "x" } }, flow],
     }))
     .unwrap();
     let mut l = layout(&[("s1", 1)]);
     l.zones = vec![zone(1)];
     l.boxes = vec![elem("a", 1, (40.0, 100.0, 100.0, 500.0))];
     let lists = oku_slides_core::ResolvedLists::new();
-    let keys = |t: &LintThresholds| lint(&d, &lists, &l, t, None).iter().map(|f| f.kind.key()).collect::<Vec<_>>();
+    let keys = |t: &LintThresholds| {
+        lint(&d, &lists, &l, &registry(), t, None).iter().map(|f| f.kind.key()).collect::<Vec<_>>()
+    };
     assert_that!(keys(&LintThresholds::DEFAULT)).is_equal_to(vec!["overflow", "placeholder", "param"]);
     // The cap keeps the rules' prefix.
     assert_that!(keys(&LintThresholds { max_findings: 2, ..LintThresholds::DEFAULT }))

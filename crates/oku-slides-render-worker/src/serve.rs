@@ -463,7 +463,14 @@ impl Worker {
                 let thresholds = &oku_slides_render::LintThresholds::DEFAULT;
                 // The lists this render read: a stored flat list is a binding, linted on its items.
                 let lists = s.renderer.lists();
-                oku_slides_render::lint(&deck, lists, compiled.layout(), thresholds, self.lang.as_deref())
+                oku_slides_render::lint(
+                    &deck,
+                    lists,
+                    compiled.layout(),
+                    s.renderer.registry(),
+                    thresholds,
+                    self.lang.as_deref(),
+                )
             }),
         };
         s.generations.insert(generation, compiled);

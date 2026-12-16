@@ -2,7 +2,7 @@ use oku_slides_core::{ResolvedList, ResolvedLists, ViewKey};
 use serde_json::{Value, json};
 use speculoos::prelude::*;
 
-use super::super::fixture::{deck, elem, layout, no_lists, zone};
+use super::super::fixture::{acme, deck, elem, layout, no_lists, registry, registry_with, zone};
 use super::super::{Finding, FindingKind, LintThresholds, lint};
 
 fn heading(t: &str) -> Value {
@@ -21,10 +21,11 @@ fn empty_body(heading_only: bool) -> Finding {
     Finding { slide: "s1".into(), element: None, kind: FindingKind::EmptyBody { heading_only } }
 }
 
-/// The empty-body findings of slide `s1` of `kind` with `params`, its bound lists read as `lists`.
+/// The empty-body findings of slide `s1` of `kind` with `params`, its bound lists read as
+/// `lists`, the `acme` pack registered beside the built-in ones.
 fn run_with(kind: &str, params: &Value, lists: &ResolvedLists) -> Vec<Finding> {
     let d = deck(json!([{ "id": "s1", "kind": kind, "params": params }]));
-    lint(&d, lists, &layout(&[("s1", 1)]), &LintThresholds::DEFAULT, None)
+    lint(&d, lists, &layout(&[("s1", 1)]), &registry_with(&[acme()]), &LintThresholds::DEFAULT, None)
         .into_iter()
         .filter(|f| matches!(f.kind, FindingKind::EmptyBody { .. }))
         .collect()
@@ -32,6 +33,68 @@ fn run_with(kind: &str, params: &Value, lists: &ResolvedLists) -> Vec<Finding> {
 
 fn run(params: &Value) -> Vec<Finding> {
     run_with("essentiel/content", params, &no_lists())
+}
+
+/// [`run`] on a content slide whose only block is the element `kind` with `params`.
+fn run_block(kind: &str, params: &Value) -> Vec<Finding> {
+    run(&json!({ "title": "Decision", "blocks": [{ "id": "w", "kind": kind, "params": params }] }))
+}
+
+#[test]
+fn empty_body_a_text_is_read_from_its_body_only() {
+    assert_that!(run_block("base/text", &json!({ "body": [], "caption": "Stray words" })))
+        .is_equal_to(vec![empty_body(false)]);
+    assert_that!(run_block("base/text", &json!({ "text": "Stray words" }))).is_equal_to(vec![empty_body(false)]);
+}
+
+#[test]
+fn empty_body_a_layout_left_unset_or_unknown_is_read_as_its_default() {
+    let lone = json!([text("t", &json!([heading("Ship it")]))]);
+    assert_that!(run_with("acme/page", &json!({ "title": "Q", "body": lone }), &no_lists())).is_empty();
+    assert_that!(run_with("acme/page", &json!({ "title": "Q", "layout": "default", "body": lone }), &no_lists()))
+        .is_equal_to(vec![empty_body(true)]);
+    assert_that!(run(&json!({ "layout": "centre", "blocks": lone }))).is_equal_to(vec![empty_body(true)]);
+}
+
+#[test]
+fn empty_body_an_empty_container_or_list_widget_is_empty() {
+    let empty = [
+        ("base/stack", json!({ "layout": "columns", "children": [] })),
+        ("base/stack", json!({})),
+        ("base/stat", json!({ "figures": [] })),
+        ("base/team", json!({ "members": [] })),
+        ("base/timeline", json!({ "steps": [] })),
+        ("base/process", json!({})),
+        ("base/card", json!({ "highlight": true })),
+        ("base/card", json!({ "title": "  ", "body": [] })),
+    ];
+    for (kind, params) in empty {
+        assert_that!(run_block(kind, &params)).named(&format!("{kind} {params}")).is_equal_to(vec![empty_body(false)]);
+    }
+}
+
+#[test]
+fn empty_body_a_widget_with_a_text_or_an_item_is_content() {
+    let full = [
+        ("base/card", json!({ "title": "Option B" })),
+        ("base/stat", json!({ "figures": [{ "id": "f", "value": "40 %" }] })),
+        ("base/timeline", json!({ "steps": [{ "id": "a" }] })),
+    ];
+    for (kind, params) in full {
+        assert_that!(run_block(kind, &params)).named(kind).is_empty();
+    }
+    let card = json!({ "body": [heading("Option B")] });
+    assert_that!(run_block("base/card", &card)).is_equal_to(vec![empty_body(true)]);
+}
+
+#[test]
+fn empty_body_content_layouts_of_other_packs_are_checked() {
+    let lone = json!([text("t", &json!([heading("Ship it")]))]);
+    let params = json!({ "title": "Q", "layout": "default", "body": [] });
+    assert_that!(run_with("acme/page", &params, &no_lists())).is_equal_to(vec![empty_body(false)]);
+    let filled = json!({ "title": "Q", "layout": "default", "body": [text("t", &json!([paragraph("Real")]))] });
+    assert_that!(run_with("acme/page", &filled, &no_lists())).is_empty();
+    assert_that!(run_with("acme/cover", &json!({ "title": "Q", "elements": lone }), &no_lists())).is_empty();
 }
 
 #[test]
@@ -66,16 +129,24 @@ fn empty_body_heading_over_a_paragraph_or_a_plain_text_is_content() {
 }
 
 #[test]
-fn empty_body_a_picture_a_chart_or_any_widget_is_content() {
-    for kind in ["base/image", "base/chart", "base/stat", "base/shape"] {
+fn empty_body_a_picture_a_chart_a_table_or_a_shape_is_content() {
+    for kind in ["base/image", "base/device", "base/chart", "base/table", "base/shape"] {
         let blocks = json!([{ "id": "w", "kind": kind, "params": {} }]);
         assert_that!(run(&json!({ "blocks": blocks }))).named(kind).is_empty();
     }
 }
 
 #[test]
+fn empty_body_icons_without_a_label_are_content() {
+    let icon = |id: &str| json!({ "id": id, "kind": "base/icon", "params": {} });
+    let stack = json!({ "id": "st", "kind": "base/stack", "params": { "children": [icon("a"), icon("b")] } });
+    assert_that!(run(&json!({ "blocks": [icon("i")] }))).is_empty();
+    assert_that!(run(&json!({ "blocks": [stack] }))).is_empty();
+}
+
+#[test]
 fn empty_body_a_container_is_judged_by_its_children() {
-    let with = |child: Value| json!([{ "id": "st", "kind": "base/stack", "params": { "blocks": [child] } }]);
+    let with = |child: Value| json!([{ "id": "st", "kind": "base/stack", "params": { "children": [child] } }]);
     assert_that!(run(&json!({ "blocks": with(text("t", &json!([paragraph("Real")]))) }))).is_empty();
     assert_that!(run(&json!({ "blocks": with(text("t", &json!([heading("Only")]))) })))
         .is_equal_to(vec![empty_body(true)]);
@@ -128,7 +199,8 @@ fn empty_body_replaces_underfilled_on_the_slide_it_reports() {
     let mut l = layout(&[("s1", 1)]);
     l.zones = vec![zone(1)];
     l.boxes = vec![elem("t", 1, (40.0, 100.0, 400.0, 20.0))];
-    assert_that!(lint(&d, &no_lists(), &l, &LintThresholds::DEFAULT, None)).is_equal_to(vec![empty_body(true)]);
+    assert_that!(lint(&d, &no_lists(), &l, &registry(), &LintThresholds::DEFAULT, None))
+        .is_equal_to(vec![empty_body(true)]);
 }
 
 #[test]

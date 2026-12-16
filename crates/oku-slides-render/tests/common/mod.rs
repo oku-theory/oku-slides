@@ -171,7 +171,7 @@ fn lift_datasets(v: &mut Value, tables: &mut Vec<NewTable>) {
 }
 
 /// Base registry, read from its frozen probe (`fixtures/widgets`): enough to add data.
-fn frozen_registry() -> Arc<WidgetRegistry> {
+pub fn frozen_registry() -> Arc<WidgetRegistry> {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/widgets/builtin-registry.json");
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{e}"));
     let probe = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}"));
