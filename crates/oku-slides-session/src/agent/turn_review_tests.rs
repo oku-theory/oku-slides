@@ -5,10 +5,11 @@ use serde_json::json;
 use speculoos::prelude::*;
 
 use super::{
-    Extras, ITEM_CHARS, Judgement, LINE_CHARS, MULTI_ITEM_CHARS, Missing, REQUEST_CHARS, REVIEW_LINES, TurnBaseline,
-    review, several_items,
+    Extras, ITEM_CHARS, Judgement, LINE_CHARS, MULTI_ITEM_CHARS, Missing, REQUEST_CHARS, REVIEW_LINES, review,
+    several_items,
 };
 use crate::Session;
+use crate::agent::deck_text::DeckText;
 use crate::lint::{Finding, FindingKind};
 use crate::test_support::session;
 
@@ -261,9 +262,60 @@ fn turn_review_does_not_blame_text_the_request_names() {
 fn turn_baseline_is_dropped_when_the_turn_ends() {
     let mut s = session();
     changing_turn(&mut s);
-    assert_that!(s.turn_baseline.is_some()).is_true();
+    assert_that!(s.turn_text.open().is_some()).is_true();
     s.end_turn();
-    assert_that!(s.turn_baseline.is_none()).is_true();
+    assert_that!(s.turn_text.open().is_none()).is_true();
+}
+
+/// `s`'s slide `index` retitled `title`.
+fn retitle(s: &mut Session, index: usize, title: &str) {
+    let slide = s.deck().slides[index].id.clone();
+    let op = Op::SetParam { target: Target { slide, element: None }, param: "title".into(), value: json!(title) };
+    s.apply("Title", vec![op], None).unwrap();
+}
+
+#[test]
+fn turn_baseline_is_taken_again_when_the_deck_comes_back_mid_turn() {
+    let mut s = session();
+    let old = s.doc.sources.history().len() - 1;
+    retitle(&mut s, 1, "Durand plan");
+    s.begin_turn(1, "retitle");
+    // The user restores the version before "Durand" mid-turn: not the agent's removal.
+    s.history_open().unwrap();
+    s.history_seek(old).unwrap();
+    s.history_restore().unwrap();
+    assert_that!(s.deck().slides[1].params.text("title")).is_not_equal_to(Some("Durand plan"));
+    retitle(&mut s, 2, "New");
+    let block = s.turn_review(oku_slides_i18n::english(), &Judgement::Off).unwrap();
+    let notes: Vec<&str> = bullets(&block).into_iter().filter(|l| l.contains("Removed from the deck")).collect();
+    assert_that!(notes).has_length(1);
+    assert_that!(notes[0]).contains("Contexte");
+    assert_that!(notes[0]).does_not_contain("Durand");
+}
+
+#[test]
+fn turn_text_of_a_turn_that_left_the_deck_as_is_serves_the_next_turn() {
+    let mut s = session();
+    s.begin_turn(1, "what is on slide 2?");
+    s.end_turn();
+    assert_that!(s.turn_text.idle_for(&s.deck_text_key())).is_true();
+    s.begin_turn(2, "retitle");
+    // Taken by the open turn, not read again.
+    assert_that!(s.turn_text.idle_for(&s.deck_text_key())).is_false();
+    retitle(&mut s, 2, "New");
+    s.end_turn();
+    // The deck moved since the text was read: nothing kept for the next turn.
+    assert_that!(s.turn_text.idle_for(&s.deck_text_key())).is_false();
+}
+
+#[test]
+fn turn_text_the_review_read_serves_the_next_turn_while_the_deck_stays() {
+    let mut s = session();
+    s.begin_turn(1, "retitle");
+    retitle(&mut s, 2, "New");
+    let _ = s.turn_review(oku_slides_i18n::english(), &Judgement::Off);
+    s.end_turn();
+    assert_that!(s.turn_text.idle_for(&s.deck_text_key())).is_true();
 }
 
 #[rstest]
@@ -291,18 +343,20 @@ fn several_items_long_request_counts_whatever_its_punctuation() {
 
 #[test]
 fn extras_one_item_request_without_notes_is_not_quoted() {
-    let s = session();
-    let baseline = TurnBaseline::new("Make the title bold.", s.deck(), &s.registry);
-    let extras = baseline.extras(s.deck(), &s.registry, oku_slides_i18n::english());
+    let mut s = session();
+    s.begin_turn_text("Make the title bold.");
+    let now = DeckText::of(s.deck(), &s.registry);
+    let extras = s.turn_text.open().unwrap().extras(&now, oku_slides_i18n::english());
     assert_that!(extras.notes).is_empty();
     assert_that!(extras.request).is_none();
 }
 
 #[test]
 fn extras_several_item_request_without_notes_is_quoted() {
-    let s = session();
-    let baseline = TurnBaseline::new("Make the title bold. Add a logo.", s.deck(), &s.registry);
-    let extras = baseline.extras(s.deck(), &s.registry, oku_slides_i18n::english());
+    let mut s = session();
+    s.begin_turn_text("Make the title bold. Add a logo.");
+    let now = DeckText::of(s.deck(), &s.registry);
+    let extras = s.turn_text.open().unwrap().extras(&now, oku_slides_i18n::english());
     assert_that!(extras.request).is_equal_to(Some("Make the title bold. Add a logo.".to_owned()));
 }
 

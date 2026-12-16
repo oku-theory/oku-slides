@@ -9,6 +9,7 @@
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
+use std::sync::Arc;
 
 use oku_slides_core::{Deck, Issue, WidgetRegistry};
 use oku_slides_i18n::{Localize, Localizer};
@@ -36,21 +37,63 @@ pub const MULTI_ITEM_CHARS: usize = 150;
 #[derive(Debug)]
 pub(crate) struct TurnBaseline {
     request: String,
+    from: Read,
+    /// The text the review read last in this turn, which may still be the deck at its end.
+    last: Option<Read>,
+}
+
+/// The deck's text the review compares against (t-2195): the open turn's baseline, and between
+/// turns the text read last when the deck has not moved since, which the next turn starts from
+/// instead of reading the whole deck again.
+#[derive(Debug, Default)]
+pub(crate) struct TurnText {
+    open: Option<TurnBaseline>,
+    idle: Option<Read>,
+}
+
+impl TurnText {
+    /// The open deck turn's baseline.
+    pub(crate) fn open(&self) -> Option<&TurnBaseline> {
+        self.open.as_ref()
+    }
+
+    /// Whether the text kept between turns is the one `key` reads.
+    #[cfg(test)]
+    pub(crate) fn idle_for(&self, key: &TextKey) -> bool {
+        self.idle.as_ref().is_some_and(|r| r.key.same(key))
+    }
+}
+
+/// What a deck text was read from: the deck view's generation (fresh at each change, unique in
+/// the process) and the widget registry that read its params.
+#[derive(Debug, Clone)]
+pub(crate) struct TextKey {
+    generation: u64,
+    registry: Arc<WidgetRegistry>,
+}
+
+impl TextKey {
+    /// Whether both keys read the same text.
+    fn same(&self, other: &Self) -> bool {
+        self.generation == other.generation && Arc::ptr_eq(&self.registry, &other.registry)
+    }
+}
+
+/// A deck text and what it was read from.
+#[derive(Debug)]
+struct Read {
+    key: TextKey,
     text: DeckText,
 }
 
 impl TurnBaseline {
-    pub(crate) fn new(request: &str, deck: &Deck, registry: &WidgetRegistry) -> Self {
-        Self { request: request.to_owned(), text: DeckText::of(deck, registry) }
-    }
-
-    /// The advisory lines of the turn's text changes on `deck` now, and the request when it has
-    /// several items or a line was found: a one-item request alone is not worth the check (t-2194).
-    fn extras(&self, deck: &Deck, registry: &WidgetRegistry, l: &Localizer) -> Extras {
-        let now = DeckText::of(deck, registry);
+    /// The advisory lines of the turn's text changes, the deck's text being `now`, and the request
+    /// when it has several items or a line was found: a one-item request alone is not worth the
+    /// check (t-2194).
+    fn extras(&self, now: &DeckText, l: &Localizer) -> Extras {
         let mut notes: Vec<String> =
-            gone_text::gone(&self.text, &now, &self.request).iter().map(|g| gone_text::line(g, l)).collect();
-        let (stale, notes_more) = replaced_text::stale(&self.text, &now);
+            gone_text::gone(&self.from.text, now, &self.request).iter().map(|g| gone_text::line(g, l)).collect();
+        let (stale, notes_more) = replaced_text::stale(&self.from.text, now);
         notes.extend(stale.iter().map(|s| replaced_text::line(s, l)));
         let request = Some(self.request.trim())
             .filter(|r| !r.is_empty() && (!notes.is_empty() || several_items(r)))
@@ -63,8 +106,8 @@ impl TurnBaseline {
     fn request_to_check(&self, now: &DeckText) -> Option<&str> {
         let request = self.request.trim();
         let noted = || {
-            gone_text::gone(&self.text, now, &self.request).is_some()
-                || !replaced_text::stale(&self.text, now).0.is_empty()
+            gone_text::gone(&self.from.text, now, &self.request).is_some()
+                || !replaced_text::stale(&self.from.text, now).0.is_empty()
         };
         (!request.is_empty() && (several_items(request) || noted())).then_some(request)
     }
@@ -139,6 +182,52 @@ pub enum Judgement {
 }
 
 impl Session {
+    /// What the deck's text would be read from now.
+    pub(crate) fn deck_text_key(&self) -> TextKey {
+        TextKey { generation: self.doc.sources.deck_generation(), registry: self.registry.clone() }
+    }
+
+    /// The deck's text now, read from the deck.
+    fn read_deck_text(&self) -> Read {
+        Read { key: self.deck_text_key(), text: DeckText::of(self.deck(), &self.registry) }
+    }
+
+    /// Opens the turn's baseline in deck mode: `request` and the deck's text, the one kept from
+    /// the last turn when the deck has not moved since, else read now.
+    pub(crate) fn begin_turn_text(&mut self, request: &str) {
+        if !matches!(self.mode, Mode::Deck) {
+            self.turn_text.open = None;
+            return;
+        }
+        let key = self.deck_text_key();
+        let from = match self.turn_text.idle.take() {
+            Some(kept) if kept.key.same(&key) => kept,
+            _ => self.read_deck_text(),
+        };
+        self.turn_text.open = Some(TurnBaseline { request: request.to_owned(), from, last: None });
+    }
+
+    /// Closes the turn's baseline, keeping for the next turn a text it read that is still the
+    /// deck's: the baseline when the turn left the deck as is, or the review's.
+    pub(crate) fn end_turn_text(&mut self) {
+        let Some(open) = self.turn_text.open.take() else { return };
+        let key = self.deck_text_key();
+        self.turn_text.idle = open.last.into_iter().chain([open.from]).find(|r| r.key.same(&key));
+    }
+
+    /// Takes the open turn's baseline again from the deck as it is now: the user changed the deck
+    /// outside deck mode mid-turn (a history restore), which is no change of the agent's (t-2195).
+    pub(crate) fn rebase_turn_text(&mut self) {
+        if self.turn_text.open.is_none() {
+            return;
+        }
+        let from = self.read_deck_text();
+        if let Some(open) = &mut self.turn_text.open {
+            open.from = from;
+            open.last = None;
+        }
+    }
+
     /// What the fulfilment judge reads, `Some` exactly when [`Session::turn_review`] would quote
     /// the request without a judge: a deck turn that changed the deck, with a request of several
     /// items or a text check's note. The deck's text is read once for the gate and the outline.
@@ -147,7 +236,7 @@ impl Session {
         if !matches!(self.mode, Mode::Deck) || !self.turn_changed_deck() {
             return None;
         }
-        let baseline = self.turn_baseline.as_ref()?;
+        let baseline = self.turn_text.open()?;
         let now = DeckText::of(self.deck(), &self.registry);
         let request = baseline.request_to_check(&now)?;
         Some(FulfilmentInput {
@@ -184,16 +273,22 @@ impl Session {
             }
         }
         let unavailable = unavailable.map(|reason| l.tr_with("lint-review-unavailable", &[("reason", reason.into())]));
-        let mut extras =
-            self.turn_baseline.as_ref().map(|b| b.extras(self.deck(), &self.registry, l)).unwrap_or_default();
+        let now = self.turn_text.open().map(|_| self.read_deck_text());
+        let mut extras = match (self.turn_text.open(), &now) {
+            (Some(b), Some(now)) => b.extras(&now.text, l),
+            _ => Extras::default(),
+        };
         match judged {
             Judgement::Off | Judgement::Failed => {}
             Judgement::Nothing => extras.request = None,
             Judgement::Found(items) => {
-                extras.request =
-                    self.turn_baseline.as_ref().map(|b| b.request.trim().to_owned()).filter(|r| !r.is_empty());
+                extras.request = self.turn_text.open().map(|b| b.request.trim().to_owned()).filter(|r| !r.is_empty());
                 extras.missing = Some(items.clone());
             }
+        }
+        // The text just read serves the next turn if the deck is still this one at the turn's end.
+        if let Some(open) = &mut self.turn_text.open {
+            open.last = now;
         }
         let findings = if unavailable.is_some() { &[] } else { self.lint().unwrap_or_default() };
         review(findings, &issues, self.deck(), l, unavailable, &extras)

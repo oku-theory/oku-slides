@@ -1,6 +1,6 @@
 use speculoos::prelude::*;
 
-use super::holds;
+use super::{Words, holds};
 use crate::agent::text_fixture::{Page, deck, text};
 
 #[test]
@@ -18,9 +18,32 @@ fn text_reads_deck_params_then_each_slide_field_by_key() {
 }
 
 #[test]
-fn folded_ignores_case_and_accents() {
+fn words_ignore_case_and_accents() {
     let d = deck("Zoë", &[]);
-    assert_that!(text(&d).folded()).contains("zoe");
+    assert_that!(text(&d).words().contains("zoe")).is_true();
+}
+
+#[test]
+fn words_match_as_holds_does_line_by_line() {
+    let w = Words::new([(1, "The Party starts"), (2, "acme's plan"), (3, "a acme-corp b"), (4, "q3-2026 budget")]);
+    assert_that!(w.contains("art")).is_false();
+    assert_that!(w.owners("acme").collect::<Vec<_>>()).is_equal_to(vec![2, 3]);
+    assert_that!(w.owners("q3-2026").collect::<Vec<_>>()).is_equal_to(vec![4]);
+    assert_that!(w.owners("party starts").collect::<Vec<_>>()).is_equal_to(vec![1]);
+    assert_that!(w.contains("2026 budget")).is_true();
+    assert_that!(w.contains("")).is_false();
+}
+
+#[test]
+fn slide_words_name_the_slide_and_field_of_each_line() {
+    let d = deck("Jane Doe", &[Page("s1", "Plan", "", &[]), Page("s2", "Cloud plan", "", &["Cloud bill"])]);
+    let t = text(&d);
+    let owners: Vec<(usize, usize)> = t.slide_words().owners("cloud").collect();
+    let keys: Vec<(&str, &str)> =
+        owners.iter().map(|&(s, f)| (t.slides[s].id.as_str(), t.slides[s].fields[f].key.as_str())).collect();
+    assert_that!(keys).is_equal_to(vec![("s2", "s2/title"), ("s2", "s2-body/body")]);
+    // The deck's own params are not slides.
+    assert_that!(t.slide_words().contains("jane")).is_false();
 }
 
 #[test]

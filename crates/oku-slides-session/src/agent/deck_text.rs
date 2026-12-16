@@ -6,6 +6,8 @@
 //! (`bind`) is left to the deck's own fields, which come first: the byline shows on the cover
 //! through its slide, but the text is the deck's.
 
+use std::collections::HashMap;
+
 use oku_slides_core::{Deck, ParamType, WidgetRegistry};
 use oku_slides_i18n::fold;
 
@@ -79,9 +81,62 @@ impl DeckText {
         self.deck.iter().chain(self.slides.iter().flat_map(|s| s.fields.iter()))
     }
 
-    /// Every line of the deck, [`fold`]ed and joined by line breaks: what [`holds`] searches.
-    pub(crate) fn folded(&self) -> String {
-        self.fields().flat_map(|f| f.lines.iter()).map(|l| fold(l)).collect::<Vec<_>>().join("\n")
+    /// Every line of the deck, indexed for [`Words::contains`].
+    pub(crate) fn words(&self) -> Words<()> {
+        Words::new(self.fields().flat_map(|f| f.lines.iter()).map(|l| ((), l.as_str())))
+    }
+
+    /// Every line of the slides (not the deck's own fields), each owned by its slide's and its
+    /// field's positions in [`DeckText::slides`].
+    pub(crate) fn slide_words(&self) -> Words<(usize, usize)> {
+        Words::new(self.slides.iter().enumerate().flat_map(|(i, slide)| {
+            slide.fields.iter().enumerate().flat_map(move |(j, f)| f.lines.iter().map(move |l| ((i, j), l.as_str())))
+        }))
+    }
+}
+
+/// Lines [`fold`]ed once and indexed by word, each with its owner: a whole-word lookup
+/// ([`holds`]) reads only the lines holding the needle's first word, not the whole text.
+#[derive(Debug, Clone)]
+pub(crate) struct Words<O> {
+    lines: Vec<(O, String)>,
+    /// Per word (a run of letters and digits), the lines holding it, in order.
+    by_word: HashMap<String, Vec<usize>>,
+}
+
+impl<O: Copy> Words<O> {
+    /// `lines` folded and indexed, each with its owner.
+    pub(crate) fn new<'a>(lines: impl IntoIterator<Item = (O, &'a str)>) -> Self {
+        let mut words = Self { lines: Vec::new(), by_word: HashMap::new() };
+        for (owner, line) in lines {
+            let folded = fold(line);
+            let at = words.lines.len();
+            for word in folded.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()) {
+                let list = words.by_word.entry(word.to_owned()).or_default();
+                if list.last() != Some(&at) {
+                    list.push(at);
+                }
+            }
+            words.lines.push((owner, folded));
+        }
+        words
+    }
+
+    /// The owners of the lines holding `needle`, already [`fold`]ed, as whole words: once per
+    /// line, in line order. A needle that starts with a word only reads the lines holding that
+    /// word, which a whole-word match needs; another needle reads every line.
+    pub(crate) fn owners<'s>(&'s self, needle: &'s str) -> impl Iterator<Item = O> + 's {
+        let first = needle.split(|c: char| !c.is_alphanumeric()).next().filter(|w| !w.is_empty());
+        let candidates: Box<dyn Iterator<Item = usize> + 's> = match first {
+            Some(word) => Box::new(self.by_word.get(word).into_iter().flatten().copied()),
+            None => Box::new(0..self.lines.len()),
+        };
+        candidates.filter(|&i| holds(&self.lines[i].1, needle)).map(|i| self.lines[i].0)
+    }
+
+    /// Whether a line holds `needle`, already [`fold`]ed, as whole words.
+    pub(crate) fn contains(&self, needle: &str) -> bool {
+        self.owners(needle).next().is_some()
     }
 }
 

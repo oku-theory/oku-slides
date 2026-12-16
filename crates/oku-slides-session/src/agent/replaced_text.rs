@@ -19,7 +19,7 @@ use std::collections::{HashMap, HashSet};
 use oku_slides_i18n::{Localizer, fold};
 
 use super::bounds::clip;
-use super::deck_text::{DeckText, Field, holds};
+use super::deck_text::{DeckText, Field, SlideText, Words};
 use super::gone_text::{is_name, is_number};
 
 /// The most replacements one review lists; the others are counted.
@@ -54,37 +54,54 @@ pub(crate) struct Stale {
 }
 
 /// The replacements of the turn that did not reach every slide: the first [`MAX_NOTES`] and the
-/// count of the others.
+/// count of the others. Each side's slide text is folded and indexed once ([`Words`]): a wording
+/// is looked up among the lines holding its first word, not across the whole deck.
 pub(crate) fn stale(before: &DeckText, after: &DeckText) -> (Vec<Stale>, usize) {
-    let now: HashMap<(&str, &str), &Field> =
-        after.slides.iter().flat_map(|s| s.fields.iter().map(move |f| ((s.id.as_str(), f.key.as_str()), f))).collect();
-    let numbers: HashMap<&str, usize> = after.slides.iter().enumerate().map(|(i, s)| (s.id.as_str(), i + 1)).collect();
+    let (was, is) = (before.slide_words(), after.slide_words());
+    // Per slide id and field key, the field's place in `after`.
+    let now: HashMap<(&str, &str), (usize, usize)> = after
+        .slides
+        .iter()
+        .enumerate()
+        .flat_map(|(i, s)| s.fields.iter().enumerate().map(move |(j, f)| ((s.id.as_str(), f.key.as_str()), (i, j))))
+        .collect();
     // Per folded old wording, in order of first replacement: the spelling, the new wording, the
     // classes of field it was replaced in and the slides where it was.
     let mut found: Vec<(String, Replaced)> = Vec::new();
+    let mut position: HashMap<String, usize> = HashMap::new();
     for slide in &before.slides {
-        let Some(&number) = numbers.get(slide.id.as_str()) else { continue };
         for field in &slide.fields {
-            let Some(next) = now.get(&(slide.id.as_str(), field.key.as_str())) else { continue };
-            for (old, new) in replacements(field, next) {
+            let Some(&(i, j)) = now.get(&(slide.id.as_str(), field.key.as_str())) else { continue };
+            for (old, new) in replacements(field, &after.slides[i].fields[j]) {
                 let key = fold(&old);
-                let at = if let Some(at) = found.iter().position(|(k, _)| *k == key) {
-                    at
-                } else {
+                // The replacement counts only where `old` is gone from the whole field.
+                if is.owners(&key).any(|at| at == (i, j)) {
+                    continue;
+                }
+                let at = *position.entry(key.clone()).or_insert_with(|| {
                     found.push((key, Replaced { old, new, classes: HashSet::new(), done: Vec::new() }));
                     found.len() - 1
-                };
+                });
                 let r = &mut found[at].1;
                 r.classes.insert(field.class.clone());
-                if !r.done.iter().any(|(n, _)| *n == number) {
-                    r.done.push((number, slide.id.clone()));
+                if !r.done.iter().any(|(n, _)| *n == i + 1) {
+                    r.done.push((i + 1, slide.id.clone()));
                 }
             }
         }
     }
-    let kept: Vec<Stale> = found.into_iter().filter_map(|(key, r)| r.left_behind(&key, before, after)).collect();
+    let sides = Sides { before, after, was: &was, is: &is };
+    let kept: Vec<Stale> = found.into_iter().filter_map(|(key, r)| r.left_behind(&key, &sides)).collect();
     let more = kept.len().saturating_sub(MAX_NOTES);
     (kept.into_iter().take(MAX_NOTES).collect(), more)
+}
+
+/// The deck's text before and after the turn, with their slides' lines indexed.
+struct Sides<'a> {
+    before: &'a DeckText,
+    after: &'a DeckText,
+    was: &'a Words<(usize, usize)>,
+    is: &'a Words<(usize, usize)>,
 }
 
 /// One wording replaced, while the turn's slides are walked.
@@ -97,34 +114,32 @@ struct Replaced {
 
 impl Replaced {
     /// The replacement with the slides still holding its old wording; `None` when none does.
-    fn left_behind(self, key: &str, before: &DeckText, after: &DeckText) -> Option<Stale> {
-        let held_before: HashSet<(&str, &str)> = before
-            .slides
-            .iter()
-            .flat_map(|s| s.fields.iter().map(move |f| (s.id.as_str(), f.key.as_str(), f)))
-            .filter(|(.., f)| self.classes.contains(&f.class) && has(f, key))
-            .map(|(id, k, _)| (id, k))
+    fn left_behind(self, key: &str, sides: &Sides<'_>) -> Option<Stale> {
+        let held_before: HashSet<(&str, &str)> = sides
+            .was
+            .owners(key)
+            .map(|at| field(sides.before, at))
+            .filter(|(_, f)| self.classes.contains(&f.class))
+            .map(|(s, f)| (s.id.as_str(), f.key.as_str()))
             .collect();
-        let left: Vec<Place> = after
-            .slides
-            .iter()
-            .enumerate()
-            .filter(|(_, s)| {
-                s.fields.iter().any(|f| {
-                    self.classes.contains(&f.class)
-                        && has(f, key)
-                        && held_before.contains(&(s.id.as_str(), f.key.as_str()))
-                })
+        let mut left: Vec<Place> = sides
+            .is
+            .owners(key)
+            .filter(|&at| {
+                let (s, f) = field(sides.after, at);
+                self.classes.contains(&f.class) && held_before.contains(&(s.id.as_str(), f.key.as_str()))
             })
-            .map(|(i, s)| (i + 1, s.id.clone()))
+            .map(|(i, _)| (i + 1, sides.after.slides[i].id.clone()))
             .collect();
+        // Lines come in slide order: a slide's repeats are next to each other.
+        left.dedup();
         (!left.is_empty()).then_some(Stale { old: self.old, new: self.new, done: self.done, left })
     }
 }
 
-/// Whether a line of `field` holds `folded` as whole words.
-fn has(field: &Field, folded: &str) -> bool {
-    field.lines.iter().any(|l| holds(&fold(l), folded))
+/// The slide and field at `(i, j)` in `text`.
+fn field(text: &DeckText, (i, j): (usize, usize)) -> (&SlideText, &Field) {
+    (&text.slides[i], &text.slides[i].fields[j])
 }
 
 /// The replacements the turn made in `before`'s paragraphs, `after` being the same field now.
@@ -132,14 +147,13 @@ fn replacements(before: &Field, after: &Field) -> Vec<(String, String)> {
     if before.lines.len() != after.lines.len() {
         return Vec::new();
     }
-    let gone_from_field = |old: &str| !has(after, &fold(old));
     before
         .lines
         .iter()
         .zip(&after.lines)
         .filter(|(b, a)| b != a)
         .filter_map(|(b, a)| span(b, a))
-        .filter(|(old, new)| term(old, new) && gone_from_field(old))
+        .filter(|(old, new)| term(old, new))
         .collect()
 }
 

@@ -81,4 +81,5 @@ mod issue_2085_older_builtin_pin_is_an_update;
 mod issue_2162_library_fork_behind_builtin;
 mod issue_2170_theme_library_fork_behind_builtin;
 mod issue_2172_make_current_fork_after_follow;
+mod issue_2195_stale_in_a_sibling_field;
 mod issue_2218_pro_surface_and_rule_differ;

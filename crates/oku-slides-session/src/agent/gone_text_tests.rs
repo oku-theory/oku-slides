@@ -98,6 +98,34 @@ fn gone_a_word_inside_another_is_not_a_match() {
 }
 
 #[test]
+fn gone_the_text_of_a_slide_the_turn_removed_is_not_listed() {
+    // The turn deleted s1 (or merged it away): what left with it was its decision, not a loss.
+    let before = [Page("s1", LONG, "", &["Contact Camille Durand about 2026 today"]), Page("s2", LONG, "", &[])];
+    let after = [Page("s2", LONG, "", &[])];
+    assert_that!(lost(&before, &after, ("x", "x"), "tidy the deck")).is_none();
+}
+
+#[test]
+fn gone_a_token_a_kept_slide_lost_too_is_still_listed() {
+    let before = [
+        Page("s1", LONG, "", &["Contact Camille Durand about the plan"]),
+        Page("s2", LONG, "", &["Meet Camille there on the first day"]),
+    ];
+    let after = [Page("s2", LONG, "", &["Meet the team there on the first day"])];
+    let g = lost(&before, &after, ("x", "x"), "tidy the deck").unwrap();
+    assert_that!(g.tokens).is_equal_to(vec!["Camille".to_owned()]);
+}
+
+#[test]
+fn gone_a_sentence_start_with_a_name_shape_counts_on_a_long_line() {
+    // An acronym or an inner capital is a name wherever it stands; a plain capital is not.
+    let before = [Page("s1", LONG, "", &["SNCF runs the trains. McKinsey wrote the report. Clients wait for it"])];
+    let after = [Page("s1", LONG, "", &[])];
+    let g = lost(&before, &after, ("x", "x"), "empty the bullet").unwrap();
+    assert_that!(g.tokens).is_equal_to(vec!["SNCF".to_owned(), "McKinsey".to_owned()]);
+}
+
+#[test]
 fn line_is_localized_and_counts_the_tokens_past_the_list() {
     let g = Gone { tokens: vec!["Jane".into(), "2026".into()], more: 0 };
     let fr = Localizer::new(Some("fr"));

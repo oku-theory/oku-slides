@@ -1,19 +1,26 @@
 //! First fulfilment check of the deck review (t-2180): text a turn removed without being asked.
 //!
 //! The salient tokens of the deck's text at turn start (names, dates, numbers) that the deck no
-//! longer holds anywhere at the end, and that the request does not mention. Deterministic: the
+//! longer holds anywhere at the end, and that the request does not mention. The text of a slide
+//! the turn removed (deleted, or merged away: its id is gone) is left out: it left with the slide,
+//! by the turn's decision; a token a kept slide lost still counts (t-2195). Deterministic: the
 //! same two texts and request give the same tokens, in reading order.
 //!
 //! A token is salient when it is a number (two characters or more, one a digit: `2026`, `12`,
 //! `Q3`) or a capitalized word (two letters or more) that is not the first word of a sentence,
-//! or is on a line of at most [`LABEL_WORDS`] words (a byline, a label, a short title). Scripts
-//! without capitals only count through their numbers. A word is matched as a whole word, ignoring
-//! case and accents; a token the request spells (or the deck still holds, wherever) is no loss.
+//! is on a line of at most [`LABEL_WORDS`] words (a byline, a label, a short title), or has
+//! another capital past its first letter (`SNCF`, `McKinsey`). A plain capitalized word opening a
+//! sentence is not told from a common word: the check is language-blind, without word lists.
+//! Scripts without capitals only count through their numbers. A word is matched as a whole word,
+//! ignoring case and accents; a token the request spells (or the deck still holds, wherever) is
+//! no loss.
+
+use std::collections::HashSet;
 
 use oku_slides_i18n::{Localizer, fold};
 
 use super::bounds::clip;
-use super::deck_text::{DeckText, holds};
+use super::deck_text::{DeckText, Words};
 
 /// The most tokens one review line lists; the others are counted.
 pub(crate) const MAX_TOKENS: usize = 8;
@@ -31,15 +38,20 @@ pub(crate) struct Gone {
     pub more: usize,
 }
 
-/// The tokens of `before` that `after` no longer holds and `request` does not name; `None`
-/// when there are none.
+/// The tokens of `before` that `after` no longer holds and `request` does not name, the slides
+/// `after` no longer has left out; `None` when there are none.
 pub(crate) fn gone(before: &DeckText, after: &DeckText, request: &str) -> Option<Gone> {
-    let (kept, asked) = (after.folded(), fold(request));
-    let mut lost: Vec<String> = salient(before)
+    let (kept, asked) = (after.words(), Words::new([((), request)]));
+    let staying: HashSet<&str> = after.slides.iter().map(|s| s.id.as_str()).collect();
+    let fields = before
+        .deck
+        .iter()
+        .chain(before.slides.iter().filter(|s| staying.contains(s.id.as_str())).flat_map(|s| &s.fields));
+    let mut lost: Vec<String> = salient(fields.flat_map(|f| f.lines.iter()))
         .into_iter()
         .filter(|t| {
             let t = fold(t);
-            !holds(&kept, &t) && !holds(&asked, &t)
+            !kept.contains(&t) && !asked.contains(&t)
         })
         .collect();
     if lost.is_empty() {
@@ -61,11 +73,11 @@ pub(crate) fn line(gone: &Gone, l: &Localizer) -> String {
     }
 }
 
-/// The salient tokens of `text`, each once (by [`fold`]), in reading order.
-pub(crate) fn salient(text: &DeckText) -> Vec<String> {
-    let mut seen = std::collections::HashSet::new();
+/// The salient tokens of `lines`, each once (by [`fold`]), in reading order.
+fn salient<'a>(lines: impl Iterator<Item = &'a String>) -> Vec<String> {
+    let mut seen = HashSet::new();
     let mut out = Vec::new();
-    for line in text.fields().flat_map(|f| f.lines.iter()) {
+    for line in lines {
         for token in tokens_of(line) {
             if seen.insert(fold(&token)) {
                 out.push(token);
@@ -84,7 +96,7 @@ fn tokens_of(line: &str) -> Vec<String> {
     for word in words {
         let starts = std::mem::replace(&mut sentence_start, word.ends_with(['.', '!', '?', '…']));
         let token = bare(word);
-        if is_number(token) || (is_name(token) && (label || !starts)) {
+        if is_number(token) || (is_name(token) && (label || !starts || name_shaped(token))) {
             out.push(token.to_owned());
         }
     }
@@ -105,6 +117,11 @@ pub(super) fn is_number(token: &str) -> bool {
 /// A capital, then at least one more letter.
 pub(super) fn is_name(token: &str) -> bool {
     token.chars().next().is_some_and(char::is_uppercase) && token.chars().filter(|c| c.is_alphabetic()).count() >= 2
+}
+
+/// A capital past the first letter: an acronym (`SNCF`) or a name like `McKinsey`.
+fn name_shaped(token: &str) -> bool {
+    token.chars().skip(1).any(char::is_uppercase)
 }
 
 #[cfg(test)]

@@ -289,7 +289,8 @@ async fn one_item_turn_runs_no_judge() {
 #[tokio::test(flavor = "multi_thread")]
 async fn gone_text_note_on_a_one_item_turn_runs_the_judge() {
     // One item, but the turn drops text the request never named: the review quotes it, judged.
-    let remove = json!({ "tool": "apply", "args": { "ops": [{ "op": "remove_slide", "slide": "s-constat" }] } });
+    // A block of a slide that stays: text of a removed slide is no longer reported (t-2195).
+    let remove = json!({ "tool": "apply", "args": { "ops": [{ "op": "remove_element", "slide": "s-constat", "element": "b-points" }] } });
     let mut script = script(&json!({ "chunks": [FOUND] }));
     script["by_prompt"]["Change le thème"] = json!({ "mcp": [set_theme("pro"), remove] });
     let (stack, rx, log) = stack_with_judge(script, &["t-1"]).await;

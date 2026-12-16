@@ -290,7 +290,10 @@ impl Session {
         stash.dirty = true;
         self.note_edit();
         // La version restaurée peut avoir un autre ensemble de modèles : `back_to_deck` le suit.
-        self.back_to_deck(stash)?;
+        let back = self.back_to_deck(stash);
+        // The user's restore is no change of an open agent turn: its review starts from here.
+        self.rebase_turn_text();
+        back?;
         self.refresh_pack_updates_if_pins_changed();
         self.rerender()
     }
