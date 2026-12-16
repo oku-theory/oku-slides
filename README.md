@@ -195,6 +195,7 @@ an unreadable answer), the review asks the agent to check each item itself, as w
 judge. Three failures in a row set it aside for 10 minutes; one that cannot start or calls a
 tool is given up until the app restarts. Its tokens and cost are recorded apart from the
 agent's in the deck's usage, and `oku-slides usage` adds them to the turn's.
+Design: [fulfilment judge spec](docs/superpowers/specs/2026-12-15-fulfilment-judge-design.md).
 
 ### The replay judge
 
