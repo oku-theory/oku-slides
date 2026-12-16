@@ -1,6 +1,6 @@
 // Close guards: the work a tab finishes before it closes, across renders, unmounts and remounts.
 
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, expect, jest, spyOn, test } from "bun:test";
 import "./test/dom";
 import type { Snapshot, TabApi, WidgetChange } from "./api";
 
@@ -65,6 +65,17 @@ async function settled(p: Promise<unknown>) {
   return done;
 }
 
+/** True once `p` has settled, checked after the pending microtasks ran: no timer, so fake timers stay in control. */
+async function settledNow(p: Promise<unknown>) {
+  let done = false;
+  void p.then(
+    () => (done = true),
+    () => (done = true),
+  );
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  return done;
+}
+
 test("runCloseGuard runs the registered guard and answers done", async () => {
   const tab = freshTab();
   let calls = 0;
@@ -104,10 +115,16 @@ test("runAllCloseGuards with a hanging guard settles after its bound", async () 
   const hang = deferred<void>();
   leftovers.push(hang.promise);
   await mountGuard(freshTab(), () => hang.promise);
-  const all = runAllCloseGuards(20);
-  expect(await settled(all)).toBe(false);
-  await wait(60);
-  expect(await settled(all)).toBe(true);
+  jest.useFakeTimers();
+  try {
+    const all = runAllCloseGuards(20);
+    jest.advanceTimersByTime(19);
+    expect(await settledNow(all)).toBe(false);
+    jest.advanceTimersByTime(1);
+    expect(await settledNow(all)).toBe(true);
+  } finally {
+    jest.useRealTimers();
+  }
   hang.resolve();
 });
 

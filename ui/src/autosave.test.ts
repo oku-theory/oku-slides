@@ -1,7 +1,12 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { createAutosave, wantsAutosave } from "./autosave";
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** A promise settled from outside, to hold a save open until the test says so. */
+function gate() {
+  let open!: () => void;
+  const opened = new Promise<void>((r) => (open = r));
+  return { opened, open };
+}
 
 describe("enregistrement automatique", () => {
   const deck = { dirty: true, path: "/d.oku-slides.pdf", editing: null };
@@ -48,85 +53,105 @@ describe("enregistrement automatique", () => {
     expect(wantsAutosave({ dirty: true, path: null, read_only: false, editing: { leased: true } }, false)).toBe(true);
   });
 
-  test("createAutosave plusieurs changements rapprochés : un seul enregistrement", async () => {
-    let saves = 0;
-    const a = createAutosave(async () => void saves++, 20);
-    a.schedule();
-    await wait(5);
-    a.schedule();
-    await wait(5);
-    a.schedule();
-    await wait(40);
-    expect(saves).toBe(1);
-  });
+  describe("createAutosave", () => {
+    // Fake timers: the delays advance only when the test says so, whatever the CPU load.
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
 
-  test("createAutosave rien avant le délai", async () => {
-    let saves = 0;
-    const a = createAutosave(async () => void saves++, 30);
-    a.schedule();
-    await wait(10);
-    expect(saves).toBe(0);
-    a.cancel();
-  });
+    test("createAutosave plusieurs changements rapprochés : un seul enregistrement", async () => {
+      let saves = 0;
+      const a = createAutosave(async () => void saves++, 20);
+      a.schedule();
+      jest.advanceTimersByTime(5);
+      a.schedule();
+      jest.advanceTimersByTime(5);
+      a.schedule();
+      jest.advanceTimersByTime(19);
+      expect(saves).toBe(0);
+      jest.advanceTimersByTime(1);
+      await a.flush();
+      expect(saves).toBe(1);
+    });
 
-  test("createAutosave flush enregistre tout de suite ce qui attend", async () => {
-    let saves = 0;
-    const a = createAutosave(async () => void saves++, 1000);
-    a.schedule();
-    await a.flush();
-    expect(saves).toBe(1);
-  });
+    test("createAutosave rien avant le délai", () => {
+      let saves = 0;
+      const a = createAutosave(async () => void saves++, 30);
+      a.schedule();
+      jest.advanceTimersByTime(29);
+      expect(saves).toBe(0);
+      a.cancel();
+      jest.advanceTimersByTime(1);
+      expect(saves).toBe(0);
+    });
 
-  test("createAutosave flush sans rien en attente n'enregistre pas", async () => {
-    let saves = 0;
-    const a = createAutosave(async () => void saves++, 1000);
-    await a.flush();
-    expect(saves).toBe(0);
-  });
+    test("createAutosave flush enregistre tout de suite ce qui attend", async () => {
+      let saves = 0;
+      const a = createAutosave(async () => void saves++, 1000);
+      a.schedule();
+      await a.flush();
+      expect(saves).toBe(1);
+    });
 
-  test("createAutosave jamais deux enregistrements à la fois ; le changement pendant l'écriture suit", async () => {
-    let running = 0;
-    let most = 0;
-    let saves = 0;
-    const a = createAutosave(async () => {
-      running++;
-      most = Math.max(most, running);
-      await wait(30);
-      saves++;
-      running--;
-    }, 5);
-    a.schedule();
-    await wait(15);
-    a.schedule();
-    await wait(80);
-    expect(most).toBe(1);
-    expect(saves).toBe(2);
-  });
+    test("createAutosave flush sans rien en attente n'enregistre pas", async () => {
+      let saves = 0;
+      const a = createAutosave(async () => void saves++, 1000);
+      await a.flush();
+      expect(saves).toBe(0);
+    });
 
-  test("createAutosave flush pendant une écriture attend aussi celle qui suit", async () => {
-    let saves = 0;
-    const a = createAutosave(async () => {
-      await wait(20);
-      saves++;
-    }, 1);
-    a.schedule();
-    await wait(5);
-    a.schedule();
-    await wait(3);
-    await a.flush();
-    expect(saves).toBe(2);
-  });
+    test("createAutosave jamais deux enregistrements à la fois ; le changement pendant l'écriture suit", async () => {
+      let running = 0;
+      let most = 0;
+      let saves = 0;
+      const gates = [gate(), gate()];
+      const a = createAutosave(async () => {
+        running++;
+        most = Math.max(most, running);
+        await gates[saves].opened;
+        saves++;
+        running--;
+      }, 5);
+      a.schedule();
+      jest.advanceTimersByTime(5);
+      expect(running).toBe(1);
+      a.schedule();
+      jest.advanceTimersByTime(5);
+      expect(running).toBe(1);
+      for (const g of gates) g.open();
+      await a.flush();
+      expect(most).toBe(1);
+      expect(saves).toBe(2);
+    });
 
-  test("createAutosave une erreur n'arrête pas les suivants", async () => {
-    let calls = 0;
-    const a = createAutosave(async () => {
-      calls++;
-      if (calls === 1) throw new Error("disque");
-    }, 5);
-    a.schedule();
-    await wait(20);
-    a.schedule();
-    await wait(20);
-    expect(calls).toBe(2);
+    test("createAutosave flush pendant une écriture attend aussi celle qui suit", async () => {
+      let saves = 0;
+      const gates = [gate(), gate()];
+      const a = createAutosave(async () => {
+        await gates[saves].opened;
+        saves++;
+      }, 1);
+      a.schedule();
+      jest.advanceTimersByTime(1);
+      a.schedule();
+      const flushed = a.flush();
+      for (const g of gates) g.open();
+      await flushed;
+      expect(saves).toBe(2);
+    });
+
+    test("createAutosave une erreur n'arrête pas les suivants", async () => {
+      let calls = 0;
+      const a = createAutosave(async () => {
+        calls++;
+        if (calls === 1) throw new Error("disque");
+      }, 5);
+      a.schedule();
+      jest.advanceTimersByTime(5);
+      await a.flush();
+      a.schedule();
+      jest.advanceTimersByTime(5);
+      await a.flush();
+      expect(calls).toBe(2);
+    });
   });
 });
