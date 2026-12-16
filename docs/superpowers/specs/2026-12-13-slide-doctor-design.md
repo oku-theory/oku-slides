@@ -28,10 +28,13 @@ and fixes the weakest dimension, in a bounded loop.
    (`SurfaceHub::reserve_doctor`, like `reserve_tab`). A call outside a turn or beyond the budget is
    refused with a Fluent error (`agent-error-doctor-limit`); never a silent drop. Each call costs
    at most 3 images (about 1.5k tokens each at 960x540), so a turn pays at most 6.
-5. **When the agent calls it** (instructions `design.md`, no automatic hook): once after the build
-   of the slides the turn created or restyled (not after each `apply`), on at most the three
-   slides with the most change, then again only if a score was below 3. Not for a copy edit, a
-   question, or a request to change one detail. `render_slide` stays the tool for looking after a
+5. **When the agent calls it** (instructions `design.md`, a standalone mandatory paragraph, no
+   automatic hook): a turn that built slides or restyled them with `apply` (theme, variant, look of
+   several slides) is not finished without it; once after the last `apply`, `render_slide` and
+   `deck_outline` check and before `report` (not after each `apply`), on at most the three changed
+   slides that matter most, then again only if a score was below 3. Fixes stay on the slides the
+   turn changed. Not for a copy edit, a one-detail request, a turn that only offers options, or
+   a question. `render_slide` stays the tool for looking after a
    fix. The deck-review follow-up (t-1974) is unchanged: it stays geometric and costs no image.
 6. **Scores are not shown to the user.** They are one model's opinion of its own work; a receipt
    fact "slide 3: 3/5" would be unverifiable noise next to the host's verified facts (renders,
@@ -54,3 +57,16 @@ and fixes the weakest dimension, in a bounded loop.
 `oku-slides replay` compare on a small prompt set, with and without the instruction line (an
 override of `design.md` under `paths.instructions`), model `claude:claude-sonnet-5-5`; the result
 is in the task's result text. `just replay-smoke` runs the loop end to end on the fake agent.
+
+Result (t-2249): one 5-step synthetic scenario (build, add, restyle, add, polish), agent
+`claude:claude-sonnet-5-5`, judge opus, final-deck score with two samples:
+
+| Instructions | Runs | Final deck | Step average | Doctor calls per run |
+|---|---|---|---|---|
+| no doctor sentence | 2 | 3.62 | 3.99 | 0 |
+| one sentence in "Check your work" | 2 | 3.63 | 4.11 | 1 and 3 |
+| standalone mandatory paragraph | 3 | 3.97 | 4.07 | 5, 3, 2 |
+
+Noise margin about 0.19 (1.645 standard errors, pooled run-to-run spread). The gain is on the
+final deck only, on one scenario; the promoted text was then reworded after review (scope of the
+fixes, offer-only turns exempt), not replayed again.

@@ -476,12 +476,13 @@ fn design_for_a_kind_goes_only_to_deck_tabs(#[case] kind: DocumentKind, #[case] 
 
 /// The design paragraph keeps its core rules: one message per slide, theme tokens, render check,
 /// no invented data, pack and theme guides within it (t-1720), and no upkeep of a computed
-/// table of contents (t-1973).
+/// table of contents (t-1973), and the mandatory visual review (t-2249).
 #[rstest]
 #[case("One message per slide.")]
 #[case("take colors, fonts, sizes, spacing and radii from its tokens, never literal values")]
 #[case("look at each changed slide with `render_slide`")]
-#[case("call `slide_doctor` once on the (at most three)")]
+#[case("is not finished until you have called `slide_doctor`")]
+#[case("and before `report`, on the (at most three) slides you changed")]
 #[case("Never make up figures, quotes, names or sources")]
 #[case("apply them within these principles")]
 #[case("leave the rest alone")]
