@@ -161,26 +161,40 @@ may contain `/` and `:`: the split is at the first `:` (`omp:deepseek/deepseek-c
 
 ### The judge agent
 
-> **In development** (t-2183): the `judge` key below is not accepted by the current release.
-
 After a turn that changed the deck in answer to a request listing several items, a fast
 *fulfilment judge* compares the request with a text outline of the deck and names the items
-missing or only partly applied. The agent then gets those findings to fix before the turn
-ends; when nothing is missing, it gets no review at all. The judge is a third target, in the
-same `preset[:model]` form, run with no tools, no files and one call per turn at most (20 s
-budget). Empty (the default) turns it off:
+missing or only partly applied. The agent gets those findings in its deck review, to check and
+fix before the turn ends; when nothing is missing and the deck has no warning, it gets no
+review at all. Meanwhile the turn shows "Checking the request…". The judge is a third target,
+in the same `preset[:model]` form, run in its own agent process with no tools, at most one
+call per turn, within 20 seconds. Empty (the default) turns it off:
 
 ```toml
 [agent]
 simple = "claude:claude-haiku-5-5"
 complex = "claude:claude-sonnet-5-5"
-judge = "claude:claude-haiku-5-5"   # fulfilment judge; "" = off
+fulfilment_judge = "claude:claude-haiku-5-5"   # "" = off
 ```
 
-`OKU_SLIDES_AGENT__JUDGE` overrides it. A judge that fails to start is given up until the
-app restarts; a timeout or an invalid answer only skips that turn's check. In both cases the
-agent falls back to checking the request item by item itself, as without a judge. Its tokens
-and cost are recorded apart from the agent's, in the deck's usage.
+Its preset must declare `confine`, which only `claude` does by default; a preset of your own
+that runs the Claude Code ACP adapter opts in:
+
+```toml
+[agent]
+fulfilment_judge = "my-claude:claude-haiku-5-5"
+
+[agent.presets.my-claude]
+name = "My Claude"
+confine = "claude_code"
+command = "npx"
+args = ["-y", "@agentclientprotocol/claude-agent-acp@0.81.2"]
+```
+
+`OKU_SLIDES_AGENT__FULFILMENT_JUDGE` overrides the setting. When the judge fails (too slow,
+an unreadable answer), the review asks the agent to check each item itself, as without a
+judge. Three failures in a row set it aside for 10 minutes; one that cannot start or calls a
+tool is given up until the app restarts. Its tokens and cost are recorded apart from the
+agent's in the deck's usage, and `oku-slides usage` adds them to the turn's.
 
 ### The replay judge
 
@@ -206,22 +220,24 @@ oku-slides replay judge --scenario scn/scenario.toml scn/runs/<stamp>/claude \
 
 `--judge-model` applies to the default judge; a custom `--judge` command gets none of its
 flags or confinement, so it can read and write anything your user can. To measure the
-fulfilment judge, `replay run` will take `--judge-agent claude:claude-haiku-5-5` (t-2183),
-and `compare` will report its cost and findings beside the agent's. Timeouts, cost and
+fulfilment judge, pass `replay run --fulfilment-judge claude:claude-haiku-5-5` (off without
+the flag, whatever `config.toml` says); `compare` prints its cost, its share of the total and
+how many judgements found items, nothing or failed. Timeouts, cost and
 privacy: [Replay and judge](docs/usage.md#replay-and-judge).
 
 ### Tuning the system prompts
 
-The agent's instructions are ten Markdown files built into the app
+The agent's instructions are eleven Markdown files built into the app
 ([`crates/oku-slides-agent/src/instructions/`](crates/oku-slides-agent/src/instructions/)):
 `agent.md` (core), `deck.md`, `knowledge.md`, `pack.md`, `theme.md`, `widgets.md`,
 `design.md`, `import.md`, plus `router.md` (the turn router's prompt) and `recap.md` (how a
-target reads the turns the other one ran). The last two count only when `simple` and
-`complex` differ.
+target reads the turns the other one ran), which count only when `simple` and `complex`
+differ, and `fulfilment.md` (the fulfilment judge's system prompt).
 
 **Overrides, without rebuilding.** A file of the same name in the instructions folder
 replaces the built-in text; the others keep theirs. It is read again at each new
-conversation; an unreadable or non-UTF-8 file is ignored and logged. Lay the folder out as a
+conversation (`fulfilment.md` at app start); an unreadable or non-UTF-8 file is ignored and
+logged. Lay the folder out as a
 replay *variant* (`instructions/*.md`, optional `packs/<name>/`), so the same files serve the
 app and the bench:
 
