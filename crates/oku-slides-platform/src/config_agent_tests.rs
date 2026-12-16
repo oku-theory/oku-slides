@@ -74,7 +74,7 @@ fn different_targets_are_routed() {
 #[test]
 fn unknown_preset_target_is_refused() {
     let presets = BTreeMap::from([("faux".to_owned(), faux())]);
-    let err = AgentSettings::new(target("faux"), target("mistral:x"), presets).unwrap_err();
+    let err = AgentSettings::new(target("faux"), target("mistral:x"), None, presets).unwrap_err();
     assert_that!(err.to_string()).contains("agent.complex = \"mistral:x\" names no [agent.presets] entry");
     let fr = Localizer::new(Some("fr"));
     let expected = fr.tr_with(
@@ -107,6 +107,7 @@ fn malformed_target_error_speaks_the_fluent_message_in_french() {
         simple: "omp:".to_owned(),
         complex: "claude".to_owned(),
         router_threshold: 0.168,
+        fulfilment_judge: String::new(),
         presets: BTreeMap::new(),
         selected: None,
     };
@@ -220,4 +221,131 @@ fn router_threshold_out_of_range_is_refused(#[case] value: f32) {
 fn router_threshold_out_of_range_in_config_is_a_load_error() {
     let err = load("[agent]\nrouter_threshold = 1.0\n", &[]).unwrap_err();
     assert_that!(crate::errors::one_line(&err)).contains("agent.router_threshold = 1");
+}
+
+fn confined_faux() -> AgentPreset {
+    faux().with_confine(Confinement::ClaudeCode)
+}
+
+#[test]
+fn fulfilment_judge_empty_reads_as_none() {
+    let s = load("[agent]\nfulfilment_judge = \"\"\n", &[]).unwrap();
+    assert_that!(s.agent.fulfilment_judge()).is_none();
+}
+
+#[test]
+fn fulfilment_judge_missing_key_reads_as_none() {
+    let s = load("[agent]\nsimple = \"claude\"\n", &[]).unwrap();
+    assert_that!(s.agent.fulfilment_judge()).is_none();
+    assert_that!(defaults().fulfilment_judge()).is_none();
+}
+
+#[test]
+fn fulfilment_judge_with_model_parses() {
+    let s = load("[agent]\nfulfilment_judge = \"claude:claude-haiku-5-5\"\n", &[]).unwrap();
+    assert_that!(s.agent.fulfilment_judge().cloned())
+        .is_equal_to(Some(Target::new("claude", Some("claude-haiku-5-5".to_owned()))));
+}
+
+#[test]
+fn fulfilment_judge_malformed_is_refused_naming_the_setting() {
+    let err = load("[agent]\nfulfilment_judge = \"claude:\"\n", &[]).unwrap_err();
+    assert_that!(crate::errors::one_line(&err)).contains("agent.fulfilment_judge = \"claude:\" must be");
+}
+
+#[test]
+fn fulfilment_judge_unknown_preset_is_refused() {
+    let presets = BTreeMap::from([("faux".to_owned(), confined_faux())]);
+    let err = AgentSettings::new(target("faux"), target("faux"), Some(target("mistral")), presets).unwrap_err();
+    assert_that!(matches!(&err.0, AgentSettingsInner::TargetUnknownPreset { side: Side::FulfilmentJudge, .. }))
+        .is_true();
+    let fr = Localizer::new(Some("fr"));
+    let expected = fr.tr_with(
+        "agent-settings-target-unknown-preset",
+        &[("side", "fulfilment_judge".into()), ("target", "mistral".into()), ("known", "faux".into())],
+    );
+    assert_that!(err.localize(&fr)).is_equal_to(expected);
+    assert_that!(err.localize(&fr)).contains("fulfilment_judge");
+}
+
+#[test]
+fn fulfilment_judge_on_an_unconfined_preset_is_refused() {
+    let presets = BTreeMap::from([("faux".to_owned(), faux())]);
+    let err = AgentSettings::new(target("faux"), target("faux"), Some(target("faux")), presets).unwrap_err();
+    assert_that!(matches!(&err.0, AgentSettingsInner::FulfilmentJudgeUnconfined { .. })).is_true();
+    let fr = Localizer::new(Some("fr"));
+    assert_that!(err.localize(&fr)).is_equal_to(fr.tr("agent-settings-fulfilment-judge-unconfined"));
+    assert_that!(err.localize(&fr)).contains("fulfilment_judge");
+    assert_that!(err.localize(&fr))
+        .is_not_equal_to(Localizer::new(Some("en")).tr("agent-settings-fulfilment-judge-unconfined"));
+}
+
+#[test]
+fn fulfilment_judge_in_config_on_an_unconfined_preset_is_a_load_error() {
+    let toml = "[agent]\nfulfilment_judge = \"codex\"\n";
+    assert_that!(load(toml, &[])).is_err();
+}
+
+#[test]
+fn fulfilment_judge_env_override_sets_it() {
+    let s = load("", &[("OKU_SLIDES_AGENT__FULFILMENT_JUDGE", "claude:claude-haiku-5-5")]).unwrap();
+    assert_that!(s.agent.fulfilment_judge().cloned())
+        .is_equal_to(Some(Target::new("claude", Some("claude-haiku-5-5".to_owned()))));
+}
+
+#[test]
+fn preset_without_confine_reads_as_none() {
+    assert_that!(faux().confine()).is_none();
+    assert_that!(defaults().preset("codex").unwrap().confine()).is_none();
+}
+
+#[test]
+fn claude_preset_is_confined() {
+    assert_that!(defaults().preset("claude").unwrap().confine()).is_equal_to(Some(Confinement::ClaudeCode));
+}
+
+#[test]
+fn a_user_preset_opts_in_with_confine() {
+    let toml = "[agent.presets.mine]\nname = \"Mine\"\ncommand = \"/bin/mine\"\nconfine = \"claude_code\"\n";
+    let s = load(toml, &[("OKU_SLIDES_AGENT__FULFILMENT_JUDGE", "mine")]).unwrap();
+    assert_that!(s.agent.preset("mine").unwrap().confine()).is_equal_to(Some(Confinement::ClaudeCode));
+    assert_that!(s.agent.fulfilment_judge().cloned()).is_equal_to(Some(target("mine")));
+}
+
+#[test]
+fn set_fulfilment_judge_checks_and_can_clear() {
+    let mut agent = defaults();
+    agent.set_fulfilment_judge(Some(target("claude:claude-haiku-5-5"))).unwrap();
+    assert_that!(agent.fulfilment_judge().cloned()).is_equal_to(Some(target("claude:claude-haiku-5-5")));
+    let before = agent.clone();
+    assert_that!(agent.set_fulfilment_judge(Some(target("codex")))).is_err();
+    assert_that!(agent.set_fulfilment_judge(Some(target("mistral")))).is_err();
+    assert_that!(agent.clone()).is_equal_to(before);
+    agent.set_fulfilment_judge(None).unwrap();
+    assert_that!(agent.fulfilment_judge()).is_none();
+}
+
+#[test]
+fn inserting_an_unconfined_preset_under_the_judge_is_refused() {
+    let mut agent = defaults();
+    agent.set_fulfilment_judge(Some(target("claude"))).unwrap();
+    let before = agent.clone();
+    let err = agent.insert_preset("claude", faux()).unwrap_err();
+    assert_that!(matches!(&err.0, AgentSettingsInner::FulfilmentJudgeUnconfined { .. })).is_true();
+    assert_that!(agent).is_equal_to(before);
+    agent.insert_preset("claude", confined_faux()).unwrap();
+    assert_that!(agent.preset("claude").unwrap().confine()).is_equal_to(Some(Confinement::ClaudeCode));
+}
+
+#[test]
+fn inserting_an_unconfined_preset_while_the_judge_is_off_is_allowed() {
+    let mut agent = defaults();
+    agent.insert_preset("claude", faux()).unwrap();
+    assert_that!(agent.preset("claude").unwrap().confine()).is_none();
+}
+
+#[test]
+fn side_keys_are_distinct() {
+    let keys = [Side::Simple, Side::Complex, Side::FulfilmentJudge].map(Side::key);
+    assert_that!(keys).is_equal_to(["simple", "complex", "fulfilment_judge"]);
 }

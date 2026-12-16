@@ -26,6 +26,7 @@ agent-surface-variants = ตัวเลือกอื่น
 agent-surface-permission-always = ตลอดไป
 agent-surface-permission-title = เอเจนต์ขอสิทธิ์
 agent-surface-permission-guides = เทิร์นนี้มีคู่มือที่ได้รับของ { $names }
+agent-fulfilment-checking = กำลังตรวจสอบคำขอ…
 agent-undo-turn = เอเจนต์: { $text }
 
 agent-tools-unavailable = ไม่สามารถเริ่มเครื่องมือของเอเจนต์ได้
@@ -233,3 +234,4 @@ agent-settings-target-unknown-preset = การตั้งค่า agent.{ $s
 agent-settings-target-malformed = การตั้งค่า agent.{ $side } = { $target } ต้องเป็นเอเจนต์ หรือ เอเจนต์:โมเดล โดยไม่มีส่วนใดว่าง
 agent-settings-router-threshold-out-of-range = การตั้งค่า agent.router_threshold = { $value } ต้องอยู่ระหว่าง 0 และ 1 โดยไม่รวมค่าปลายทั้งสอง
 agent-settings-preset-launch = เอเจนต์ [agent.presets.{ $id }] ต้องมี command
+agent-settings-fulfilment-judge-unconfined = การตั้งค่า agent.fulfilment_judge ต้องระบุเอเจนต์ใน [agent.presets] ที่ประกาศ confine

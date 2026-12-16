@@ -26,6 +26,7 @@ agent-surface-variants = 變體
 agent-surface-permission-always = 永久
 agent-surface-permission-title = AI 代理請求一項權限
 agent-surface-permission-guides = 本輪包含收到的 { $names } 指南。
+agent-fulfilment-checking = 正在檢查請求…
 agent-undo-turn = AI 代理：{ $text }
 
 agent-tools-unavailable = AI 代理的工具未能啟動。
@@ -233,3 +234,4 @@ agent-settings-target-unknown-preset = 設定 agent.{ $side } = { $target } 未�
 agent-settings-target-malformed = 設定 agent.{ $side } = { $target } 必須是 AI 代理，或 代理:模型，且任何部分都不能為空
 agent-settings-router-threshold-out-of-range = 設定 agent.router_threshold = { $value } 必須嚴格介於 0 和 1 之間
 agent-settings-preset-launch = AI 代理 [agent.presets.{ $id }] 需要 command
+agent-settings-fulfilment-judge-unconfined = 設定 agent.fulfilment_judge 必須指向 [agent.presets] 中宣告了 confine 的 AI 代理

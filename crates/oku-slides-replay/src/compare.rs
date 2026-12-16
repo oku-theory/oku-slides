@@ -3,11 +3,12 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use oku_slides_core::{FulfilmentFailure, FulfilmentOutcome};
 use serde::Serialize;
 
 use crate::error::ReplayError;
 use crate::report::cache_percent;
-use crate::run::{AgentSpec, CacheTokens, CostTotal, RunRecord};
+use crate::run::{AgentSpec, CacheTokens, CostTotal, FulfilmentStep, RunRecord};
 use crate::scores::{Judged, Scores};
 
 /// One run in a [`Comparison`].
@@ -46,6 +47,25 @@ pub struct RunSummary {
     pub lint_delta: Option<i64>,
     /// The replayed steps' cache tokens together; `None` when a step's are unknown.
     pub cache: Option<CacheTokens>,
+    /// What the fulfilment judge cost and found; `None` when it did not run in this run.
+    pub fulfilment: Option<FulfilmentSummary>,
+}
+
+/// A run's fulfilment judgements together.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct FulfilmentSummary {
+    /// The judge's known cost, USD.
+    pub cost_usd: f64,
+    /// Steps whose judge cost is unknown, left out of `cost_usd`.
+    pub unknown: usize,
+    /// `cost_usd` as a percentage of the run's known cost; `None` when that is 0.
+    pub share: Option<f64>,
+    /// Judgements that found items missing.
+    pub found: usize,
+    /// Judgements that found nothing missing.
+    pub nothing: usize,
+    /// Judgements that gave no answer, per failure (its `snake_case` name).
+    pub failed: BTreeMap<String, usize>,
 }
 
 /// Runs of one scenario, from one start, with one judge, side by side.
@@ -119,6 +139,7 @@ pub fn compare(runs: &[(PathBuf, RunRecord)]) -> Result<Comparison, ReplayError>
                 lint,
                 lint_delta: lint.zip(reference_lint).map(|(n, r)| i64::from(n) - i64::from(r)),
                 cache: run.cache(),
+                fulfilment: fulfilment(run),
             }
         })
         .collect();
@@ -158,6 +179,7 @@ impl Comparison {
                 routed: r.routed,
                 fallbacks: r.fallbacks,
                 cache: cache_percent(r.cache),
+                fulfilment: r.fulfilment.as_ref().map(FulfilmentRow::of),
             })
             .collect()
     }
@@ -188,6 +210,94 @@ pub struct CompareRow {
     pub fallbacks: usize,
     /// The share of the input read from the prompt cache, in percent; `None`: unknown.
     pub cache: Option<String>,
+    /// The fulfilment judge's line; `None` when it did not run.
+    pub fulfilment: Option<FulfilmentRow>,
+}
+
+/// A run's fulfilment judge figures, already formatted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FulfilmentRow {
+    /// The judge's known cost in USD.
+    pub cost: String,
+    /// Steps whose judge cost is unknown, left out of `cost`.
+    pub unknown: usize,
+    /// The judge's share of the run's known cost, in percent to a tenth, or `-`.
+    pub share: String,
+    /// Judgements that found items missing.
+    pub found: usize,
+    /// Judgements that found nothing missing.
+    pub nothing: usize,
+    /// Judgements without an answer: `0`, or the count and each failure (`3 (timeout 2, invalid 1)`).
+    pub failed: String,
+}
+
+impl FulfilmentRow {
+    /// The arguments of the line `replay-report-fulfilment` for the run of `agent`.
+    #[must_use]
+    pub fn args(&self, agent: &str) -> [(&'static str, String); 7] {
+        [
+            ("agent", agent.to_owned()),
+            ("cost", self.cost.clone()),
+            ("share", self.share.clone()),
+            ("unknown", self.unknown.to_string()),
+            ("found", self.found.to_string()),
+            ("nothing", self.nothing.to_string()),
+            ("failed", self.failed.clone()),
+        ]
+    }
+
+    fn of(f: &FulfilmentSummary) -> Self {
+        let total: usize = f.failed.values().sum();
+        let failed = if total == 0 {
+            "0".to_owned()
+        } else {
+            let each: Vec<String> = f.failed.iter().map(|(why, n)| format!("{why} {n}")).collect();
+            format!("{total} ({})", each.join(", "))
+        };
+        Self {
+            cost: format!("{:.4}", f.cost_usd),
+            unknown: f.unknown,
+            share: f.share.map_or_else(|| "-".to_owned(), |share| format!("{share:.1}")),
+            found: f.found,
+            nothing: f.nothing,
+            failed,
+        }
+    }
+}
+
+/// What the fulfilment judge cost and found over `run`; `None` when it ran on no step.
+fn fulfilment(run: &RunRecord) -> Option<FulfilmentSummary> {
+    let steps: Vec<&FulfilmentStep> = run.steps.iter().filter_map(|s| s.fulfilment.as_ref()).collect();
+    if steps.is_empty() {
+        return None;
+    }
+    let cost_usd = steps.iter().filter_map(|f| f.cost_usd).fold(0.0, |all, c| all + c);
+    let unknown = steps.iter().filter(|f| f.cost_usd.is_none()).count();
+    let total = run.cost().known_usd;
+    let share = (total > 0.0).then(|| cost_usd / total * 100.0);
+    let (mut found, mut nothing, mut failed) = (0, 0, BTreeMap::new());
+    for outcome in steps.iter().flat_map(|f| &f.outcomes) {
+        match outcome {
+            FulfilmentOutcome::Found(_) => found += 1,
+            FulfilmentOutcome::Nothing => nothing += 1,
+            FulfilmentOutcome::Failed(why) => *failed.entry(failure_name(*why).to_owned()).or_insert(0) += 1,
+        }
+    }
+    Some(FulfilmentSummary { cost_usd, unknown, share, found, nothing, failed })
+}
+
+/// The `snake_case` name of `why`, as the usage record writes it.
+fn failure_name(why: FulfilmentFailure) -> &'static str {
+    match why {
+        FulfilmentFailure::Launch => "launch",
+        FulfilmentFailure::GivenUp => "given_up",
+        FulfilmentFailure::Timeout => "timeout",
+        FulfilmentFailure::ToolCall => "tool_call",
+        FulfilmentFailure::Invalid => "invalid",
+        FulfilmentFailure::Error => "error",
+        FulfilmentFailure::Cut => "cut",
+        FulfilmentFailure::Stale => "stale",
+    }
 }
 
 /// The judged outcome's mean scores and headline, when it has a verdict.

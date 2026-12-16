@@ -15,6 +15,7 @@ use tokio::sync::mpsc;
 
 use crate::Link;
 use crate::after_turn::AfterTx;
+use crate::fulfilment::Fulfilment;
 use crate::routing::Routing;
 use crate::settings_port::AppSettings;
 use crate::tab_entry::{Out, TabEntry, TabLink, TabPorts};
@@ -64,6 +65,8 @@ pub(crate) struct StarterParts {
     pub reader: Option<crate::reader::ReaderTx>,
     /// What routes each tab's turns; `None` when both targets are the same.
     pub routing: Option<Routing>,
+    /// The fulfilment judge of deck turns; `None` without one.
+    pub fulfilment: Option<Fulfilment>,
 }
 
 impl Starter {
@@ -84,8 +87,9 @@ impl Starter {
             table,
             reader,
             routing,
+            fulfilment,
         } = parts;
-        let tab_ports = TabPorts { settings, voice, tabs, workspace, app, after, reader, routing };
+        let tab_ports = TabPorts { settings, voice, tabs, workspace, app, after, reader, routing, fulfilment };
         Arc::new(Self { sessions, platform, ports: tab_ports, link, rt, out_tx, table })
     }
 

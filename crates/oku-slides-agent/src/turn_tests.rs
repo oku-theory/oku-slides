@@ -77,3 +77,10 @@ fn add_usage_one_missing_keeps_the_other() {
     assert_that!(super::add_usage(None, Some(Usage::new(1, 1, 0))).map(|u| u.total_tokens)).is_equal_to(Some(1));
     assert_that!(super::add_usage(None, None)).is_none();
 }
+
+#[test]
+fn fulfilment_checking_key_in_en_and_fr() {
+    let key = "agent-fulfilment-checking";
+    assert_that!(Localizer::new(Some("en")).tr(key)).is_equal_to("Checking the request…".to_owned());
+    assert_that!(Localizer::new(Some("fr")).tr(key)).is_equal_to("Vérification de la demande…".to_owned());
+}

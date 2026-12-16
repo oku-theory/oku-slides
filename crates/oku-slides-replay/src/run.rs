@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
 
-use oku_slides_core::UsageRoute;
+use oku_slides_core::{FulfilmentOutcome, UsageRoute};
 use oku_slides_platform::config::Target;
 use oku_slides_platform::storage::{Storage, StorageErrorKind};
 use serde::{Deserialize, Serialize};
@@ -36,6 +36,14 @@ pub struct AgentSpec {
     pub complex: Target,
 }
 
+/// One agent target, `preset` or `preset:model`.
+///
+/// # Errors
+/// [`crate::ReplayErrorKind::BadAgent`] for an empty preset or model.
+pub fn parse_target(text: &str) -> Result<Target, ReplayError> {
+    Target::parse(text).ok_or_else(|| BadAgentSnafu { text }.build().into())
+}
+
 impl AgentSpec {
     /// Both sides on `target`: no routing.
     #[must_use]
@@ -49,10 +57,9 @@ impl AgentSpec {
     /// [`crate::ReplayErrorKind::BadAgent`] for more than one `+`, or an empty side, preset or model.
     pub fn parse(text: &str) -> Result<Self, ReplayError> {
         let bad = || ReplayError::from(BadAgentSnafu { text }.build());
-        let side = |side: &str| Target::parse(side).ok_or_else(bad);
         match text.split('+').collect::<Vec<_>>().as_slice() {
-            [one] => Ok(Self::single(side(one)?)),
-            [simple, complex] => Ok(Self { simple: side(simple)?, complex: side(complex)? }),
+            [one] => Ok(Self::single(parse_target(one)?)),
+            [simple, complex] => Ok(Self { simple: parse_target(simple)?, complex: parse_target(complex)? }),
             _ => Err(bad()),
         }
     }
@@ -206,6 +213,9 @@ pub struct RunMeta {
     /// The pins the default adoption moved, in order; empty when none was older.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub adopted: Vec<AdoptedVersion>,
+    /// The fulfilment judge the run turned on (`preset` or `preset:model`); `None`: off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fulfilment_judge: Option<String>,
 }
 
 /// One pin the default adoption moved to the library's current version.
@@ -287,6 +297,18 @@ pub struct StepRecord {
     /// field, or an agent that reports no cache read or write), never 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache: Option<CacheTokens>,
+    /// What the fulfilment judge spent and found on the step; `None`: it did not run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fulfilment: Option<FulfilmentStep>,
+}
+
+/// The fulfilment judge's work on one step.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FulfilmentStep {
+    /// What the judge cost in USD, over the step's records; `None`: unknown (never counted as 0).
+    pub cost_usd: Option<f64>,
+    /// What each judgement came to, one per record of the step that has one, in order.
+    pub outcomes: Vec<FulfilmentOutcome>,
 }
 
 /// A turn's input tokens split by prompt cache, as the agent reported them.
@@ -347,7 +369,7 @@ impl StepRecord {
 pub struct CostTotal {
     /// Sum of the known costs, USD.
     pub known_usd: f64,
-    /// Replayed steps and judge passes whose cost is unknown.
+    /// Replayed steps, fulfilment judgements and judge passes whose cost is unknown.
     pub unknown_turns: usize,
 }
 
@@ -381,6 +403,10 @@ impl RunRecord {
         for step in &record.steps {
             if bad_cost(step.cost_usd) {
                 return Err(invalid(format!("step {}: cost is not a finite non-negative number", step.id)));
+            }
+            if bad_cost(step.fulfilment.as_ref().and_then(|f| f.cost_usd)) {
+                let message = format!("step {}: fulfilment judge cost is not a finite non-negative number", step.id);
+                return Err(invalid(message));
             }
             if let Some(reason) = step.judged.as_ref().and_then(Judged::invalid) {
                 return Err(invalid(format!("step {}: {reason}", step.id)));
@@ -422,13 +448,15 @@ impl RunRecord {
         routes.fold((0, 0), |(simple, routed), r| (simple + usize::from(r.is_simple()), routed + 1))
     }
 
-    /// The known cost of the turns and judge passes, and how many of them have none.
+    /// The known cost of the turns, the fulfilment judge's and the judge passes, and how many of
+    /// them have none.
     #[must_use]
     pub fn cost(&self) -> CostTotal {
         let replayed = self.steps.iter().filter(|s| !s.skipped);
         let (mut known_usd, mut unknown_turns) = (0.0, 0);
         let judged = self.steps.iter().filter_map(|s| s.judged.as_ref()).chain(&self.final_judged);
-        let costs = replayed.map(|s| s.cost_usd).chain(judged.map(Judged::cost_usd));
+        let fulfilment = self.steps.iter().filter_map(|s| s.fulfilment.as_ref()).map(|f| f.cost_usd);
+        let costs = replayed.map(|s| s.cost_usd).chain(fulfilment).chain(judged.map(Judged::cost_usd));
         for cost in costs {
             match cost {
                 Some(c) => known_usd += c,

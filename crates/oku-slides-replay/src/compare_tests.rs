@@ -51,6 +51,7 @@ fn step(id: u32, headline: Option<f32>) -> StepRecord {
         lint: None,
         lint_blocking: None,
         cache: None,
+        fulfilment: None,
     }
 }
 
@@ -70,6 +71,7 @@ fn run(agent: &str, steps: &[(u32, Option<f32>)], last: Option<f32>) -> RunRecor
             variant_sha256: None,
             packs_updated: false,
             adopted: Vec::new(),
+            fulfilment_judge: None,
         },
         steps: steps.iter().map(|(id, h)| step(*id, *h)).collect(),
         final_judged: last.map(verdict),
@@ -198,6 +200,7 @@ fn compare_two_agents_same_start_gives_rows() {
         routed: 0,
         fallbacks: 0,
         cache: None,
+        fulfilment: None,
     };
     assert_that!(rows[0]).is_equal_to(row("claude", "4.00", "+0.00", "3.50", 0));
     assert_that!(rows[1]).is_equal_to(row("codex", "4.50", "+0.50", "4.50", 1));
@@ -322,4 +325,26 @@ fn compare_lint_counts_blocking_findings_only() {
     let c = compare(&dirs(vec![a, b])).unwrap_or_else(|e| panic!("{e}"));
     assert_that!(c.runs[0].lint).is_equal_to(Some(1));
     assert_that!(c.runs[1].lint_delta).is_equal_to(Some(0));
+}
+
+#[test]
+fn compare_summarizes_the_fulfilment_judge_per_run() {
+    use crate::run::FulfilmentStep;
+    use oku_slides_core::{FulfilmentFailure, FulfilmentOutcome};
+    let mut a = run("a", &[(1, Some(3.0))], Some(3.0));
+    let plain =
+        compare(&dirs(vec![a.clone(), run("b", &[(1, Some(3.0))], Some(3.0))])).unwrap_or_else(|e| panic!("{e}"));
+    assert_that!(plain.rows().iter().all(|r| r.fulfilment.is_none())).is_true();
+    a.steps[0].fulfilment = Some(FulfilmentStep {
+        cost_usd: Some(0.5),
+        outcomes: vec![FulfilmentOutcome::Found(1), FulfilmentOutcome::Failed(FulfilmentFailure::GivenUp)],
+    });
+    let c = compare(&dirs(vec![a, run("b", &[(1, Some(3.0))], Some(3.0))])).unwrap_or_else(|e| panic!("{e}"));
+    let rows = c.rows();
+    let f = rows[0].fulfilment.clone().unwrap_or_else(|| panic!("no row"));
+    assert_that!(f.cost.as_str()).is_equal_to("0.5000");
+    assert_that!(f.found).is_equal_to(1);
+    assert_that!(f.nothing).is_equal_to(0);
+    assert_that!(f.failed.as_str()).is_equal_to("1 (given_up 1)");
+    assert_that!(rows[1].fulfilment.clone()).is_none();
 }

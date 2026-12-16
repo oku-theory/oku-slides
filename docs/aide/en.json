@@ -1917,6 +1917,18 @@
         {
          "runs": [
           {
+           "t": "OKU_SLIDES_AGENT__FULFILMENT_JUDGE",
+           "bold": true
+          },
+          {
+           "t": ": the target of the fulfilment judge, a key of [agent.presets] that declares confine (claude does), optionally followed by :model. Empty: no judge. Any other key stops the launch."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
            "t": "OKU_SLIDES_STT__VAD__PAUSE",
            "bold": true
           },

@@ -102,11 +102,85 @@ pub struct UsageRecord {
     /// Which agent the turn router chose and why; `None`: the turn was not routed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub route: Option<UsageRoute>,
+    /// What the fulfilment judge spent on the turn; `None`: it did not run.
+    ///
+    /// The record's own `tokens` and `cost` stay the agent's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fulfilment: Option<FulfilmentUsage>,
     /// Fields a newer app wrote, kept as read.
     ///
     /// A rewrite does not drop them.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+/// What the fulfilment judge spent on a turn, and what it found.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FulfilmentUsage {
+    /// The judge's agent preset id.
+    pub agent: String,
+    /// The judge's model; `None`: the agent offers none.
+    pub model: Option<String>,
+    /// Token counts; `None`: the reply had no usage.
+    pub tokens: Option<UsageTokens>,
+    /// The judge's cost; `None`: the agent sent none.
+    pub cost: Option<UsageCost>,
+    /// What the judgement came to.
+    pub outcome: FulfilmentOutcome,
+}
+
+impl FulfilmentUsage {
+    fn is_valid(&self) -> bool {
+        !self.agent.is_empty()
+            && is_shown(&self.agent, MAX_AGENT)
+            && self.model.as_deref().is_none_or(|m| is_shown(m, MAX_MODEL))
+            && self.cost.as_ref().is_none_or(UsageCost::is_valid)
+    }
+
+    /// Names cleaned and cut, an unusable cost dropped; `None` when no agent name is left.
+    fn sanitized(self) -> Option<Self> {
+        let agent = clean(&self.agent, MAX_AGENT);
+        if agent.is_empty() {
+            return None;
+        }
+        let model = self.model.map(|m| clean(&m, MAX_MODEL)).filter(|m| !m.is_empty());
+        let cost = self.cost.filter(UsageCost::is_valid);
+        Some(Self { agent, model, cost, ..self })
+    }
+}
+
+/// What a fulfilment judgement came to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FulfilmentOutcome {
+    /// The judge reported this many items missing from the deck.
+    Found(u32),
+    /// The judge found nothing missing.
+    Nothing,
+    /// The judge gave no usable answer.
+    Failed(FulfilmentFailure),
+}
+
+/// Why a fulfilment judgement gave no answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FulfilmentFailure {
+    /// The judge's agent did not start.
+    Launch,
+    /// The judge is given up: no judgement was tried.
+    GivenUp,
+    /// The judge did not answer in time.
+    Timeout,
+    /// The judge's session called a tool.
+    ToolCall,
+    /// The answer was not the expected JSON.
+    Invalid,
+    /// The agent reported an error.
+    Error,
+    /// The turn was cancelled during the judgement.
+    Cut,
+    /// The deck changed during the judgement.
+    Stale,
 }
 
 /// The start of a route reason saying the router could not decide: `fallback:<cause>`.
@@ -227,6 +301,7 @@ impl UsageRecord {
             tokens: None,
             cost: None,
             route: None,
+            fulfilment: None,
             extra: Map::new(),
         }
     }
@@ -240,6 +315,7 @@ impl UsageRecord {
             && self.model.as_deref().is_none_or(|m| is_shown(m, MAX_MODEL))
             && self.cost.as_ref().is_none_or(UsageCost::is_valid)
             && self.route.as_ref().is_none_or(UsageRoute::is_valid)
+            && self.fulfilment.as_ref().is_none_or(FulfilmentUsage::is_valid)
     }
 
     /// The record brought into the checks' shape; `None` when no agent name is left.
@@ -255,7 +331,8 @@ impl UsageRecord {
         let model = self.model.map(|m| clean(&m, MAX_MODEL)).filter(|m| !m.is_empty());
         let cost = self.cost.filter(UsageCost::is_valid);
         let route = self.route.and_then(UsageRoute::sanitized);
-        Some(Self { at: self.at.to_offset(UtcOffset::UTC), agent, model, cost, route, ..self })
+        let fulfilment = self.fulfilment.and_then(FulfilmentUsage::sanitized);
+        Some(Self { at: self.at.to_offset(UtcOffset::UTC), agent, model, cost, route, fulfilment, ..self })
     }
 }
 

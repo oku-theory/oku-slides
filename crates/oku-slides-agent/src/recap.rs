@@ -11,6 +11,7 @@ use std::collections::VecDeque;
 use tokio::sync::broadcast::{self, error::TryRecvError};
 
 use crate::AgentEvent;
+use crate::fulfilment::FULFILMENT_EVENT_PREFIX;
 
 /// The most turns a recap lists.
 const MAX_TURNS: usize = 20;
@@ -114,7 +115,10 @@ pub(crate) fn reply_of(events: &mut broadcast::Receiver<AgentEvent>, turn: u32) 
     loop {
         match events.try_recv() {
             Ok(AgentEvent::Chunk { turn: t, text }) if t == turn => reply.chunk(&text),
-            Ok(AgentEvent::ToolCall { turn: t, .. }) if t == turn => reply.tool_call(),
+            // The judge's check is the app's, not the agent's: it splits no reply.
+            Ok(AgentEvent::ToolCall { turn: t, id, .. }) if t == turn && !id.starts_with(FULFILMENT_EVENT_PREFIX) => {
+                reply.tool_call();
+            }
             Ok(_) | Err(TryRecvError::Lagged(_)) => {}
             Err(TryRecvError::Empty | TryRecvError::Closed) => break,
         }

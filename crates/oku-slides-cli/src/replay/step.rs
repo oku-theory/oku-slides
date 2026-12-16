@@ -9,8 +9,8 @@ use oku_slides_core::{UsageRecord, UsageRoute};
 use oku_slides_i18n::Localizer;
 use oku_slides_platform::storage::Storage;
 use oku_slides_replay::{
-    AgentSpec, CHECKPOINT_FILE, CacheTokens, Decision, ReplayError, SlideShot, safe_name, step_dir, write_bytes,
-    write_json,
+    AgentSpec, CHECKPOINT_FILE, CacheTokens, Decision, FulfilmentStep, ReplayError, SlideShot, safe_name, step_dir,
+    write_bytes, write_json,
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -121,6 +121,20 @@ pub(crate) fn usage_totals(records: &[UsageRecord]) -> (Option<f64>, Option<u64>
         records.iter().map(|r| r.cost.as_ref().filter(|c| c.currency == "USD").map(|c| c.amount)).sum::<Option<f64>>();
     let tokens = records.iter().map(|r| r.tokens.map(|t| t.total)).sum::<Option<u64>>();
     (cost, tokens)
+}
+
+/// What the fulfilment judge did in a step: one outcome per record that has one, in order, and
+/// their USD cost; the cost is `None` unless every judged record has it. `None`: it did not run.
+pub(crate) fn fulfilment_step(records: &[UsageRecord]) -> Option<FulfilmentStep> {
+    let judged: Vec<_> = records.iter().filter_map(|r| r.fulfilment.as_ref()).collect();
+    if judged.is_empty() {
+        return None;
+    }
+    let cost_usd = judged
+        .iter()
+        .map(|f| f.cost.as_ref().filter(|c| c.currency == "USD").map(|c| c.amount))
+        .try_fold(0.0, |sum, amount| amount.map(|a| sum + a));
+    Some(FulfilmentStep { cost_usd, outcomes: judged.iter().map(|f| f.outcome).collect() })
 }
 
 /// The cache tokens of `records` together; `None` unless every record reports its input's

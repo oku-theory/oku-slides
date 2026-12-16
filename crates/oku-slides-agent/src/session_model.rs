@@ -7,11 +7,15 @@
 
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
+use std::time::Duration;
 
 use agent_client_protocol::schema::v1::{
     SessionConfigId, SessionConfigKind, SessionConfigOption, SessionConfigOptionCategory, SessionConfigSelectOption,
-    SessionConfigSelectOptions, SessionId,
+    SessionConfigSelectOptions, SessionId, SetSessionConfigOptionRequest,
 };
+use agent_client_protocol::{Agent, ConnectionTo};
+
+use crate::link::Link;
 
 /// A session's model option: its id, the value in use and the offered values.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -134,3 +138,39 @@ impl ModelBoard {
 #[cfg(test)]
 #[path = "session_model_tests.rs"]
 mod session_model_tests;
+
+/// Asks session `id` of `link` (`(id, generation)`, the connection's) for model `wanted`, if the agent offers
+/// it and the session runs another; `None` keeps the session's own model.
+///
+/// Each target has its own session, so this asks once per session and never switches back. A
+/// refusal is logged, `label` naming the target, and the turn goes on with the session's model;
+/// the box shows it. The request waits `within` at most.
+pub(crate) async fn ensure_model(
+    cx: &ConnectionTo<Agent>,
+    link: &Link,
+    (id, generation): (&SessionId, u64),
+    wanted: Option<String>,
+    within: Duration,
+    label: &str,
+) {
+    let Some(wanted) = wanted else { return };
+    let board = link.models();
+    let not_offered = || tracing::warn!(tab = %label, model = %wanted, "modèle de l'agent non proposé");
+    let config_id = match board.session(generation, id) {
+        Some(o) if o.current == wanted => return,
+        Some(o) if o.offers(&wanted) => o.config_id,
+        Some(_) => return not_offered(),
+        // Its reply told no options: the offer of the agent's other sessions stands in.
+        None => match board.offered() {
+            Offered::Models(o) if o.offers(&wanted) => o.config_id,
+            Offered::Models(_) => return not_offered(),
+            Offered::NoChoice | Offered::Unknown => return,
+        },
+    };
+    let asked = SetSessionConfigOptionRequest::new(id.clone(), config_id, wanted.as_str());
+    match tokio::time::timeout(within, cx.send_request(asked).block_task()).await {
+        Ok(Ok(r)) => board.told(generation, id, model_options(&r.config_options)),
+        Ok(Err(e)) => tracing::warn!(tab = %label, model = %wanted, error = %e, "modèle de l'agent refusé"),
+        Err(_) => tracing::warn!(tab = %label, model = %wanted, "modèle de l'agent sans réponse"),
+    }
+}

@@ -1,0 +1,157 @@
+{
+  "prompt_image": true,
+  "by_prefix": {
+    "<oku-slides-deck-review>": {
+      "chunks": [
+        "Reviewed."
+      ]
+    }
+  },
+  "by_contains": {
+    "<oku-slides-request>Create a title": {
+      "chunks": [
+        "{\"missing\":[{\"item\":\"logo\",\"where\":\"slide 1\",\"why\":\"no picture is placed\"}]}"
+      ],
+      "usage": [
+        60,
+        50,
+        10
+      ],
+      "cost": {
+        "amount": 0.004,
+        "currency": "USD"
+      }
+    },
+    "<oku-slides-request>Add a slide comparing": {
+      "chunks": [
+        "{\"missing\":[]}"
+      ],
+      "usage": [
+        40,
+        35,
+        5
+      ],
+      "cost": {
+        "amount": 0.002,
+        "currency": "USD"
+      }
+    },
+    "<oku-slides-request>Put the logo": {
+      "chunks": [
+        "Everything seems fine to me."
+      ],
+      "usage": [
+        30,
+        25,
+        5
+      ]
+    }
+  },
+  "turns": [
+    {
+      "mcp": [
+        {
+          "tool": "apply",
+          "args": {
+            "label": "Title",
+            "ops": [
+              {
+                "op": "add_slide",
+                "defaults": true,
+                "slide": {
+                  "id": "s-title",
+                  "kind": "essentiel/content",
+                  "params": {
+                    "title": "Smoke"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "chunks": [
+        "Title slide added."
+      ],
+      "usage": [
+        100,
+        80,
+        20
+      ],
+      "cost": {
+        "amount": 0.01,
+        "currency": "USD"
+      }
+    },
+    {
+      "mcp": [
+        {
+          "tool": "apply",
+          "args": {
+            "label": "Compare",
+            "ops": [
+              {
+                "op": "add_slide",
+                "defaults": true,
+                "slide": {
+                  "id": "s-compare",
+                  "kind": "essentiel/content",
+                  "params": {
+                    "title": "Compare"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "chunks": [
+        "Compare slide added."
+      ],
+      "usage": [
+        100,
+        80,
+        20
+      ],
+      "cost": {
+        "amount": 0.02,
+        "currency": "USD"
+      }
+    },
+    {
+      "mcp": [
+        {
+          "tool": "apply",
+          "args": {
+            "label": "Logo",
+            "ops": [
+              {
+                "op": "add_slide",
+                "defaults": true,
+                "slide": {
+                  "id": "s-logo",
+                  "kind": "essentiel/content",
+                  "params": {
+                    "title": "Logo"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "chunks": [
+        "Logo slide added."
+      ],
+      "usage": [
+        100,
+        80,
+        20
+      ],
+      "cost": {
+        "amount": 0.03,
+        "currency": "USD"
+      }
+    }
+  ]
+}

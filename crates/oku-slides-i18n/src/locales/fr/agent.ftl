@@ -26,6 +26,7 @@ agent-surface-variants = Variantes
 agent-surface-permission-always = pour toujours
 agent-surface-permission-title = L'agent demande une permission
 agent-surface-permission-guides = Ce tour inclut le guide reçu de { $names }.
+agent-fulfilment-checking = Vérification de la demande…
 agent-undo-turn = Agent : { $text }
 
 agent-tools-unavailable = Les outils de l'agent n'ont pas pu démarrer.
@@ -241,3 +242,4 @@ agent-settings-target-unknown-preset = Réglage agent.{ $side } = { $target } : 
 agent-settings-target-malformed = Réglage agent.{ $side } = { $target } : attendu un agent, ou agent:modèle, sans partie vide
 agent-settings-router-threshold-out-of-range = Réglage agent.router_threshold = { $value } : attendu une valeur strictement entre 0 et 1
 agent-settings-preset-launch = L'agent [agent.presets.{ $id }] doit avoir un command
+agent-settings-fulfilment-judge-unconfined = Réglage agent.fulfilment_judge : il faut un agent de [agent.presets] qui déclare confine

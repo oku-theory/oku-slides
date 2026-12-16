@@ -70,6 +70,7 @@ fn step(id: u32) -> StepRecord {
         lint: None,
         lint_blocking: None,
         cache: None,
+        fulfilment: None,
     }
 }
 
@@ -88,6 +89,7 @@ fn run(steps: Vec<StepRecord>) -> RunRecord {
             variant_sha256: None,
             packs_updated: false,
             adopted: Vec::new(),
+            fulfilment_judge: None,
         },
         steps,
         final_judged: None,
@@ -327,4 +329,16 @@ fn report_lint_rule_keys_are_escaped() {
     s.lint = Some([(EVIL.to_owned(), 1)].into());
     let html = render_report(&run(vec![s]), &scenario("p", "n"), &References::default(), english());
     assert_that!(html.as_str()).does_not_contain("<script>alert");
+}
+
+#[test]
+fn report_and_train_totals_include_the_judge() {
+    let mut r = run(vec![step(1)]);
+    let before = r.cost().known_usd;
+    r.steps[0].fulfilment = Some(crate::run::FulfilmentStep { cost_usd: Some(0.5), outcomes: Vec::new() });
+    assert_that!((r.cost().known_usd - before - 0.5).abs() < 1e-9).is_true();
+    let html = render_report(&r, &scenario("p", "n"), &References::default(), english());
+    assert_that!(html.as_str()).contains(format!("{:.4} USD", before + 0.5));
+    let ranged = crate::train::train_tests::range_of(r);
+    assert_that!((ranged.cost.known_usd - before - 0.5).abs() < 1e-9).is_true();
 }

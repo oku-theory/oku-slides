@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use agent_client_protocol::schema::v1::{
     HttpHeader, LoadSessionRequest, McpServer, McpServerHttp, NewSessionRequest, ResumeSessionRequest,
-    SessionConfigOption, SessionId, SetSessionConfigOptionRequest,
+    SessionConfigOption, SessionId,
 };
 use oku_slides_i18n::{LiveLocalizer, Localize};
 use oku_slides_mcp::SurfaceHub;
@@ -23,12 +23,14 @@ use tokio::sync::{broadcast, mpsc};
 
 use crate::after_turn::AfterTx;
 use crate::error::{AgentError, RequestSnafu, StoppedSnafu, WorkDirSnafu, WorkDirTaskSnafu};
+use crate::fulfilment::Fulfilment;
 use crate::instructions::InstructionSource;
 use crate::keeper::{Keep, Keeper};
-use crate::link::{Link, Live, Route};
+use crate::link::{Link, Live, Route, TabRoute};
 use crate::recap::{TurnLog, reply_of};
 use crate::routing::{Lane, Routed, Routing};
-use crate::session_model::{Offered, model_options};
+use crate::session_model::{ensure_model, model_options};
+use crate::turn::TurnRun;
 use crate::{AgentEvent, AgentState};
 
 /// Wait for the connection's end after a failed request: ACP fails pending requests before
@@ -91,6 +93,8 @@ pub(crate) struct Ctx {
     pub after: Option<AfterTx>,
     /// Where the instruction texts are read, at each first or fine-tuning turn.
     pub instructions: InstructionSource,
+    /// The fulfilment judge of deck turns; `None` without one.
+    pub fulfilment: Option<Fulfilment>,
 }
 
 /// What a tab's actor starts from.
@@ -117,6 +121,8 @@ pub(crate) struct ActorParts {
     pub instructions: InstructionSource,
     /// What routes its turns; `None` when both targets are the same.
     pub routing: Option<Routing>,
+    /// The fulfilment judge of its deck turns; `None` without one.
+    pub fulfilment: Option<Fulfilment>,
 }
 
 impl Ctx {
@@ -185,16 +191,40 @@ impl AgentHandle {
             after,
             instructions,
             routing,
+            fulfilment: None,
         })
     }
 
     /// The agent of a tab, from the parts its tools left ready.
     pub(crate) fn from_parts(parts: ActorParts) -> Self {
-        let ActorParts { tab, hub, tools, link, localizer, keeper, prompt_limits, kind, after, instructions, routing } =
-            parts;
+        let ActorParts {
+            tab,
+            hub,
+            tools,
+            link,
+            localizer,
+            keeper,
+            prompt_limits,
+            kind,
+            after,
+            instructions,
+            routing,
+            fulfilment,
+        } = parts;
         let (tx, rx) = mpsc::unbounded_channel();
         let (events, _) = broadcast::channel(256);
-        let ctx = Ctx { tab, hub, localizer, events: events.clone(), keeper, prompt_limits, kind, after, instructions };
+        let ctx = Ctx {
+            tab,
+            hub,
+            localizer,
+            events: events.clone(),
+            keeper,
+            prompt_limits,
+            kind,
+            after,
+            instructions,
+            fulfilment,
+        };
         let log = TurnLog::default();
         tokio::spawn(TabAgent { ctx, tools, link, routing, log, live: HashSet::new() }.run(rx));
         Self { tx, events }
@@ -350,14 +380,14 @@ impl TabAgent {
             }
         };
         // Each lane has a session of its own: its model is asked once, never switched back.
-        self.ensure_model(&link, &live, &id, lane.model).await;
+        ensure_model(&live.cx, &link, (&id, live.generation), lane.model, MODEL_WITHIN, self.ctx.tab.tab()).await;
         let agent = agent_label(&link, &live, &id);
         let prompting = || link.prompting(live.generation, &id);
         let images = live.caps.image;
         // The reply goes to the turn log: read from the tab's events, only when routed.
         let mut replies = self.routing.is_some().then(|| self.ctx.events.subscribe());
         let user = self.routing.is_some().then(|| instruction.text.clone());
-        let (mut pending, outcome) = crate::turn::run(
+        let TurnRun { mut pending, agent: outcome, fulfilment } = crate::turn::run(
             &self.ctx,
             &live.cx,
             rx,
@@ -370,10 +400,12 @@ impl TabAgent {
             prompting,
         )
         .await;
+        let fulfilment = fulfilment.as_ref();
         match outcome {
             Ok(usage) => {
                 let usage = usage.as_ref();
-                crate::usage_board::record_turn(&self.ctx, &link, (live.generation, &id), usage, lane.route).await;
+                let turn = (live.generation, &id);
+                crate::usage_board::record_turn(&self.ctx, &link, turn, usage, fulfilment, lane.route).await;
                 if let (Some(user), Some(replies)) = (user, replies.as_mut()) {
                     self.log.push(&lane.agent, &user, &reply_of(replies, n));
                 }
@@ -384,7 +416,14 @@ impl TabAgent {
                     crate::after_turn::drain_after_reply(hub, after, tab, n, !pending.cut).await;
             }
             // What the user sent during the failed turn still plays (t-1823).
-            Err(e) => self.request_failed(n, &live, e).await,
+            Err(e) => {
+                // The judge's cost was spent whatever the agent's reply did.
+                if fulfilment.is_some() {
+                    let turn = (live.generation, &id);
+                    crate::usage_board::record_turn(&self.ctx, &link, turn, None, fulfilment, lane.route).await;
+                }
+                self.request_failed(n, &live, e).await;
+            }
         }
         if pending.new_conversation {
             self.new_conversation().await;
@@ -511,37 +550,6 @@ impl TabAgent {
         Ok(r.session_id)
     }
 
-    /// Asks session `id` of `link` for model `wanted`, if the agent offers it and the session
-    /// runs another; `None` keeps the session's own model.
-    ///
-    /// Each target has its own session, so this asks once per session and never switches back.
-    /// A refusal is logged and the turn goes on with the session's model; the box shows it.
-    async fn ensure_model(&self, link: &Link, live: &Live, id: &SessionId, wanted: Option<String>) {
-        let Some(wanted) = wanted else { return };
-        let board = link.models();
-        let not_offered =
-            || tracing::warn!(tab = %self.ctx.tab.tab(), model = %wanted, "modèle de l'agent non proposé");
-        let config_id = match board.session(live.generation, id) {
-            Some(o) if o.current == wanted => return,
-            Some(o) if o.offers(&wanted) => o.config_id,
-            Some(_) => return not_offered(),
-            // Its reply told no options: the offer of the agent's other sessions stands in.
-            None => match board.offered() {
-                Offered::Models(o) if o.offers(&wanted) => o.config_id,
-                Offered::Models(_) => return not_offered(),
-                Offered::NoChoice | Offered::Unknown => return,
-            },
-        };
-        let asked = SetSessionConfigOptionRequest::new(id.clone(), config_id, wanted.as_str());
-        match tokio::time::timeout(MODEL_WITHIN, live.cx.send_request(asked).block_task()).await {
-            Ok(Ok(r)) => board.told(live.generation, id, model_options(&r.config_options)),
-            Ok(Err(e)) => {
-                tracing::warn!(tab = %self.ctx.tab.tab(), model = %wanted, error = %e, "modèle de l'agent refusé");
-            }
-            Err(_) => tracing::warn!(tab = %self.ctx.tab.tab(), model = %wanted, "modèle de l'agent sans réponse"),
-        }
-    }
-
     /// Resumes session `id` of `lane`, if the agent can.
     ///
     /// No resume or load capability: not tried; a session the agent does not know: refused. Either
@@ -608,11 +616,11 @@ impl TabAgent {
         link.route(
             live.generation,
             id.clone(),
-            Route {
+            Route::Tab(TabRoute {
                 events: self.ctx.events.clone(),
                 hub: self.ctx.hub.clone(),
                 replaying: Arc::new(AtomicBool::new(replaying)),
-            },
+            }),
         );
         let key = id.0.to_string();
         self.live.insert((link.key(), live.generation, key.clone()));

@@ -14,6 +14,7 @@ the CLI, the session, the agent and dictation.
 - `config`: `Settings`, its sections (`PathSettings`, `RenderSettings` with the data and query workers' bounds, `SttSettings`, `UsageSettings`, …), `APP_ID`; `PromptImageLimits::admit` decides which images an agent is shown (`ImageRefusal`); `stt.fake_utterances` and `stt.fake_speech` exist only with feature `e2e-fakes`; those and `stt.fake_mic` (set in code by tests) are refused at load otherwise.
   `config` (file `config_agent.rs`): `AgentSettings`, named `AgentPreset`s (each a `command`),
   the two targets (`simple`, `complex`, each `preset` or `preset:model`, a `Target`) valid by construction (`new`, `set_targets`, `insert_preset`, and on load); `routed()` when they differ; `router_threshold`, default 0.168, strictly between 0 and 1. The removed `selected` and a preset's `model` are ignored with a warning.
+  `fulfilment_judge` (off by default): an optional `Target` whose preset declares a `confine` (`Confinement`, `claude` has `claude_code`), set by `new`, `set_fulfilment_judge`, `insert_preset`.
 - `updates`: updater decisions without Tauri: `InstallMode`, `UpdateStatus` (with "Later"), `Progress`
   (1 % steps, 512 MiB cap), `download_source` (trusted `UpdateSource`), `UpdateStage`, `InstallFailure`,
   `check_due` on an hourly `CHECK_TICK`, `UpdateMarks` (failed version, notice, "Later" on disk).

@@ -95,6 +95,9 @@ pub(crate) struct RunArgs {
     pub variant: Option<PathBuf>,
     #[command(flatten)]
     pub pins: PinArgs,
+    /// The fulfilment judge, `preset` or `preset:model`; off without it.
+    #[arg(long)]
+    pub fulfilment_judge: Option<String>,
     #[arg(long)]
     pub out: Option<PathBuf>,
     #[arg(long, default_value_t = 900_000)]
@@ -175,6 +178,7 @@ pub(crate) fn help(c: clap::Command, l: &Localizer) -> clap::Command {
                 .mut_arg("base", |a| a.help(help("cli-arg-replay-base")))
                 .mut_arg("variant", |a| a.help(help("cli-arg-replay-variant")))
                 .mut_arg("keep_pins", |a| a.help(help("cli-arg-replay-keep-pins")))
+                .mut_arg("fulfilment_judge", |a| a.help(help("cli-arg-replay-fulfilment-judge")))
                 .mut_arg("out", |a| a.help(help("cli-arg-replay-out")))
                 .mut_arg("step_timeout_ms", |a| a.help(help("cli-arg-replay-step-timeout")))
         })

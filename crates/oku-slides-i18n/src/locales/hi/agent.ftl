@@ -26,6 +26,7 @@ agent-surface-variants = वैरिएंट
 agent-surface-permission-always = हमेशा के लिए
 agent-surface-permission-title = एजेंट एक अनुमति माँग रहा है
 agent-surface-permission-guides = इस टर्न में { $names } की प्राप्त गाइड शामिल है।
+agent-fulfilment-checking = अनुरोध की जाँच हो रही है…
 agent-undo-turn = एजेंट: { $text }
 
 agent-tools-unavailable = एजेंट के टूल शुरू नहीं हो सके।
@@ -241,3 +242,4 @@ agent-settings-target-unknown-preset = सेटिंग agent.{ $side } = { $t
 agent-settings-target-malformed = सेटिंग agent.{ $side } = { $target } एक एजेंट या एजेंट:मॉडल होनी चाहिए, कोई भाग खाली नहीं होना चाहिए
 agent-settings-router-threshold-out-of-range = सेटिंग agent.router_threshold = { $value } 0 और 1 के बीच होनी चाहिए, दोनों सिरे छोड़कर
 agent-settings-preset-launch = एजेंट [agent.presets.{ $id }] को एक command चाहिए
+agent-settings-fulfilment-judge-unconfined = agent.fulfilment_judge सेटिंग में [agent.presets] के ऐसे एजेंट का नाम होना चाहिए जो confine घोषित करता हो

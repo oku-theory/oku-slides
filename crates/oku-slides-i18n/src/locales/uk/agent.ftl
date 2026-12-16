@@ -26,6 +26,7 @@ agent-surface-variants = Варіанти
 agent-surface-permission-always = назавжди
 agent-surface-permission-title = Агент просить дозвіл
 agent-surface-permission-guides = Цей хід містить отримане керівництво: { $names }.
+agent-fulfilment-checking = Перевірка запиту…
 agent-undo-turn = Агент: { $text }
 
 agent-tools-unavailable = Не вдалося запустити інструменти агента.
@@ -249,3 +250,4 @@ agent-settings-target-unknown-preset = Параметр agent.{ $side } = { $tar
 agent-settings-target-malformed = Параметр agent.{ $side } = { $target } має бути агентом або агент:модель, без порожніх частин
 agent-settings-router-threshold-out-of-range = Параметр agent.router_threshold = { $value } має бути строго між 0 і 1
 agent-settings-preset-launch = Агентові [agent.presets.{ $id }] потрібен command
+agent-settings-fulfilment-judge-unconfined = Параметр agent.fulfilment_judge має вказувати на агента з [agent.presets], який оголошує confine

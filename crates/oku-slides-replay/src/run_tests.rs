@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use oku_slides_core::UsageRoute;
+use oku_slides_core::{FulfilmentFailure, FulfilmentOutcome, UsageRoute};
 use oku_slides_platform::storage::Storage;
 use speculoos::prelude::*;
 use time::OffsetDateTime;
@@ -44,6 +44,7 @@ fn step(id: u32, cost_usd: Option<f64>) -> StepRecord {
         lint: None,
         lint_blocking: None,
         cache: None,
+        fulfilment: None,
     }
 }
 
@@ -62,6 +63,7 @@ fn record(steps: Vec<StepRecord>) -> RunRecord {
             variant_sha256: None,
             packs_updated: false,
             adopted: Vec::new(),
+            fulfilment_judge: None,
         },
         steps,
         final_judged: None,
@@ -463,4 +465,56 @@ fn step_record_lint_errors_are_the_recorded_blocking_figure() {
     let old: StepRecord = serde_json::from_value(json).unwrap_or_else(|e| panic!("{e}"));
     assert_that!(old.lint_total()).is_equal_to(Some(7));
     assert_that!(old.lint_errors()).is_none();
+}
+
+fn judged_step(id: u32, cost_usd: Option<f64>, fulfilment_cost: Option<f64>) -> StepRecord {
+    let outcomes = vec![FulfilmentOutcome::Found(2), FulfilmentOutcome::Failed(FulfilmentFailure::Timeout)];
+    StepRecord { fulfilment: Some(FulfilmentStep { cost_usd: fulfilment_cost, outcomes }), ..step(id, cost_usd) }
+}
+
+#[test]
+fn run_cost_adds_the_judge() {
+    let total = record(vec![judged_step(1, Some(0.25), Some(0.125)), step(2, Some(0.5))]).cost();
+    assert_that!(total.known_usd).is_close_to(0.875, 1e-9);
+    assert_that!(total.unknown_turns).is_equal_to(0);
+    let unknown = record(vec![judged_step(1, Some(0.25), None)]).cost();
+    assert_that!(unknown.known_usd).is_close_to(0.25, 1e-9);
+    assert_that!(unknown.unknown_turns).is_equal_to(1);
+}
+
+#[test]
+fn run_meta_records_the_judge() {
+    let dir = tempdir();
+    let mut original = record(vec![judged_step(1, Some(0.25), Some(0.125))]);
+    original.meta.fulfilment_judge = Some("claude:claude-haiku-5-5".into());
+    original.save(&storage(), dir.path()).unwrap_or_else(|e| panic!("save: {e}"));
+    assert_that!(load(dir.path())).is_ok().is_equal_to(original);
+}
+
+#[test]
+fn old_step_json_without_fulfilment_reads() {
+    let dir = tempdir();
+    let mut json = serde_json::to_value(record(vec![step(1, Some(0.25))])).unwrap_or_else(|e| panic!("json: {e}"));
+    // A run made before the judge holds neither key: they are not written when empty.
+    assert_that!(json["meta"].get("fulfilment_judge")).is_none();
+    assert_that!(json["steps"][0].get("fulfilment")).is_none();
+    json["meta"].as_object_mut().map(|m| m.remove("fulfilment_judge"));
+    fs::write(dir.path().join(RUN_FILE), json.to_string()).unwrap_or_else(|e| panic!("write: {e}"));
+    let read = load(dir.path()).unwrap_or_else(|e| panic!("load: {e}"));
+    assert_that!(read.meta.fulfilment_judge).is_none();
+    assert_that!(read.steps[0].fulfilment).is_none();
+}
+
+#[test]
+fn load_refuses_a_bad_fulfilment_cost() {
+    // The judge's cost is 0.125; a run read from elsewhere may hold anything in its place.
+    let json = serde_json::to_string(&record(vec![judged_step(1, Some(0.25), Some(0.125))]))
+        .unwrap_or_else(|e| panic!("json: {e}"));
+    for bad in ["-1.0", "NaN"] {
+        let dir = tempdir();
+        let text = json.replace("\"cost_usd\":0.125", &format!("\"cost_usd\":{bad}"));
+        assert_that!(text.contains(bad)).is_true();
+        fs::write(dir.path().join(RUN_FILE), text).unwrap_or_else(|e| panic!("write: {e}"));
+        assert_that!(load(dir.path()).map_err(|e| e.kind())).is_err_containing(ReplayErrorKind::RunRecordInvalid);
+    }
 }

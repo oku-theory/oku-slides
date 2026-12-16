@@ -1917,6 +1917,18 @@
         {
          "runs": [
           {
+           "t": "OKU_SLIDES_AGENT__FULFILMENT_JUDGE",
+           "bold": true
+          },
+          {
+           "t": " : la cible du juge de réalisation, une clé de [agent.presets] qui déclare confine (claude le fait), éventuellement suivie de :modèle. Vide : pas de juge. Toute autre clé empêche le lancement."
+          }
+         ],
+         "list": "bullet"
+        },
+        {
+         "runs": [
+          {
            "t": "OKU_SLIDES_STT__VAD__PAUSE",
            "bold": true
           },

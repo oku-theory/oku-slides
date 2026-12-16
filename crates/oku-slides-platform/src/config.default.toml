@@ -19,7 +19,8 @@
 # embedded text (agent.md, deck.md, knowledge.md, pack.md, theme.md, widgets.md,
 # design.md, import.md) replaces it, read at each new agent conversation: tune the
 # agent without rebuilding. router.md (the turn router's prompt) and recap.md (the
-# framing of the turns another target ran) are read at each routed turn. A missing
+# framing of the turns another target ran) are read at each routed turn, and
+# fulfilment.md (the fulfilment judge's system prompt) at app start. A missing
 # file keeps the embedded text.
 # instructions = "…"
 
@@ -257,26 +258,35 @@ download_backoff_secs = 4
 read_timeout_secs = 30
 
 [agent]
-# Les deux cibles d'un tour d'agent (⌘⇧D), chacune `agent` ou `agent:modèle` : `agent`
-# est une clé de [agent.presets], `modèle` une valeur de l'option ACP de catégorie
-# « model » de cet agent (ex. `codex:gpt-5-codex`) ; sans modèle, celui de l'agent.
-# Le modèle peut contenir `/` et `:` (ex. `omp:deepseek/deepseek-chat:v3`) : la coupure
-# se fait au premier `:`. L'agent ne reçoit que les outils d'Oku Slides (serveur MCP
-# local), ni fichiers ni terminal.
-# `simple` : la cible des tours simples ; `complex` : celle des autres tours.
-# Égales (par défaut), cette cible traite tous les tours ; différentes, chaque tour
-# est aiguillé vers l'une ou l'autre.
-# OKU_SLIDES_AGENT__SIMPLE et OKU_SLIDES_AGENT__COMPLEX imposent le choix.
-# Un config.toml peut ajouter un agent : [agent.presets.<id>] name, command, args.
-# Les anciennes clés `selected` et `model` (d'un agent) sont ignorées, avec un avertissement.
+# The two targets of an agent turn (⌘⇧D), each `agent` or `agent:model`: `agent` is a key
+# of [agent.presets], `model` a value of that agent's ACP option of category "model"
+# (e.g. `codex:gpt-5-codex`); without a model, the agent's own.
+# The model may contain `/` and `:` (e.g. `omp:deepseek/deepseek-chat:v3`): the split is at
+# the first `:`. The agent only gets the Oku Slides tools (local MCP server), no files and
+# no terminal.
+# `simple`: the target of simple turns; `complex`: the one of the other turns.
+# Equal (the default), that target runs every turn; different, each turn is routed to one
+# or the other.
+# OKU_SLIDES_AGENT__SIMPLE and OKU_SLIDES_AGENT__COMPLEX impose the choice.
+# A config.toml can add an agent: [agent.presets.<id>] name, command, args, and `confine`
+# for the fulfilment judge.
+# The former `selected` and `model` (of an agent) keys are ignored, with a warning.
 simple = "claude"
 complex = "claude"
-# Seuil du routeur : un tour dont la probabilité d'être simple dépasse cette valeur va à
-# `simple`. Strictement entre 0 et 1 ; sans effet tant que `simple` et `complex` sont égaux.
+# Router threshold: a turn whose probability of being simple is above this value goes to
+# `simple`. Strictly between 0 and 1; no effect while `simple` and `complex` are equal.
 router_threshold = 0.168
+# The fulfilment judge: a fast model that checks the request against the deck after a turn
+# and tells the agent what is still missing. `preset` or `preset:model`, as `simple` and
+# `complex`; empty (the default): no judge. It always runs in its own agent process, with no
+# tools, so its preset must declare `confine` (only `claude` does by default; a preset of
+# your own opts in with `confine = "claude_code"` if it is the Claude Code adapter).
+# OKU_SLIDES_AGENT__FULFILMENT_JUDGE imposes the choice.
+fulfilment_judge = ""
 
 [agent.presets.claude]
 name = "Claude"
+confine = "claude_code"
 command = "npx"
 args = ["-y", "@agentclientprotocol/claude-agent-acp@0.81.2"]
 

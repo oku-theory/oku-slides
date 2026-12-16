@@ -26,6 +26,7 @@ agent-surface-variants = Varyantlar
 agent-surface-permission-always = her zaman için
 agent-surface-permission-title = Ajan bir izin istiyor
 agent-surface-permission-guides = Bu tur, { $names } için alınan kılavuzu içerir.
+agent-fulfilment-checking = İstek denetleniyor…
 agent-undo-turn = Ajan: { $text }
 
 agent-tools-unavailable = Ajanın araçları başlatılamadı.
@@ -235,3 +236,4 @@ agent-settings-target-unknown-preset = agent.{ $side } = { $target } ayarı [age
 agent-settings-target-malformed = agent.{ $side } = { $target } ayarı bir ajan ya da ajan:model olmalı, hiçbir bölümü boş olmamalı
 agent-settings-router-threshold-out-of-range = agent.router_threshold = { $value } ayarı 0 ile 1 arasında olmalıdır, uçlar hariç
 agent-settings-preset-launch = [agent.presets.{ $id }] ajanının bir command değerine ihtiyacı var
+agent-settings-fulfilment-judge-unconfined = agent.fulfilment_judge ayarı, [agent.presets] içinde confine bildiren bir ajanı göstermelidir

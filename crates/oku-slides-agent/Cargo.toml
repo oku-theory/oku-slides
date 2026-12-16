@@ -9,7 +9,7 @@ license.workspace = true
 publish.workspace = true
 
 [[bin]]
-# Faux agent ACP pour les tests et le bout à bout ; jamais livré avec l'app.
+# Scripted ACP agent for the tests and end to end; never shipped with the app.
 name = "oku-slides-fake-agent"
 path = "src/bin/fake_agent.rs"
 
@@ -36,7 +36,14 @@ base64.workspace = true
 time.workspace = true
 uuid.workspace = true
 
+[features]
+# Expose `Fulfilment::new` and `JudgeRun` to this crate's integration tests; never used by production code.
+test-support = []
+
 [dev-dependencies]
+oku-slides-agent = { workspace = true, features = ["test-support"] }
+# `start_paused` tests of the fulfilment judge's re-arm delay.
+tokio = { workspace = true, features = ["test-util"] }
 async-trait.workspace = true
 oku-slides-stt = { workspace = true, features = ["test-support"] }
 oku-slides-mcp = { workspace = true, features = ["test-support"] }

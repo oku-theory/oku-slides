@@ -17,7 +17,7 @@ fn platform(data: &std::path::Path, simple: Target, complex: Target) -> Platform
     ]
     .into_iter()
     .collect();
-    settings.agent = AgentSettings::new(simple, complex, presets).unwrap_or_else(|e| panic!("agent: {e}"));
+    settings.agent = AgentSettings::new(simple, complex, None, presets).unwrap_or_else(|e| panic!("agent: {e}"));
     Platform::with_settings(settings).unwrap_or_else(|e| panic!("platform: {e}"))
 }
 

@@ -2,9 +2,10 @@
 
 ## Invariants
 
-- Change AgentSettings presets and selection only through new, set_targets and insert_preset; both targets stay valid. (t-1202, t-1997)
+- Change AgentSettings presets and selection only through new, set_targets, set_fulfilment_judge and insert_preset; both targets stay valid. (t-1202, t-1997)
 - Fail config loading when agent.simple or agent.complex names no preset; never silently fall back to the first agent; ignore the removed agent.selected and preset model with a warning. (spec:2026-10-10-agent-panneau-configuration-design)
 - Never follow symlinks in Storage::delete_dir, and read untrusted files with read_limited and a size cap. (t-163)
+- Refuse a fulfilment_judge whose preset declares no confine, on load and on every edit; the host can switch tools off only for a declared adapter. (t-2183, spec:2026-12-15-fulfilment-judge-design)
 - Give each agent preset a command, and fail config loading otherwise. (t-1020, t-1791)
 - Build every outgoing ureq agent with http::system_tls; bundled roots reject corporate TLS-inspection CAs. (t-1211)
 - Download model files only through models::download, which checks pinned SHA-256 and writes .complete last. (t-1791)

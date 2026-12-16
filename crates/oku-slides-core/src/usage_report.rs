@@ -12,7 +12,7 @@ use snafu::{Backtrace, Snafu};
 use time::macros::format_description;
 use time::{Date, OffsetDateTime};
 
-use crate::usage::UsageRecord;
+use crate::usage::{UsageCost, UsageRecord, UsageTokens};
 
 /// What a report's rows group by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -161,15 +161,22 @@ pub struct UsageRow {
     pub total: u64,
     /// Costs by currency, in currency order.
     pub costs: Vec<CostTotal>,
-    /// Turns that reported a cost, to mark costs partial.
+    /// Parts (a turn's agent, its fulfilment judge) in the row, to mark costs partial.
+    #[serde(skip)]
+    parts: u64,
+    /// Parts that reported a cost, to mark costs partial.
     #[serde(skip)]
     with_cost: u64,
 }
 
 impl UsageRow {
-    fn add(&mut self, r: &UsageRecord) {
-        self.turns += 1;
-        match r.tokens {
+    /// Adds one part of a turn: the agent's, or the fulfilment judge's, which never counts a turn.
+    fn add_part(&mut self, tokens: Option<UsageTokens>, cost: Option<&UsageCost>, counts_turn: bool) {
+        self.parts += 1;
+        if counts_turn {
+            self.turns += 1;
+        }
+        match tokens {
             Some(t) => {
                 self.input = self.input.saturating_add(t.input);
                 self.output = self.output.saturating_add(t.output);
@@ -178,9 +185,11 @@ impl UsageRow {
                 self.cache_write = self.cache_write.saturating_add(t.cache_write.unwrap_or(0));
                 self.total = self.total.saturating_add(t.total);
             }
+            // A part that provably spent nothing (a judge not asked) has no tokens to miss.
+            None if !counts_turn && cost.is_some_and(|c| c.amount == 0.0) => {}
             None => self.turns_without_tokens += 1,
         }
-        if let Some(c) = &r.cost {
+        if let Some(c) = cost {
             self.with_cost += 1;
             match self.costs.binary_search_by(|t| t.currency.as_str().cmp(&c.currency)) {
                 Ok(i) => self.costs[i].amount += c.amount,
@@ -192,7 +201,7 @@ impl UsageRow {
     }
 
     fn close(mut self) -> Self {
-        let partial = self.with_cost < self.turns;
+        let partial = self.with_cost < self.parts;
         for c in &mut self.costs {
             c.partial = partial;
         }
@@ -225,16 +234,27 @@ pub fn aggregate<'a>(
             continue;
         }
         let day = r.at.date();
-        let key = match by {
+        // The key of a part, by its own agent and model; the other groupings are the turn's.
+        let key = |agent: &str, model: Option<&String>| match by {
             By::Day => Some(format!("{:04}-{:02}-{:02}", day.year(), u8::from(day.month()), day.day())),
             By::Month => Some(format!("{:04}-{:02}", day.year(), u8::from(day.month()))),
-            By::Model => r.model.clone(),
-            By::Agent => Some(r.agent.clone()),
+            By::Model => model.cloned(),
+            By::Agent => Some(agent.to_owned()),
             By::Tab => Some(r.tab.as_str().to_owned()),
             By::Deck => Some(deck.to_owned()),
         };
-        rows.entry(key.clone()).or_insert_with(|| UsageRow { key, ..UsageRow::default() }).add(r);
-        totals.add(r);
+        let mut add = |key: Option<String>, tokens, cost: Option<&UsageCost>, counts_turn| {
+            rows.entry(key.clone()).or_insert_with(|| UsageRow { key, ..UsageRow::default() }).add_part(
+                tokens,
+                cost,
+                counts_turn,
+            );
+            totals.add_part(tokens, cost, counts_turn);
+        };
+        add(key(&r.agent, r.model.as_ref()), r.tokens, r.cost.as_ref(), true);
+        if let Some(f) = &r.fulfilment {
+            add(key(&f.agent, f.model.as_ref()), f.tokens, f.cost.as_ref(), false);
+        }
     }
     UsageReport { by, rows: rows.into_values().map(UsageRow::close).collect(), totals: totals.close() }
 }

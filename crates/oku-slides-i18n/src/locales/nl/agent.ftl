@@ -26,6 +26,7 @@ agent-surface-variants = Varianten
 agent-surface-permission-always = voor altijd
 agent-surface-permission-title = De agent vraagt om toestemming
 agent-surface-permission-guides = Deze beurt bevat de ontvangen gids van { $names }.
+agent-fulfilment-checking = Het verzoek wordt gecontroleerd…
 agent-undo-turn = Agent: { $text }
 
 agent-tools-unavailable = De tools van de agent konden niet worden gestart.
@@ -241,3 +242,4 @@ agent-settings-target-unknown-preset = Instelling agent.{ $side } = { $target } 
 agent-settings-target-malformed = Instelling agent.{ $side } = { $target } moet een agent of agent:model zijn, zonder lege delen
 agent-settings-router-threshold-out-of-range = Instelling agent.router_threshold = { $value } moet strikt tussen 0 en 1 liggen
 agent-settings-preset-launch = Agent [agent.presets.{ $id }] heeft een command nodig
+agent-settings-fulfilment-judge-unconfined = Instelling agent.fulfilment_judge: moet een agent uit [agent.presets] noemen die confine declareert

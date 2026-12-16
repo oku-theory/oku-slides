@@ -149,8 +149,9 @@ pub use tag::{MAX_TAG_FRONTIER_BYTES, MAX_TAGS, Tag, TagFrontier, TagId, TagLook
 pub use theme_chain::{ThemeChainError, ThemePin, check_closure, linearize};
 pub use token_spec::{ComponentToken, Control, check_entries};
 pub use usage::{
-    Inserted, ROUTE_FALLBACK_PREFIX, USAGE_FILE, USAGE_MAX_BYTES, USAGE_MAX_RECORDS, UsageCost, UsageLedger,
-    UsageRecord, UsageRoute, UsageTab, UsageTokens, shown_char, shown_text,
+    FulfilmentFailure, FulfilmentOutcome, FulfilmentUsage, Inserted, ROUTE_FALLBACK_PREFIX, USAGE_FILE,
+    USAGE_MAX_BYTES, USAGE_MAX_RECORDS, UsageCost, UsageLedger, UsageRecord, UsageRoute, UsageTab, UsageTokens,
+    shown_char, shown_text,
 };
 pub use usage_report::{
     By, CostTotal, Range, UsageRangeError, UsageRangeErrorKind, UsageReport, UsageRow, aggregate, parse_day,

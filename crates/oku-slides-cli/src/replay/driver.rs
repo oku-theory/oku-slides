@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use color_eyre::eyre::{Result, eyre};
 use oku_slides_i18n::{Localize, Localizer};
 use oku_slides_platform::Platform;
+use oku_slides_platform::config::Target;
 use oku_slides_platform::storage::{self, StorageError, StorageErrorKind};
 use oku_slides_render::Fonts;
 use oku_slides_replay::{
@@ -28,8 +29,8 @@ use crate::replay::outdir::{check_out_dir, git_command};
 use crate::replay::report_cmd::write_report;
 use crate::replay::settings::{install_variant, run_settings};
 use crate::replay::step::{
-    ROUTER_FALLBACK, StepFiles, USAGE_MISSING, capture, checkpoint_relative, ledger_turns, new_usage, other_model, ran,
-    sha256_hex, usage_cache, usage_totals, write_shots, write_step_files,
+    ROUTER_FALLBACK, StepFiles, USAGE_MISSING, capture, checkpoint_relative, fulfilment_step, ledger_turns, new_usage,
+    other_model, ran, sha256_hex, usage_cache, usage_totals, write_shots, write_step_files,
 };
 use crate::replay::turn::{Tab, TurnOutcome};
 
@@ -47,6 +48,8 @@ pub(crate) struct DriveOptions {
     pub fonts: Fonts,
     /// The judge of the steps and the final deck; `None`: `--no-judge`.
     pub judge: Option<JudgeCommand>,
+    /// The fulfilment judge of the run (`--fulfilment-judge`); `None`: off, whatever the app settings say.
+    pub fulfilment_judge: Option<Target>,
 }
 
 pub(crate) fn cli(e: impl Into<ReplayCliError>, l: &Localizer) -> color_eyre::Report {
@@ -177,7 +180,8 @@ pub(crate) fn preflight(
     let root = tempfile::tempdir()?;
     let mut first_settings = None;
     for agent in agents {
-        let settings = run_settings(&platform.settings, root.path(), agent, scenario).map_err(|e| cli(e, l))?;
+        let settings = run_settings(&platform.settings, root.path(), agent, opts.fulfilment_judge.as_ref(), scenario)
+            .map_err(|e| cli(e, l))?;
         first_settings.get_or_insert(settings);
     }
     if let (Some(variant), Some(settings)) = (&opts.variant, first_settings) {
@@ -211,7 +215,8 @@ pub(crate) fn drive(
     let (first, base) = (start.first, start.base.clone());
     let run_dir = make_run_dir(&opts.out, start.stamped_at, agent, l)?;
     let root = tempfile::tempdir()?;
-    let settings = run_settings(&platform.settings, root.path(), agent, scenario).map_err(|e| cli(e, l))?;
+    let settings = run_settings(&platform.settings, root.path(), agent, opts.fulfilment_judge.as_ref(), scenario)
+        .map_err(|e| cli(e, l))?;
     let mut run_platform = Platform::with_settings(settings)?.with_render_launch(platform.render_launch.clone());
     run_platform.program_path = platform.program_path.clone();
     let variant_sha256 = match &opts.variant {
@@ -241,6 +246,7 @@ pub(crate) fn drive(
             variant_sha256,
             packs_updated: opts.update_packs,
             adopted: Vec::new(),
+            fulfilment_judge: opts.fulfilment_judge.as_ref().map(Target::to_string),
         },
         steps: Vec::new(),
         final_judged: None,
@@ -448,6 +454,7 @@ fn one_step(
         lint: deck.lint,
         lint_blocking: deck.lint_blocking,
         cache: usage_cache(&usage),
+        fulfilment: fulfilment_step(&usage),
     };
     // A fallback is recorded in the step, never hidden: its turn ran on the complex agent.
     if record.fell_back() {

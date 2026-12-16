@@ -7,10 +7,10 @@ use oku_slides_i18n::english;
 
 use super::*;
 use crate::compare::compare;
-use crate::run::{AgentSpec, CacheTokens, RunMeta, SlideShot, StepRecord, StopReason};
+use crate::run::{AgentSpec, CacheTokens, FulfilmentStep, RunMeta, SlideShot, StepRecord, StopReason};
 use crate::scores::{Scores, Verdict};
 use crate::{Judged, StepRange};
-use oku_slides_core::UsageRoute;
+use oku_slides_core::{FulfilmentFailure, FulfilmentOutcome, UsageRoute};
 use oku_slides_platform::config::Target;
 
 const EVIL: &str = "<script>alert(1)</script>\"q\"";
@@ -49,6 +49,7 @@ fn run(agent: &str, headline: f32, answer: bool) -> RunRecord {
             variant_sha256: None,
             packs_updated: false,
             adopted: Vec::new(),
+            fulfilment_judge: None,
         },
         steps: vec![StepRecord {
             id: 1,
@@ -76,6 +77,7 @@ fn run(agent: &str, headline: f32, answer: bool) -> RunRecord {
             lint: None,
             lint_blocking: None,
             cache: None,
+            fulfilment: None,
         }],
         final_judged: Some(verdict(headline, EVIL)),
     }
@@ -167,4 +169,58 @@ fn comparison_shows_the_cache_share_in_french() {
     let html = render_comparison(&c, &runs, &oku_slides_i18n::Localizer::new(Some("fr")));
     assert_that!(html.as_str()).contains("<th>lu du cache</th>");
     assert_that!(html.as_str()).contains("<td>50.0 %</td>");
+}
+
+fn judged(outcomes: Vec<FulfilmentOutcome>, cost_usd: Option<f64>) -> RunRecord {
+    let mut r = run("claude", 3.0, false);
+    r.meta.fulfilment_judge = Some("fake-confined".into());
+    r.steps[0].fulfilment = Some(FulfilmentStep { cost_usd, outcomes });
+    r
+}
+
+fn render_judged(first: RunRecord, second: RunRecord) -> String {
+    let runs = [first, second];
+    let pairs: Vec<(PathBuf, RunRecord)> =
+        ["../a/fake", "../b/fake"].iter().map(PathBuf::from).zip(runs.iter().cloned()).collect();
+    let c = compare(&pairs).unwrap_or_else(|e| panic!("{e}"));
+    render_comparison(&c, &runs, english())
+}
+
+fn fulfilment_section(html: &str) -> &str {
+    let from = html.find("<section class=\"fulfilment\">").unwrap_or_else(|| panic!("no fulfilment section"));
+    let len = html[from..].find("</section>").unwrap_or_else(|| panic!("unclosed section"));
+    &html[from..from + len + "</section>".len()]
+}
+
+#[test]
+fn compare_reports_fulfilment_cost_share_and_outcomes() {
+    let outcomes = vec![
+        FulfilmentOutcome::Found(2),
+        FulfilmentOutcome::Nothing,
+        FulfilmentOutcome::Failed(FulfilmentFailure::Timeout),
+        FulfilmentOutcome::Failed(FulfilmentFailure::Invalid),
+        FulfilmentOutcome::Failed(FulfilmentFailure::Timeout),
+    ];
+    let html = render_judged(judged(outcomes, Some(0.25)), run("codex", 4.0, false));
+    insta::assert_snapshot!(fulfilment_section(&html));
+}
+
+#[test]
+fn compare_without_a_judge_prints_no_fulfilment_line() {
+    let html = render(["../a/fake", "../b/fake"]);
+    assert_that!(html.as_str()).does_not_contain("fulfilment");
+}
+
+#[test]
+fn compare_fulfilment_line_in_french_and_with_unknown_cost() {
+    let runs = [judged(vec![FulfilmentOutcome::Nothing], None), run("codex", 4.0, false)];
+    let pairs: Vec<(PathBuf, RunRecord)> =
+        ["../a/fake", "../b/fake"].iter().map(PathBuf::from).zip(runs.iter().cloned()).collect();
+    let c = compare(&pairs).unwrap_or_else(|e| panic!("{e}"));
+    let row = c.rows()[0].fulfilment.clone().unwrap_or_else(|| panic!("no fulfilment row"));
+    assert_that!(row.unknown).is_equal_to(1);
+    assert_that!(row.share.as_str()).is_equal_to("0.0");
+    let fr = oku_slides_i18n::Localizer::new(Some("fr"));
+    let html = render_comparison(&c, &runs, &fr);
+    assert_that!(fulfilment_section(&html)).contains("juge de complétude");
 }

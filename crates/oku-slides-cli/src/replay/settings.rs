@@ -6,7 +6,7 @@ use color_eyre::eyre::{Result, eyre};
 use oku_slides_core::PackManifest;
 use oku_slides_i18n::{Localize, Localizer};
 use oku_slides_platform::Platform;
-use oku_slides_platform::config::Settings;
+use oku_slides_platform::config::{Settings, Target};
 use oku_slides_replay::{AgentSpec, ReplayError, Scenario, validate_variant, variant_hash, write_bytes};
 use oku_slides_session::{PackLibrary, read_pack_dir};
 
@@ -17,12 +17,16 @@ use crate::replay::errors::{PackRefusedSnafu, ReplayCliError, UnknownPresetSnafu
 /// Data, decks and instruction overrides live under `root`; the packs and themes derive from
 /// its data folder. Usage is always recorded: the run reads each turn's cost from it.
 ///
+/// The fulfilment judge is `fulfilment_judge`, off when `None`: the run never keeps the base's.
+///
 /// # Errors
-/// `UnknownPreset` when a side of `agent` names no preset of `base`.
+/// `UnknownPreset` when a side of `agent` names no preset of `base`; `AgentSettings` when the
+/// judge names an unknown or unconfined preset.
 pub(crate) fn run_settings(
     base: &Settings,
     root: &Path,
     agent: &AgentSpec,
+    fulfilment_judge: Option<&Target>,
     scenario: &Scenario,
 ) -> Result<Settings, ReplayCliError> {
     let mut settings = base.clone();
@@ -33,6 +37,7 @@ pub(crate) fn run_settings(
         }
     }
     settings.agent.set_targets(agent.simple.clone(), agent.complex.clone())?;
+    settings.agent.set_fulfilment_judge(fulfilment_judge.cloned())?;
     let paths = &mut settings.paths;
     // Downloaded models (the router's) stay the base's: a run must not fetch them again.
     paths.models = Some(base.paths.models());

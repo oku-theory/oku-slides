@@ -20,6 +20,7 @@ pub fn render_comparison(c: &Comparison, runs: &[RunRecord], l: &Localizer) -> S
     let mut body = String::new();
     put!(body, "<h1>{} <span class=\"muted\">{}</span></h1>\n", t(l, "replay-report-comparison"), escape(scenario));
     headline_table(&mut body, c, l);
+    fulfilment_lines(&mut body, c, l);
     for (id, headlines) in &c.per_step {
         let title = tw(l, "replay-report-step", &[("id", &id.to_string())]);
         put!(body, "<section class=\"step\" id=\"step-{id}\">\n<h2>{title}</h2>\n<div class=\"columns\">\n");
@@ -109,6 +110,21 @@ fn headline_table(body: &mut String, c: &Comparison, l: &Localizer) {
         );
     }
     body.push_str("</table>\n</section>\n");
+}
+
+/// One line per run whose fulfilment judge ran: its cost and share of the total, and its outcomes.
+fn fulfilment_lines(body: &mut String, c: &Comparison, l: &Localizer) {
+    let rows: Vec<_> = c.rows().into_iter().filter_map(|r| r.fulfilment.map(|f| (r.agent, f))).collect();
+    if rows.is_empty() {
+        return;
+    }
+    body.push_str("<section class=\"fulfilment\">\n");
+    for (agent, f) in rows {
+        let args = f.args(&agent);
+        let args: Vec<(&str, &str)> = args.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        put!(body, "<p>{}</p>\n", tw(l, "replay-report-fulfilment", &args));
+    }
+    body.push_str("</section>\n");
 }
 
 fn cost(run: &RunSummary, l: &Localizer) -> String {

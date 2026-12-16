@@ -42,7 +42,8 @@ fn agent_settings_set_targets_unknown_preset_is_refused_and_keeps_the_targets() 
 #[test]
 fn agent_settings_new_with_unknown_target_is_refused_by_the_target_rule() {
     let presets = BTreeMap::from([("faux".to_owned(), faux())]);
-    let err = AgentSettings::new(only("mistral"), only("faux"), presets).err().unwrap_or_else(|| panic!("must fail"));
+    let err =
+        AgentSettings::new(only("mistral"), only("faux"), None, presets).err().unwrap_or_else(|| panic!("must fail"));
     assert_that!(err.to_string()).contains(UNKNOWN_TARGET);
     let fr = Localizer::new(Some("fr"));
     let expected = fr.tr_with(
@@ -55,7 +56,7 @@ fn agent_settings_new_with_unknown_target_is_refused_by_the_target_rule() {
 #[test]
 fn agent_settings_new_with_preset_without_launch_is_refused_by_the_launch_rule() {
     let presets = BTreeMap::from([("x".to_owned(), AgentPreset::new("X", "", Vec::new()))]);
-    let err = AgentSettings::new(only("x"), only("x"), presets).err().unwrap_or_else(|| panic!("new must fail"));
+    let err = AgentSettings::new(only("x"), only("x"), None, presets).err().unwrap_or_else(|| panic!("new must fail"));
     assert_that!(err.to_string()).contains(PRESET_LAUNCH);
     let fr = Localizer::new(Some("fr"));
     assert_that!(err.localize(&fr)).is_equal_to(fr.tr_with("agent-settings-preset-launch", &[("id", "x".into())]));

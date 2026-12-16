@@ -277,7 +277,8 @@ deck languages are passed in its context, and it answers in yours.
 | Setting | Default |
 | --- | --- |
 | `[agent] simple`, `complex` / `OKU_SLIDES_AGENT__SIMPLE`, `OKU_SLIDES_AGENT__COMPLEX` | `claude` (each is `preset` or `preset:model`; equal targets run every turn, different ones are for the turn router; the old `selected` and a preset's `model` are ignored with a warning) |
-| `[agent.presets.<id>]` `name`, `command`, `args` | Claude, Codex, Gemini (`npx`, pinned versions); omp (its installed `omp acp`, restricted to the Oku Slides tools with an Oku system prompt) |
+| `[agent] fulfilment_judge` / `OKU_SLIDES_AGENT__FULFILMENT_JUDGE` | empty: no judge (a fast model that checks the request against the deck; `preset` or `preset:model`, run in its own agent process with no tools, so its preset must declare `confine`) |
+| `[agent.presets.<id>]` `name`, `command`, `args`, `confine` | Claude, Codex, Gemini (`npx`, pinned versions); omp (its installed `omp acp`, restricted to the Oku Slides tools with an Oku system prompt). `confine = "claude_code"` declares that a preset is the Claude Code adapter, so the host can switch its tools off for the judge; Claude has it, and a preset of your own opts in by writing it |
 
 Any ACP agent that accepts MCP servers over HTTP works.
 
@@ -310,15 +311,26 @@ router_threshold = 0.168   # a turn goes to `simple` above this probability of b
   the conversation is renewed.
 - Each turn's usage record names the agent and model that ran it, and the route: `simple` or
   `complex`, with `decided:<probability>`, `rule:<rule>` or `fallback:<cause>`.
+- With a `fulfilment_judge`, a deck turn that changed the deck and whose request has several
+  items (or lost text it never named) is checked first: the judge reads the request and the deck
+  outline, with no tools, within 20 seconds, and the turn shows "Checking the request…" meanwhile.
+  What it finds missing goes into the turn's one deck review; when it finds nothing and the deck
+  has no warning, no review is sent. When it fails (too slow, an answer it cannot read, a tool
+  call), the review asks the agent to check each item itself. Three failures in a row set the
+  judge aside for 10 minutes, and one that cannot start, or calls a tool, until the app restarts
+  (the settings are read at launch, so a change takes effect then). Stopping the turn or
+  sending another prompt stops the judge.
+- When the fulfilment judge ran on a turn, the record also holds its agent, model, tokens, cost and outcome (a judge that was given up, could not start or was cut before asking a model records a cost of zero, so it does not make the costs partial). `oku-slides usage` adds the judge's cost and tokens to the turn's; a judge never counts as a turn, and a row named by its model or agent holds the judge's spend when they differ from the turn's.
 - `router.md` (the router's prompt) and `recap.md` only count when `simple` and `complex` differ.
 
 The agent's instructions can be tuned without rebuilding: a file of the instructions folder
 (`instructions/` in the data dir, or `[paths] instructions`) replaces the built-in text of the
 same name: `agent.md` (core), `deck.md`, `knowledge.md`, `pack.md`, `theme.md`, `widgets.md`,
-`design.md`, `import.md`, and for the turn router `router.md` (its prompt) and `recap.md` (the
-framing of the turns another target ran). The built-in texts are in
-`crates/oku-slides-agent/src/instructions/`. A file is read again at each new conversation
-(`router.md` and `recap.md` at each routed turn); one that is unreadable or not UTF-8 is ignored
+`design.md`, `import.md`, for the turn router `router.md` (its prompt) and `recap.md` (the
+framing of the turns another target ran), and `fulfilment.md` (the fulfilment judge's system
+prompt). The built-in texts are in `crates/oku-slides-agent/src/instructions/`. A file is read
+again at each new conversation (`router.md` and `recap.md` at each routed turn, `fulfilment.md`
+at app start); one that is unreadable or not UTF-8 is ignored
 (logged). The `system-prompt` of the omp preset is in its `args`.
 
 ```sh
@@ -431,7 +443,12 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
   `--variant`, its packs are adopted too; `run.json` records `packs_updated` and each pin moved,
   `from` and `to`; a refused update fails the run; `--keep-pins` freezes the pins, for a run to
   compare with an older one made that way), `--out <dir>` (default:
-  `runs/` beside the scenario), `--step-timeout-ms` (default 15 minutes), `--no-judge`.
+  `runs/` beside the scenario), `--step-timeout-ms` (default 15 minutes), `--no-judge`, `--fulfilment-judge <preset[:model]>` (the in-loop
+  fulfilment judge of the app, on a preset that declares `confine`; off without the flag, whatever
+  the app settings say; `run.json` records it in `meta.fulfilment_judge` and, per step, its cost
+  and outcomes in `fulfilment`; its cost is added to the run's cost, and `compare` prints, per
+  run, the judge's cost, its share of the total and how many judgements found items, nothing or
+  failed; it is not the scoring `--judge`).
   Each agent run gets fresh temporary data, decks and instruction folders; your own are never
   touched. The output folder is refused inside a git work tree unless git ignores it.
 - **Judge flags** (`run`, `judge`, `train`): `--judge "<command>"` (split like a shell line,

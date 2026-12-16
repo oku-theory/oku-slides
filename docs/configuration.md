@@ -37,6 +37,7 @@ pause = 1.0                     # longer pause before a sentence ends (s)
 simple = "mine"                 # the agent for simple turns: a preset, or preset:model
 complex = "mine"                # the agent for the others; each must name a preset, or the launch fails
 # router_threshold = 0.168      # only when simple and complex differ (turn router)
+# fulfilment_judge = ""         # empty: off; `preset:model` of a preset that declares `confine`
 
 [agent.presets.mine]
 name = "My agent"
@@ -58,7 +59,7 @@ args = ["--acp"]
 | `[i18n]`, `[appearance]`, `[author]` | Interface language, light or dark scheme, name in deck history |
 | `[stt]`, `[stt.vad]` | Dictation timing, API timeout; voice detection thresholds and pauses |
 | `[models]` | Model download host, retries and timeouts |
-| `[agent]`, `[agent.presets.<id>]` | `simple` and `complex` targets (`preset` or `preset:model`; different ones turn on the turn router, tuned by `router_threshold`) and the agents offered: `name`, `command`, `args`. The old `selected` and a preset's `model` are ignored with a warning |
+| `[agent]`, `[agent.presets.<id>]` | `simple` and `complex` targets (`preset` or `preset:model`; different ones turn on the turn router, tuned by `router_threshold`) and the agents offered: `name`, `command`, `args`. `fulfilment_judge` (off by default) names the judge's target; a preset declares `confine = "claude_code"` to be one. The old `selected` and a preset's `model` are ignored with a warning |
 | `[usage]` | `store_in_deck`: record agent usage in each deck (default `true`); `false` also drops it at the next save |
 | `[updates]` | `check_automatically`, `check_interval_hours` |
 

@@ -25,7 +25,7 @@ use std::time::Duration;
 use color_eyre::eyre::{Result, eyre};
 use oku_slides_platform::Platform;
 use oku_slides_render::Fonts;
-use oku_slides_replay::{AgentSpec, ReplayError, RunRecord, Scenario, StepRange};
+use oku_slides_replay::{AgentSpec, ReplayError, RunRecord, Scenario, StepRange, parse_target};
 
 use self::args::{JudgeArgs, JudgeCmdArgs, RunArgs};
 pub(crate) use self::args::{ReplayCmd, help};
@@ -103,6 +103,7 @@ fn run_scenario(args: &RunArgs, platform: &Platform, out: &mut Out<'_>, fonts: F
         (None, None) => StepRange { first: scenario.steps.first().map_or(0, |s| s.id), last: u32::MAX },
     };
     let judge = if args.no_judge { None } else { Some(judge_command(&args.judge, false, platform, out)?) };
+    let fulfilment_judge = args.fulfilment_judge.as_deref().map(parse_target).transpose().map_err(replay)?;
     let opts = DriveOptions {
         range,
         base: absolute_opt(args.base.as_ref())?,
@@ -112,6 +113,7 @@ fn run_scenario(args: &RunArgs, platform: &Platform, out: &mut Out<'_>, fonts: F
         step_timeout: Duration::from_millis(args.step_timeout_ms),
         fonts,
         judge,
+        fulfilment_judge,
     };
     let start = preflight(platform, &scenario, &opts, &agents, l)?;
     let mut finished = Vec::new();

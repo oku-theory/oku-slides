@@ -19,6 +19,7 @@ mod deck_text;
 pub mod diff;
 pub mod forms;
 mod forms_confirm;
+pub(crate) mod fulfilment_outline;
 mod gone_text;
 pub mod guides;
 pub mod knowledge_index;
@@ -53,6 +54,7 @@ pub use forms::{
     Anchor, AskChoice, AskConfirm, AskRewrite, FieldKind, ParamField, PermissionChoice, PermissionKind, Place,
     ShowParams, ShowVariants, Surface, Variant,
 };
+pub use fulfilment_outline::FULFILMENT_OUTLINE_CHARS;
 pub use guides::AgentGuides;
 pub use oku_slides_a2ui::{PromptDocument, PromptImage, ServerMessage, StepStatus, TimelineStep, ToolCallDetail};
 pub use reason::AgentFormReason;
@@ -64,6 +66,7 @@ pub use tabs::{Sessions, TabGate, TabOpen, TabSession};
 pub use traces::{
     ElementTrace, KNOWLEDGE_TRACE_EVENT, KnowledgeChange, KnowledgeTrace, TRACE_EVENT, TRACES_SHOWN, Trace, TraceName,
 };
+pub use turn_review::{FulfilmentInput, ITEM_CHARS, Judgement, Missing};
 pub use turn_view::{TurnState, TurnView};
 pub use usage_panel::usage_panel;
 pub use work_dir::{AGENT_CONFIG_NAMES, AgentWorkDir};

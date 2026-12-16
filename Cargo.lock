@@ -6610,6 +6610,7 @@ dependencies = [
  "futures",
  "hex",
  "insta",
+ "oku-slides-agent",
  "oku-slides-core",
  "oku-slides-data",
  "oku-slides-i18n",

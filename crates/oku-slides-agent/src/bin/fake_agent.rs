@@ -2,34 +2,33 @@
 //! (`--log <file>`, one JSON line per message, `turn/end` once a prompt is answered) and can call
 //! the MCP tools the client injects.
 //!
-//! Scénario : `{ "http": true, "turns": [ { "plan": [{"content","status"}],
+//! Scenario: `{ "http": true, "turns": [ { "plan": [{"content","status"}],
 //! "tool_calls": [{"id","title","input","output","status","before"}], "mcp": [{"tool","args"}], "chunks": ["…"],
-//! "wait_cancel": false, "crash": false, "delay_ms": 0, "error": null, "parallel": false } ],
-//! "sessions": { "<n>": [ <turns> ] }, "crash_on_session": null }` ; le
-//! n-ième prompt d'une session joue le tour n de cette session (modulo le
-//! nombre de tours de `sessions.<n>` si présent pour son numéro, sinon de
-//! `turns`). `<n>` est le numéro de session (même numérotation que
-//! `crash_on_session`, 1 = la première créée), en clé JSON (une chaîne).
-//! Chaque session garde par elle-même : son serveur MCP (reçu à son
-//! `session/new`), son compteur de tours et son annulation (`session/cancel`
-//! ne réveille que cette session). `delay_ms` fait attendre un tour avant sa
-//! réponse ; `crash_on_session` (1 = la première session créée) fait quitter
-//! le processus au premier prompt de la n-ième session, comme `crash`.
-//! `error` fait répondre au prompt par une erreur JSON-RPC avec ce message
-//! (l'agent continue). `parallel` lance les appels MCP du tour en même temps
-//! (questions parallèles) ; leurs résultats sont notés dans l'ordre du scénario. Le résultat de chaque appel MCP est noté
-//! (`mcp/result` : `session`, `tool`, `out`), jamais raconté : comme un vrai agent, le texte du tour
-//! n'est que ses `chunks` (le reçu de repli en prend la première phrase). `"hang_initialize": true` (au niveau du scénario) ne
-//! répond jamais à `initialize` (démarrage bloqué) ; `init_delay_ms` en retarde la réponse. `load_session` / `resume`
-//! (bool) annoncent et acceptent `session/load` / `session/resume` ;
-//! `unknown_sessions` (bool) les fait échouer ; `replay` (liste de textes) est
-//! rejoué en `agent_message_chunk` par `session/load` ; `by_prompt`
-//! (`{ "<texte>": Turn }`) joue ce tour quand le prompt est exactement ce texte,
-//! avant le choix par numéro, sans avancer la numérotation des autres tours.
-//! Ces deux requêtes sont journalisées.
-//! `new_session_delay_ms` fait attendre la réponse à `session/new` (ouverture lente),
-//! `load_delay_ms` celle à `session/load`. `late_replay_ms` (agent non conforme) envoie
-//! le rejeu de `session/load` après sa réponse, au bout de ce délai.
+//! "wait_cancel": false, "crash": false, "delay_ms": 0, "error": null, "parallel": false,
+//! "ask_permission": false } ], "sessions": { "<n>": [ <turns> ] }, "crash_on_session": null }`; the
+//! n-th prompt of a session plays turn n of that session (modulo the number of turns of
+//! `sessions.<n>` when present for its number, else of `turns`). `<n>` is the session number
+//! (numbered as `crash_on_session`, 1 = the first created), as a JSON key (a string).
+//! Each session keeps its own MCP server (received with its `session/new`), turn count and
+//! cancel (`session/cancel` wakes that session only). `delay_ms` makes a turn wait before its
+//! reply; `crash_on_session` (1 = the first session created) exits the process on the first
+//! prompt of the n-th session, as `crash` does.
+//! `error` answers the prompt with a JSON-RPC error carrying that message (the agent goes on).
+//! `parallel` runs the turn's MCP calls at once (parallel questions); their results are logged
+//! in the scenario's order. Each MCP call's result is logged (`mcp/result`: `session`, `tool`,
+//! `out`), never told: as with a real agent, the turn's text is only its `chunks` (the fallback
+//! receipt takes its first sentence). `ask_permission` sends `session/request_permission`
+//! before the turn's chunks, waits for the answer and logs its outcome
+//! (`session/request_permission`). `"hang_initialize": true` (scenario level) never answers
+//! `initialize` (a stuck start); `init_delay_ms` delays its reply. `load_session` / `resume`
+//! (bool) announce and accept `session/load` / `session/resume`;
+//! `unknown_sessions` (bool) makes them fail; `replay` (a list of texts) is replayed as
+//! `agent_message_chunk` by `session/load`; `by_prompt` (`{ "<text>": Turn }`) plays that turn
+//! when the prompt is exactly that text, before the choice by number, without moving the other
+//! turns' numbering. Both requests are logged.
+//! `new_session_delay_ms` delays the `session/new` reply (a slow open), `load_delay_ms` the
+//! `session/load` one. `late_replay_ms` (a non-conforming agent) sends the `session/load`
+//! replay after its reply, after that delay.
 //! `models` (`[{ "id", "name" }]`) offers these models in a `model` select option of every
 //! session reply (the first one in use); `session/set_config_option` is logged, switches the
 //! session's model and answers its options, or fails for a value not offered.
@@ -43,6 +42,9 @@
 //! `by_prefix` (`{ "<prefix>": Turn }`) plays that turn when no `by_prompt` matches and the prompt
 //! starts with the prefix (the longest one wins), outside the numbering too; in its `mcp` args
 //! `${ARG}` becomes the rest of the prompt, trimmed: a tab id the scenario cannot know ahead.
+//! `by_contains` (`{ "<text>": Turn }`) plays that turn when no `by_prompt` matches and the prompt
+//! holds the text (the longest one wins), before `by_prefix`, outside the numbering too: a
+//! fulfilment judge's prompt, say.
 
 use std::collections::HashMap;
 use std::io::Write as _;
@@ -53,11 +55,12 @@ use std::time::Duration;
 use agent_client_protocol::schema::v1::{
     AgentCapabilities, CancelNotification, CloseSessionRequest, CloseSessionResponse, ContentBlock, ContentChunk, Cost,
     InitializeRequest, InitializeResponse, LoadSessionRequest, LoadSessionResponse, McpCapabilities, McpServer,
-    NewSessionRequest, NewSessionResponse, Plan, PlanEntry, PlanEntryPriority, PlanEntryStatus, PromptCapabilities,
-    PromptRequest, PromptResponse, ResumeSessionRequest, ResumeSessionResponse, SessionCapabilities,
-    SessionCloseCapabilities, SessionConfigOption, SessionConfigOptionCategory, SessionConfigSelectOption, SessionId,
-    SessionNotification, SessionResumeCapabilities, SessionUpdate, SetSessionConfigOptionRequest,
-    SetSessionConfigOptionResponse, StopReason, TextContent, ToolCall, ToolCallStatus, Usage, UsageUpdate,
+    NewSessionRequest, NewSessionResponse, PermissionOption, PermissionOptionKind, Plan, PlanEntry, PlanEntryPriority,
+    PlanEntryStatus, PromptCapabilities, PromptRequest, PromptResponse, RequestPermissionRequest, ResumeSessionRequest,
+    ResumeSessionResponse, SessionCapabilities, SessionCloseCapabilities, SessionConfigOption,
+    SessionConfigOptionCategory, SessionConfigSelectOption, SessionId, SessionNotification, SessionResumeCapabilities,
+    SessionUpdate, SetSessionConfigOptionRequest, SetSessionConfigOptionResponse, StopReason, TextContent, ToolCall,
+    ToolCallStatus, ToolCallUpdate, ToolCallUpdateFields, Usage, UsageUpdate,
 };
 use agent_client_protocol::{Agent, Client, ConnectionTo, Responder, Stdio};
 use oku_slides_mcp::McpCaller;
@@ -72,47 +75,50 @@ struct Script {
     http: bool,
     #[serde(default)]
     turns: Vec<Turn>,
-    /// Numéro (1 = la première créée) de la session dont le premier prompt fait crasher le processus.
+    /// Number (1 = the first created) of the session whose first prompt crashes the process.
     #[serde(default)]
     crash_on_session: Option<usize>,
-    /// Scénario propre à une session (clé : son numéro, comme `crash_on_session`, en chaîne) ;
-    /// remplace `turns` pour elle si présent.
+    /// A session's own scenario (key: its number, as `crash_on_session`, as a string);
+    /// replaces `turns` for it when present.
     #[serde(default)]
     sessions: HashMap<String, Vec<Turn>>,
-    /// Annonce `promptCapabilities.image` (blocs image dans un prompt).
+    /// Announces `promptCapabilities.image` (image blocks in a prompt).
     #[serde(default)]
     prompt_image: bool,
-    /// Ne jamais répondre à `initialize` : un démarrage qui ne finit pas.
+    /// Never answer `initialize`: a start that never ends.
     #[serde(default)]
     hang_initialize: bool,
-    /// Attente avant de répondre à `initialize`, en millisecondes (démarrage lent).
+    /// Wait before answering `initialize`, in milliseconds (a slow start).
     #[serde(default)]
     init_delay_ms: Option<u64>,
-    /// Annonce `session/load` et le sait faire.
+    /// Announces `session/load` and handles it.
     #[serde(default)]
     load_session: bool,
-    /// Annonce `session/resume` et le sait faire.
+    /// Announces `session/resume` and handles it.
     #[serde(default)]
     resume: bool,
-    /// `session/load` et `session/resume` répondent par une erreur (session inconnue).
+    /// `session/load` and `session/resume` answer with an error (unknown session).
     #[serde(default)]
     unknown_sessions: bool,
-    /// Textes rejoués (en `agent_message_chunk`) par `session/load`.
+    /// Texts replayed (as `agent_message_chunk`) by `session/load`.
     #[serde(default)]
     replay: Vec<String>,
-    /// Tour joué quand le texte du prompt est exactement cette clé (avant le choix par numéro).
+    /// Turn played when the prompt's text is exactly this key (before the choice by number).
     #[serde(default)]
     by_prompt: HashMap<String, Turn>,
     /// Turn played when the prompt starts with this key, `${ARG}` in its args the rest of it.
     #[serde(default)]
     by_prefix: HashMap<String, Turn>,
-    /// Attente avant de répondre à `session/new`, en millisecondes.
+    /// Turn played when the prompt holds this key, the longest one, before `by_prefix`.
+    #[serde(default)]
+    by_contains: HashMap<String, Turn>,
+    /// Wait before answering `session/new`, in milliseconds.
     #[serde(default)]
     new_session_delay_ms: u64,
-    /// Attente avant de répondre à `session/load`, en millisecondes.
+    /// Wait before answering `session/load`, in milliseconds.
     #[serde(default)]
     load_delay_ms: u64,
-    /// Rejeu envoyé après la réponse à `session/load`, au bout de ce délai (millisecondes).
+    /// Replay sent after the `session/load` reply, after this delay (milliseconds).
     #[serde(default)]
     late_replay_ms: Option<u64>,
     /// Models offered in every session's `model` option; empty: no config option.
@@ -147,6 +153,7 @@ impl Script {
             replay: Vec::new(),
             by_prompt: HashMap::new(),
             by_prefix: HashMap::new(),
+            by_contains: HashMap::new(),
             new_session_delay_ms: 0,
             load_delay_ms: 0,
             late_replay_ms: None,
@@ -161,6 +168,7 @@ fn yes() -> bool {
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
+#[expect(clippy::struct_excessive_bools, reason = "a script's switches are independent, each read as written")]
 struct Turn {
     #[serde(default)]
     plan: Vec<Step>,
@@ -175,13 +183,13 @@ struct Turn {
     /// Exit the process instead of replying (after the cancel with `wait_cancel`).
     #[serde(default)]
     crash: bool,
-    /// Délai avant de répondre au tour, après le plan et avant les appels MCP.
+    /// Delay before answering the turn, after the plan and before the MCP calls.
     #[serde(default)]
     delay_ms: u64,
-    /// Répondre au prompt par une erreur JSON-RPC portant ce message.
+    /// Answer the prompt with a JSON-RPC error carrying this message.
     #[serde(default)]
     error: Option<String>,
-    /// Lancer les appels MCP du tour en même temps (des questions parallèles), au lieu de l'un après l'autre.
+    /// Run the turn's MCP calls at once (parallel questions), not one after the other.
     #[serde(default)]
     parallel: bool,
     /// End-of-turn usage `[total, input, output]`, sent in the prompt reply.
@@ -190,6 +198,9 @@ struct Turn {
     /// The session's cumulative cost, sent as `usage_update` after the chunks.
     #[serde(default)]
     cost: Option<FakeCost>,
+    /// Ask the client's permission for a tool before the chunks, and log its answer.
+    #[serde(default)]
+    ask_permission: bool,
 }
 
 /// A cumulative session cost of the scenario.
@@ -212,16 +223,16 @@ struct Step {
 struct ToolStep {
     id: String,
     title: String,
-    /// Arguments envoyés en `raw_input`.
+    /// Arguments sent as `raw_input`.
     #[serde(default)]
     input: Option<Value>,
-    /// Résultat envoyé en `raw_output`.
+    /// Result sent as `raw_output`.
     #[serde(default)]
     output: Option<Value>,
-    /// `failed` : l'appel échoue ; sinon il réussit.
+    /// `failed`: the call fails; otherwise it succeeds.
     #[serde(default)]
     status: Option<String>,
-    /// Texte de l'agent envoyé juste avant l'appel (il devient une note de la timeline).
+    /// The agent's text sent just before the call (it becomes a timeline note).
     #[serde(default)]
     before: Option<String>,
 }
@@ -236,13 +247,13 @@ struct McpStep {
 struct State {
     script: Script,
     log: Option<Mutex<std::fs::File>>,
-    /// Nombre de sessions créées jusqu'ici (numérotation `sess-{n}`, 1 = la première).
+    /// Sessions created so far (numbered `sess-{n}`, 1 = the first).
     sessions: AtomicUsize,
-    /// URL et en-tête `Authorization` du serveur MCP de chaque session, par `SessionId`.
+    /// URL and `Authorization` header of each session's MCP server, by `SessionId`.
     mcp: Mutex<HashMap<String, (String, String)>>,
-    /// Compteur de tours joués, par session.
+    /// Turns played, by session.
     turns: Mutex<HashMap<String, usize>>,
-    /// Notification d'annulation par session ; `session/cancel` ne réveille que la sienne.
+    /// Cancel notifier by session; `session/cancel` wakes its own only.
     wait_cancel: Mutex<HashMap<String, Arc<Notify>>>,
     /// The model each session uses, once changed by `session/set_config_option`.
     model: Mutex<HashMap<String, String>>,
@@ -362,7 +373,7 @@ impl State {
 
     /// The turn that prompt `req` plays.
     ///
-    /// Picked by its text (`by_prompt`), otherwise by its rank in the session. Exits the
+    /// Picked by its text (`by_prompt`, `by_contains`, `by_prefix`), otherwise by its rank in the session. Exits the
     /// process if the scenario crashes this session.
     fn pick_turn(&self, req: &PromptRequest) -> Turn {
         let session_key = req.session_id.0.to_string();
@@ -370,8 +381,14 @@ impl State {
             ContentBlock::Text(t) => Some(t.text.as_str()),
             _ => None,
         });
-        let by_prompt = said
-            .and_then(|t| self.script.by_prompt.get(t).cloned().or_else(|| prefixed_turn(&self.script.by_prefix, t)));
+        let by_prompt = said.and_then(|t| {
+            self.script
+                .by_prompt
+                .get(t)
+                .cloned()
+                .or_else(|| holding_turn(&self.script.by_contains, t))
+                .or_else(|| prefixed_turn(&self.script.by_prefix, t))
+        });
         // A turn picked by its text stays out of the other turns' numbering.
         let index_in_session = {
             let mut turns = self.turns.lock().unwrap_or_else(PoisonError::into_inner);
@@ -399,7 +416,9 @@ impl State {
     fn log(&self, method: &str, params: &Value) {
         if let Some(file) = &self.log {
             let mut f = file.lock().unwrap_or_else(PoisonError::into_inner);
-            let _ = writeln!(f, "{}", serde_json::json!({ "method": method, "params": params }));
+            // One write per line: the judge's agent and the tabs' append to the same log.
+            let line = format!("{}\n", serde_json::json!({ "method": method, "params": params }));
+            let _ = f.write_all(line.as_bytes());
         }
     }
 
@@ -408,7 +427,7 @@ impl State {
         self.log("turn/end", &serde_json::json!({ "session": session.0.as_ref(), "stop": stop }));
     }
 
-    /// Le résultat d'un appel d'outil MCP du script (`mcp/result`).
+    /// The result of one of the scenario's MCP tool calls (`mcp/result`).
     fn log_result(&self, session: &str, step: &McpStep, out: &str) {
         self.log("mcp/result", &serde_json::json!({ "session": session, "tool": step.tool, "out": out }));
     }
@@ -420,13 +439,13 @@ impl State {
         map.insert(session.to_owned(), Arc::new(Notify::new()));
     }
 
-    /// Notify de la session, créée au besoin.
+    /// The session's notifier, created when needed.
     fn notify_for(&self, session: &str) -> Arc<Notify> {
         let mut map = self.wait_cancel.lock().unwrap_or_else(PoisonError::into_inner);
         map.entry(session.to_owned()).or_insert_with(|| Arc::new(Notify::new())).clone()
     }
 
-    /// Range le serveur MCP HTTP de `session` (URL et `Authorization`).
+    /// Keeps the HTTP MCP server of `session` (URL and `Authorization`).
     fn remember_mcp(&self, session: &str, servers: &[McpServer]) {
         let http = servers.iter().find_map(|s| match s {
             McpServer::Http(h) => {
@@ -440,18 +459,23 @@ impl State {
         }
     }
 
-    /// Numéro de la n-ième session créée (`sess-{n}` -> `n`), ou `0` si le format est inattendu.
+    /// Number of the n-th session created (`sess-{n}` -> `n`), or `0` for an unexpected format.
     fn session_index(session: &str) -> usize {
         session.strip_prefix("sess-").and_then(|n| n.parse().ok()).unwrap_or(0)
     }
 }
 
-/// Un appel d'outil MCP du script, sur le serveur de la session (`mcp` : URL et `Authorization`) s'il y en a un.
+/// One of the scenario's MCP tool calls, on the session's server (`mcp`: URL and `Authorization`) if any.
 async fn run_step(mcp: Option<&(String, String)>, step: &McpStep) -> String {
     match mcp {
         Some((url, auth)) => call_tool(url, auth, &step.tool, &step.args).await,
         None => "no mcp server".to_owned(),
     }
+}
+
+/// The `by_contains` turn whose key the prompt `said` holds (the longest key).
+fn holding_turn(by_contains: &HashMap<String, Turn>, said: &str) -> Option<Turn> {
+    by_contains.iter().filter(|(k, _)| said.contains(k.as_str())).max_by_key(|(k, _)| k.len()).map(|(_, t)| t.clone())
 }
 
 /// The `by_prefix` turn the prompt `said` starts with (the longest prefix), `${ARG}` filled in.
@@ -570,14 +594,14 @@ async fn play(
     }
     let session_key = session.0.to_string();
     let mcp = state.mcp.lock().unwrap_or_else(PoisonError::into_inner).get(&session_key).cloned();
-    // En séquence, chaque résultat est journalisé avant l'appel suivant : un appel qui attend
-    // l'utilisateur (une question) ne retient pas le résultat des précédents.
+    // In sequence, each result is logged before the next call: a call waiting for the user
+    // (a question) does not hold back the earlier results.
     if turn.parallel {
         let calls: Vec<_> = turn
             .mcp
             .iter()
             .map(|step| {
-                // `spawn` veut des valeurs possédées : chaque tâche a sa copie.
+                // `spawn` wants owned values: each task has its own copy.
                 let (mcp, step) = (mcp.clone(), step.clone());
                 tokio::spawn(async move { run_step(mcp.as_ref(), &step).await })
             })
@@ -591,6 +615,9 @@ async fn play(
             let out = run_step(mcp.as_ref(), step).await;
             state.log_result(&session_key, step, &out);
         }
+    }
+    if turn.ask_permission {
+        ask_permission(state, cx, session).await?;
     }
     for text in &turn.chunks {
         cx.send_notification(chunk(session, text.clone()))?;
@@ -611,6 +638,22 @@ impl Turn {
     fn reply_usage(&self) -> Option<Usage> {
         self.usage.map(|[total, input, output]| Usage::new(total, input, output))
     }
+}
+
+/// Asks the client's permission to read a file for `session`, and logs its outcome.
+async fn ask_permission(
+    state: &State,
+    cx: &ConnectionTo<Client>,
+    session: &SessionId,
+) -> agent_client_protocol::Result<()> {
+    let call = ToolCallUpdate::new("perm-1", ToolCallUpdateFields::new().title("Read secret.txt"));
+    let options = vec![
+        PermissionOption::new("allow", "Allow", PermissionOptionKind::AllowOnce),
+        PermissionOption::new("reject", "Reject", PermissionOptionKind::RejectOnce),
+    ];
+    let answer = cx.send_request(RequestPermissionRequest::new(session.clone(), call, options)).block_task().await?;
+    state.log("session/request_permission", &serde_json::to_value(&answer.outcome).unwrap_or_default());
+    Ok(())
 }
 
 /// The session's cumulative `cost`, if any, sent as a `usage_update`.

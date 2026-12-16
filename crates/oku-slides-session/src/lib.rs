@@ -199,6 +199,7 @@ mod workspace;
 
 pub use add_grid::{AddPackView, AddWidget, ElementSeed};
 pub use agent::usage_table::{USAGE_COLUMNS, usage_cells, usage_headers, usage_total_cells};
+pub use agent::{FULFILMENT_OUTLINE_CHARS, FulfilmentInput, ITEM_CHARS, Judgement, Missing};
 pub use agent_window_allow::{AGENT_WINDOW_LABEL, check_agent_request, check_agent_workspace};
 pub use appearance::{Appearance, appearance};
 pub use bases::StoreFiles;

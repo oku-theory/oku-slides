@@ -9,9 +9,6 @@
 //! simple turns go to complex at once, recorded as the same fallback. The user's text stays in
 //! the process: logs carry the route and its reason only.
 
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-
 use agent_client_protocol::schema::v1::StopReason;
 use oku_slides_core::{ROUTE_FALLBACK_PREFIX, UsageRoute};
 use oku_slides_router::{APP_BUDGET, Role, Route, RouteReason, Router, TurnFacts};
@@ -19,9 +16,9 @@ use oku_slides_session::{DocumentKind, Platform};
 use tokio::sync::mpsc;
 
 use crate::AgentEvent;
-use crate::choice::AgentChoice;
-use crate::config::{Launch, SIMPLE_PROCESS_DIR};
+use crate::config::SIMPLE_PROCESS_DIR;
 use crate::events::as_text;
+use crate::give_up::GiveUp;
 use crate::link::Link;
 use crate::recap::TurnLog;
 use crate::tab_agent::{Command, Ctx, Instruction};
@@ -38,24 +35,24 @@ pub struct Routing {
     /// The probability of "simple" above which a turn goes to the simple target.
     threshold: f32,
     /// Set once the simple target failed to start, for every tab and for the app run.
-    simple_unusable: Arc<AtomicBool>,
+    simple_unusable: GiveUp,
 }
 
 impl Routing {
     /// Routes with `router` at `threshold` to `simple`, whose sessions ask `simple_model`.
     #[must_use]
     pub fn new(router: Router, simple: Link, simple_model: Option<String>, threshold: f32) -> Self {
-        Self { router, simple, simple_model, threshold, simple_unusable: Arc::default() }
+        Self { router, simple, simple_model, threshold, simple_unusable: GiveUp::default() }
     }
 
     /// Whether the simple target failed to start in this app run.
     pub(crate) fn simple_unusable(&self) -> bool {
-        self.simple_unusable.load(Ordering::Acquire)
+        self.simple_unusable.given_up()
     }
 
     /// Marks the simple target unusable for the app run; `true` only for the first call.
     pub(crate) fn give_up_simple(&self) -> bool {
-        !self.simple_unusable.swap(true, Ordering::AcqRel)
+        self.simple_unusable.give_up()
     }
 
     /// The routing the settings ask, `None` when both targets are the same: no router then, so
@@ -72,14 +69,7 @@ impl Routing {
         let simple = if target.preset == agent.complex().preset {
             complex.clone()
         } else {
-            // The settings check each target names a preset: this is only a guard.
-            let Some(preset) = agent.preset(&target.preset) else {
-                tracing::warn!(preset = %target.preset, "router: the simple target names no preset, turns not routed");
-                return None;
-            };
-            let process_dir = platform.settings.paths.data().join(SIMPLE_PROCESS_DIR);
-            let launch = Launch { process_dir, ..AgentChoice::launch_of(preset, platform) };
-            Link::for_preset(&target.preset, launch, target.model.clone(), platform.storage.clone())
+            Link::own(platform, target, SIMPLE_PROCESS_DIR)?
         };
         let router =
             Router::start(platform.settings.paths.models(), platform.settings.models.clone(), platform.storage.clone());

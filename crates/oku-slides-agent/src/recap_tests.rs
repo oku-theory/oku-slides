@@ -89,3 +89,40 @@ fn reply_text_ending_on_a_tool_call_keeps_the_last_text() {
     reply.tool_call();
     assert_that!(reply.finish()).is_equal_to("Changing the title.".to_owned());
 }
+
+fn tool_call(turn: u32, id: &str) -> AgentEvent {
+    AgentEvent::ToolCall {
+        turn,
+        id: id.into(),
+        title: "Checking the request…".into(),
+        status: "in_progress".into(),
+        input: None,
+        output: None,
+    }
+}
+
+#[test]
+fn recap_ignores_the_fulfilment_event() {
+    let (tx, mut rx) = broadcast::channel(16);
+    for e in [
+        AgentEvent::Chunk { turn: 1, text: "Theme changed, footer added.".into() },
+        tool_call(1, &format!("{FULFILMENT_EVENT_PREFIX}1")),
+        AgentEvent::Chunk { turn: 1, text: " All done.".into() },
+    ] {
+        tx.send(e).unwrap_or_else(|_| panic!("no receiver"));
+    }
+    assert_that!(reply_of(&mut rx, 1)).is_equal_to("Theme changed, footer added. All done.".to_owned());
+}
+
+#[test]
+fn recap_splits_the_reply_on_an_agent_tool_call() {
+    let (tx, mut rx) = broadcast::channel(16);
+    for e in [
+        AgentEvent::Chunk { turn: 1, text: "Looking.".into() },
+        tool_call(1, "c-1"),
+        AgentEvent::Chunk { turn: 1, text: "Done.".into() },
+    ] {
+        tx.send(e).unwrap_or_else(|_| panic!("no receiver"));
+    }
+    assert_that!(reply_of(&mut rx, 1)).is_equal_to("Done.".to_owned());
+}

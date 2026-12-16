@@ -26,6 +26,7 @@ agent-surface-variants = バリエーション
 agent-surface-permission-always = 常に
 agent-surface-permission-title = エージェントが許可を求めています
 agent-surface-permission-guides = このターンには、{ $names } の受信したガイドが含まれています。
+agent-fulfilment-checking = 依頼内容を確認しています…
 agent-undo-turn = エージェント：{ $text }
 
 agent-tools-unavailable = エージェントのツールを起動できませんでした。
@@ -233,3 +234,4 @@ agent-settings-target-unknown-preset = 設定 agent.{ $side } = { $target } は 
 agent-settings-target-malformed = 設定 agent.{ $side } = { $target } はエージェント、または エージェント:モデル の形で、空の部分があってはなりません
 agent-settings-router-threshold-out-of-range = 設定 agent.router_threshold = { $value } は 0 より大きく 1 より小さい値にしてください
 agent-settings-preset-launch = エージェント [agent.presets.{ $id }] には command が必要です
+agent-settings-fulfilment-judge-unconfined = 設定 agent.fulfilment_judge には、confine を宣言している [agent.presets] のエージェントを指定してください

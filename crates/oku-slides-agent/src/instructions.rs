@@ -3,7 +3,8 @@
 //! `INSTRUCTIONS` (the shared core), the tab kind's paragraph (`for_kind`),
 //! `WIDGETS` (not in a theme tab) and `DESIGN` (in a deck tab, `design_for`) go
 //! with a session's first turn; `IMPORT` goes with the one fine-tuning turn of
-//! an import (`AgentCommand::Tune`). `ROUTER` is the turn router's prompt and `RECAP`
+//! an import (`AgentCommand::Tune`). `FULFILMENT` is the fulfilment judge's system prompt,
+//! read once at the stack's start. `ROUTER` is the turn router's prompt and `RECAP`
 //! frames the recap of the turns a routed target missed. Each is embedded, and replaced
 //! by the file of the same name in the override folder when there is one (`InstructionSource`).
 //!
@@ -44,6 +45,9 @@ const DESIGN: &str = include_str!("instructions/design.md");
 /// Fine-tune an imported deck: the bounded loop, sent with the fine-tuning turn only.
 pub(crate) const IMPORT: &str = include_str!("instructions/import.md");
 
+/// The fulfilment judge's system prompt: what a deck turn's request misses.
+pub(crate) const FULFILMENT: &str = include_str!("instructions/fulfilment.md");
+
 /// The turn router's prompt, before the turn's facts; the router crate's bake-off reads it too.
 pub(crate) const ROUTER: &str = include_str!("instructions/router.md");
 
@@ -62,6 +66,7 @@ pub fn embedded_files() -> Vec<(&'static str, &'static str)> {
         ("widgets.md", WIDGETS),
         ("design.md", DESIGN),
         ("import.md", IMPORT),
+        ("fulfilment.md", FULFILMENT),
         ("router.md", ROUTER),
         ("recap.md", RECAP),
     ]
@@ -94,6 +99,7 @@ impl InstructionSource {
             widgets: text("widgets.md", WIDGETS),
             design: text("design.md", DESIGN),
             import: text("import.md", IMPORT),
+            fulfilment: text("fulfilment.md", FULFILMENT),
         }
     }
 
@@ -156,6 +162,7 @@ pub(crate) struct Instructions {
     widgets: Cow<'static, str>,
     design: Cow<'static, str>,
     import: Cow<'static, str>,
+    fulfilment: Cow<'static, str>,
 }
 
 impl Instructions {
@@ -172,6 +179,11 @@ impl Instructions {
     /// The bounded loop of an import's fine-tuning turn (`import.md`).
     pub(crate) fn import(&self) -> &str {
         &self.import
+    }
+
+    /// The fulfilment judge's system prompt (`fulfilment.md`).
+    pub(crate) fn fulfilment(&self) -> &str {
+        &self.fulfilment
     }
 
     /// The design paragraph for a tab of `kind`: only a deck tab writes slides.

@@ -458,3 +458,110 @@ fn usage_route_fallback_and_simple_read_the_route() {
     assert_that!(route("simple", "decided:0.73").is_simple()).is_true();
     assert_that!(route("complex", "decided:0.10").is_simple()).is_false();
 }
+
+fn judge(agent: &str, model: Option<&str>) -> FulfilmentUsage {
+    FulfilmentUsage {
+        agent: agent.into(),
+        model: model.map(Into::into),
+        tokens: None,
+        cost: Some(UsageCost { amount: 0.001, currency: "USD".into() }),
+        outcome: FulfilmentOutcome::Nothing,
+    }
+}
+
+#[test]
+fn usage_record_without_fulfilment_reads_as_none() {
+    let (ledger, issues) = UsageLedger::from_jsonl(format!("{UNROUTED_LINE}\n").as_bytes());
+    assert_that!(issues).is_empty();
+    assert_that!(ledger.records().next().map(|r| r.fulfilment.clone())).is_equal_to(Some(None));
+    assert_that!(UsageRecord::new(Uuid::nil(), datetime!(2026-10-30 14:02:11 UTC), UsageTab::Deck, "c").fulfilment)
+        .is_none();
+}
+
+#[rstest]
+#[case::found(FulfilmentOutcome::Found(2), r#"{"found":2}"#)]
+#[case::nothing(FulfilmentOutcome::Nothing, r#""nothing""#)]
+#[case::failed(FulfilmentOutcome::Failed(FulfilmentFailure::ToolCall), r#"{"failed":"tool_call"}"#)]
+#[case::given_up(FulfilmentOutcome::Failed(FulfilmentFailure::GivenUp), r#"{"failed":"given_up"}"#)]
+fn usage_record_fulfilment_round_trips(#[case] outcome: FulfilmentOutcome, #[case] json: &str) {
+    let f = FulfilmentUsage { outcome, ..judge("claude", Some("claude-haiku-5")) };
+    assert_that!(serde_json::to_string(&outcome).unwrap_or_default()).is_equal_to(json.to_owned());
+    let l = UsageLedger::from_iter([UsageRecord { fulfilment: Some(f.clone()), ..record(1, 1) }]);
+    let (back, issues) = UsageLedger::from_jsonl(&l.to_jsonl());
+    assert_that!(issues).is_empty();
+    assert_that!(back.records().next().and_then(|r| r.fulfilment.clone())).is_equal_to(Some(f));
+}
+
+#[test]
+fn old_records_read_and_aggregate_byte_for_byte() {
+    let (ledger, issues) = UsageLedger::from_jsonl(format!("{UNROUTED_LINE}\n").as_bytes());
+    assert_that!(issues).is_empty();
+    assert_that!(String::from_utf8(ledger.to_jsonl()).unwrap_or_default()).is_equal_to(format!("{UNROUTED_LINE}\n"));
+    let report = crate::usage_report::aggregate(
+        ledger.records().map(|r| ("d", r)),
+        crate::usage_report::By::Agent,
+        crate::usage_report::Range::ALL,
+    );
+    assert_that!(report.totals.turns).is_equal_to(1);
+    assert_that!(report.totals.turns_without_tokens).is_equal_to(1);
+    assert_that!(report.totals.costs).is_empty();
+}
+
+#[test]
+fn sanitized_drops_an_invalid_fulfilment_cost() {
+    let mut f = judge("claude", None);
+    f.cost = Some(UsageCost { amount: f64::NAN, currency: "USD".into() });
+    f.outcome = FulfilmentOutcome::Found(1);
+    let r = UsageRecord { fulfilment: Some(f), ..record(1, 1) }.sanitized();
+    let f = r.and_then(|r| r.fulfilment);
+    assert_that!(f.as_ref().map(|f| f.cost.clone())).is_equal_to(Some(None));
+    assert_that!(f.map(|f| f.outcome)).is_equal_to(Some(FulfilmentOutcome::Found(1)));
+}
+
+#[test]
+fn sanitized_bounds_the_fulfilment_agent_and_model() {
+    let f = judge(&format!("a\u{202E}{}", "é".repeat(100)), Some(&"m".repeat(300)));
+    let r = UsageRecord { fulfilment: Some(f), ..record(1, 1) };
+    assert_that!(r.is_valid()).is_false();
+    let f = r.sanitized().and_then(|r| r.fulfilment);
+    assert_that!(f.as_ref().map(|f| f.agent.chars().count())).is_equal_to(Some(MAX_AGENT));
+    assert_that!(f.as_ref().map(|f| f.agent.starts_with("aé"))).is_equal_to(Some(true));
+    assert_that!(f.and_then(|f| f.model).map(|m| m.chars().count())).is_equal_to(Some(MAX_MODEL));
+}
+
+#[test]
+fn sanitized_drops_a_fulfilment_left_without_an_agent() {
+    let r = UsageRecord { fulfilment: Some(judge("\u{200B}", None)), ..record(1, 1) };
+    assert_that!(r.sanitized().map(|r| r.fulfilment)).is_equal_to(Some(None));
+}
+
+#[rstest]
+#[case::empty_agent(judge("", None))]
+#[case::hidden_agent(judge("a\u{202E}", None))]
+#[case::hidden_model(judge("a", Some("m\u{200B}")))]
+#[case::bad_cost(FulfilmentUsage { cost: Some(UsageCost { amount: -1.0, currency: "USD".into() }), ..judge("a", None) })]
+fn is_valid_refuses_a_bad_fulfilment(#[case] f: FulfilmentUsage) {
+    let r = UsageRecord { fulfilment: Some(f), ..record(1, 1) };
+    assert_that!(r.is_valid()).is_false();
+    assert_that!(UsageLedger::from_iter([r]).len()).is_equal_to(0);
+}
+
+#[test]
+fn usage_line_with_a_full_fulfilment_fits_max_line() {
+    let long = |n: usize| "\u{1F600}".repeat(n);
+    let r = UsageRecord {
+        agent: long(MAX_AGENT),
+        model: Some(long(MAX_MODEL)),
+        route: Some(UsageRoute { role: long(MAX_ROUTE), reason: long(MAX_ROUTE) }),
+        fulfilment: Some(FulfilmentUsage {
+            outcome: FulfilmentOutcome::Failed(FulfilmentFailure::Stale),
+            tokens: record(1, u64::MAX / 2).tokens,
+            ..judge(&long(1000), Some(&long(1000)))
+        }),
+        ..record(1, u64::MAX / 2)
+    };
+    let r = r.sanitized().unwrap_or_else(|| unreachable!());
+    assert_that!(r.is_valid()).is_true();
+    assert_that!(serde_json::to_vec(&r).map_or(usize::MAX, |v| v.len())).is_less_than_or_equal_to(MAX_LINE);
+    assert_that!(UsageLedger::from_iter([r]).len()).is_equal_to(1);
+}

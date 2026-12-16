@@ -119,6 +119,7 @@ pub(crate) fn train_variants(args: &TrainArgs, platform: &Platform, out: &mut Ou
         step_timeout: Duration::from_millis(args.step_timeout_ms),
         fonts,
         judge: Some(judge),
+        fulfilment_judge: None,
     };
     // Both ranges' checkpoints, the presets and the variant, before any agent or optimizer starts.
     opts.range = train_range;

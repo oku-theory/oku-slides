@@ -1,4 +1,6 @@
-use oku_slides_core::{UsageCost, UsageRecord, UsageRoute, UsageTab, UsageTokens};
+use oku_slides_core::{
+    FulfilmentFailure, FulfilmentOutcome, FulfilmentUsage, UsageCost, UsageRecord, UsageRoute, UsageTab, UsageTokens,
+};
 use speculoos::prelude::*;
 use time::OffsetDateTime;
 
@@ -154,4 +156,56 @@ fn ran_without_a_route_keeps_the_first_agent_and_model() {
     let got = ran(&[ran_on(Some("m"))]);
     assert_that!(got).is_equal_to(Ran { route: None, agent: Some("fake".to_owned()), model: Some("m".to_owned()) });
     assert_that!(ran(&[])).is_equal_to(Ran::default());
+}
+
+fn judged(cost: Option<(f64, &str)>, outcome: FulfilmentOutcome) -> UsageRecord {
+    let mut r = record(Some((9.0, "USD")), Some(5));
+    r.fulfilment = Some(FulfilmentUsage {
+        agent: "fake".into(),
+        model: None,
+        tokens: None,
+        cost: cost.map(|(amount, currency)| UsageCost { amount, currency: currency.to_owned() }),
+        outcome,
+    });
+    r
+}
+
+#[test]
+fn step_reads_the_fulfilment_sub_records() {
+    let records = [
+        record(Some((1.0, "USD")), Some(10)),
+        judged(Some((0.25, "USD")), FulfilmentOutcome::Found(2)),
+        judged(Some((0.5, "USD")), FulfilmentOutcome::Failed(FulfilmentFailure::Timeout)),
+    ];
+    let got = fulfilment_step(&records);
+    assert_that!(got).is_equal_to(Some(FulfilmentStep {
+        cost_usd: Some(0.75),
+        outcomes: vec![FulfilmentOutcome::Found(2), FulfilmentOutcome::Failed(FulfilmentFailure::Timeout)],
+    }));
+    // A record's own cost stays the agent's: the judge's is counted apart, never added to it.
+    assert_that!(usage_totals(&records).0).is_equal_to(Some(19.0));
+}
+
+#[test]
+fn step_with_a_given_up_judge_has_a_zero_cost() {
+    let given_up = FulfilmentOutcome::Failed(FulfilmentFailure::GivenUp);
+    let got = fulfilment_step(&[judged(Some((0.0, "USD")), given_up)]);
+    assert_that!(got).is_equal_to(Some(FulfilmentStep { cost_usd: Some(0.0), outcomes: vec![given_up] }));
+}
+
+#[test]
+fn step_with_an_unknown_judge_cost_keeps_none() {
+    for bad in [None, Some((0.5, "EUR"))] {
+        let records =
+            [judged(Some((0.25, "USD")), FulfilmentOutcome::Nothing), judged(bad, FulfilmentOutcome::Nothing)];
+        let got = fulfilment_step(&records).unwrap_or_else(|| panic!("no step"));
+        assert_that!(got.cost_usd).is_none();
+        assert_that!(got.outcomes.len()).is_equal_to(2);
+    }
+}
+
+#[test]
+fn step_without_fulfilment_keeps_none() {
+    assert_that!(fulfilment_step(&[record(Some((1.0, "USD")), None)])).is_none();
+    assert_that!(fulfilment_step(&[])).is_none();
 }

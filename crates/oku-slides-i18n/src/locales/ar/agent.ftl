@@ -26,6 +26,7 @@ agent-surface-variants = البدائل
 agent-surface-permission-always = بشكل دائم
 agent-surface-permission-title = يطلب الوكيل إذنًا
 agent-surface-permission-guides = يتضمن هذا الدور الدليل المستلم الخاص بـ { $names }.
+agent-fulfilment-checking = جارٍ التحقق من الطلب…
 agent-undo-turn = الوكيل: { $text }
 
 agent-tools-unavailable = تعذّر تشغيل أدوات الوكيل.
@@ -257,3 +258,4 @@ agent-settings-target-unknown-preset = الإعداد agent.{ $side } = { $targe
 agent-settings-target-malformed = يجب أن يكون الإعداد agent.{ $side } = { $target } وكيلًا أو وكيل:نموذج، دون أي جزء فارغ
 agent-settings-router-threshold-out-of-range = الإعداد agent.router_threshold = { $value } يجب أن يكون بين 0 و1 دون احتساب الحدين
 agent-settings-preset-launch = يحتاج الوكيل [agent.presets.{ $id }] إلى command
+agent-settings-fulfilment-judge-unconfined = يجب أن يسمّي الإعداد agent.fulfilment_judge وكيلاً من [agent.presets] يعلن confine

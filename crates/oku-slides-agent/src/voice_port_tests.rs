@@ -37,7 +37,7 @@ pub(crate) fn build_with(
     settings.paths.data = Some(data.clone());
     settings.paths.decks = Some(data.join("decks"));
     let presets = [("faux".to_owned(), preset("Faux")), ("bis".to_owned(), preset("Bis"))].into_iter().collect();
-    settings.agent = AgentSettings::new(Target::new("faux", None), Target::new("faux", None), presets).unwrap();
+    settings.agent = AgentSettings::new(Target::new("faux", None), Target::new("faux", None), None, presets).unwrap();
     settings.i18n.locale = Some("fr".into());
     tweak(&mut settings);
     let platform = oku_slides_session::Platform::with_settings(settings).unwrap();
@@ -456,6 +456,7 @@ fn diagnosis_missing_agent_program_names_it_unusable() {
         s.agent = AgentSettings::new(
             Target::new("gone", None),
             Target::new("gone", None),
+            None,
             [("gone".to_owned(), missing)].into_iter().collect(),
         )
         .unwrap();

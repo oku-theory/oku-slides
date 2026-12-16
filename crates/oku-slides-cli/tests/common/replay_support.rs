@@ -34,11 +34,14 @@ pub fn setup(name: &str, script: &str) -> Setup {
     let config = format!(
         "[agent]\nsimple = \"fake\"\ncomplex = \"fake\"\n\n[agent.presets.fake]\nname = \"Fake\"\ncommand = {fake:?}\nargs = [\"--script\", {:?}, \"--log\", {:?}]\n\n\
          [agent.presets.fake-bis]\nname = \"Fake bis\"\ncommand = {fake:?}\nargs = [\"--script\", {:?}, \"--log\", {:?}]\n\n\
+         [agent.presets.fake-confined]\nname = \"Fake confined\"\ncommand = {fake:?}\nargs = [\"--script\", {:?}, \"--log\", {:?}]\nconfine = \"claude_code\"\n\n\
          [agent.presets.fake-broken]\nname = \"Fake broken\"\ncommand = \"/nonexistent/oku-no-such-agent\"\nargs = []\n",
         script.display().to_string(),
         log.display().to_string(),
         bis.display().to_string(),
-        dir.join("fake-agent-bis.log").display().to_string()
+        dir.join("fake-agent-bis.log").display().to_string(),
+        script.display().to_string(),
+        dir.join("fake-agent-confined.log").display().to_string()
     );
     fs::create_dir_all(dir.join("data")).unwrap_or_else(|e| panic!("data: {e}"));
     fs::write(dir.join("data/config.toml"), config).unwrap_or_else(|e| panic!("config: {e}"));

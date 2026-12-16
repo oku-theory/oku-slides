@@ -120,6 +120,7 @@ async fn agent_run_with_tab_already_closed_sends_no_queued_prompt() {
         prompt_limits: PromptImageLimits { max_bytes: 0, max_side: 0, total_bytes: 0 },
         instructions: crate::instructions::InstructionSource::Embedded,
         routing: None,
+        fulfilment: None,
     };
     let (out, mut sent) = mpsc::unbounded_channel();
     // Le relais reste ouvert : un tour ouvert par la consigne se verrait sur le hub.
@@ -202,6 +203,7 @@ async fn agent_run_on_a_closed_tab_answers_unknown_tab() {
         prompt_limits: PromptImageLimits { max_bytes: 0, max_side: 0, total_bytes: 0 },
         instructions: crate::instructions::InstructionSource::Embedded,
         routing: None,
+        fulfilment: None,
     };
     let (out, _sent) = mpsc::unbounded_channel();
     let relay = Relay {

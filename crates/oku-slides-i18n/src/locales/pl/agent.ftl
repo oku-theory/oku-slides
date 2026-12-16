@@ -26,6 +26,7 @@ agent-surface-variants = Warianty
 agent-surface-permission-always = na zawsze
 agent-surface-permission-title = Agent prosi o uprawnienie
 agent-surface-permission-guides = Ta tura zawiera otrzymany przewodnik: { $names }.
+agent-fulfilment-checking = Sprawdzanie prośby…
 agent-undo-turn = Agent: { $text }
 
 agent-tools-unavailable = Nie udało się uruchomić narzędzi agenta.
@@ -249,3 +250,4 @@ agent-settings-target-unknown-preset = Ustawienie agent.{ $side } = { $target } 
 agent-settings-target-malformed = Ustawienie agent.{ $side } = { $target } musi być agentem lub agent:model, bez pustej części
 agent-settings-router-threshold-out-of-range = Ustawienie agent.router_threshold = { $value } musi leżeć ściśle między 0 a 1
 agent-settings-preset-launch = Agent [agent.presets.{ $id }] wymaga pola command
+agent-settings-fulfilment-judge-unconfined = Ustawienie agent.fulfilment_judge: musi wskazywać agenta z [agent.presets], który deklaruje confine

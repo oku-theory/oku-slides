@@ -14,6 +14,8 @@ enum Side {
     Simple,
     /// `agent.complex`.
     Complex,
+    /// `agent.fulfilment_judge`.
+    FulfilmentJudge,
 }
 
 impl Side {
@@ -22,6 +24,7 @@ impl Side {
         match self {
             Self::Simple => "simple",
             Self::Complex => "complex",
+            Self::FulfilmentJudge => "fulfilment_judge",
         }
     }
 }
@@ -72,10 +75,11 @@ impl fmt::Display for Target {
 /// The router threshold of settings built in code; `config.default.toml` holds the same value.
 const DEFAULT_ROUTER_THRESHOLD: f32 = 0.168;
 
-/// The offered ACP agents and the two targets a turn is sent to.
+/// The offered ACP agents, the two targets a turn is sent to and the optional fulfilment judge.
 ///
-/// Both targets always name a preset: every constructor and setter checks it, and so does
-/// loading (`[agent]` keeps its TOML shape: `simple`, `complex` and `presets.ID`).
+/// Every target always names a preset: every constructor and setter checks it, and so does
+/// loading (`[agent]` keeps its TOML shape: `simple`, `complex`, `fulfilment_judge` and
+/// `presets.ID`). A judge target also names a preset that declares a `confine`.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(try_from = "RawAgentSettings")]
 pub struct AgentSettings {
@@ -85,6 +89,8 @@ pub struct AgentSettings {
     complex: Target,
     /// The preset `complex` names, kept to read it without a lookup that could miss.
     complex_preset: AgentPreset,
+    /// Where the fulfilment judge runs; absent: no judge.
+    fulfilment_judge: Option<Target>,
     /// Every offered preset, by id.
     presets: BTreeMap<String, AgentPreset>,
     /// A turn whose probability of being simple is above this goes to `simple`; in (0, 1).
@@ -100,6 +106,9 @@ pub(super) struct RawAgentSettings {
     complex: String,
     /// The router's simple-probability threshold.
     router_threshold: f32,
+    /// The fulfilment judge target, `preset` or `preset:model`; empty or absent: off.
+    #[serde(default)]
+    fulfilment_judge: String,
     /// The offered agents, by id.
     presets: BTreeMap<String, RawPreset>,
     /// Removed `selected` key: only noticed, to say it is ignored.
@@ -115,6 +124,9 @@ struct RawPreset {
     command: String,
     #[serde(default)]
     args: Vec<String>,
+    /// How the host can confine this agent's sessions; absent: it cannot.
+    #[serde(default)]
+    confine: Option<Confinement>,
     /// Removed `model` key: only noticed, to say it is ignored.
     #[serde(default)]
     model: Option<IgnoredAny>,
@@ -137,9 +149,20 @@ impl RawAgentSettings {
     pub(super) fn check(self) -> Result<AgentSettings, AgentSettingsError> {
         let simple = parse_target(Side::Simple, &self.simple)?;
         let complex = parse_target(Side::Complex, &self.complex)?;
-        let presets =
-            self.presets.into_iter().map(|(id, p)| (id, AgentPreset::new(p.name, p.command, p.args))).collect();
-        let mut settings = AgentSettings::new(simple, complex, presets)?;
+        let judge = if self.fulfilment_judge.is_empty() {
+            None
+        } else {
+            Some(parse_target(Side::FulfilmentJudge, &self.fulfilment_judge)?)
+        };
+        let presets = self
+            .presets
+            .into_iter()
+            .map(|(id, p)| {
+                let preset = AgentPreset::new(p.name, p.command, p.args);
+                (id, if let Some(confine) = p.confine { preset.with_confine(confine) } else { preset })
+            })
+            .collect();
+        let mut settings = AgentSettings::new(simple, complex, judge, presets)?;
         settings.set_router_threshold(self.router_threshold)?;
         Ok(settings)
     }
@@ -180,6 +203,11 @@ enum AgentSettingsInner {
     /// A preset has an empty `command`.
     #[snafu(display("[agent.presets.{id}] needs a command"))]
     PresetLaunch { id: String, backtrace: Backtrace },
+    /// The fulfilment judge names a preset that declares no `confine`.
+    #[snafu(display(
+        "agent.fulfilment_judge needs an [agent.presets] entry that declares `confine`: the host can switch tools off only for a declared adapter"
+    ))]
+    FulfilmentJudgeUnconfined { backtrace: Backtrace },
 }
 
 impl oku_slides_i18n::Localize for AgentSettingsError {
@@ -199,8 +227,17 @@ impl oku_slides_i18n::Localize for AgentSettingsError {
             AgentSettingsInner::PresetLaunch { id, .. } => {
                 l.tr_with("agent-settings-preset-launch", &[("id", id.as_str().into())])
             }
+            AgentSettingsInner::FulfilmentJudgeUnconfined { .. } => l.tr("agent-settings-fulfilment-judge-unconfined"),
         }
     }
+}
+
+/// A way the host can confine an agent's sessions (switch its tools off) for a judge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Confinement {
+    /// The Claude Code ACP adapter: no tools, no setting sources.
+    ClaudeCode,
 }
 
 /// An offered agent: its display name and how to launch it.
@@ -213,27 +250,45 @@ pub struct AgentPreset {
     pub command: String,
     /// Program arguments.
     pub args: Vec<String>,
+    /// The confinement the host knows for this agent; absent: none.
+    confine: Option<Confinement>,
 }
 
 impl AgentPreset {
-    /// An offered agent launched by a program (tests, tools).
+    /// An offered agent launched by a program (tests, tools), with no confinement declared.
     pub fn new(name: impl Into<String>, command: impl Into<String>, args: Vec<String>) -> Self {
-        Self { name: name.into(), command: command.into(), args }
+        Self { name: name.into(), command: command.into(), args, confine: None }
+    }
+
+    /// This preset, declaring `confine`.
+    #[must_use]
+    pub fn with_confine(mut self, confine: Confinement) -> Self {
+        self.confine = Some(confine);
+        self
+    }
+
+    /// The confinement this preset declares: only a declared adapter can have its tools switched off.
+    #[must_use]
+    pub fn confine(&self) -> Option<Confinement> {
+        self.confine
     }
 }
 
 impl AgentSettings {
-    /// Agent settings sending turns to `simple` or `complex`, among `presets`.
+    /// Agent settings sending turns to `simple` or `complex`, among `presets`, with an optional
+    /// fulfilment judge.
     ///
-    /// With [`Self::set_targets`] and [`Self::insert_preset`], the checked way for tools and
-    /// tests to edit agent settings.
+    /// With [`Self::set_targets`], [`Self::set_fulfilment_judge`] and [`Self::insert_preset`], the
+    /// checked way for tools and tests to edit agent settings.
     ///
     /// # Errors
     ///
-    /// If a preset has an empty `command`, or if a target names no preset.
+    /// If a preset has an empty `command`, if a target names no preset, or if the judge names a
+    /// preset that declares no `confine`.
     pub fn new(
         simple: Target,
         complex: Target,
+        fulfilment_judge: Option<Target>,
         presets: BTreeMap<String, AgentPreset>,
     ) -> Result<Self, AgentSettingsError> {
         for (id, preset) in &presets {
@@ -241,7 +296,17 @@ impl AgentSettings {
         }
         check_known(Side::Simple, &simple, &presets)?;
         let complex_preset = check_known(Side::Complex, &complex, &presets)?;
-        Ok(Self { simple, complex, complex_preset, presets, router_threshold: DEFAULT_ROUTER_THRESHOLD })
+        if let Some(judge) = &fulfilment_judge {
+            check_judge(judge, &presets)?;
+        }
+        Ok(Self {
+            simple,
+            complex,
+            complex_preset,
+            fulfilment_judge,
+            presets,
+            router_threshold: DEFAULT_ROUTER_THRESHOLD,
+        })
     }
 
     /// Where the turns the router finds simple go.
@@ -287,6 +352,27 @@ impl AgentSettings {
         Ok(())
     }
 
+    /// Where the fulfilment judge runs; `None`: no judge (the default).
+    #[must_use]
+    pub fn fulfilment_judge(&self) -> Option<&Target> {
+        self.fulfilment_judge.as_ref()
+    }
+
+    /// Sets, or with `None` clears, the fulfilment judge.
+    ///
+    /// A checked edit, like [`Self::new`].
+    ///
+    /// # Errors
+    ///
+    /// If the target names no preset, or one that declares no `confine`; the judge is then unchanged.
+    pub fn set_fulfilment_judge(&mut self, target: Option<Target>) -> Result<(), AgentSettingsError> {
+        if let Some(target) = &target {
+            check_judge(target, &self.presets)?;
+        }
+        self.fulfilment_judge = target;
+        Ok(())
+    }
+
     /// The preset `id`, if offered.
     #[must_use]
     pub fn preset(&self, id: &str) -> Option<&AgentPreset> {
@@ -318,10 +404,14 @@ impl AgentSettings {
     ///
     /// # Errors
     ///
-    /// If `preset` has an empty `command`; nothing changes then.
+    /// If `preset` has an empty `command`, or declares no `confine` while the fulfilment judge
+    /// names it; nothing changes then.
     pub fn insert_preset(&mut self, id: impl Into<String>, preset: AgentPreset) -> Result<(), AgentSettingsError> {
         let id = id.into();
         check_launch(&id, &preset)?;
+        if preset.confine.is_none() && self.fulfilment_judge.as_ref().is_some_and(|judge| judge.preset == id) {
+            return Err(FulfilmentJudgeUnconfinedSnafu.build().into());
+        }
         if id == self.complex.preset {
             self.complex_preset = preset.clone();
         }
@@ -340,6 +430,14 @@ fn check_known(
         let known: Vec<String> = presets.keys().cloned().collect();
         TargetUnknownPresetSnafu { side, target: target.to_string(), known }.build().into()
     })
+}
+
+/// Checks that the judge `target` names a preset of `presets` that declares a `confine`.
+fn check_judge(target: &Target, presets: &BTreeMap<String, AgentPreset>) -> Result<(), AgentSettingsError> {
+    if check_known(Side::FulfilmentJudge, target, presets)?.confine.is_none() {
+        return Err(FulfilmentJudgeUnconfinedSnafu.build().into());
+    }
+    Ok(())
 }
 
 /// Checks that `preset` has a command to launch.

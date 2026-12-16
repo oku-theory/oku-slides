@@ -26,6 +26,7 @@ agent-surface-variants = 变体
 agent-surface-permission-always = 永久
 agent-surface-permission-title = 智能体请求一项权限
 agent-surface-permission-guides = 本轮包含收到的 { $names } 指南。
+agent-fulfilment-checking = 正在检查请求…
 agent-undo-turn = 智能体：{ $text }
 
 agent-tools-unavailable = 智能体的工具未能启动。
@@ -233,3 +234,4 @@ agent-settings-target-unknown-preset = 设置 agent.{ $side } = { $target } 未�
 agent-settings-target-malformed = 设置 agent.{ $side } = { $target } 必须是智能体，或 智能体:模型，且任何部分都不能为空
 agent-settings-router-threshold-out-of-range = 设置 agent.router_threshold = { $value } 必须严格介于 0 和 1 之间
 agent-settings-preset-launch = 智能体 [agent.presets.{ $id }] 需要 command
+agent-settings-fulfilment-judge-unconfined = 设置 agent.fulfilment_judge 必须指向 [agent.presets] 中声明了 confine 的智能体

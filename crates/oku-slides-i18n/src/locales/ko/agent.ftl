@@ -26,6 +26,7 @@ agent-surface-variants = 변형
 agent-surface-permission-always = 항상
 agent-surface-permission-title = 에이전트가 권한을 요청합니다
 agent-surface-permission-guides = 이 턴에는 { $names }의 수신한 가이드가 포함되어 있습니다.
+agent-fulfilment-checking = 요청을 확인하는 중…
 agent-undo-turn = 에이전트: { $text }
 
 agent-tools-unavailable = 에이전트의 도구를 시작할 수 없습니다.
@@ -233,3 +234,4 @@ agent-settings-target-unknown-preset = 설정 agent.{ $side } = { $target }은(�
 agent-settings-target-malformed = 설정 agent.{ $side } = { $target }은(는) 에이전트 또는 에이전트:모델 형식이어야 하며 비어 있는 부분이 없어야 합니다
 agent-settings-router-threshold-out-of-range = 설정 agent.router_threshold = { $value } 은(는) 0보다 크고 1보다 작아야 합니다
 agent-settings-preset-launch = 에이전트 [agent.presets.{ $id }]에는 command가 필요합니다
+agent-settings-fulfilment-judge-unconfined = 설정 agent.fulfilment_judge에는 confine을 선언한 [agent.presets]의 에이전트를 지정해야 합니다

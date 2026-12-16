@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 
 use agent_client_protocol::schema::v1::{Cost, SessionId, Usage};
-use oku_slides_core::{UsageCost, UsageRecord, UsageRoute, UsageTab, UsageTokens};
+use oku_slides_core::{FulfilmentUsage, UsageCost, UsageRecord, UsageRoute, UsageTab, UsageTokens};
 use oku_slides_session::DocumentKind;
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -133,8 +133,9 @@ pub(crate) fn usage_tab(kind: DocumentKind) -> Option<UsageTab> {
 
 /// Files the ended turn's usage in the tab's deck; it never fails the turn.
 ///
-/// The turn ran on session `id` of launch `generation` of `link`; `route` is the router's
-/// choice, `None` when the tab is not routed. The turn's cost is taken even when nothing is
+/// The turn ran on session `id` of launch `generation` of `link`; `usage` is its replies' usage,
+/// `fulfilment` its judge's (`None`: no judge asked); `route` is the router's choice, `None` when
+/// the tab is not routed. The turn's cost is taken even when nothing is
 /// recorded, so the next turn's share starts here. Nothing is recorded for a help tab, nor by
 /// a `Link` without preset (tests).
 pub(crate) async fn record_turn(
@@ -142,6 +143,7 @@ pub(crate) async fn record_turn(
     link: &Link,
     (generation, id): (u64, &SessionId),
     usage: Option<&Usage>,
+    fulfilment: Option<&FulfilmentUsage>,
     route: Option<UsageRoute>,
 ) {
     let cost = link.usage().take_turn_cost(generation, id);
@@ -156,6 +158,7 @@ pub(crate) async fn record_turn(
         tokens: usage.map(tokens_of),
         cost,
         route,
+        fulfilment: fulfilment.cloned(),
         ..UsageRecord::new(Uuid::new_v4(), OffsetDateTime::now_utc(), tab, agent)
     };
     // The agent's values are untrusted: cut to the ledger's checks, never written unreadable.
@@ -163,6 +166,9 @@ pub(crate) async fn record_turn(
         tracing::warn!(tab = %ctx.tab.tab(), "usage record without agent id: not recorded");
         return;
     };
+    if fulfilment.is_some() && record.fulfilment.is_none() {
+        tracing::warn!(tab = %ctx.tab.tab(), "fulfilment usage without judge id: dropped from the record");
+    }
     let session = ctx.tab.clone();
     if let Err(e) = tokio::task::spawn_blocking(move || session.record_usage(record)).await {
         tracing::warn!(tab = %ctx.tab.tab(), error = %e, "usage not recorded: blocking task lost");

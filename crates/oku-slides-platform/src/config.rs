@@ -19,7 +19,7 @@ pub const APP_ID: &str = "me.dartiguenave.oku-slides";
 #[path = "config_agent.rs"]
 mod agent;
 
-pub use agent::{AgentPreset, AgentSettings, AgentSettingsError, Target};
+pub use agent::{AgentPreset, AgentSettings, AgentSettingsError, Confinement, Target};
 
 const DEFAULTS: &str = include_str!("config.default.toml");
 

@@ -6,7 +6,7 @@ use time::macros::{date, datetime};
 
 use super::*;
 use crate::usage::usage_tests::record;
-use crate::usage::{UsageCost, UsageRecord, UsageTab};
+use crate::usage::{FulfilmentOutcome, FulfilmentUsage, UsageCost, UsageRecord, UsageTab, UsageTokens};
 
 fn at(mut r: UsageRecord, when: OffsetDateTime) -> UsageRecord {
     r.at = when;
@@ -165,4 +165,84 @@ fn usage_report_serializes_by_lowercase_and_skips_internals() {
     let json = serde_json::to_value(report(&[record(1, 1)], By::Day, Range::ALL)).unwrap();
     assert_that!(json["by"].as_str()).is_equal_to(Some("day"));
     assert_that!(json["totals"].get("with_cost")).is_none();
+}
+
+fn judged(r: UsageRecord, agent: &str, model: Option<&str>, tokens: Option<u64>, cost: Option<f64>) -> UsageRecord {
+    let f = FulfilmentUsage {
+        agent: agent.into(),
+        model: model.map(Into::into),
+        tokens: tokens.map(|n| UsageTokens {
+            total: n,
+            input: n,
+            output: 0,
+            thought: None,
+            cache_read: None,
+            cache_write: None,
+        }),
+        cost: cost.map(|amount| UsageCost { amount, currency: "USD".into() }),
+        outcome: FulfilmentOutcome::Nothing,
+    };
+    UsageRecord { fulfilment: Some(f), ..r }
+}
+
+#[test]
+fn aggregate_judge_shares_a_row_only_on_the_same_agent_and_model() {
+    let same = judged(record(1, 100), "claude", Some("claude-opus-5-5"), Some(7), Some(0.01));
+    let other = judged(record(2, 100), "claude", Some("claude-haiku-5"), Some(7), Some(0.01));
+    let r = report(&[same, other], By::Model, Range::ALL);
+    let rows: Vec<_> = r.rows.iter().map(|row| (row.key.clone().unwrap_or_default(), row.turns, row.input)).collect();
+    assert_that!(rows).is_equal_to(vec![("claude-haiku-5".to_owned(), 0, 7), ("claude-opus-5-5".to_owned(), 2, 207)]);
+    let r = report(&[judged(record(1, 100), "judge", Some("claude-opus-5-5"), Some(7), None)], By::Agent, Range::ALL);
+    assert_that!(r.rows.iter().map(|row| (row.key.clone().unwrap_or_default(), row.turns)).collect::<Vec<_>>())
+        .is_equal_to(vec![("claude".to_owned(), 1), ("judge".to_owned(), 0)]);
+}
+
+#[test]
+fn aggregate_judge_never_counts_a_turn() {
+    let r = report(
+        &[judged(record(1, 100), "claude", Some("claude-opus-5-5"), Some(7), Some(0.01))],
+        By::Agent,
+        Range::ALL,
+    );
+    assert_that!((r.rows[0].turns, r.totals.turns)).is_equal_to((1, 1));
+}
+
+#[test]
+fn aggregate_judge_without_tokens_counts_turns_without_tokens() {
+    let r = report(&[judged(record(1, 100), "claude", None, None, Some(0.01))], By::Day, Range::ALL);
+    assert_that!((r.totals.turns, r.totals.turns_without_tokens)).is_equal_to((1, 1));
+}
+
+#[test]
+fn aggregate_judge_known_zero_cost_without_tokens_is_neither_partial_nor_untokened() {
+    let r = report(&[judged(record(1, 100), "judge", None, None, Some(0.0))], By::Agent, Range::ALL);
+    assert_that!((r.totals.turns, r.totals.turns_without_tokens)).is_equal_to((1, 0));
+    assert_that!(r.totals.costs[0].partial).is_false();
+    assert_that!(r.rows.iter().all(|row| row.costs.iter().all(|c| !c.partial))).is_true();
+}
+
+#[test]
+fn aggregate_by_tab_adds_the_judge_cost() {
+    let r = report(&[judged(record(1, 100), "judge", None, Some(7), Some(0.01))], By::Tab, Range::ALL);
+    assert_that!(r.rows.len()).is_equal_to(1);
+    assert_that!(r.rows[0].costs[0].amount).is_close_to(0.05, 1e-9);
+    assert_that!(r.rows[0].costs[0].partial).is_false();
+}
+
+#[test]
+fn aggregate_totals_include_the_judge() {
+    let r = report(&[judged(record(1, 100), "judge", None, Some(7), Some(0.01))], By::Agent, Range::ALL);
+    assert_that!((r.totals.input, r.totals.total, r.totals.turns)).is_equal_to((107, 117, 1));
+    assert_that!(r.totals.costs[0].amount).is_close_to(0.05, 1e-9);
+}
+
+#[test]
+fn aggregate_unknown_judge_cost_stays_unknown() {
+    let r = report(&[judged(record(1, 100), "judge", None, Some(7), None)], By::Agent, Range::ALL);
+    let judge_row = r.rows.iter().find(|row| row.key.as_deref() == Some("judge"));
+    assert_that!(judge_row.map(|row| row.costs.is_empty())).is_equal_to(Some(true));
+    assert_that!(r.totals.costs[0].partial).is_true();
+    let by_day = report(&[judged(record(1, 100), "judge", None, Some(7), None)], By::Day, Range::ALL);
+    assert_that!(by_day.rows[0].costs[0].amount).is_close_to(0.04, 1e-9);
+    assert_that!(by_day.rows[0].costs[0].partial).is_true();
 }

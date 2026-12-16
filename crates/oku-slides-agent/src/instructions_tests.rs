@@ -596,6 +596,7 @@ fn instruction_source_unusable_file_keeps_its_embedded_text(#[case] bytes: Vec<u
 #[case::widgets("widgets.md", |t: &Instructions| Some(t.widgets().to_owned()))]
 #[case::design("design.md", |t: &Instructions| t.design_for(DocumentKind::Deck).map(str::to_owned))]
 #[case::import("import.md", |t: &Instructions| Some(t.import().to_owned()))]
+#[case::fulfilment("fulfilment.md", |t: &Instructions| Some(t.fulfilment().to_owned()))]
 fn instruction_source_each_file_name_replaces_its_text(
     #[case] name: &str,
     #[case] read: fn(&Instructions) -> Option<String>,
@@ -620,6 +621,7 @@ fn embedded_files_covers_every_const() {
         "widgets.md",
         "design.md",
         "import.md",
+        "fulfilment.md",
         "router.md",
         "recap.md",
     ]);
@@ -633,6 +635,7 @@ fn embedded_files_covers_every_const() {
         WIDGETS,
         super::DESIGN,
         IMPORT,
+        super::FULFILMENT,
         super::ROUTER,
         super::RECAP,
     ];

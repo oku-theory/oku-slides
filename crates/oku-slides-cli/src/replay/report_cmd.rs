@@ -103,6 +103,7 @@ fn print_comparison(out: &mut Out<'_>, comparison: &Comparison, target: &Path) -
             out.line("cli-replay-compare-routes", &route_args(&row))?;
         }
         let (cache_key, cache) = cache_line(&row);
+        let fulfilment = row.fulfilment.as_ref().map(|f| f.args(&row.agent).map(|(k, v)| (k, v.into())));
         out.line(
             "cli-replay-compare-row",
             &[
@@ -116,6 +117,9 @@ fn print_comparison(out: &mut Out<'_>, comparison: &Comparison, target: &Path) -
             ],
         )?;
         out.line(cache_key, &cache)?;
+        if let Some(args) = fulfilment {
+            out.line("replay-report-fulfilment", &args)?;
+        }
     }
     out.line("cli-replay-compared", &[("path", target.display().to_string().into())])?;
     Ok(())

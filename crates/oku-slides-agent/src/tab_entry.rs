@@ -16,6 +16,7 @@ use tokio::sync::{broadcast, mpsc};
 use tokio_util::sync::CancellationToken;
 
 use crate::after_turn::AfterTx;
+use crate::fulfilment::Fulfilment;
 use crate::instructions::InstructionSource;
 use crate::keeper::{Keep, Keeper};
 use crate::routing::Routing;
@@ -167,6 +168,8 @@ pub(crate) struct TabPorts {
     pub reader: Option<crate::reader::ReaderTx>,
     /// What routes the tab's turns; `None` when both targets are the same.
     pub routing: Option<Routing>,
+    /// The fulfilment judge of deck turns; `None` without one.
+    pub fulfilment: Option<Fulfilment>,
 }
 
 /// A started tab; dropping it stops its agent and its tools.
@@ -217,6 +220,7 @@ impl TabEntry {
             after: ports.after,
             prompt_limits: platform.settings.paste.prompt_limits(),
             routing: ports.routing,
+            fulfilment: ports.fulfilment,
             instructions: InstructionSource::Files {
                 storage: platform.storage.clone(),
                 dir: platform.settings.paths.instructions(),
@@ -379,6 +383,8 @@ struct Agent {
     instructions: InstructionSource,
     /// What routes the tab's turns.
     routing: Option<Routing>,
+    /// The fulfilment judge of its deck turns.
+    fulfilment: Option<Fulfilment>,
 }
 
 impl Agent {
@@ -498,6 +504,7 @@ impl Agent {
             kind,
             after: Some(self.after),
             routing: self.routing,
+            fulfilment: self.fulfilment,
         };
         let agent = AgentHandle::from_parts(parts);
         // Subscribed before the first command: no event of the agent is lost.

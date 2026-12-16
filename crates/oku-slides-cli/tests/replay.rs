@@ -839,3 +839,41 @@ fn replay_train_planted_evidence_folder_is_refused_not_merged() {
     let design = fs::read_to_string(s.dir.join("scn/train/variant-01/instructions/design.md")).unwrap_or_default();
     assert_that!(design.contains("Prefer one idea per slide.")).is_false();
 }
+
+#[test]
+#[ignore = "needs OKU_FAKE_AGENT, run by just replay-smoke"]
+fn replay_fulfilment_judge_records_found_nothing_and_failed() {
+    let s = setup("replay-fulfilment", "fake-agent-judged.json");
+    // Each request has several sentences: only those are judged (the review's gate).
+    let body = "name = \"judged\"\nlocale = \"en\"\n\n\
+        [[steps]]\nid = 1\nprompt = \"Create a title slide. Add our logo on it.\"\n\n\
+        [[steps]]\nid = 2\nprompt = \"Add a slide comparing the two options. Use two columns.\"\n\n\
+        [[steps]]\nid = 3\nprompt = \"Put the logo on every slide. Keep the footer.\"\n";
+    let scn = scenario(&s.dir, Some(body));
+    let out = replay(&s, &[arg(&scn), "--fulfilment-judge", "fake-confined"]);
+    assert_success("replay run", &out, &[]);
+    let run = agent_dir(&s.dir.join("scn/runs"));
+    let record = json(&run.join("run.json"));
+    assert_that!(record["meta"]["fulfilment_judge"]).is_equal_to(Value::from("fake-confined"));
+    let outcomes: Vec<Value> = record["steps"]
+        .as_array()
+        .unwrap_or_else(|| panic!("steps in {record}"))
+        .iter()
+        .map(|step| step["fulfilment"]["outcomes"].clone())
+        .collect();
+    println!("fulfilment outcomes per step: {outcomes:?}");
+    let found = serde_json::json!([{ "found": 1 }]);
+    let nothing = serde_json::json!(["nothing"]);
+    let failed = serde_json::json!([{ "failed": "invalid" }]);
+    assert_that!(outcomes).is_equal_to(vec![found, nothing, failed]);
+    // The judge's cost is the step's own, apart from the agent's: unknown on the failed step.
+    assert_that!(record["steps"][0]["fulfilment"]["cost_usd"].as_f64()).is_some();
+    assert_that!(record["steps"][2]["fulfilment"]["cost_usd"].is_null()).is_true();
+    // Without the flag the judge is off, even with the confined preset the settings could name.
+    let off_dir = s.dir.join("off");
+    let off = replay(&s, &[arg(&scn), "--out", arg(&off_dir)]);
+    assert_success("replay run", &off, &[]);
+    let record = json(&agent_dir(&off_dir).join("run.json"));
+    assert_that!(record["meta"].get("fulfilment_judge").is_none()).is_true();
+    assert_that!(record["steps"][0].get("fulfilment").is_none()).is_true();
+}

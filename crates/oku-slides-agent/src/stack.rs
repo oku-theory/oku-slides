@@ -20,6 +20,8 @@ use crate::agent_command::{AgentCommand, MAX_DRAFT_BYTES, MAX_ORIGIN_BYTES};
 use crate::choice::AgentChoice;
 use crate::command_error::{CommandError, DraftTooLongSnafu, NoAgentSnafu, OriginTooLongSnafu};
 use crate::drafts_port::{Starter, StarterParts};
+use crate::fulfilment::Fulfilment;
+use crate::instructions::InstructionSource;
 use crate::keeper::{Keep, Keeper};
 use crate::page_reports::{PageContext, PageReports, ReportFrom};
 use crate::routing::Routing;
@@ -38,6 +40,20 @@ const TUNE_PROMPT: &str = "agent-tune-prompt";
 
 /// Attente de l'arrêt de l'agent ACP à la fin de l'app (`Stack::shutdown`).
 const SHUTDOWN_WITHIN: Duration = Duration::from_secs(2);
+
+/// The settings' fulfilment judge, its system prompt read now; `None` without one.
+///
+/// Read on a thread of its own: `Storage` blocks, and the stack may start on an async thread.
+fn fulfilment_judge(platform: &Platform) -> Option<Fulfilment> {
+    platform.settings.agent.fulfilment_judge()?;
+    let source =
+        InstructionSource::Files { storage: platform.storage.clone(), dir: platform.settings.paths.instructions() };
+    let Ok(instructions) = std::thread::scope(|s| s.spawn(|| source.load()).join()) else {
+        tracing::error!("fulfilment judge: reading its instructions panicked, not started");
+        return None;
+    };
+    Fulfilment::from_settings(platform, &instructions)
+}
 
 /// The host's dictation and read-aloud voice, both optional, for [`Stack::start`].
 #[derive(Debug, Clone, Default)]
@@ -60,6 +76,8 @@ pub struct Stack {
     simple: Option<Link>,
     /// The turn router, when the targets differ.
     router: Option<Router>,
+    /// The fulfilment judge, when the settings name one; its link stopped with the stack.
+    fulfilment: Option<Fulfilment>,
     /// Starts the tabs' entries, and prefills and pages them for the tab port.
     starter: Arc<Starter>,
     pub(crate) platform: Platform,
@@ -107,6 +125,8 @@ impl Stack {
         let routing = Routing::from_settings(platform, &link);
         let simple = routing.as_ref().map(|r| r.simple.clone()).filter(|s| !s.shares(&link));
         let router = routing.as_ref().map(|r| r.router.clone());
+        // One judge for every tab: a settings change rebuilds the stack, which re-arms it.
+        let fulfilment = fulfilment_judge(platform);
         let (out_tx, out_rx) = mpsc::unbounded_channel();
         let choice = Arc::new(AgentChoice::new(platform, link.clone()));
         let voice = AppVoice::new(stt.clone(), speaker.clone(), choice.clone());
@@ -135,6 +155,7 @@ impl Stack {
                 table: table.clone(),
                 reader,
                 routing,
+                fulfilment: fulfilment.clone(),
             });
             Self {
                 speaker,
@@ -146,6 +167,7 @@ impl Stack {
                 link,
                 simple,
                 router,
+                fulfilment,
                 starter,
                 platform: platform.clone(),
                 rt,
@@ -458,6 +480,13 @@ impl Stack {
         self.router.clone()
     }
 
+    /// The fulfilment judge every tab shares; `None` without one (tests only).
+    #[cfg(any(test, feature = "test-support"))]
+    #[must_use]
+    pub fn fulfilment(&self) -> Option<&Fulfilment> {
+        self.fulfilment.as_ref()
+    }
+
     /// Why no agent can serve a turn, localized; `None` if one seems usable.
     ///
     /// The complex agent's reason (its program not found, else the recent failure of its last
@@ -530,10 +559,17 @@ impl Stack {
         if tokio::time::timeout(SHUTDOWN_WITHIN, flushed).await.is_err() {
             tracing::warn!("conversations de l'agent pas toutes écrites à temps");
         }
-        match &self.simple {
-            Some(simple) => drop(tokio::join!(self.link.shutdown(SHUTDOWN_WITHIN), simple.shutdown(SHUTDOWN_WITHIN))),
-            None => self.link.shutdown(SHUTDOWN_WITHIN).await,
-        }
+        let simple = async {
+            if let Some(simple) = &self.simple {
+                simple.shutdown(SHUTDOWN_WITHIN).await;
+            }
+        };
+        let judge = async {
+            if let Some(judge) = &self.fulfilment {
+                judge.link().shutdown(SHUTDOWN_WITHIN).await;
+            }
+        };
+        tokio::join!(self.link.shutdown(SHUTDOWN_WITHIN), simple, judge);
     }
 
     /// Ce que voit une vue d'un onglet sans agent démarré.

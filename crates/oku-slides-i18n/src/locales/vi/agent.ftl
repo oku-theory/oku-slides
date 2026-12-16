@@ -26,6 +26,7 @@ agent-surface-variants = Các biến thể
 agent-surface-permission-always = vĩnh viễn
 agent-surface-permission-title = Tác nhân AI xin một quyền
 agent-surface-permission-guides = Lượt này bao gồm hướng dẫn đã nhận của { $names }.
+agent-fulfilment-checking = Đang kiểm tra yêu cầu…
 agent-undo-turn = Tác nhân AI: { $text }
 
 agent-tools-unavailable = Không thể khởi động các công cụ của tác nhân AI.
@@ -233,3 +234,4 @@ agent-settings-target-unknown-preset = Thiết lập agent.{ $side } = { $target
 agent-settings-target-malformed = Thiết lập agent.{ $side } = { $target } phải là một tác nhân AI, hoặc tác nhân:mô hình, không có phần nào để trống
 agent-settings-router-threshold-out-of-range = Cài đặt agent.router_threshold = { $value } phải nằm trong khoảng mở từ 0 đến 1
 agent-settings-preset-launch = Tác nhân AI [agent.presets.{ $id }] cần có command
+agent-settings-fulfilment-judge-unconfined = Cài đặt agent.fulfilment_judge phải chỉ đến một tác nhân AI trong [agent.presets] có khai báo confine

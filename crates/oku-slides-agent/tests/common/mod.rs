@@ -7,7 +7,7 @@ mod stack;
 
 #[allow(unused_imports, reason = "each test file uses only some of the stack builders")]
 pub use stack::{
-    TestStack, stack_resumed, stack_resumed_from, stack_routed, stack_with_command, stack_with_sink,
+    TestStack, stack_resumed, stack_resumed_from, stack_routed, stack_with_command, stack_with_judge, stack_with_sink,
     stack_with_sink_and_log, stack_with_speaker,
 };
 
@@ -18,7 +18,7 @@ use std::time::Duration;
 
 use oku_slides_agent::{AgentEvent, AgentHandle, AgentState, Keeper, Launch, Link, ToolsAccess, agent_fingerprint};
 use oku_slides_mcp::{Applied, SettingsPort, SurfaceHub, ToolServer, Tools};
-use oku_slides_platform::config::{AgentPreset, Target};
+use oku_slides_platform::config::{AgentPreset, Confinement, Target};
 use oku_slides_session::agent::turn_view::{TurnState, TurnView, turn_surface};
 use oku_slides_session::agent::{AgentWorkspace, FocusSource, FocusedTab, Surface, TabSession};
 use oku_slides_session::{Fonts, Platform, Session, Settings};
@@ -242,7 +242,7 @@ pub async fn start_routed_ready_within(
 }
 
 /// The fake agent's launch over `script` (written to `name`), logging to `log`, run in `process`.
-fn fake_launch(
+pub fn fake_launch(
     dir: &Path,
     (script, name): (&Value, &str),
     (log, process): (&Path, &str),

@@ -16,18 +16,22 @@ use agent_client_protocol::schema::v1::{
 };
 use agent_client_protocol::{Agent, Client, ConnectionTo};
 use oku_slides_mcp::SurfaceHub;
+use oku_slides_platform::config::Target;
 use oku_slides_platform::storage::Storage;
+use oku_slides_session::Platform;
 use sha2::{Digest, Sha256};
 use snafu::IntoError;
 use tokio::process::Child;
-use tokio::sync::{Mutex, broadcast, oneshot};
+use tokio::sync::{Mutex, broadcast, mpsc, oneshot};
 use tokio_util::compat::{TokioAsyncReadCompatExt, TokioAsyncWriteCompatExt};
 use tokio_util::sync::CancellationToken;
 
+use crate::choice::AgentChoice;
 use crate::error::{
     AgentError, NoHttpSnafu, NotFoundSnafu, ProcessDirSnafu, ProcessDirTaskSnafu, SpawnSnafu, StoppedSnafu, Unusable,
 };
 use crate::events::from_update;
+use crate::fulfilment_route::{FulfilmentRoute, FulfilmentUpdate};
 use crate::permission::choice;
 use crate::session_model::{ModelBoard, model_options};
 use crate::stderr_tail::{StderrTail, forward};
@@ -81,12 +85,21 @@ const SIMPLE_ROLE: &str = "simple";
 
 /// Où livrer ce qui arrive pour une session : le fil et les surfaces de son onglet.
 #[derive(Debug, Clone)]
-pub(crate) struct Route {
+pub(crate) struct TabRoute {
     pub events: broadcast::Sender<AgentEvent>,
     pub hub: Arc<SurfaceHub>,
     /// Session reprise par `session/load` dont le premier `session/prompt` n'est pas parti :
     /// ce qui rejoue l'historique est ignoré (voir [`is_replay`]).
     pub replaying: Arc<AtomicBool>,
+}
+
+/// Where a session's traffic goes.
+#[derive(Debug, Clone)]
+pub(crate) enum Route {
+    /// A tab's session.
+    Tab(TabRoute),
+    /// A fulfilment judge's session: never replayed, no turn, no hub.
+    Fulfilment(FulfilmentRoute),
 }
 
 /// Une mise à jour qui rejoue l'historique d'une session (`session/load`).
@@ -186,6 +199,21 @@ impl Link {
     #[must_use]
     pub fn for_preset(preset: &str, launch: Launch, model: Option<String>, storage: Storage) -> Self {
         Self::build(Some(preset.to_owned()), launch, model, storage)
+    }
+
+    /// The link of `target`'s preset with a process folder of its own, `process_dir` under the
+    /// data folder: two agents may run at once. `None`, logged, when the target names no preset.
+    pub(crate) fn own(platform: &Platform, target: &Target, process_dir: &str) -> Option<Link> {
+        // The settings check each target names a preset: this is only a guard.
+        let Some(preset) = platform.settings.agent.preset(&target.preset) else {
+            tracing::warn!(preset = %target.preset, "agent: the target names no preset, not started");
+            return None;
+        };
+        let launch = Launch {
+            process_dir: platform.settings.paths.data().join(process_dir),
+            ..AgentChoice::launch_of(preset, platform)
+        };
+        Some(Self::for_preset(&target.preset, launch, target.model.clone(), platform.storage.clone()))
     }
 
     fn build(preset: Option<String>, launch: Launch, model: Option<String>, storage: Storage) -> Self {
@@ -347,9 +375,29 @@ impl Link {
     pub(crate) fn prompting(&self, generation: u64, id: &SessionId) {
         if let Some(route) =
             self.inner.routes.lock().unwrap_or_else(PoisonError::into_inner).get(&(generation, id.clone()))
+            && let Route::Tab(tab) = route
         {
-            route.replaying.store(false, Ordering::Release);
+            tab.replaying.store(false, Ordering::Release);
         }
+    }
+
+    /// Routes judge session `id` of launch `generation` to the receiver returned.
+    pub(crate) fn watch_fulfilment(&self, generation: u64, id: SessionId) -> mpsc::UnboundedReceiver<FulfilmentUpdate> {
+        let (route, rx) = FulfilmentRoute::new();
+        self.route(generation, id, Route::Fulfilment(route));
+        rx
+    }
+
+    /// Hands `n` to its route as if launch `generation` sent it.
+    #[cfg(test)]
+    pub(crate) fn notify(&self, generation: u64, n: SessionNotification) {
+        on_notification(&self.inner.routes, &self.inner.models, &self.inner.usage, generation, n);
+    }
+
+    /// Whether session `id` of launch `generation` is routed.
+    #[cfg(test)]
+    pub(crate) fn routed(&self, generation: u64, id: &SessionId) -> bool {
+        self.inner.routes.lock().unwrap_or_else(PoisonError::into_inner).contains_key(&(generation, id.clone()))
     }
 
     /// Oublie la session `id` du lancement `generation` : ce qui arrive encore
@@ -423,16 +471,31 @@ impl Link {
             closed: CancellationToken::new(),
             generation,
         };
-        let serving = tokio::spawn(serving.run(transport, child, ready_tx));
+        // Until the handshake answers, a dropped launch (a judgement past its deadline) or a failed
+        // one drops the task, and the subprocess with it (`kill_on_drop`): never an orphan agent.
+        let mut serving = AbortOnDrop(Some(tokio::spawn(serving.run(transport, child, ready_tx)).abort_handle()));
         match tokio::time::timeout(ready_within, ready_rx).await {
-            Ok(Ok(ready)) => ready,
+            Ok(Ok(Ok(live))) => {
+                serving.0 = None;
+                Ok(live)
+            }
+            Ok(Ok(Err(e))) => Err(e),
             Ok(Err(_)) => Err(StoppedSnafu { message: "connection ended before handshake".to_owned() }.build().into()),
             Err(_) => {
-                // Lâcher la tâche lâche le sous-processus (`kill_on_drop`) et libère `connect`.
-                serving.abort();
                 tracing::warn!(command = %command, generation, "agent pas prêt à temps");
                 Err(StoppedSnafu { message: "not ready in time".to_owned() }.build().into())
             }
+        }
+    }
+}
+
+/// Aborts a launch's serving task when dropped, unless taken out.
+struct AbortOnDrop(Option<tokio::task::AbortHandle>);
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        if let Some(task) = self.0.take() {
+            task.abort();
         }
     }
 }
@@ -445,12 +508,12 @@ impl Link {
 /// `models`, and its cost to `usage`, in or out of a turn, unless replayed.
 fn on_notification(routes: &Routes, models: &ModelBoard, usage: &UsageBoard, generation: u64, n: SessionNotification) {
     tracing::trace!(?n, "acp");
-    let route = routes
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .get(&(generation, n.session_id.clone()))
-        .map(|r| (r.events.clone(), r.hub.clone(), r.replaying.load(Ordering::Acquire)));
-    let replaying = route.as_ref().map(|r| r.2);
+    let route = routes.lock().unwrap_or_else(PoisonError::into_inner).get(&(generation, n.session_id.clone())).cloned();
+    // A judge session is never replayed: what it tells always counts.
+    let replaying = route.as_ref().map(|r| match r {
+        Route::Tab(tab) => tab.replaying.load(Ordering::Acquire),
+        Route::Fulfilment(_) => false,
+    });
     match &n.update {
         SessionUpdate::ConfigOptionUpdate(update) => {
             if tells(replaying, &n.session_id, "options") {
@@ -467,10 +530,11 @@ fn on_notification(routes: &Routes, models: &ModelBoard, usage: &UsageBoard, gen
         _ => {}
     }
     match route {
-        Some((_, _, true)) if is_replay(&n.update) => {
+        Some(Route::Fulfilment(judge)) => judge.deliver(&n.update),
+        Some(Route::Tab(_)) if replaying == Some(true) && is_replay(&n.update) => {
             tracing::debug!(session = ?n.session_id, "rejeu après session/load : ignoré");
         }
-        Some((events, hub, _)) => {
+        Some(Route::Tab(TabRoute { events, hub, .. })) => {
             if let Some(turn) = hub.turn() {
                 if let Some(event) = from_update(turn, n.update) {
                     let _ = events.send(event);
@@ -521,18 +585,24 @@ impl Serving {
                 {
                     let routes = routes.clone();
                     async move |req: RequestPermissionRequest, responder, cx: ConnectionTo<Agent>| {
-                        let hub = routes
+                        let route = routes
                             .lock()
                             .unwrap_or_else(PoisonError::into_inner)
                             .get(&(generation, req.session_id.clone()))
-                            .map(|r| r.hub.clone());
+                            .cloned();
                         // Attendre l'utilisateur hors de la boucle de réception.
                         cx.spawn(async move {
-                            let outcome = if let Some(hub) = hub {
-                                permission(&hub, &req).await
-                            } else {
-                                tracing::debug!(session = ?req.session_id, "permission d'une session inconnue");
-                                RequestPermissionOutcome::Cancelled
+                            let outcome = match route {
+                                Some(Route::Tab(tab)) => permission(&tab.hub, &req).await,
+                                // A judge has no tool: never asked of the user, and its judgement fails.
+                                Some(Route::Fulfilment(judge)) => {
+                                    judge.tool_call();
+                                    RequestPermissionOutcome::Cancelled
+                                }
+                                None => {
+                                    tracing::debug!(session = ?req.session_id, "permission d'une session inconnue");
+                                    RequestPermissionOutcome::Cancelled
+                                }
                             };
                             responder.respond(RequestPermissionResponse::new(outcome))
                         })

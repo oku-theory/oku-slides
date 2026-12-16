@@ -153,6 +153,13 @@ pub async fn stack_routed(script: Value) -> TestStack {
     build_stack_with(script, &["t-1"], First::Fixture, options).await.0
 }
 
+/// A stack on `tabs` whose fulfilment judge is `faux` too (a confined preset), in its own process.
+pub async fn stack_with_judge(script: Value, tabs: &[&str]) -> (TestStack, Relayed, PathBuf) {
+    let options = Options { judge: true, ..Options::default() };
+    let (stack, seen, log, _) = build_stack_with(script, tabs, First::Fixture, options).await;
+    (stack, seen, log)
+}
+
 /// A test stack; `t-1`'s session is born as `first` says. Also returns its resume folder.
 async fn build_stack(script: Value, tabs: &[&str], first: First) -> (TestStack, Relayed, PathBuf, PathBuf) {
     build_stack_with(script, tabs, first, Options::default()).await
@@ -167,6 +174,8 @@ struct Options {
     speaker: Option<oku_slides_stt::Speaker>,
     /// The simple target's model on `faux`; `None`: both targets are `faux`, turns not routed.
     simple_model: Option<String>,
+    /// `faux` is also the fulfilment judge.
+    judge: bool,
 }
 
 /// The fake agent's arguments on `script`, logging into `log`.
@@ -181,7 +190,7 @@ async fn build_stack_with(
     first: First,
     options: Options,
 ) -> (TestStack, Relayed, PathBuf, PathBuf) {
-    let Options { command: active, speaker, simple_model } = options;
+    let Options { command: active, speaker, simple_model, judge } = options;
     let dir = test_dir("oku-slides-stack-");
     let (script_path, log) = (dir.path().join("script.json"), dir.path().join("log.jsonl"));
     let data = dir.path().to_owned();
@@ -205,12 +214,15 @@ async fn build_stack_with(
         // Never the real Documents folder: decks without a file stay here.
         settings.paths.decks = settings.paths.data.as_ref().map(|d| d.join("decks"));
         settings.i18n.locale = Some("fr".into());
-        let preset = AgentPreset::new("Faux", active, args);
+        let preset = AgentPreset::new("Faux", active, args).with_confine(Confinement::ClaudeCode);
         let agent = &mut settings.agent;
         agent.insert_preset("faux", preset).unwrap_or_else(|e| panic!("faux agent: {e}"));
         agent
             .set_targets(Target::new("faux", simple_model), Target::new("faux", None))
             .unwrap_or_else(|e| panic!("faux agent: {e}"));
+        if judge {
+            agent.set_fulfilment_judge(Some(Target::new("faux", None))).unwrap_or_else(|e| panic!("judge: {e}"));
+        }
         let platform = Platform::with_settings(settings).unwrap_or_else(|e| panic!("platform: {e}"));
         let fixture = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/roadmap.json"));
         let new = || Session::new(Fonts::default(), &platform).unwrap_or_else(|e| panic!("session: {e}"));

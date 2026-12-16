@@ -77,6 +77,7 @@ pub(crate) fn record(final_judged: Option<Judged>) -> RunRecord {
             variant_sha256: None,
             packs_updated: false,
             adopted: Vec::new(),
+            fulfilment_judge: None,
         },
         steps: vec![StepRecord {
             id: 2,
@@ -99,6 +100,7 @@ pub(crate) fn record(final_judged: Option<Judged>) -> RunRecord {
             lint: None,
             lint_blocking: None,
             cache: None,
+            fulfilment: None,
         }],
         final_judged,
     }

@@ -99,6 +99,7 @@ async fn fixture(known: bool) -> Fixture {
         table: Arc::default(),
         reader: None,
         routing: None,
+        fulfilment: None,
     });
     Fixture { starter, rx, launched, platform, _dir: dir }
 }
