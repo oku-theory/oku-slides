@@ -106,6 +106,19 @@ impl Session {
     /// sources budget is refused before the merge itself changes anything (`SourcesOverBudget`);
     /// the widget session ends first.
     pub(crate) fn absorb(&mut self, theirs: SourceBundle, file: &str, on_save: bool) -> Result<MergeReport> {
+        let merged = self.absorb_into(theirs, file, on_save);
+        // What the other copy brought is no change of an open agent turn (t-2247), even when a
+        // later step failed: the merge itself is kept. A merge that imported no change rebases
+        // nothing, which would drop the agent's own edits from the checks. The deck generation
+        // cannot tell: every merge replaces the view, an equal deck included.
+        if !matches!(&merged, Ok(report) if report.changes == 0) {
+            self.rebase_turn_text();
+        }
+        merged
+    }
+
+    /// [`Session::absorb`] without the turn's text baseline.
+    fn absorb_into(&mut self, theirs: SourceBundle, file: &str, on_save: bool) -> Result<MergeReport> {
         // Le deck reçoit un autre état : la séance des widgets finit (`Save` compris).
         self.end_widget_session();
         let count = |s: &SourceBundle| (s.fonts.len(), s.assets.len(), s.packs.len(), s.themes.len());

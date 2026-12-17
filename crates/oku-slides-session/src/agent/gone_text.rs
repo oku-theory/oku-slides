@@ -3,14 +3,18 @@
 //! The salient tokens of the deck's text at turn start (names, dates, numbers) that the deck no
 //! longer holds anywhere at the end, and that the request does not mention. The text of a slide
 //! the turn removed (deleted, or merged away: its id is gone) is left out: it left with the slide,
-//! by the turn's decision; a token a kept slide lost still counts (t-2195). Deterministic: the
+//! by the turn's decision; a token a kept slide lost still counts (t-2195). Blind spot: a slide the
+//! turn rebuilt under a new id (delete and add) counts as removed, so the text it dropped goes
+//! unseen; only a slide that keeps its id is compared. Deterministic: the
 //! same two texts and request give the same tokens, in reading order.
 //!
 //! A token is salient when it is a number (two characters or more, one a digit: `2026`, `12`,
 //! `Q3`) or a capitalized word (two letters or more) that is not the first word of a sentence,
 //! is on a line of at most [`LABEL_WORDS`] words (a byline, a label, a short title), or has
-//! another capital past its first letter (`SNCF`, `McKinsey`). A plain capitalized word opening a
-//! sentence is not told from a common word: the check is language-blind, without word lists.
+//! a name shape: mixed cases (`McKinsey`), or an all-caps acronym of at most [`ACRONYM_LETTERS`]
+//! letters on a line with lowercase letters (`SNCF`). A plain capitalized word opening a sentence,
+//! and an all-caps one of more letters (`IMPORTANT`), are not told from a common word: the check is
+//! language-blind, without word lists. A short all-caps lead (`NOTE`) still passes as an acronym.
 //! Scripts without capitals only count through their numbers. A word is matched as a whole word,
 //! ignoring case and accents; a token the request spells (or the deck still holds, wherever) is
 //! no loss.
@@ -28,6 +32,8 @@ pub(crate) const MAX_TOKENS: usize = 8;
 const TOKEN_CHARS: usize = 40;
 /// A line of at most this many words is a label or a name: its first word counts too.
 const LABEL_WORDS: usize = 4;
+/// An all-caps word of at most this many letters, opening a sentence, may be an acronym.
+const ACRONYM_LETTERS: usize = 5;
 
 /// What a turn took out of the deck, unasked.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -91,12 +97,13 @@ fn salient<'a>(lines: impl Iterator<Item = &'a String>) -> Vec<String> {
 fn tokens_of(line: &str) -> Vec<String> {
     let words: Vec<&str> = line.split_whitespace().collect();
     let label = words.len() <= LABEL_WORDS;
+    let lower = line.chars().any(char::is_lowercase);
     let mut sentence_start = true;
     let mut out = Vec::new();
     for word in words {
         let starts = std::mem::replace(&mut sentence_start, word.ends_with(['.', '!', '?', '…']));
         let token = bare(word);
-        if is_number(token) || (is_name(token) && (label || !starts || name_shaped(token))) {
+        if is_number(token) || (is_name(token) && (label || !starts || name_shaped(token, lower))) {
             out.push(token.to_owned());
         }
     }
@@ -119,9 +126,16 @@ pub(super) fn is_name(token: &str) -> bool {
     token.chars().next().is_some_and(char::is_uppercase) && token.chars().filter(|c| c.is_alphabetic()).count() >= 2
 }
 
-/// A capital past the first letter: an acronym (`SNCF`) or a name like `McKinsey`.
-fn name_shaped(token: &str) -> bool {
-    token.chars().skip(1).any(char::is_uppercase)
+/// A name or an acronym, whatever its place in a sentence: it mixes cases (`McKinsey`), or it is
+/// all capitals of at most [`ACRONYM_LETTERS`] letters (`SNCF`) on a line that has lowercase
+/// letters (`lower`). A longer all-caps word (`IMPORTANT`), or one among capitals only, is a
+/// style, not a name. A short one (`NOTE`) is not told from an acronym.
+fn name_shaped(token: &str, lower: bool) -> bool {
+    let inner_capital = token.chars().skip(1).any(char::is_uppercase);
+    if token.chars().any(char::is_lowercase) {
+        return inner_capital;
+    }
+    inner_capital && lower && token.chars().filter(|c| c.is_alphabetic()).count() <= ACRONYM_LETTERS
 }
 
 #[cfg(test)]

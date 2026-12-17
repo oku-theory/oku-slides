@@ -295,7 +295,7 @@ async fn judging(
 /// The open turn's request and outline for the judge, read off the async thread.
 async fn fulfilment_input(ctx: &Ctx) -> Option<FulfilmentInput> {
     let tab = ctx.tab.clone();
-    match tokio::task::spawn_blocking(move || tab.with(|s| s.fulfilment_input())).await {
+    match tokio::task::spawn_blocking(move || tab.with(oku_slides_session::Session::fulfilment_input)).await {
         Ok(Ok(input)) => input,
         Ok(Err(e)) => {
             tracing::warn!(error = %e.one_line(), "fulfilment input not built: tab session not found");

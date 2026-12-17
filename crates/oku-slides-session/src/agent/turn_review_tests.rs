@@ -293,19 +293,73 @@ fn turn_baseline_is_taken_again_when_the_deck_comes_back_mid_turn() {
     assert_that!(notes[0]).does_not_contain("Durand");
 }
 
+/// Whether the text kept between turns is the one `s`'s deck reads now.
+fn idle_for(s: &Session) -> bool {
+    let key = s.deck_text_key();
+    s.turn_text.idle.as_ref().is_some_and(|r| r.key.same(&key))
+}
+
+/// A copy of `s`'s deck, as another peer's, with the title of slide `index` set to `title`.
+fn peer_retitled(s: &Session, index: usize, title: &str) -> oku_slides_core::SourceBundle {
+    let files = s.bases.files();
+    let zip = s.doc.sources.to_zip_bases(false, Some(&files)).unwrap();
+    let (mut theirs, _) =
+        oku_slides_core::SourceBundle::from_zip_bases(&zip, s.source_limits, s.registry.clone(), Some(&files)).unwrap();
+    let mut deck = theirs.deck().clone();
+    deck.slides[index].params.set("title", oku_slides_core::ParamValue::Text(title.to_owned()));
+    theirs.apply(deck, "peer", None).unwrap();
+    theirs
+}
+
+/// The notes of the gone-text check in `block`.
+fn gone_notes(block: &str) -> Vec<&str> {
+    bullets(block).into_iter().filter(|l| l.contains("Removed from the deck")).collect()
+}
+
+#[test]
+fn turn_baseline_is_taken_again_when_another_copy_is_merged_mid_turn() {
+    let mut s = session();
+    s.begin_turn(1, "add a slide");
+    // Another peer's copy replaces the title "Contexte" while the turn runs: not the agent's removal.
+    let theirs = peer_retitled(&s, 2, "Autre");
+    s.absorb(theirs, "peer.oku-slides.pdf", false).unwrap();
+    assert_that!(s.deck().slides[2].params.text("title")).is_equal_to(Some("Autre"));
+    let op = Op::AddSlide { index: None, defaults: false, slide: Slide::new("neuve", kinds::essentiel::BLANK) };
+    s.apply("Slide", vec![op], None).unwrap();
+    let block = s.turn_review(oku_slides_i18n::english(), &Judgement::Off).unwrap();
+    assert_that!(gone_notes(&block)).is_empty();
+}
+
+#[test]
+fn turn_baseline_is_kept_when_a_merge_brings_nothing() {
+    let mut s = session();
+    s.begin_turn(1, "retitle");
+    retitle(&mut s, 2, "New");
+    // A copy equal to this deck merges nothing: the agent's retitle stays its own removal.
+    let files = s.bases.files();
+    let zip = s.doc.sources.to_zip_bases(false, Some(&files)).unwrap();
+    let (same, _) =
+        oku_slides_core::SourceBundle::from_zip_bases(&zip, s.source_limits, s.registry.clone(), Some(&files)).unwrap();
+    s.absorb(same, "same.oku-slides.pdf", false).unwrap();
+    let block = s.turn_review(oku_slides_i18n::english(), &Judgement::Off).unwrap();
+    let notes = gone_notes(&block);
+    assert_that!(notes).has_length(1);
+    assert_that!(notes[0]).contains("Contexte");
+}
+
 #[test]
 fn turn_text_of_a_turn_that_left_the_deck_as_is_serves_the_next_turn() {
     let mut s = session();
     s.begin_turn(1, "what is on slide 2?");
     s.end_turn();
-    assert_that!(s.turn_text.idle_for(&s.deck_text_key())).is_true();
+    assert_that!(idle_for(&s)).is_true();
     s.begin_turn(2, "retitle");
     // Taken by the open turn, not read again.
-    assert_that!(s.turn_text.idle_for(&s.deck_text_key())).is_false();
+    assert_that!(idle_for(&s)).is_false();
     retitle(&mut s, 2, "New");
     s.end_turn();
     // The deck moved since the text was read: nothing kept for the next turn.
-    assert_that!(s.turn_text.idle_for(&s.deck_text_key())).is_false();
+    assert_that!(idle_for(&s)).is_false();
 }
 
 #[test]
@@ -315,7 +369,7 @@ fn turn_text_the_review_read_serves_the_next_turn_while_the_deck_stays() {
     retitle(&mut s, 2, "New");
     let _ = s.turn_review(oku_slides_i18n::english(), &Judgement::Off);
     s.end_turn();
-    assert_that!(s.turn_text.idle_for(&s.deck_text_key())).is_true();
+    assert_that!(idle_for(&s)).is_true();
 }
 
 #[rstest]

@@ -12,7 +12,9 @@
 //! The replacement counts only where `old` is gone from the whole field. The other slides that
 //! still hold `old` as whole words (any case or accent) in a field of the same kind (the param's
 //! or column's name) and held it before the turn too, are the ones left behind. The deck's own
-//! params are not slides: they take part in neither side. Deterministic, in reading order.
+//! params are not slides: they take part in neither side. Slides are matched by id: a slide the turn
+//! rebuilt under a new id has no field before, so it is neither a place where the wording was
+//! replaced nor one left behind (a blind spot of the check). Deterministic, in reading order.
 
 use std::collections::{HashMap, HashSet};
 
@@ -90,7 +92,7 @@ pub(crate) fn stale(before: &DeckText, after: &DeckText) -> (Vec<Stale>, usize) 
             }
         }
     }
-    let sides = Sides { before, after, was: &was, is: &is };
+    let sides = Sides { before, after, was, is };
     let kept: Vec<Stale> = found.into_iter().filter_map(|(key, r)| r.left_behind(&key, &sides)).collect();
     let more = kept.len().saturating_sub(MAX_NOTES);
     (kept.into_iter().take(MAX_NOTES).collect(), more)

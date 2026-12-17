@@ -126,6 +126,26 @@ fn gone_a_sentence_start_with_a_name_shape_counts_on_a_long_line() {
 }
 
 #[test]
+fn gone_a_long_all_caps_lead_word_is_a_label_not_a_name() {
+    // IMPORTANT opens a sentence like a plain word would: its capitals are a style, not a name.
+    let before = [Page("s1", LONG, "", &["IMPORTANT check the figures twice before sending the file"])];
+    let after = [Page("s1", LONG, "", &[])];
+    assert_that!(lost(&before, &after, ("x", "x"), "empty the bullet")).is_none();
+}
+
+#[test]
+fn gone_an_all_caps_lead_word_needs_lowercase_elsewhere_on_the_line() {
+    // A short acronym leads a line of ordinary words: a name. Alone among capitals it says nothing.
+    let named = [Page("s1", LONG, "", &["SNCF runs the trains along the coast"])];
+    let shouted = [Page("s1", LONG, "", &["SNCF 2026 AND 2027 FIGURES"])];
+    let after = [Page("s1", LONG, "", &[])];
+    let g = lost(&named, &after, ("x", "x"), "empty the bullet").unwrap();
+    assert_that!(g.tokens).is_equal_to(vec!["SNCF".to_owned()]);
+    let g = lost(&shouted, &after, ("x", "x"), "empty the bullet").unwrap();
+    assert_that!(g.tokens).does_not_contain("SNCF".to_owned());
+}
+
+#[test]
 fn line_is_localized_and_counts_the_tokens_past_the_list() {
     let g = Gone { tokens: vec!["Jane".into(), "2026".into()], more: 0 };
     let fr = Localizer::new(Some("fr"));

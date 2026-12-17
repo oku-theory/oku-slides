@@ -219,6 +219,8 @@ impl Session {
         }
         self.mark_dirty();
         let shown = self.show_received();
+        // The pack's new version is no change of an open agent turn's text (t-2247).
+        self.rebase_turn_text();
         self.persist(true);
         shown.map(|()| Received::Applied)
     }

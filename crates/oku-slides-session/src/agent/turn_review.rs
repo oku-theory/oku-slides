@@ -38,8 +38,16 @@ pub const MULTI_ITEM_CHARS: usize = 150;
 pub(crate) struct TurnBaseline {
     request: String,
     from: Read,
-    /// The text the review read last in this turn, which may still be the deck at its end.
+    /// The text last read in this turn (by the judge's input or the review), still the deck's
+    /// while its key is the deck's: read again only after the deck moves.
     last: Option<Read>,
+}
+
+impl TurnBaseline {
+    /// The text last read in this turn: the baseline's own until the turn reads again.
+    fn latest(&self) -> &DeckText {
+        self.last.as_ref().map_or(&self.from.text, |r| &r.text)
+    }
 }
 
 /// The deck's text the review compares against (t-2195): the open turn's baseline, and between
@@ -55,12 +63,6 @@ impl TurnText {
     /// The open deck turn's baseline.
     pub(crate) fn open(&self) -> Option<&TurnBaseline> {
         self.open.as_ref()
-    }
-
-    /// Whether the text kept between turns is the one `key` reads.
-    #[cfg(test)]
-    pub(crate) fn idle_for(&self, key: &TextKey) -> bool {
-        self.idle.as_ref().is_some_and(|r| r.key.same(key))
     }
 }
 
@@ -215,8 +217,22 @@ impl Session {
         self.turn_text.idle = open.last.into_iter().chain([open.from]).find(|r| r.key.same(&key));
     }
 
+    /// Reads the deck's text for the open turn unless `last` is still the deck's; `None` only
+    /// when no turn is open, `Some` then guaranteeing [`TurnBaseline::latest`] is the deck's.
+    fn refresh_last(&mut self) -> Option<()> {
+        let key = self.deck_text_key();
+        let kept = self.turn_text.open.as_ref()?.last.as_ref().is_some_and(|r| r.key.same(&key));
+        if !kept {
+            let read = self.read_deck_text();
+            self.turn_text.open.as_mut()?.last = Some(read);
+        }
+        Some(())
+    }
+
     /// Takes the open turn's baseline again from the deck as it is now: the user changed the deck
     /// outside deck mode mid-turn (a history restore), which is no change of the agent's (t-2195).
+    /// The agent's own earlier edits in the turn leave the checks too, as the deck now is the
+    /// baseline.
     pub(crate) fn rebase_turn_text(&mut self) {
         if self.turn_text.open.is_none() {
             return;
@@ -230,18 +246,20 @@ impl Session {
 
     /// What the fulfilment judge reads, `Some` exactly when [`Session::turn_review`] would quote
     /// the request without a judge: a deck turn that changed the deck, with a request of several
-    /// items or a text check's note. The deck's text is read once for the gate and the outline.
+    /// items or a text check's note. The deck's text is read once for the gate, the outline and
+    /// the review that follows, while the deck stays.
     #[must_use]
-    pub fn fulfilment_input(&self) -> Option<FulfilmentInput> {
+    pub fn fulfilment_input(&mut self) -> Option<FulfilmentInput> {
         if !matches!(self.mode, Mode::Deck) || !self.turn_changed_deck() {
             return None;
         }
+        self.refresh_last()?;
         let baseline = self.turn_text.open()?;
-        let now = DeckText::of(self.deck(), &self.registry);
-        let request = baseline.request_to_check(&now)?;
+        let now = baseline.latest();
+        let request = baseline.request_to_check(now)?;
         Some(FulfilmentInput {
             request: safe(request, REQUEST_CHARS),
-            outline: fulfilment_outline(self.deck(), &now, &self.registry),
+            outline: fulfilment_outline(self.deck(), now, &self.registry),
             deck_stamp: self.doc.sources.deck_generation(),
         })
     }
@@ -273,10 +291,9 @@ impl Session {
             }
         }
         let unavailable = unavailable.map(|reason| l.tr_with("lint-review-unavailable", &[("reason", reason.into())]));
-        let now = self.turn_text.open().map(|_| self.read_deck_text());
-        let mut extras = match (self.turn_text.open(), &now) {
-            (Some(b), Some(now)) => b.extras(&now.text, l),
-            _ => Extras::default(),
+        let mut extras = match self.refresh_last().and(self.turn_text.open()) {
+            Some(b) => b.extras(b.latest(), l),
+            None => Extras::default(),
         };
         match judged {
             Judgement::Off | Judgement::Failed => {}
@@ -285,10 +302,6 @@ impl Session {
                 extras.request = self.turn_text.open().map(|b| b.request.trim().to_owned()).filter(|r| !r.is_empty());
                 extras.missing = Some(items.clone());
             }
-        }
-        // The text just read serves the next turn if the deck is still this one at the turn's end.
-        if let Some(open) = &mut self.turn_text.open {
-            open.last = now;
         }
         let findings = if unavailable.is_some() { &[] } else { self.lint().unwrap_or_default() };
         review(findings, &issues, self.deck(), l, unavailable, &extras)

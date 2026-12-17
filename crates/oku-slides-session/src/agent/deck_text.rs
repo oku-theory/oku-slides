@@ -7,6 +7,7 @@
 //! through its slide, but the text is the deck's.
 
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use oku_slides_core::{Deck, ParamType, WidgetRegistry};
 use oku_slides_i18n::fold;
@@ -31,10 +32,12 @@ pub(crate) struct SlideText {
 }
 
 /// The text of a deck: its own params, then its slides.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct DeckText {
     pub deck: Vec<Field>,
     pub slides: Vec<SlideText>,
+    /// The slides' lines, indexed on first use ([`DeckText::slide_words`]).
+    index: OnceLock<Words<(usize, usize)>>,
 }
 
 /// The named deck params that hold text a reader sees.
@@ -73,7 +76,7 @@ impl DeckText {
                     .collect(),
             })
             .collect();
-        Self { deck: own.collect(), slides }
+        Self { deck: own.collect(), slides, index: OnceLock::new() }
     }
 
     /// Every field, the deck's first.
@@ -87,17 +90,24 @@ impl DeckText {
     }
 
     /// Every line of the slides (not the deck's own fields), each owned by its slide's and its
-    /// field's positions in [`DeckText::slides`].
-    pub(crate) fn slide_words(&self) -> Words<(usize, usize)> {
-        Words::new(self.slides.iter().enumerate().flat_map(|(i, slide)| {
-            slide.fields.iter().enumerate().flat_map(move |(j, f)| f.lines.iter().map(move |l| ((i, j), l.as_str())))
-        }))
+    /// field's positions in [`DeckText::slides`]. Built once per text, on first use: a text kept
+    /// across the judge's input and the review is indexed once.
+    pub(crate) fn slide_words(&self) -> &Words<(usize, usize)> {
+        self.index.get_or_init(|| {
+            Words::new(self.slides.iter().enumerate().flat_map(|(i, slide)| {
+                slide
+                    .fields
+                    .iter()
+                    .enumerate()
+                    .flat_map(move |(j, f)| f.lines.iter().map(move |l| ((i, j), l.as_str())))
+            }))
+        })
     }
 }
 
 /// Lines [`fold`]ed once and indexed by word, each with its owner: a whole-word lookup
 /// ([`holds`]) reads only the lines holding the needle's first word, not the whole text.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Words<O> {
     lines: Vec<(O, String)>,
     /// Per word (a run of letters and digits), the lines holding it, in order.
