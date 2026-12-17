@@ -222,7 +222,7 @@ impl Fulfilment {
         // No session asked: no prompt reached a model, so the spend is a known zero. After one,
         // the cost is the agent's, unknown when it sent none (never invented).
         let cost = if opened.session_sent { cost } else { Some(no_cost()) };
-        self.settle(outcome);
+        self.settle(&outcome);
         tracing::debug!(?outcome, "fulfilment judged");
         let run = self.run_of(outcome, model, opened.usage.as_ref(), cost);
         JudgeRun { judged: answered.unwrap_or(Judgement::Failed), ..run }
@@ -367,7 +367,7 @@ impl Fulfilment {
     }
 
     /// Counts `outcome` toward giving the judge up.
-    pub(crate) fn settle(&self, outcome: FulfilmentOutcome) {
+    pub(crate) fn settle(&self, outcome: &FulfilmentOutcome) {
         let health = &self.health;
         match outcome {
             FulfilmentOutcome::Found(_) | FulfilmentOutcome::Nothing => health.failures.store(0, Ordering::Release),
@@ -391,6 +391,10 @@ impl Fulfilment {
             FulfilmentOutcome::Failed(
                 FulfilmentFailure::Cut | FulfilmentFailure::Stale | FulfilmentFailure::GivenUp,
             ) => {}
+            // Only a newer app's ledger holds one; this build's judge never settles it.
+            FulfilmentOutcome::Unknown(_) => {
+                tracing::error!(?outcome, "fulfilment judge: outcome unknown to this build");
+            }
         }
     }
 

@@ -36,8 +36,11 @@ pub(crate) struct Pending {
 pub(crate) struct TurnRun {
     /// What happened during the turn, handled next even when the turn failed (t-1823).
     pub pending: Pending,
-    /// The replies' summed token usage, `None` when the agent sent none.
-    pub agent: agent_client_protocol::Result<Option<Usage>>,
+    /// How the agent's replies ended.
+    pub agent: agent_client_protocol::Result<()>,
+    /// The replies' summed token usage, a failed turn's too (the replies it got before failing);
+    /// `None` when the agent sent none.
+    pub usage: Option<Usage>,
     /// The fulfilment judge's usage, whatever the agent's result; `None` when no judge was asked.
     pub fulfilment: Option<FulfilmentUsage>,
 }
@@ -155,7 +158,7 @@ pub(crate) async fn run(
     tracing::debug!(tab = %ctx.tab.tab(), kind = ctx.kind.as_str(), turn, "agent turn starts");
     let mut blocks = match instruction_blocks(texts, ctx.kind, first, tune) {
         Ok(blocks) => blocks,
-        Err(e) => return TurnRun { pending: Pending::default(), agent: Err(e), fulfilment: None },
+        Err(e) => return TurnRun { pending: Pending::default(), agent: Err(e), usage: None, fulfilment: None },
     };
     // What the session missed while another target ran: before the turn's own blocks.
     if let Some(recap) = recap {
@@ -176,6 +179,8 @@ pub(crate) async fn run(
     prompting();
     let mut pending = Pending::default();
     let mut response = reply(ctx, cx, rx, &session, blocks, &mut pending).await;
+    // Summed as the replies come, so a failed review keeps the first reply's (t-2245).
+    let mut usage = response.as_mut().ok().and_then(|r| r.usage.take());
     let mut fulfilment = None;
     // One deck-wide review per turn, outside the reply loop: its own reply ends the turn (t-1974).
     // At most one judgement before it, only for that review.
@@ -184,17 +189,16 @@ pub(crate) async fn run(
         && first.stop_reason == StopReason::EndTurn
         && ctx.kind == DocumentKind::Deck
     {
-        let (judged, usage) = judge(ctx, cx, rx, (turn, &session), &mut pending).await;
-        fulfilment = usage;
+        let (judged, judge_usage) = judge(ctx, rx, turn, &mut pending).await;
+        fulfilment = judge_usage;
         let review = if pending.cut { None } else { turn_review(ctx, &judged).await };
         if let Some(review) = review {
-            let usage = first.usage.clone();
             tracing::debug!(tab = %ctx.tab.tab(), turn, "agent turn: deck review sent");
             let block = vec![ContentBlock::Text(TextContent::new(review))];
-            response = reply(ctx, cx, rx, &session, block, &mut pending).await.map(|mut r| {
-                r.usage = add_usage(usage, r.usage.take());
-                r
-            });
+            response = reply(ctx, cx, rx, &session, block, &mut pending).await;
+            if let Ok(r) = response.as_mut() {
+                usage = add_usage(usage, r.usage.take());
+            }
         }
     }
     ctx.end_turn(turn).await;
@@ -202,25 +206,25 @@ pub(crate) async fn run(
         Ok(response) => response,
         Err(e) => {
             forget_sent_blocks(ctx).await;
-            return TurnRun { pending, agent: Err(e), fulfilment };
+            return TurnRun { pending, agent: Err(e), usage, fulfilment };
         }
     };
     ctx.emit(AgentEvent::TurnEnded { turn, stop: as_text(&response.stop_reason) });
     ctx.emit(AgentEvent::idle());
-    TurnRun { pending, agent: Ok(response.usage), fulfilment }
+    TurnRun { pending, agent: Ok(()), usage, fulfilment }
 }
 
 /// The fulfilment judgement of turn `turn`, and its usage; [`Judgement::Off`] without a judge or
 /// without a request to check, and, its usage recorded, when the judge is given up.
 ///
 /// Shown as one tool call of the turn, settled whatever the end. A command meanwhile stops the
-/// turn as during a reply, and cuts the judgement. A deck that moved while the judge read it makes
+/// turn as during a reply, and cuts the judgement; the main session, idle since its reply, gets
+/// no `session/cancel`. A deck that moved while the judge read it makes
 /// the judgement `Stale`: its findings are dropped.
 async fn judge(
     ctx: &Ctx,
-    cx: &ConnectionTo<Agent>,
     rx: &mut mpsc::UnboundedReceiver<Command>,
-    (turn, session): (u32, &SessionId),
+    turn: u32,
     pending: &mut Pending,
 ) -> (Judgement, Option<FulfilmentUsage>) {
     let Some(judge) = &ctx.fulfilment else { return (Judgement::Off, None) };
@@ -239,7 +243,7 @@ async fn judge(
         input: None,
         output: None,
     });
-    let JudgeRun { judged, mut usage } = judging(ctx, judge, &input, (cx, session), rx, pending).await;
+    let JudgeRun { judged, mut usage } = judging(ctx, judge, &input, rx, pending).await;
     let judged = if pending.cut || !matches!(judged, Judgement::Found(_) | Judgement::Nothing) {
         judged
     } else if deck_moved_since(ctx, input.deck_stamp).await {
@@ -262,12 +266,12 @@ async fn judge(
     (judged, Some(usage))
 }
 
-/// Runs `judge` on `input` while serving the turn's commands; the first one cuts the judgement.
+/// Runs `judge` on `input` while serving the turn's commands, all of them (a cancel after a
+/// prompt clears it, as during a reply); the first one cuts the judgement.
 async fn judging(
     ctx: &Ctx,
     judge: &Fulfilment,
     input: &FulfilmentInput,
-    (cx, session): (&ConnectionTo<Agent>, &SessionId),
     rx: &mut mpsc::UnboundedReceiver<Command>,
     pending: &mut Pending,
 ) -> JudgeRun {
@@ -279,9 +283,9 @@ async fn judging(
         tokio::select! {
             biased;
             run = &mut judgement => break run,
-            cmd = rx.recv(), if open && !pending.cut => {
+            cmd = rx.recv(), if open => {
                 open = cmd.is_some();
-                on_command(ctx, cx, session, cmd, pending);
+                on_command(ctx, None, cmd, pending);
                 token.cancel();
             }
         }
@@ -339,20 +343,28 @@ async fn reply(
             r = &mut request => break r,
             cmd = rx.recv(), if open => {
                 open = cmd.is_some();
-                on_command(ctx, cx, session, cmd, pending);
+                on_command(ctx, Some((cx, session)), cmd, pending);
             }
         }
     }
 }
 
 /// A command received during the turn (`None`: the actor's handle is gone): the first stops the
-/// turn once (`pending.cut`, `session/cancel`), each is kept for after it.
-fn on_command(ctx: &Ctx, cx: &ConnectionTo<Agent>, session: &SessionId, cmd: Option<Command>, pending: &mut Pending) {
+/// turn once (`pending.cut`, and `session/cancel` to `replying`, the session whose reply is
+/// awaited, if any), each is kept for after it.
+fn on_command(
+    ctx: &Ctx,
+    replying: Option<(&ConnectionTo<Agent>, &SessionId)>,
+    cmd: Option<Command>,
+    pending: &mut Pending,
+) {
     if !pending.cut {
         // Its questions too, those still on their way included.
         ctx.hub.cut_turn();
         // Connection over: the turn will fail on its own.
-        if let Err(e) = cx.send_notification(CancelNotification::new(session.clone())) {
+        if let Some((cx, session)) = replying
+            && let Err(e) = cx.send_notification(CancelNotification::new(session.clone()))
+        {
             tracing::debug!(error = %e, "session/cancel not sent");
         }
         pending.cut = true;

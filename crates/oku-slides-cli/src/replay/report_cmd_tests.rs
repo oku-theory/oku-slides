@@ -66,13 +66,15 @@ fn compare_fulfilment_line_says_cost_share_and_outcomes_in_english_and_french() 
         found: 2,
         nothing: 1,
         failed: "1 (timeout 1)".to_owned(),
+        other: 1,
     });
     let Some(f) = r.fulfilment.as_ref() else { panic!("no row") };
     let args: Vec<(&str, FluentValue<'static>)> = f.args(&r.agent).into_iter().map(|(k, v)| (k, v.into())).collect();
     let line = |l: &Localizer| l.tr_with("replay-report-fulfilment", &args);
     let en = line(english());
-    assert_that!(en.as_str()).contains("cost 0.2500 USD (20.0 % of the total, 1 of unknown cost)");
-    assert_that!(en.as_str()).contains("failed 1 (timeout 1)");
+    assert_that!(en.as_str()).contains("cost 0.2500 USD (20.0 % of agent and judge cost, 1 of unknown cost)");
+    assert_that!(en.as_str()).contains("failed 1 (timeout 1), unrecognized 1");
     let fr = line(&Localizer::new(Some("fr")));
-    assert_that!(fr.as_str()).contains("juge de complétude, coût 0.2500 USD (20.0 % du total");
+    assert_that!(fr.as_str()).contains("juge de complétude, coût 0.2500 USD (20.0 % du coût de l’agent et du juge");
+    assert_that!(fr.as_str()).contains("non reconnu 1");
 }

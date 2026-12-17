@@ -484,8 +484,8 @@ fn usage_record_without_fulfilment_reads_as_none() {
 #[case::failed(FulfilmentOutcome::Failed(FulfilmentFailure::ToolCall), r#"{"failed":"tool_call"}"#)]
 #[case::given_up(FulfilmentOutcome::Failed(FulfilmentFailure::GivenUp), r#"{"failed":"given_up"}"#)]
 fn usage_record_fulfilment_round_trips(#[case] outcome: FulfilmentOutcome, #[case] json: &str) {
-    let f = FulfilmentUsage { outcome, ..judge("claude", Some("claude-haiku-5")) };
     assert_that!(serde_json::to_string(&outcome).unwrap_or_default()).is_equal_to(json.to_owned());
+    let f = FulfilmentUsage { outcome, ..judge("claude", Some("claude-haiku-5")) };
     let l = UsageLedger::from_iter([UsageRecord { fulfilment: Some(f.clone()), ..record(1, 1) }]);
     let (back, issues) = UsageLedger::from_jsonl(&l.to_jsonl());
     assert_that!(issues).is_empty();
@@ -564,4 +564,61 @@ fn usage_line_with_a_full_fulfilment_fits_max_line() {
     assert_that!(r.is_valid()).is_true();
     assert_that!(serde_json::to_vec(&r).map_or(usize::MAX, |v| v.len())).is_less_than_or_equal_to(MAX_LINE);
     assert_that!(UsageLedger::from_iter([r]).len()).is_equal_to(1);
+}
+
+/// A record line of turn 1 whose judge outcome is the JSON `outcome`.
+fn judged_line(outcome: &str) -> String {
+    let line = serde_json::to_string(&UsageRecord { fulfilment: Some(judge("claude", None)), ..record(1, 1) })
+        .unwrap_or_default();
+    assert_that!(line.as_str()).contains(r#""outcome":"nothing""#);
+    line.replace(r#""outcome":"nothing""#, &format!(r#""outcome":{outcome}"#))
+}
+
+#[rstest]
+#[case::bare_name(r#""partial""#)]
+#[case::with_data(r#"{"partial":{"of":3}}"#)]
+#[case::future_failure(r#"{"failed":"overloaded"}"#)]
+#[case::future_failure_with_data(r#"{"failed":{"http":503}}"#)]
+fn usage_record_with_a_future_outcome_keeps_the_record_and_the_outcome(#[case] outcome: &str) {
+    let line = judged_line(outcome);
+    let (ledger, issues) = UsageLedger::from_jsonl(format!("{line}\n").as_bytes());
+    assert_that!(issues).is_empty();
+    let r = ledger.records().next().cloned().unwrap_or_else(|| panic!("the record was dropped"));
+    assert_that!(r.cost.clone()).is_equal_to(record(1, 1).cost);
+    let raw: serde_json::Value = serde_json::from_str(outcome).unwrap_or_default();
+    assert_that!(r.fulfilment.map(|f| f.outcome)).is_equal_to(Some(FulfilmentOutcome::Unknown(raw)));
+    assert_that!(String::from_utf8(ledger.to_jsonl()).unwrap_or_default()).is_equal_to(format!("{line}\n"));
+}
+
+#[rstest]
+#[case::found_not_a_count(r#"{"found":"two"}"#)]
+#[case::nothing_with_data(r#"{"nothing":1}"#)]
+#[case::failed_not_a_reason(r#"{"failed":3}"#)]
+#[case::known_failure_with_data(r#"{"failed":{"timeout":1}}"#)]
+#[case::failed_two_keys(r#"{"failed":{"http":503,"retry":1}}"#)]
+#[case::not_a_variant("[1]")]
+#[case::two_keys(r#"{"partial":1,"other":2}"#)]
+fn usage_record_with_a_corrupt_outcome_is_invalid(#[case] outcome: &str) {
+    let (ledger, issues) = UsageLedger::from_jsonl(format!("{}\n", judged_line(outcome)).as_bytes());
+    assert_that!(ledger.len()).is_equal_to(0);
+    assert_that!(issues).has_length(1);
+}
+
+#[test]
+fn known_outcomes_names_every_known_outcome_as_written() {
+    // Exhaustive: a new variant fails to compile here until it has a sample.
+    let sample = |k: &KnownOutcome| match k {
+        KnownOutcome::Found(_) | KnownOutcome::Nothing | KnownOutcome::Failed(_) => (),
+    };
+    let all = [KnownOutcome::Found(1), KnownOutcome::Nothing, KnownOutcome::Failed(FulfilmentFailure::Timeout)];
+    all.iter().for_each(sample);
+    let names: Vec<String> = all
+        .iter()
+        .map(|k| match serde_json::to_value(k).unwrap_or_default() {
+            serde_json::Value::String(name) => name,
+            serde_json::Value::Object(map) => map.keys().next().cloned().unwrap_or_default(),
+            other => panic!("unexpected shape {other}"),
+        })
+        .collect();
+    assert_that!(names).is_equal_to(KNOWN_OUTCOMES.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>());
 }

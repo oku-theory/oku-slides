@@ -189,7 +189,7 @@ fn step_reads_the_fulfilment_sub_records() {
 #[test]
 fn step_with_a_given_up_judge_has_a_zero_cost() {
     let given_up = FulfilmentOutcome::Failed(FulfilmentFailure::GivenUp);
-    let got = fulfilment_step(&[judged(Some((0.0, "USD")), given_up)]);
+    let got = fulfilment_step(&[judged(Some((0.0, "USD")), given_up.clone())]);
     assert_that!(got).is_equal_to(Some(FulfilmentStep { cost_usd: Some(0.0), outcomes: vec![given_up] }));
 }
 

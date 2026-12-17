@@ -56,9 +56,10 @@ pub struct RunSummary {
 pub struct FulfilmentSummary {
     /// The judge's known cost, USD.
     pub cost_usd: f64,
-    /// Steps whose judge cost is unknown, left out of `cost_usd`.
+    /// Steps whose agent or judge cost is unknown, left out of `cost_usd` and `share`.
     pub unknown: usize,
-    /// `cost_usd` as a percentage of the run's known cost; `None` when that is 0.
+    /// `cost_usd` as a percentage of the known cost of the agent and the judge together, the
+    /// scoring judge left out; `None` when that is 0.
     pub share: Option<f64>,
     /// Judgements that found items missing.
     pub found: usize,
@@ -66,6 +67,8 @@ pub struct FulfilmentSummary {
     pub nothing: usize,
     /// Judgements that gave no answer, per failure (its `snake_case` name).
     pub failed: BTreeMap<String, usize>,
+    /// Judgements a newer app recorded with an outcome this build does not know.
+    pub other: usize,
 }
 
 /// Runs of one scenario, from one start, with one judge, side by side.
@@ -219,9 +222,9 @@ pub struct CompareRow {
 pub struct FulfilmentRow {
     /// The judge's known cost in USD.
     pub cost: String,
-    /// Steps whose judge cost is unknown, left out of `cost`.
+    /// Steps whose agent or judge cost is unknown, left out of `cost` (the judge's) and `share`.
     pub unknown: usize,
-    /// The judge's share of the run's known cost, in percent to a tenth, or `-`.
+    /// The judge's share of the known cost of the agent and the judge, in percent to a tenth, or `-`.
     pub share: String,
     /// Judgements that found items missing.
     pub found: usize,
@@ -229,12 +232,14 @@ pub struct FulfilmentRow {
     pub nothing: usize,
     /// Judgements without an answer: `0`, or the count and each failure (`3 (timeout 2, invalid 1)`).
     pub failed: String,
+    /// Judgements whose outcome this build does not know (a newer app's).
+    pub other: usize,
 }
 
 impl FulfilmentRow {
     /// The arguments of the line `replay-report-fulfilment` for the run of `agent`.
     #[must_use]
-    pub fn args(&self, agent: &str) -> [(&'static str, String); 7] {
+    pub fn args(&self, agent: &str) -> [(&'static str, String); 8] {
         [
             ("agent", agent.to_owned()),
             ("cost", self.cost.clone()),
@@ -243,6 +248,7 @@ impl FulfilmentRow {
             ("found", self.found.to_string()),
             ("nothing", self.nothing.to_string()),
             ("failed", self.failed.clone()),
+            ("other", self.other.to_string()),
         ]
     }
 
@@ -261,6 +267,7 @@ impl FulfilmentRow {
             found: f.found,
             nothing: f.nothing,
             failed,
+            other: f.other,
         }
     }
 }
@@ -272,18 +279,25 @@ fn fulfilment(run: &RunRecord) -> Option<FulfilmentSummary> {
         return None;
     }
     let cost_usd = steps.iter().filter_map(|f| f.cost_usd).fold(0.0, |all, c| all + c);
-    let unknown = steps.iter().filter(|f| f.cost_usd.is_none()).count();
-    let total = run.cost().known_usd;
+    // A step whose agent or judge cost is unknown makes the share partial.
+    let played = || run.steps.iter().filter(|s| !s.skipped);
+    let unknown = played()
+        .filter(|s| s.cost_usd.is_none() || s.fulfilment.as_ref().is_some_and(|f| f.cost_usd.is_none()))
+        .count();
+    // The scoring judge is the replay's own spend, not the app's: it stays out of the share.
+    let agent: f64 = played().filter_map(|s| s.cost_usd).sum();
+    let total = agent + cost_usd;
     let share = (total > 0.0).then(|| cost_usd / total * 100.0);
-    let (mut found, mut nothing, mut failed) = (0, 0, BTreeMap::new());
+    let (mut found, mut nothing, mut failed, mut other) = (0, 0, BTreeMap::new(), 0);
     for outcome in steps.iter().flat_map(|f| &f.outcomes) {
         match outcome {
             FulfilmentOutcome::Found(_) => found += 1,
             FulfilmentOutcome::Nothing => nothing += 1,
             FulfilmentOutcome::Failed(why) => *failed.entry(failure_name(*why).to_owned()).or_insert(0) += 1,
+            FulfilmentOutcome::Unknown(_) => other += 1,
         }
     }
-    Some(FulfilmentSummary { cost_usd, unknown, share, found, nothing, failed })
+    Some(FulfilmentSummary { cost_usd, unknown, share, found, nothing, failed, other })
 }
 
 /// The `snake_case` name of `why`, as the usage record writes it.

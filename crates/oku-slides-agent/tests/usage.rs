@@ -119,21 +119,6 @@ async fn cancelled_turn_is_recorded() {
     assert_that!(records(&h, 1).await[0].tokens.map(|t| t.total)).is_equal_to(Some(3));
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn failed_turn_records_nothing() {
-    let h = start(json!({ "turns": [{ "error": "boom" }, { "usage": [3, 2, 1] }] })).await;
-    let t = h.tab("t-1");
-    let mut rx = t.agent.subscribe();
-    t.agent.prompt("un".into(), AgentUi::default());
-    wait_error(&mut rx).await;
-    t.agent.prompt("deux".into(), AgentUi::default());
-    wait_turn_ended(t).await;
-    // Only the second turn, the one with a reply.
-    let r = records(&h, 1).await;
-    assert_that!(r).has_length(1);
-    assert_that!(r[0].tokens.map(|t| t.total)).is_equal_to(Some(3));
-}
-
 /// ACP's end-of-turn usage is the turn's own (t-1307): recorded as is, never differenced.
 #[tokio::test(flavor = "multi_thread")]
 async fn two_turns_with_usage_record_each_reply_as_the_turn_own() {

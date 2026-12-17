@@ -75,8 +75,10 @@ In `oku-slides-agent/src/turn.rs`, when the prompt reply arrives (also for a can
   `session/load` or routed to no live session is ignored, as `ConfigOptionUpdate` is; the first
   turn of a resumed session only sets the base and records `null`, so a resume never charges the
   whole history to one turn.
-- A turn that fails without a reply records nothing; its tokens are lost. A cancelled turn is
-  recorded. The local agent reports no usage, so its turns have `tokens: null`.
+- A turn that fails is recorded with the tokens of the replies it got (`null` without one) and
+  the cost seen before the failure, so that cost is not charged to the next turn (t-2245; it
+  recorded nothing before). A failed turn that never reached a model is not told apart. A
+  cancelled turn is recorded. The local agent reports no usage, so its turns have `tokens: null`.
 - The record goes to the tab's `TabSession`. A deck tab writes its own bundle; a pack or theme tab
   writes the deck that owns it (a deck-only pack's `TabDocument::deck_tab`) or opened it
   (`Tab.opener`, set whether the user or the deck's agent opened the tab). A pack or theme tab with

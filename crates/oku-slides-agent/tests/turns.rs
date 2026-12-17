@@ -257,24 +257,6 @@ async fn instructions_ask_for_a_report_at_the_end_of_each_turn() {
     assert_that!(blocks[0]["text"].as_str().unwrap().contains("report")).is_true();
 }
 
-/// The roadmap fixture plus an image whose asset the deck lacks: one validation issue, in a fresh
-/// folder kept alive by the guard.
-fn deck_with_an_issue() -> (tempfile::TempDir, std::path::PathBuf) {
-    let dir = tempfile::Builder::new().prefix("oku-slides-turn-review-").tempdir().unwrap_or_else(|e| panic!("{e}"));
-    let text = std::fs::read_to_string(roadmap()).unwrap_or_else(|e| panic!("{e}"));
-    let mut deck: serde_json::Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}"));
-    let image = json!({ "id": "img-sans-asset", "kind": "base/image", "params": { "asset": "sha256:00" } });
-    let blocks = deck["slides"]
-        .as_array_mut()
-        .and_then(|slides| slides.iter_mut().find(|s| s["id"] == "s-constat"))
-        .and_then(|slide| slide["params"]["blocks"].as_array_mut())
-        .unwrap_or_else(|| panic!("s-constat blocks"));
-    blocks.push(image);
-    let path = dir.path().join("revue.json");
-    std::fs::write(&path, deck.to_string()).unwrap_or_else(|e| panic!("{e}"));
-    (dir, path)
-}
-
 const REVIEW: &str = "<oku-slides-deck-review>";
 
 fn set_theme(name: &str) -> serde_json::Value {

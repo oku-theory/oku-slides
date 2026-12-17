@@ -16,3 +16,5 @@ mod issue_1522_spoken_answers_kept;
 mod issue_1779_stale_cancel_ignored;
 mod issue_1823_prompt_kept_when_the_turn_fails;
 mod issue_2066_simple_lane_never_reuses_the_complex_session;
+mod issue_2243_cancel_during_the_judge;
+mod issue_2245_failed_turn_records_its_cost;

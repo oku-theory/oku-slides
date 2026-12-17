@@ -3,5 +3,5 @@ source: crates/oku-slides-replay/src/compare_report_tests.rs
 expression: fulfilment_section(&html)
 ---
 <section class="fulfilment">
-<p>claude: fulfilment judge cost 0.2500 USD (20.0 % of the total, 0 of unknown cost), found 1, nothing 1, failed 3 (invalid 1, timeout 2)</p>
+<p>claude: fulfilment judge cost 0.2500 USD (20.0 % of agent and judge cost, 0 of unknown cost), found 1, nothing 1, failed 3 (invalid 1, timeout 2), unrecognized 0</p>
 </section>

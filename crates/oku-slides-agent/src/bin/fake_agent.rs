@@ -186,7 +186,8 @@ struct Turn {
     /// Delay before answering the turn, after the plan and before the MCP calls.
     #[serde(default)]
     delay_ms: u64,
-    /// Answer the prompt with a JSON-RPC error carrying this message.
+    /// Answer the prompt with a JSON-RPC error carrying this message, after the turn's `cost`
+    /// (unless sent after the reply).
     #[serde(default)]
     error: Option<String>,
     /// Run the turn's MCP calls at once (parallel questions), not one after the other.
@@ -722,6 +723,7 @@ async fn main() -> agent_client_protocol::Result<()> {
                 s3.log("session/prompt", &serde_json::to_value(&req).unwrap_or_default());
                 let turn = s3.pick_turn(&req);
                 if let Some(message) = &turn.error {
+                    send_cost(&cx, &req.session_id, turn.cost.as_ref().filter(|c| !c.after_reply))?;
                     s3.log_turn_end(&req.session_id, "error");
                     return responder.respond_with_internal_error(message);
                 }

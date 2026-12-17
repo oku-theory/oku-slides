@@ -264,9 +264,12 @@ deck languages are passed in its context, and it answers in yours.
   the agent in its own window, for a second screen. It follows the active tab of the
   front window.
 - **Usage**: each turn's tokens, model, agent and cost (when the agent reports them) are
-  recorded in the deck file itself, never marking it modified; ask the agent what the deck
-  cost, or run `oku-slides usage`. `[usage] store_in_deck = false` records nothing and saves
-  decks without it.
+  recorded in the deck file itself, never marking it modified; a turn that fails is recorded
+  too, with the cost and the tokens of the replies it got before the failure. A failed turn
+  whose agent sent no cost shows an unknown cost even when it never reached a model (an
+  authentication error, say): ACP does not tell that apart from a failure mid-reply. Ask the
+  agent what the deck cost, or run `oku-slides usage`. `[usage] store_in_deck = false` records
+  nothing and saves decks without it.
 - **Dictation settings**: the ⚙ of the dictation bar opens a box in the agent area,
   live until closed (model, language, auto stop, silence, API). The agent opens it on
   request and changes plain dictation settings at once; it asks before switching to the API
@@ -319,8 +322,9 @@ router_threshold = 0.168   # a turn goes to `simple` above this probability of b
   call), the review asks the agent to check each item itself. Three failures in a row set the
   judge aside for 10 minutes, and one that cannot start, or calls a tool, until the app restarts
   (the settings are read at launch, so a change takes effect then). Stopping the turn or
-  sending another prompt stops the judge.
-- When the fulfilment judge ran on a turn, the record also holds its agent, model, tokens, cost and outcome (a judge that was given up, could not start or was cut before asking a model records a cost of zero, so it does not make the costs partial). `oku-slides usage` adds the judge's cost and tokens to the turn's; a judge never counts as a turn, and a row named by its model or agent holds the judge's spend when they differ from the turn's.
+  sending another prompt stops the judge; stopping the turn after that prompt drops it, as
+  during a reply.
+- When the fulfilment judge ran on a turn, the record also holds its agent, model, tokens, cost and outcome (a judge that was given up, could not start or was cut before asking a model records a cost of zero, so it does not make the costs partial; an outcome a newer app wrote is kept as written, never dropping the record). `oku-slides usage` adds the judge's cost and tokens to the turn's; a judge never counts as a turn, and a row named by its model or agent holds the judge's spend when they differ from the turn's.
 - `router.md` (the router's prompt) and `recap.md` only count when `simple` and `complex` differ.
 
 The agent's instructions can be tuned without rebuilding: a file of the instructions folder
@@ -447,8 +451,9 @@ oku-slides replay train scn/scenario.toml --base scn/runs/<stamp>/claude \
   fulfilment judge of the app, on a preset that declares `confine`; off without the flag, whatever
   the app settings say; `run.json` records it in `meta.fulfilment_judge` and, per step, its cost
   and outcomes in `fulfilment`; its cost is added to the run's cost, and `compare` prints, per
-  run, the judge's cost, its share of the total and how many judgements found items, nothing or
-  failed; it is not the scoring `--judge`).
+  run, the judge's cost, its share of the known cost of the agent and the judge together (the
+  scoring judge left out, with how many steps of unknown agent or judge cost it lacks) and how many judgements found items, nothing or failed, and how many
+  hold an outcome a newer app wrote; it is not the scoring `--judge`).
   Each agent run gets fresh temporary data, decks and instruction folders; your own are never
   touched. The output folder is refused inside a git work tree unless git ignores it.
 - **Judge flags** (`run`, `judge`, `train`): `--judge "<command>"` (split like a shell line,

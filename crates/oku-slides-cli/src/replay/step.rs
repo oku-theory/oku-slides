@@ -134,7 +134,7 @@ pub(crate) fn fulfilment_step(records: &[UsageRecord]) -> Option<FulfilmentStep>
         .iter()
         .map(|f| f.cost.as_ref().filter(|c| c.currency == "USD").map(|c| c.amount))
         .try_fold(0.0, |sum, amount| amount.map(|a| sum + a));
-    Some(FulfilmentStep { cost_usd, outcomes: judged.iter().map(|f| f.outcome).collect() })
+    Some(FulfilmentStep { cost_usd, outcomes: judged.iter().map(|f| f.outcome.clone()).collect() })
 }
 
 /// The cache tokens of `records` together; `None` unless every record reports its input's

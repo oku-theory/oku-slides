@@ -56,24 +56,24 @@ fn confine_meta_holds_the_options_and_system_prompt() {
 #[tokio::test(start_paused = true)]
 async fn three_timeouts_give_up_then_rearm_after_the_delay() {
     let (judge, _dir) = judge();
-    judge.settle(failed(FulfilmentFailure::Timeout));
-    judge.settle(failed(FulfilmentFailure::Timeout));
+    judge.settle(&failed(FulfilmentFailure::Timeout));
+    judge.settle(&failed(FulfilmentFailure::Timeout));
     assert_that!(judge.given_up()).is_false();
-    judge.settle(failed(FulfilmentFailure::Timeout));
+    judge.settle(&failed(FulfilmentFailure::Timeout));
     assert_that!(judge.given_up()).is_true();
     tokio::time::advance(REARM.saturating_sub(Duration::from_secs(1))).await;
     assert_that!(judge.given_up()).is_true();
     tokio::time::advance(Duration::from_secs(2)).await;
     assert_that!(judge.given_up()).is_false();
     // Re-armed with a fresh count: one more timeout does not give it up again.
-    judge.settle(failed(FulfilmentFailure::Timeout));
+    judge.settle(&failed(FulfilmentFailure::Timeout));
     assert_that!(judge.given_up()).is_false();
 }
 
 #[tokio::test(start_paused = true)]
 async fn launch_failure_never_rearms() {
     let (judge, _dir) = judge();
-    judge.settle(failed(FulfilmentFailure::Launch));
+    judge.settle(&failed(FulfilmentFailure::Launch));
     assert_that!(judge.given_up()).is_true();
     tokio::time::advance(REARM * 3).await;
     assert_that!(judge.given_up()).is_true();
@@ -82,23 +82,35 @@ async fn launch_failure_never_rearms() {
 #[test]
 fn success_resets_the_counter() {
     let (judge, _dir) = judge();
-    judge.settle(failed(FulfilmentFailure::Invalid));
-    judge.settle(failed(FulfilmentFailure::Error));
-    judge.settle(FulfilmentOutcome::Nothing);
-    judge.settle(failed(FulfilmentFailure::Timeout));
-    judge.settle(failed(FulfilmentFailure::Timeout));
+    judge.settle(&failed(FulfilmentFailure::Invalid));
+    judge.settle(&failed(FulfilmentFailure::Error));
+    judge.settle(&FulfilmentOutcome::Nothing);
+    judge.settle(&failed(FulfilmentFailure::Timeout));
+    judge.settle(&failed(FulfilmentFailure::Timeout));
     assert_that!(judge.given_up()).is_false();
 }
 
 #[test]
 fn cut_leaves_the_counter() {
     let (judge, _dir) = judge();
-    judge.settle(failed(FulfilmentFailure::Timeout));
-    judge.settle(failed(FulfilmentFailure::Timeout));
-    judge.settle(failed(FulfilmentFailure::Cut));
-    judge.settle(failed(FulfilmentFailure::Stale));
+    judge.settle(&failed(FulfilmentFailure::Timeout));
+    judge.settle(&failed(FulfilmentFailure::Timeout));
+    judge.settle(&failed(FulfilmentFailure::Cut));
+    judge.settle(&failed(FulfilmentFailure::Stale));
     assert_that!(judge.given_up()).is_false();
-    judge.settle(failed(FulfilmentFailure::Timeout));
+    judge.settle(&failed(FulfilmentFailure::Timeout));
+    assert_that!(judge.given_up()).is_true();
+}
+
+#[test]
+fn unknown_outcome_neither_resets_nor_counts() {
+    let (judge, _dir) = judge();
+    let unknown = FulfilmentOutcome::Unknown(json!("partial"));
+    judge.settle(&failed(FulfilmentFailure::Timeout));
+    judge.settle(&failed(FulfilmentFailure::Timeout));
+    judge.settle(&unknown);
+    assert_that!(judge.given_up()).is_false();
+    judge.settle(&failed(FulfilmentFailure::Timeout));
     assert_that!(judge.given_up()).is_true();
 }
 
@@ -106,7 +118,7 @@ fn cut_leaves_the_counter() {
 fn clones_share_the_give_up() {
     let (judge, _dir) = judge();
     let other = judge.clone();
-    other.settle(failed(FulfilmentFailure::ToolCall));
+    other.settle(&failed(FulfilmentFailure::ToolCall));
     assert_that!(judge.given_up()).is_true();
 }
 

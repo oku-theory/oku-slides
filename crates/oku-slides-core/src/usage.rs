@@ -150,8 +150,10 @@ impl FulfilmentUsage {
 }
 
 /// What a fulfilment judgement came to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+///
+/// Written `{"found":2}`, `"nothing"` or `{"failed":"timeout"}`. An outcome or failure a newer
+/// app wrote reads as [`Self::Unknown`] rather than dropping the record, agent cost included.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FulfilmentOutcome {
     /// The judge reported this many items missing from the deck.
     Found(u32),
@@ -159,6 +161,70 @@ pub enum FulfilmentOutcome {
     Nothing,
     /// The judge gave no usable answer.
     Failed(FulfilmentFailure),
+    /// An outcome this build does not know, kept as written so a rewrite leaves it whole.
+    ///
+    /// Neither a success nor a failure: readers count it apart.
+    Unknown(Value),
+}
+
+/// The outcomes this build knows, as written.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum KnownOutcome {
+    Found(u32),
+    Nothing,
+    Failed(FulfilmentFailure),
+}
+
+/// The names of [`KnownOutcome`]'s variants, checked against it by a test.
+const KNOWN_OUTCOMES: [&str; 3] = ["found", "nothing", "failed"];
+
+impl Serialize for FulfilmentOutcome {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Found(n) => KnownOutcome::Found(*n).serialize(s),
+            Self::Nothing => KnownOutcome::Nothing.serialize(s),
+            Self::Failed(why) => KnownOutcome::Failed(*why).serialize(s),
+            Self::Unknown(raw) => raw.serialize(s),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for FulfilmentOutcome {
+    /// A known outcome reads strictly (`{"found":"two"}` is an error); only a new name, or a
+    /// failure with a new reason, reads as [`Self::Unknown`].
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let raw = Value::deserialize(d)?;
+        if is_future_outcome(&raw) {
+            return Ok(Self::Unknown(raw));
+        }
+        Ok(match KnownOutcome::deserialize(raw).map_err(serde::de::Error::custom)? {
+            KnownOutcome::Found(n) => Self::Found(n),
+            KnownOutcome::Nothing => Self::Nothing,
+            KnownOutcome::Failed(why) => Self::Failed(why),
+        })
+    }
+}
+
+/// Whether `raw` is an outcome shape naming an outcome, or a failure reason, this build lacks.
+fn is_future_outcome(raw: &Value) -> bool {
+    let (name, data) = match raw {
+        Value::String(name) => (name, None),
+        Value::Object(map) if map.len() == 1 => match map.iter().next() {
+            Some((name, data)) => (name, Some(data)),
+            None => return false,
+        },
+        _ => return false,
+    };
+    match (name.as_str(), data) {
+        ("failed", Some(why @ Value::String(_))) => FulfilmentFailure::deserialize(why).is_err(),
+        // A newer reason with data (`{"http":503}`); a known reason never carries any.
+        ("failed", Some(Value::Object(why))) if why.len() == 1 => why
+            .keys()
+            .next()
+            .is_some_and(|reason| FulfilmentFailure::deserialize(Value::String(reason.clone())).is_err()),
+        (name, _) => !KNOWN_OUTCOMES.contains(&name),
+    }
 }
 
 /// Why a fulfilment judgement gave no answer.

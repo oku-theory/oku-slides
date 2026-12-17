@@ -137,6 +137,8 @@ The review block (`turn_review`) takes the judge's outcome as an input:
   outcome }` with `outcome` one of `found(n)`, `nothing`, `failed(reason)` (reasons: `launch`,
   `given_up`, `timeout`, `tool_call`, `invalid`, `error`, `cut`, `stale`); old records read it as
   absent (`serde(default)`), and the turn's own `tokens` and `cost` stay the agent's (my call).
+  An outcome or reason this build does not know reads as `Unknown`, kept as written so a rewrite
+  leaves it whole; `compare` counts it apart, never as a success or a failure (t-2242).
 - `replay` records it per step (`StepRecord`), and `compare` reports the judge's share of the cost
   and its outcome counts, so a run shows whether the judge ran and what it said.
 - `oku-slides replay` takes `--fulfilment-judge preset:model` (absent: off, never inherited

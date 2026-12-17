@@ -348,3 +348,69 @@ fn compare_summarizes_the_fulfilment_judge_per_run() {
     assert_that!(f.failed.as_str()).is_equal_to("1 (given_up 1)");
     assert_that!(rows[1].fulfilment.clone()).is_none();
 }
+
+#[test]
+fn compare_fulfilment_share_leaves_the_scoring_judge_out() {
+    use crate::run::FulfilmentStep;
+    // Agent 1.0, fulfilment 0.5, scoring judge 0.25 per step and final: 0.5 of 1.5.
+    let mut a = run("a", &[(1, Some(3.0))], Some(3.0));
+    a.steps[0].fulfilment = Some(FulfilmentStep { cost_usd: Some(0.5), outcomes: vec![FulfilmentOutcome::Nothing] });
+    let c = compare(&dirs(vec![a, run("b", &[(1, None)], None)])).unwrap_or_else(|e| panic!("{e}"));
+    let f = c.runs[0].fulfilment.clone().unwrap_or_else(|| panic!("no fulfilment"));
+    assert_that!(f.share.map(|s| format!("{s:.1}"))).is_equal_to(Some("33.3".to_owned()));
+}
+
+#[test]
+fn compare_fulfilment_share_with_unknown_costs_is_over_the_known_ones() {
+    use crate::run::FulfilmentStep;
+    let mut a = run("a", &[(1, None), (2, None), (3, None)], None);
+    a.steps[0].fulfilment = Some(FulfilmentStep { cost_usd: Some(0.5), outcomes: vec![FulfilmentOutcome::Nothing] });
+    a.steps[1].cost_usd = None;
+    a.steps[1].fulfilment = Some(FulfilmentStep { cost_usd: None, outcomes: vec![FulfilmentOutcome::Nothing] });
+    // Known: agent 1.0 + 1.0 (step 2's is unknown), fulfilment 0.5 (step 2's is unknown).
+    let c = compare(&dirs(vec![a, run("b", &[(1, None)], None)])).unwrap_or_else(|e| panic!("{e}"));
+    let f = c.runs[0].fulfilment.clone().unwrap_or_else(|| panic!("no fulfilment"));
+    assert_that!(f.unknown).is_equal_to(1);
+    assert_that!(f.share.map(|s| format!("{s:.1}"))).is_equal_to(Some("20.0".to_owned()));
+}
+
+#[test]
+fn compare_fulfilment_unknown_counts_a_step_whose_agent_cost_alone_is_unknown() {
+    use crate::run::FulfilmentStep;
+    let mut a = run("a", &[(1, None), (2, None)], None);
+    a.steps[0].fulfilment = Some(FulfilmentStep { cost_usd: Some(0.5), outcomes: vec![FulfilmentOutcome::Nothing] });
+    // Step 2's agent cost is unknown, its judge's is known: the share is partial all the same.
+    a.steps[1].cost_usd = None;
+    a.steps[1].fulfilment = Some(FulfilmentStep { cost_usd: Some(0.5), outcomes: vec![FulfilmentOutcome::Nothing] });
+    let c = compare(&dirs(vec![a, run("b", &[(1, None)], None)])).unwrap_or_else(|e| panic!("{e}"));
+    let f = c.runs[0].fulfilment.clone().unwrap_or_else(|| panic!("no fulfilment"));
+    assert_that!(f.unknown).is_equal_to(1);
+    assert_that!(f.share.map(|s| format!("{s:.1}"))).is_equal_to(Some("50.0".to_owned()));
+}
+
+#[test]
+fn compare_fulfilment_share_without_a_known_cost_is_none() {
+    use crate::run::FulfilmentStep;
+    let mut a = run("a", &[(1, None)], None);
+    a.steps[0].cost_usd = None;
+    a.steps[0].fulfilment = Some(FulfilmentStep { cost_usd: None, outcomes: vec![FulfilmentOutcome::Nothing] });
+    let c = compare(&dirs(vec![a, run("b", &[(1, None)], None)])).unwrap_or_else(|e| panic!("{e}"));
+    let rows = c.rows();
+    let f = rows[0].fulfilment.clone().unwrap_or_else(|| panic!("no fulfilment"));
+    assert_that!(f.share.as_str()).is_equal_to("-");
+}
+
+#[test]
+fn compare_counts_an_outcome_of_a_newer_app_apart() {
+    use crate::run::FulfilmentStep;
+    let mut a = run("a", &[(1, None)], None);
+    let future = FulfilmentOutcome::Unknown(serde_json::json!({ "partial": 2 }));
+    a.steps[0].fulfilment =
+        Some(FulfilmentStep { cost_usd: Some(0.1), outcomes: vec![future, FulfilmentOutcome::Nothing] });
+    let c = compare(&dirs(vec![a, run("b", &[(1, None)], None)])).unwrap_or_else(|e| panic!("{e}"));
+    let rows = c.rows();
+    let f = rows[0].fulfilment.clone().unwrap_or_else(|| panic!("no fulfilment"));
+    assert_that!(f.other).is_equal_to(1);
+    assert_that!(f.nothing).is_equal_to(1);
+    assert_that!(f.failed.as_str()).is_equal_to("0");
+}

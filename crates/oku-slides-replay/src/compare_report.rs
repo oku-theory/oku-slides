@@ -112,7 +112,7 @@ fn headline_table(body: &mut String, c: &Comparison, l: &Localizer) {
     body.push_str("</table>\n</section>\n");
 }
 
-/// One line per run whose fulfilment judge ran: its cost and share of the total, and its outcomes.
+/// One line per run whose fulfilment judge ran: its cost, its share of the agent and judge cost, and its outcomes.
 fn fulfilment_lines(body: &mut String, c: &Comparison, l: &Localizer) {
     let rows: Vec<_> = c.rows().into_iter().filter_map(|r| r.fulfilment.map(|f| (r.agent, f))).collect();
     if rows.is_empty() {

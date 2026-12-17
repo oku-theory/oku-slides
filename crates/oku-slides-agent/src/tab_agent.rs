@@ -387,7 +387,7 @@ impl TabAgent {
         // The reply goes to the turn log: read from the tab's events, only when routed.
         let mut replies = self.routing.is_some().then(|| self.ctx.events.subscribe());
         let user = self.routing.is_some().then(|| instruction.text.clone());
-        let TurnRun { mut pending, agent: outcome, fulfilment } = crate::turn::run(
+        let TurnRun { mut pending, agent: outcome, usage, fulfilment } = crate::turn::run(
             &self.ctx,
             &live.cx,
             rx,
@@ -400,10 +400,9 @@ impl TabAgent {
             prompting,
         )
         .await;
-        let fulfilment = fulfilment.as_ref();
+        let (usage, fulfilment) = (usage.as_ref(), fulfilment.as_ref());
         match outcome {
-            Ok(usage) => {
-                let usage = usage.as_ref();
+            Ok(()) => {
                 let turn = (live.generation, &id);
                 crate::usage_board::record_turn(&self.ctx, &link, turn, usage, fulfilment, lane.route).await;
                 if let (Some(user), Some(replies)) = (user, replies.as_mut()) {
@@ -417,11 +416,10 @@ impl TabAgent {
             }
             // What the user sent during the failed turn still plays (t-1823).
             Err(e) => {
-                // The judge's cost was spent whatever the agent's reply did.
-                if fulfilment.is_some() {
-                    let turn = (live.generation, &id);
-                    crate::usage_board::record_turn(&self.ctx, &link, turn, None, fulfilment, lane.route).await;
-                }
+                // Recorded with the cost and tokens spent so far (the judge's too), so the next
+                // turn holds only its own (t-2245).
+                let turn = (live.generation, &id);
+                crate::usage_board::record_turn(&self.ctx, &link, turn, usage, fulfilment, lane.route).await;
                 self.request_failed(n, &live, e).await;
             }
         }
