@@ -6588,7 +6588,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-a2ui"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "insta",
  "rstest",
@@ -6601,7 +6601,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-agent"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "agent-client-protocol",
  "async-trait",
@@ -6640,7 +6640,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-app"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "async-trait",
  "color-eyre",
@@ -6670,7 +6670,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-chart"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "charts-rs",
  "json-patch",
@@ -6687,7 +6687,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-cli"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -6728,7 +6728,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-core"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "bytes",
  "hex",
@@ -6759,7 +6759,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-data"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "duckdb",
  "hex",
@@ -6781,7 +6781,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-extract"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "insta",
  "lopdf",
@@ -6797,7 +6797,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-i18n"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "fluent-bundle",
  "rstest",
@@ -6809,7 +6809,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-import"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "insta",
  "oku-slides-chart",
@@ -6830,7 +6830,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-mcp"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -6865,7 +6865,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-pdf"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "hex",
  "lopdf",
@@ -6878,7 +6878,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-platform"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "axum",
  "config",
@@ -6908,7 +6908,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-reference"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "hayro",
  "libc",
@@ -6924,7 +6924,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-render"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "base64 0.22.1",
  "hex",
@@ -6958,7 +6958,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-render-worker"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "hex",
  "libc",
@@ -6984,7 +6984,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-replay"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "hex",
  "insta",
@@ -7006,7 +7006,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-router"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "candle-core",
  "candle-transformers",
@@ -7025,7 +7025,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-session"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -7067,7 +7067,7 @@ dependencies = [
 
 [[package]]
 name = "oku-slides-stt"
-version = "13.7.0"
+version = "13.8.0"
 dependencies = [
  "async-openai",
  "cpal",
