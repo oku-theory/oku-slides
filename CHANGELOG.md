@@ -5,6 +5,35 @@ All notable changes to Oku Slides are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [13.8.0] - 2026-12-17
+
+### Added
+
+- *(typst,render,session)* editorial and nocturne themes, essentiel layout variants (t-2187, t-2201, t-2202, t-2203, t-2204, t-2205, t-2206)
+- *(mcp)* slide_doctor, a visual rubric review of rendered slides (t-2186, t-2197, t-2198, t-2199, t-2200)
+- *(agent,session,core,replay)* in-loop fulfilment judge on a fast model (t-2183)
+- *(agent)* make the slide doctor a mandatory review step (t-2249)
+
+### Fixed
+
+- *(session)* text checks skip removed slides, index the deck text once (t-2195)
+- *(render)* read empty bodies through widget schemas (t-2192, t-2193)
+- *(ui)* bump vite to 7.3.8 for GHSA-p4f5-76q4-ffq7 (t-2250)
+- *(agent,core,replay)* keep future judge outcomes, cancel during the judge, uniform failed-turn usage (t-2242, t-2243, t-2244, t-2245)
+- *(session)* rebase the turn text on merges, tighten acronym leads (t-2247)
+
+### Documentation
+
+- *(readme)* configuration section, agents, judges and prompt tuning (t-2233)
+- *(agent)* size nested widget parts to their text, center title-only covers (t-2234)
+- *(readme)* describe the landed fulfilment judge (t-2233)
+- *(readme)* link the fulfilment judge spec (t-2233)
+
+### Other
+
+- merge origin/main, release v13.7.0 (t-2233)
+- *(ui)* make autosave and close-guard timing tests deterministic (t-2248)
+
 ## [13.7.0] - 2026-12-15
 
 ### Added
